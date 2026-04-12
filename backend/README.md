@@ -58,15 +58,36 @@ Find the required values in your Supabase dashboard:
 
 ### 5. Initialize the database
 
-This creates all tables and views in Supabase. Only needs to be run once on a fresh database.
+This creates the current merged schema in Supabase. Only needs to be run once on a fresh database.
+
+Default initializer:
 
 ```bash
 python init_db.py
 ```
 
-You should see: `Database schema created successfully.`
+This now executes [schema.sql](/Users/aadit/Downloads/foodeals/backend/schema.sql) by default.
 
-Verify by going to **Supabase dashboard → Table Editor** — you should see 6 tables. They will be empty until the scraper populates them with real data.
+If you prefer Supabase SQL Editor, run the contents of:
+
+- [schema.sql](/Users/aadit/Downloads/foodeals/backend/schema.sql)
+
+You should see: `Database schema created successfully from schema.sql.`
+
+Verify by going to **Supabase dashboard → Table Editor**. You should see tables like:
+
+- `brands`
+- `platforms`
+- `source_definitions`
+- `brand_locations`
+- `raw_source_documents`
+- `menu_items`
+- `menu_item_nutrition`
+- `menu_item_price_observations`
+- `deals`
+- `deal_menu_items`
+- `deal_conditions`
+- `deal_tags`
 
 ### 6. Start the server
 

@@ -1,7 +1,7 @@
 """
-db_writer.py - writes parsed deals and menu items into the v2 FoodDeals schema.
+db_writer.py - writes parsed deals and menu items into the current FoodDeals schema.
 
-Expected database objects come from backend/schema_v2_deals.sql.
+Expected database objects come from backend/schema.sql.
 """
 
 from __future__ import annotations
