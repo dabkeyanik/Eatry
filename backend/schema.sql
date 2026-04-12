@@ -114,13 +114,14 @@ SELECT
     n.protein_g,
     n.calories,
     ROUND(n.protein_g  / ip.price, 2)          AS protein_per_dollar,
-    ROUND(n.calories   / ip.price, 2)          AS calories_per_dollar
+    ROUND(n.calories   / ip.price, 2)          AS calories_per_dollar,
+    ROUND(ip.price     / n.protein_g, 3)       AS cost_per_protein_g
 FROM menu_items    mi
 JOIN restaurants   r  ON r.id  = mi.restaurant_id
 JOIN item_prices   ip ON ip.menu_item_id = mi.id
 JOIN apps          a  ON a.id  = ip.app_id
 JOIN nutrition     n  ON n.menu_item_id  = mi.id
-WHERE ip.price > 0 AND n.protein_g IS NOT NULL;
+WHERE ip.price > 0 AND n.protein_g > 0;
 
 CREATE OR REPLACE VIEW v_active_deals AS
 SELECT

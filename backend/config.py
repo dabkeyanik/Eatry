@@ -40,3 +40,7 @@ ALLOWED_ORIGINS = [
     for o in _optional("ALLOWED_ORIGINS", "http://localhost:3000,http://localhost:8081").split(",")
     if o.strip()
 ]
+
+# Connection pool size — keep max low on Supabase free tier (limit is 60 total)
+DB_POOL_MIN = int(_optional("DB_POOL_MIN", "2"))
+DB_POOL_MAX = int(_optional("DB_POOL_MAX", "10"))

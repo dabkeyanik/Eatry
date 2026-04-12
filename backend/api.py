@@ -4,6 +4,7 @@ Run with: uvicorn api:app --reload
 """
 
 import re
+from contextlib import contextmanager
 from fastapi import FastAPI, Query, HTTPException, Depends, Request, Security
 from fastapi.middleware.cors import CORSMiddleware
 from starlette.middleware.base import BaseHTTPMiddleware
@@ -22,12 +23,20 @@ log = get_logger("foodeals.api")
 limiter = Limiter(key_func=get_remote_address)
 
 app = FastAPI(title="Foodeals API", version="1.0.0")
+app.state.limiter = limiter
+app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
+
 
 @app.on_event("startup")
 def on_startup():
-    log.info(f"Foodeals API starting — CORS origins: {config.ALLOWED_ORIGINS}")
-app.state.limiter = limiter
-app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
+    db.init_pool()
+    log.info(f"Foodeals API started — CORS origins: {config.ALLOWED_ORIGINS}")
+
+
+@app.on_event("shutdown")
+def on_shutdown():
+    db.close_pool()
+
 
 # ── middleware ────────────────────────────────────────────────────────────────
 app.add_middleware(BaseHTTPMiddleware, dispatch=log_requests)
@@ -42,6 +51,16 @@ app.add_middleware(
 
 # ── helpers ───────────────────────────────────────────────────────────────────
 
+@contextmanager
+def get_db():
+    """Borrow a connection from the pool and return it when done."""
+    con = db.get_connection()
+    try:
+        yield con
+    finally:
+        db.release_connection(con)
+
+
 def sanitize_food(food: str) -> str:
     """Strip non-alphanumeric characters and cap length."""
     food = re.sub(r"[^\w\s]", "", food).strip()
@@ -53,7 +72,6 @@ def sanitize_food(food: str) -> str:
 METRICS = {
     "protein":      "ROUND(n.protein_g / ip.price, 2)",
     "calories":     "ROUND(n.calories / ip.price, 2)",
-    # protein per dollar per 100 calories — maximizes protein, minimizes calories and price
     "lean_protein": "ROUND(n.protein_g * 100.0 / (ip.price * n.calories), 3)",
 }
 
@@ -77,7 +95,8 @@ def query_deals(food: str, metric: str, top_n: int, offset: int) -> list[dict]:
             n.protein_g   AS protein_g,
             n.carbs_g     AS carbs_g,
             n.fat_g       AS fat_g,
-            {value_col}   AS value_score
+            {value_col}   AS value_score,
+            ROUND(ip.price / NULLIF(n.protein_g, 0), 3) AS cost_per_protein_g
         FROM menu_items    mi
         JOIN restaurants   r  ON r.id = mi.restaurant_id
         JOIN item_prices   ip ON ip.menu_item_id = mi.id
@@ -94,11 +113,10 @@ def query_deals(food: str, metric: str, top_n: int, offset: int) -> list[dict]:
         LIMIT %(top_n)s OFFSET %(offset)s
     """
 
-    con = db.get_connection()
-    with con.cursor() as cur:
-        cur.execute(sql, {"q": f"%{food}%", "top_n": top_n, "offset": offset})
-        rows = cur.fetchall()
-    con.close()
+    with get_db() as con:
+        with con.cursor() as cur:
+            cur.execute(sql, {"q": f"%{food}%", "top_n": top_n, "offset": offset})
+            rows = cur.fetchall()
     return [dict(r) for r in rows]
 
 
@@ -125,6 +143,7 @@ class Deal(BaseModel):
     fat_g: float | None
     value_score: float
     metric: str
+    cost_per_protein_g: float | None
 
 
 class DealsResponse(BaseModel):
@@ -221,11 +240,10 @@ def get_deals(
 @app.get("/apps")
 def list_apps(user: dict = Depends(auth.get_current_user)):
     """List all tracked food delivery apps."""
-    con = db.get_connection()
-    with con.cursor() as cur:
-        cur.execute("SELECT id, name, website FROM apps ORDER BY name")
-        rows = cur.fetchall()
-    con.close()
+    with get_db() as con:
+        with con.cursor() as cur:
+            cur.execute("SELECT id, name, website FROM apps ORDER BY name")
+            rows = cur.fetchall()
     return [dict(r) for r in rows]
 
 
@@ -235,19 +253,18 @@ def list_restaurants(
     user: dict = Depends(auth.get_current_user),
 ):
     """List all restaurants, optionally filtered by which app they're on."""
-    con = db.get_connection()
-    with con.cursor() as cur:
-        if app_name:
-            cur.execute("""
-                SELECT DISTINCT r.id, r.name, r.cuisine_type
-                FROM restaurants r
-                JOIN restaurant_app_listings ral ON ral.restaurant_id = r.id
-                JOIN apps a ON a.id = ral.app_id
-                WHERE a.name ILIKE %(app_name)s
-                ORDER BY r.name
-            """, {"app_name": f"%{app_name}%"})
-        else:
-            cur.execute("SELECT id, name, cuisine_type FROM restaurants ORDER BY name")
-        rows = cur.fetchall()
-    con.close()
+    with get_db() as con:
+        with con.cursor() as cur:
+            if app_name:
+                cur.execute("""
+                    SELECT DISTINCT r.id, r.name, r.cuisine_type
+                    FROM restaurants r
+                    JOIN restaurant_app_listings ral ON ral.restaurant_id = r.id
+                    JOIN apps a ON a.id = ral.app_id
+                    WHERE a.name ILIKE %(app_name)s
+                    ORDER BY r.name
+                """, {"app_name": f"%{app_name}%"})
+            else:
+                cur.execute("SELECT id, name, cuisine_type FROM restaurants ORDER BY name")
+            rows = cur.fetchall()
     return [dict(r) for r in rows]

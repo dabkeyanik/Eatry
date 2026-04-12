@@ -1,6 +1,6 @@
 # Foodeals Backend
 
-A REST API that returns the best food deals ranked by protein per dollar or calories per dollar, powered by FastAPI and Supabase.
+A REST API that returns the best food deals ranked by protein per dollar, calories per dollar, or lean protein score, powered by FastAPI and Supabase.
 
 ---
 
@@ -39,27 +39,34 @@ pip install -r requirements.txt
 Create a file called `.env` in the `backend/` folder. Never commit this file.
 
 ```
+# Required
 DATABASE_URL=postgresql://postgres:[YOUR-PASSWORD]@aws-1-us-east-2.pooler.supabase.com:5432/postgres
 SUPABASE_URL=https://[YOUR-PROJECT-REF].supabase.co
 SUPABASE_ANON_KEY=[YOUR-ANON-KEY]
+
+# Optional
+ALLOWED_ORIGINS=http://localhost:3000,http://localhost:8081
+DB_POOL_MIN=2
+DB_POOL_MAX=10
+LOG_FORMAT=json
 ```
 
-Find these values in your Supabase dashboard:
+Find the required values in your Supabase dashboard:
 - `DATABASE_URL` → **Project Settings → Database → Connection string → Session pooler**
 - `SUPABASE_URL` → **Project Settings → API → Project URL**
 - `SUPABASE_ANON_KEY` → **Project Settings → API → anon public key**
 
 ### 5. Initialize the database
 
-This creates all tables and seeds sample data into Supabase.
+This creates all tables and views in Supabase. Only needs to be run once on a fresh database.
 
 ```bash
 python init_db.py
 ```
 
-You should see: `Database initialised and seeded successfully.`
+You should see: `Database schema created successfully.`
 
-Verify by going to **Supabase dashboard → Table Editor** — you should see 6 tables with data.
+Verify by going to **Supabase dashboard → Table Editor** — you should see 6 tables. They will be empty until the scraper populates them with real data.
 
 ### 6. Start the server
 
@@ -81,7 +88,7 @@ Open `http://localhost:8000/docs` to explore and test all endpoints.
 | `POST` | `/auth/refresh` | No | Exchange refresh token for new access token |
 | `POST` | `/auth/logout` | Yes | Invalidate current session |
 | `GET` | `/health` | No | Server health check |
-| `GET` | `/deals` | Yes | Top deals ranked by protein/$ or calories/$ |
+| `GET` | `/deals` | Yes | Top deals ranked by chosen metric |
 | `GET` | `/apps` | Yes | List all tracked food delivery apps |
 | `GET` | `/restaurants` | Yes | List all restaurants |
 
@@ -90,14 +97,22 @@ Open `http://localhost:8000/docs` to explore and test all endpoints.
 | Parameter | Type | Default | Description |
 |-----------|------|---------|-------------|
 | `food` | string | required | Food to search for (e.g. `chicken`, `burger`) |
-| `metric` | string | `protein` | `protein` or `calories` |
+| `metric` | string | `protein` | `protein`, `calories`, or `lean_protein` |
 | `top_n` | integer | `3` | Number of results (1–20) |
 | `offset` | integer | `0` | Pagination offset |
+
+### Metrics explained
+
+| Metric | Formula | Best for |
+|--------|---------|----------|
+| `protein` | `protein_g / price` | Maximizing protein per dollar |
+| `calories` | `calories / price` | Maximizing calories per dollar (bulking) |
+| `lean_protein` | `protein_g × 100 / (price × calories)` | High protein, low calories, low price |
 
 ### Example request
 
 ```bash
-curl "http://localhost:8000/deals?food=chicken&metric=protein&top_n=3" \
+curl "http://localhost:8000/deals?food=chicken&metric=lean_protein&top_n=3" \
   -H "Authorization: Bearer YOUR_ACCESS_TOKEN"
 ```
 
@@ -123,17 +138,17 @@ The API currently allows requests from:
 - `http://localhost:3000` (React / Next.js)
 - `http://localhost:8081` (React Native / Expo)
 
-If your dev server runs on a different port, ask the backend team to add it.
+If your dev server runs on a different port, ask the backend team to add it to `ALLOWED_ORIGINS` in the `.env`.
 
 ### Typical app flow
 
 ```
 1. Show login screen
-2. POST /auth/login → store tokens
+2. POST /auth/login → store access_token and refresh_token
 3. User types food (e.g. "chicken")
-4. User selects metric (protein/$ or calories/$)
+4. User selects metric (protein, calories, or lean_protein)
 5. GET /deals?food=chicken&metric=protein → display top 3 results
-6. Each result shows: item name, restaurant, app, price, and value score
+6. Each result shows: item name, restaurant, app, price, value score, cost per gram of protein
 7. On token expiry → POST /auth/refresh → swap tokens silently
 8. On logout → POST /auth/logout → clear stored tokens
 ```
@@ -152,16 +167,19 @@ If your dev server runs on a different port, ask the backend team to add it.
       "restaurant": "Wendy's",
       "app": "DoorDash",
       "price": 6.49,
-      "calories": 380,
-      "protein_g": 34,
-      "carbs_g": 37,
-      "fat_g": 8,
+      "calories": 380.0,
+      "protein_g": 34.0,
+      "carbs_g": 37.0,
+      "fat_g": 8.0,
       "value_score": 5.24,
-      "metric": "protein_per_dollar"
+      "metric": "protein_per_dollar",
+      "cost_per_protein_g": 0.191
     }
   ]
 }
 ```
+
+`cost_per_protein_g` is the dollar cost per gram of protein — display it as e.g. **$0.19 / g protein**.
 
 ---
 
@@ -225,7 +243,7 @@ cur.execute("""
     ON CONFLICT (menu_item_id) DO NOTHING
 """, (item_id, 550, 25, 46, 30))
 
-# 5. Upsert price per app
+# 5. Upsert price per app (updates price if it already exists)
 cur.execute("SELECT id FROM apps WHERE name = %s", ("DoorDash",))
 app_id = cur.fetchone()["id"]
 
@@ -255,9 +273,9 @@ backend/
 ├── api.py          # FastAPI routes and endpoints
 ├── auth.py         # Supabase auth (signup, login, logout, JWT verification)
 ├── config.py       # Environment variable loading and validation
-├── db.py           # PostgreSQL connection helper
+├── db.py           # PostgreSQL connection pool (ThreadedConnectionPool)
 ├── find_deals.py   # CLI tool to query deals directly (dev/testing)
-├── init_db.py      # Creates tables and seeds sample data
+├── init_db.py      # Creates tables and views in Supabase (run once)
 ├── logger.py       # Logging setup (human-readable dev, JSON production)
 ├── schema.sql      # PostgreSQL table and view definitions
 ├── run.sh          # Starts the uvicorn server
