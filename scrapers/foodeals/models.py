@@ -27,12 +27,35 @@ class DealRecord:
     summary: str = ""
     price_text: str = ""
     offer_text: str = ""
+    deal_type: str = "other"
+    headline_price_amount: float | None = None
+    effective_price_amount: float | None = None
+    discount_amount: float | None = None
+    discount_percent: float | None = None
     redemption_channels: list[str] = field(default_factory=list)
     start_at: str | None = None
     end_at: str | None = None
     terms: str = ""
     store_scope: str = "national"
     confidence: str = "low"
+    requires_app: bool = False
+    requires_loyalty: bool = False
+    requires_new_user: bool = False
+    requires_promo_code: bool = False
+    requires_delivery: bool = False
+    requires_pickup: bool = False
+    requires_dine_in: bool = False
+    excludes_delivery: bool = False
+    one_time_use: bool = False
+    equal_or_lesser_value: bool = False
+    limited_time: bool = False
+    meal_deal: bool = False
+    participating_locations_only: bool = False
+    min_purchase_amount: float | None = None
+    min_order_amount: float | None = None
+    minimum_quantity: int | None = None
+    deal_items: list[dict[str, Any]] = field(default_factory=list)
+    conditions: list[dict[str, Any]] = field(default_factory=list)
     fetched_at: str = field(default_factory=utc_now_iso)
     raw_attributes: dict[str, Any] = field(default_factory=dict)
 

@@ -1,24 +1,17 @@
 """
-db_writer.py — writes scraped DealRecords into the Foodeals PostgreSQL database.
+db_writer.py - writes parsed deals and menu items into the v2 FoodDeals schema.
 
-Loads DATABASE_URL from backend/.env (same connection the API uses).
-
-What it writes per DealRecord:
-  - restaurants   : get-or-created by chain name
-  - menu_items    : upserted by (restaurant_id, title)
-  - item_prices   : upserted against every known app if a price is parseable
-  - deals         : delete-then-reinsert per chain so stale promos don't linger
-
-What it does NOT write (requires Nutritionix integration):
-  - nutrition     : calories, protein, carbs, fat
+Expected database objects come from backend/schema_v2_deals.sql.
 """
 
 from __future__ import annotations
 
 import os
 import re
-from dataclasses import dataclass, field
+import unicodedata
+from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
 import psycopg2
 import psycopg2.extras
@@ -26,39 +19,83 @@ from dotenv import load_dotenv
 
 from .models import DealRecord, MenuItem
 
-# Load from backend/.env if DATABASE_URL isn't already in the environment
 _BACKEND_ENV = Path(__file__).resolve().parents[2] / "backend" / ".env"
 load_dotenv(_BACKEND_ENV, override=False)
+
+_NON_ALNUM_RE = re.compile(r"[^a-z0-9]+")
+_PRICE_RE = re.compile(r"\$(\d+(?:\.\d{1,2})?)")
+_TRADEMARK_RE = re.compile(r"[®™]")
 
 
 @dataclass
 class WriteResult:
     chain_name: str
-    restaurants_inserted: int = 0
-    menu_items_inserted: int = 0
-    item_prices_upserted: int = 0
-    deals_inserted: int = 0
+    brands_inserted: int = 0
+    source_definitions_touched: int = 0
+    menu_items_upserted: int = 0
+    nutrition_upserted: int = 0
+    price_observations_inserted: int = 0
+    deals_upserted: int = 0
+    deal_items_inserted: int = 0
+    deal_conditions_inserted: int = 0
+    deal_tags_inserted: int = 0
     skipped_no_price: int = 0
 
     def __str__(self) -> str:
         return (
-            f"restaurants={self.restaurants_inserted} "
-            f"menu_items={self.menu_items_inserted} "
-            f"item_prices={self.item_prices_upserted} "
-            f"deals={self.deals_inserted} "
+            f"brands={self.brands_inserted} "
+            f"source_defs={self.source_definitions_touched} "
+            f"menu_items={self.menu_items_upserted} "
+            f"nutrition={self.nutrition_upserted} "
+            f"price_obs={self.price_observations_inserted} "
+            f"deals={self.deals_upserted} "
+            f"deal_items={self.deal_items_inserted} "
+            f"deal_conditions={self.deal_conditions_inserted} "
+            f"deal_tags={self.deal_tags_inserted} "
             f"skipped_no_price={self.skipped_no_price}"
         )
 
 
+def _normalize_key(text: str) -> str:
+    lowered = _TRADEMARK_RE.sub("", text).lower()
+    lowered = unicodedata.normalize("NFD", lowered)
+    lowered = "".join(ch for ch in lowered if not unicodedata.combining(ch))
+    lowered = _NON_ALNUM_RE.sub(" ", lowered)
+    return " ".join(lowered.split())
+
+
+def _slugify(text: str) -> str:
+    return _normalize_key(text).replace(" ", "_")
+
+
+def _canonical_key(text: str) -> str:
+    return _normalize_key(text).replace(" ", "_")
+
+
 def _parse_price(price_text: str) -> float | None:
-    """Extract the first dollar amount from text like '$3.99' or 'Starting at $4.79'."""
-    match = re.search(r"\$(\d+(?:\.\d{1,2})?)", price_text)
+    match = _PRICE_RE.search(price_text or "")
     return float(match.group(1)) if match else None
 
 
+def _confidence_score(confidence: str) -> float:
+    mapping = {
+        "low": 0.35,
+        "medium": 0.65,
+        "high": 0.85,
+        "confirmed": 0.95,
+    }
+    return mapping.get(confidence, 0.5)
+
+
 def _infer_deal_type(deal: DealRecord) -> str:
-    """Classify the deal type from its text."""
-    text = (deal.offer_text + " " + deal.title).lower()
+    if deal.deal_type and deal.deal_type != "other":
+        return deal.deal_type
+
+    text = f"{deal.title} {deal.offer_text}".lower()
+    if "buy one, add one" in text:
+        return "add_on_price"
+    if "meal deal" in text:
+        return "bundle_price"
     if "bogo" in text or "buy one" in text:
         return "bogo"
     if "free deliver" in text:
@@ -67,7 +104,17 @@ def _infer_deal_type(deal: DealRecord) -> str:
         return "free_item"
     if "% off" in text:
         return "percent_off"
+    if "value" in text:
+        return "value_menu"
     return "fixed_off"
+
+
+def _headline_value_text(deal: DealRecord) -> str:
+    if deal.price_text:
+        return deal.price_text
+    if "free" in deal.title.lower():
+        return "Free"
+    return deal.title
 
 
 class DBWriter:
@@ -92,164 +139,530 @@ class DBWriter:
         self.close()
 
     def write_deals(self, chain_name: str, deals: list[DealRecord]) -> WriteResult:
-        """
-        Write a batch of DealRecords for one chain into the database.
-
-        Restaurants and menu_items are get-or-created (safe to re-run).
-        item_prices are upserted (price updated on each run).
-        deals are deleted then re-inserted so expired promos are removed automatically.
-        """
         result = WriteResult(chain_name=chain_name)
-
         with self.con.cursor() as cur:
-            # Cache all known delivery apps {app_name: app_id}
-            cur.execute("SELECT id, name FROM apps ORDER BY name")
-            apps: dict[str, int] = {row["name"]: row["id"] for row in cur.fetchall()}
-
-            restaurant_id = self._get_or_create_restaurant(cur, chain_name, result)
-
-            # Delete stale deals before reinserting fresh ones
-            cur.execute("DELETE FROM deals WHERE restaurant_id = %s", (restaurant_id,))
+            brand_id = self._get_or_create_brand(cur, chain_name, result)
+            tag_ids = self._load_tag_ids(cur)
+            seen_keys: list[str] = []
 
             for deal in deals:
-                item_id = self._upsert_menu_item(cur, restaurant_id, deal, result)
-                self._upsert_item_prices(cur, item_id, apps, deal, result)
-                self._insert_deal(cur, restaurant_id, item_id, apps, deal, result)
+                self._upsert_source_definition(cur, brand_id, deal, result)
+                deal_id, canonical_key = self._upsert_deal(cur, brand_id, deal, result)
+                seen_keys.append(canonical_key)
+                self._replace_deal_children(cur, brand_id, deal_id, deal, tag_ids, result)
+
+            if seen_keys:
+                cur.execute(
+                    """
+                    UPDATE deals
+                       SET status = 'expired',
+                           updated_at = NOW()
+                     WHERE brand_id = %s
+                       AND status = 'active'
+                       AND NOT (canonical_key = ANY(%s))
+                    """,
+                    (brand_id, seen_keys),
+                )
+            else:
+                cur.execute(
+                    "UPDATE deals SET status = 'expired', updated_at = NOW() WHERE brand_id = %s AND status = 'active'",
+                    (brand_id,),
+                )
 
         self.con.commit()
         return result
 
     def write_menu_items(self, chain_name: str, items: list[MenuItem]) -> WriteResult:
-        """
-        Write a batch of MenuItem objects (with nutrition) into the database.
-
-        Inserts/updates: restaurants, menu_items, nutrition.
-        Does NOT touch item_prices — use the deals scraper for pricing.
-        """
         result = WriteResult(chain_name=chain_name)
-
         with self.con.cursor() as cur:
-            cur.execute("SELECT id, name FROM apps ORDER BY name")
-            apps: dict[str, int] = {row["name"]: row["id"] for row in cur.fetchall()}
-
-            restaurant_id = self._get_or_create_restaurant(cur, chain_name, result)
+            brand_id = self._get_or_create_brand(cur, chain_name, result)
 
             for item in items:
-                item_id = self._upsert_menu_item_from_menu(cur, restaurant_id, item, result)
+                item_id = self._upsert_menu_item(
+                    cur,
+                    brand_id=brand_id,
+                    item_name=item.name,
+                    category=item.category,
+                    description=item.description,
+                    result=result,
+                )
                 if item.calories is not None:
-                    self._upsert_nutrition(cur, item_id, item)
+                    self._upsert_menu_item_nutrition(cur, item_id, item, result)
                 if item.price is not None:
-                    self._upsert_item_prices(cur, item_id, apps, item, result)
+                    self._insert_price_observation(cur, item_id, item.price, result)
+                else:
+                    result.skipped_no_price += 1
 
         self.con.commit()
         return result
 
-    def _upsert_menu_item_from_menu(
-        self, cur, restaurant_id: int, item: MenuItem, result: WriteResult
-    ) -> int:
-        cur.execute("""
-            INSERT INTO menu_items (restaurant_id, name, category)
-            VALUES (%s, %s, %s)
-            ON CONFLICT (restaurant_id, name) DO UPDATE
-                SET category = EXCLUDED.category
-        """, (restaurant_id, item.name, item.category or None))
-        if cur.rowcount:
-            result.menu_items_inserted += 1
-
-        cur.execute(
-            "SELECT id FROM menu_items WHERE restaurant_id = %s AND name = %s",
-            (restaurant_id, item.name),
-        )
-        return cur.fetchone()["id"]
-
-    def _upsert_nutrition(self, cur, item_id: int, item: MenuItem) -> None:
-        cur.execute("""
-            INSERT INTO nutrition (menu_item_id, calories, protein_g, carbs_g, fat_g, serving_size_g)
-            VALUES (%s, %s, %s, %s, %s, %s)
-            ON CONFLICT (menu_item_id) DO UPDATE
-                SET calories      = EXCLUDED.calories,
-                    protein_g     = EXCLUDED.protein_g,
-                    carbs_g       = EXCLUDED.carbs_g,
-                    fat_g         = EXCLUDED.fat_g,
-                    serving_size_g = EXCLUDED.serving_size_g,
-                    last_updated  = NOW()
-        """, (item_id, item.calories, item.protein_g, item.carbs_g, item.fat_g, item.serving_size_g))
-
-    # ── private helpers ───────────────────────────────────────────────────────
-
-    def _get_or_create_restaurant(self, cur, name: str, result: WriteResult) -> int:
-        cur.execute("SELECT id FROM restaurants WHERE name = %s", (name,))
+    def _get_or_create_brand(self, cur, chain_name: str, result: WriteResult) -> int:
+        slug = _slugify(chain_name)
+        cur.execute("SELECT id FROM brands WHERE slug = %s", (slug,))
         row = cur.fetchone()
         if row:
             return row["id"]
-        cur.execute(
-            "INSERT INTO restaurants (name, cuisine_type) VALUES (%s, %s) RETURNING id",
-            (name, "Fast Food"),
-        )
-        result.restaurants_inserted += 1
-        return cur.fetchone()["id"]
 
-    def _upsert_menu_item(self, cur, restaurant_id: int, deal: DealRecord, result: WriteResult) -> int:
-        cur.execute("""
-            INSERT INTO menu_items (restaurant_id, name, description)
+        cur.execute(
+            """
+            INSERT INTO brands (slug, name, category)
             VALUES (%s, %s, %s)
-            ON CONFLICT (restaurant_id, name) DO NOTHING
-        """, (restaurant_id, deal.title, deal.summary or None))
-        if cur.rowcount:
-            result.menu_items_inserted += 1
-
-        cur.execute(
-            "SELECT id FROM menu_items WHERE restaurant_id = %s AND name = %s",
-            (restaurant_id, deal.title),
+            RETURNING id
+            """,
+            (slug, chain_name, "fast_food"),
         )
+        result.brands_inserted += 1
         return cur.fetchone()["id"]
 
-    def _upsert_item_prices(
+    def _upsert_source_definition(
         self,
         cur,
-        item_id: int,
-        apps: dict[str, int],
-        deal_or_item,
-        result: WriteResult,
-    ) -> None:
-        # Accept either a DealRecord (has price_text) or a MenuItem (has price)
-        if hasattr(deal_or_item, "price_text"):
-            price = _parse_price(deal_or_item.price_text)
-        else:
-            price = deal_or_item.price
-
-        if price is None:
-            result.skipped_no_price += 1
-            return
-        for app_id in apps.values():
-            cur.execute("""
-                INSERT INTO item_prices (menu_item_id, app_id, price)
-                VALUES (%s, %s, %s)
-                ON CONFLICT (menu_item_id, app_id)
-                DO UPDATE SET price = EXCLUDED.price, last_updated = NOW()
-            """, (item_id, app_id, price))
-            result.item_prices_upserted += 1
-
-    def _insert_deal(
-        self,
-        cur,
-        restaurant_id: int,
-        item_id: int,
-        apps: dict[str, int],
+        brand_id: int,
         deal: DealRecord,
         result: WriteResult,
     ) -> None:
-        # Associate with the first known app; NULL if no apps are seeded yet
-        app_id = next(iter(apps.values()), None)
-        cur.execute("""
-            INSERT INTO deals (restaurant_id, menu_item_id, app_id, deal_type, starts_at, expires_at)
-            VALUES (%s, %s, %s, %s, %s, %s)
-        """, (
-            restaurant_id,
-            item_id,
-            app_id,
-            _infer_deal_type(deal),
-            deal.start_at,
-            deal.end_at,
-        ))
-        result.deals_inserted += 1
+        source_kind = "offers_page"
+        name_lower = (deal.source_name or "").lower()
+        if "reward" in name_lower:
+            source_kind = "rewards_page"
+        elif "menu" in name_lower:
+            source_kind = "menu_page"
+
+        cur.execute(
+            """
+            INSERT INTO source_definitions (
+                brand_id,
+                source_name,
+                source_kind,
+                source_url,
+                parser_name,
+                parser_version,
+                fetch_method,
+                is_active
+            )
+            VALUES (%s, %s, %s, %s, %s, %s, %s, TRUE)
+            ON CONFLICT (brand_id, source_name) DO UPDATE
+                SET source_url = EXCLUDED.source_url,
+                    source_kind = EXCLUDED.source_kind,
+                    parser_name = EXCLUDED.parser_name,
+                    parser_version = EXCLUDED.parser_version,
+                    updated_at = NOW()
+            """,
+            (
+                brand_id,
+                deal.source_name,
+                source_kind,
+                deal.source_url,
+                f"{deal.chain_slug}_parser",
+                "v2",
+                "http",
+            ),
+        )
+        result.source_definitions_touched += 1
+
+    def _upsert_menu_item(
+        self,
+        cur,
+        *,
+        brand_id: int,
+        item_name: str,
+        category: str | None = None,
+        description: str | None = None,
+        result: WriteResult,
+    ) -> int:
+        clean_name = _TRADEMARK_RE.sub("", item_name).strip()
+        canonical_key = _canonical_key(clean_name)
+        cur.execute(
+            """
+            INSERT INTO menu_items (
+                brand_id,
+                canonical_key,
+                name,
+                category,
+                description
+            )
+            VALUES (%s, %s, %s, %s, %s)
+            ON CONFLICT (brand_id, canonical_key) DO UPDATE
+                SET name = EXCLUDED.name,
+                    category = COALESCE(EXCLUDED.category, menu_items.category),
+                    description = COALESCE(EXCLUDED.description, menu_items.description),
+                    updated_at = NOW()
+            RETURNING id
+            """,
+            (
+                brand_id,
+                canonical_key,
+                clean_name,
+                category or None,
+                description or None,
+            ),
+        )
+        result.menu_items_upserted += 1
+        return cur.fetchone()["id"]
+
+    def _upsert_menu_item_nutrition(
+        self,
+        cur,
+        item_id: int,
+        item: MenuItem,
+        result: WriteResult,
+    ) -> None:
+        cur.execute(
+            """
+            INSERT INTO menu_item_nutrition (
+                menu_item_id,
+                nutrition_source_name,
+                serving_basis,
+                serving_size_g,
+                calories,
+                protein_g,
+                carbs_g,
+                fat_g,
+                nutrition_confidence,
+                last_verified_at
+            )
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, NOW())
+            ON CONFLICT (menu_item_id) DO UPDATE
+                SET nutrition_source_name = EXCLUDED.nutrition_source_name,
+                    serving_basis = EXCLUDED.serving_basis,
+                    serving_size_g = EXCLUDED.serving_size_g,
+                    calories = EXCLUDED.calories,
+                    protein_g = EXCLUDED.protein_g,
+                    carbs_g = EXCLUDED.carbs_g,
+                    fat_g = EXCLUDED.fat_g,
+                    nutrition_confidence = EXCLUDED.nutrition_confidence,
+                    last_verified_at = NOW(),
+                    updated_at = NOW()
+            """,
+            (
+                item_id,
+                "USDA FoodData Central",
+                "per_100g",
+                item.serving_size_g,
+                item.calories,
+                item.protein_g,
+                item.carbs_g,
+                item.fat_g,
+                "medium",
+            ),
+        )
+        result.nutrition_upserted += 1
+
+    def _insert_price_observation(
+        self,
+        cur,
+        item_id: int,
+        price_amount: float,
+        result: WriteResult,
+    ) -> None:
+        cur.execute(
+            """
+            INSERT INTO menu_item_price_observations (
+                menu_item_id,
+                price_kind,
+                price_amount,
+                currency_code,
+                observed_at,
+                is_estimated
+            )
+            VALUES (%s, %s, %s, %s, NOW(), %s)
+            """,
+            (item_id, "base_menu", price_amount, "USD", True),
+        )
+        result.price_observations_inserted += 1
+
+    def _upsert_deal(
+        self,
+        cur,
+        brand_id: int,
+        deal: DealRecord,
+        result: WriteResult,
+    ) -> tuple[int, str]:
+        canonical_key = f"{_slugify(deal.chain_name)}:{_canonical_key(deal.title)}"
+        deal_type = _infer_deal_type(deal)
+        review_state = "auto_approved" if deal.confidence in {"high", "confirmed"} else "pending"
+        headline_price = (
+            deal.headline_price_amount
+            if deal.headline_price_amount is not None
+            else _parse_price(deal.price_text)
+        )
+        cur.execute(
+            """
+            INSERT INTO deals (
+                brand_id,
+                canonical_key,
+                title,
+                summary,
+                offer_text,
+                terms,
+                source_name,
+                source_url,
+                deal_type,
+                store_scope,
+                status,
+                review_state,
+                confidence,
+                parser_confidence_score,
+                location_participation_confidence,
+                price_text,
+                headline_value_text,
+                headline_price_amount,
+                effective_price_amount,
+                discount_amount,
+                discount_percent,
+                requires_app,
+                requires_loyalty,
+                requires_new_user,
+                requires_promo_code,
+                requires_delivery,
+                requires_pickup,
+                requires_dine_in,
+                excludes_delivery,
+                one_time_use,
+                equal_or_lesser_value,
+                limited_time,
+                meal_deal,
+                min_purchase_amount,
+                min_order_amount,
+                minimum_quantity,
+                start_at,
+                end_at,
+                last_seen_at,
+                freshness_checked_at,
+                raw_attributes
+            )
+            VALUES (
+                %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, 'active', %s, %s, %s, %s,
+                %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s,
+                %s, %s, %s, %s, %s, %s, %s, NOW(), NOW(), %s
+            )
+            ON CONFLICT (canonical_key) DO UPDATE
+                SET title = EXCLUDED.title,
+                    summary = EXCLUDED.summary,
+                    offer_text = EXCLUDED.offer_text,
+                    terms = EXCLUDED.terms,
+                    source_name = EXCLUDED.source_name,
+                    source_url = EXCLUDED.source_url,
+                    deal_type = EXCLUDED.deal_type,
+                    store_scope = EXCLUDED.store_scope,
+                    status = 'active',
+                    review_state = EXCLUDED.review_state,
+                    confidence = EXCLUDED.confidence,
+                    parser_confidence_score = EXCLUDED.parser_confidence_score,
+                    location_participation_confidence = EXCLUDED.location_participation_confidence,
+                    price_text = EXCLUDED.price_text,
+                    headline_value_text = EXCLUDED.headline_value_text,
+                    headline_price_amount = EXCLUDED.headline_price_amount,
+                    effective_price_amount = EXCLUDED.effective_price_amount,
+                    discount_amount = EXCLUDED.discount_amount,
+                    discount_percent = EXCLUDED.discount_percent,
+                    requires_app = EXCLUDED.requires_app,
+                    requires_loyalty = EXCLUDED.requires_loyalty,
+                    requires_new_user = EXCLUDED.requires_new_user,
+                    requires_promo_code = EXCLUDED.requires_promo_code,
+                    requires_delivery = EXCLUDED.requires_delivery,
+                    requires_pickup = EXCLUDED.requires_pickup,
+                    requires_dine_in = EXCLUDED.requires_dine_in,
+                    excludes_delivery = EXCLUDED.excludes_delivery,
+                    one_time_use = EXCLUDED.one_time_use,
+                    equal_or_lesser_value = EXCLUDED.equal_or_lesser_value,
+                    limited_time = EXCLUDED.limited_time,
+                    meal_deal = EXCLUDED.meal_deal,
+                    min_purchase_amount = EXCLUDED.min_purchase_amount,
+                    min_order_amount = EXCLUDED.min_order_amount,
+                    minimum_quantity = EXCLUDED.minimum_quantity,
+                    start_at = EXCLUDED.start_at,
+                    end_at = EXCLUDED.end_at,
+                    last_seen_at = NOW(),
+                    freshness_checked_at = NOW(),
+                    raw_attributes = EXCLUDED.raw_attributes,
+                    updated_at = NOW()
+            RETURNING id
+            """,
+            (
+                brand_id,
+                canonical_key,
+                deal.title,
+                deal.summary or None,
+                deal.offer_text or None,
+                deal.terms or None,
+                deal.source_name or None,
+                deal.source_url or None,
+                deal_type,
+                "participating_locations"
+                if deal.participating_locations_only
+                else (deal.store_scope or "national"),
+                review_state,
+                deal.confidence,
+                _confidence_score(deal.confidence),
+                0.65 if deal.participating_locations_only else 0.95,
+                deal.price_text or None,
+                _headline_value_text(deal),
+                headline_price,
+                deal.effective_price_amount,
+                deal.discount_amount,
+                deal.discount_percent,
+                deal.requires_app,
+                deal.requires_loyalty,
+                deal.requires_new_user,
+                deal.requires_promo_code,
+                deal.requires_delivery,
+                deal.requires_pickup,
+                deal.requires_dine_in,
+                deal.excludes_delivery,
+                deal.one_time_use,
+                deal.equal_or_lesser_value,
+                deal.limited_time,
+                deal.meal_deal,
+                deal.min_purchase_amount,
+                deal.min_order_amount,
+                deal.minimum_quantity,
+                deal.start_at,
+                deal.end_at,
+                psycopg2.extras.Json(deal.raw_attributes or {}),
+            ),
+        )
+        result.deals_upserted += 1
+        return cur.fetchone()["id"], canonical_key
+
+    def _replace_deal_children(
+        self,
+        cur,
+        brand_id: int,
+        deal_id: int,
+        deal: DealRecord,
+        tag_ids: dict[str, int],
+        result: WriteResult,
+    ) -> None:
+        cur.execute("DELETE FROM deal_menu_items WHERE deal_id = %s", (deal_id,))
+        cur.execute("DELETE FROM deal_conditions WHERE deal_id = %s", (deal_id,))
+        cur.execute("DELETE FROM deal_tags WHERE deal_id = %s", (deal_id,))
+
+        for item in deal.deal_items:
+            item_name = str(item.get("item_name_text", "")).strip()
+            if not item_name:
+                continue
+            menu_item_id = self._upsert_menu_item(
+                cur,
+                brand_id=brand_id,
+                item_name=item_name,
+                result=result,
+            )
+            cur.execute(
+                """
+                INSERT INTO deal_menu_items (
+                    deal_id,
+                    menu_item_id,
+                    item_name_text,
+                    item_role,
+                    quantity,
+                    size_text,
+                    selection_group,
+                    discount_kind,
+                    benefit_price_amount,
+                    benefit_text,
+                    match_confidence,
+                    notes
+                )
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                """,
+                (
+                    deal_id,
+                    menu_item_id,
+                    item_name,
+                    item.get("item_role"),
+                    item.get("quantity", 1),
+                    item.get("size_text"),
+                    item.get("selection_group"),
+                    item.get("discount_kind"),
+                    item.get("benefit_price_amount"),
+                    item.get("benefit_text"),
+                    item.get("match_confidence", "medium"),
+                    item.get("notes"),
+                ),
+            )
+            result.deal_items_inserted += 1
+
+        for index, condition in enumerate(deal.conditions, start=1):
+            cur.execute(
+                """
+                INSERT INTO deal_conditions (
+                    deal_id,
+                    condition_group,
+                    condition_type,
+                    operator_text,
+                    value_text,
+                    value_numeric,
+                    unit,
+                    display_text,
+                    raw_text,
+                    sort_order
+                )
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                """,
+                (
+                    deal_id,
+                    condition.get("condition_group"),
+                    condition.get("condition_type"),
+                    condition.get("operator_text"),
+                    condition.get("value_text"),
+                    condition.get("value_numeric"),
+                    condition.get("unit"),
+                    condition.get("display_text"),
+                    condition.get("raw_text"),
+                    index,
+                ),
+            )
+            result.deal_conditions_inserted += 1
+
+        for slug in self._collect_deal_tag_slugs(deal):
+            tag_id = tag_ids.get(slug)
+            if tag_id is None:
+                continue
+            cur.execute(
+                "INSERT INTO deal_tags (deal_id, tag_id) VALUES (%s, %s) ON CONFLICT DO NOTHING",
+                (deal_id, tag_id),
+            )
+            result.deal_tags_inserted += 1
+
+    def _load_tag_ids(self, cur) -> dict[str, int]:
+        cur.execute("SELECT id, slug FROM tags")
+        return {row["slug"]: row["id"] for row in cur.fetchall()}
+
+    def _collect_deal_tag_slugs(self, deal: DealRecord) -> set[str]:
+        tags: set[str] = set()
+
+        if deal.requires_app:
+            tags.add("app_required")
+        if deal.requires_loyalty:
+            tags.add("loyalty_required")
+        if deal.requires_new_user:
+            tags.add("new_user_only")
+        if deal.one_time_use:
+            tags.add("one_time_use")
+        if deal.limited_time:
+            tags.add("limited_time")
+        if deal.min_purchase_amount is not None:
+            tags.add("min_purchase")
+        if deal.meal_deal:
+            tags.add("meal_deal")
+
+        title_and_text = f"{deal.title} {deal.summary} {deal.offer_text}".lower()
+        if "breakfast" in title_and_text:
+            tags.add("breakfast")
+        if "late night" in title_and_text:
+            tags.add("late_night")
+
+        for item in deal.deal_items:
+            item_name = str(item.get("item_name_text", "")).lower()
+            if "burger" in item_name or "mcdouble" in item_name or "cheeseburger" in item_name:
+                tags.add("burger")
+                tags.add("beef")
+            if "chicken" in item_name or "mcnuggets" in item_name or "wrap" in item_name:
+                tags.add("chicken")
+            if "fries" in item_name or "hash brown" in item_name:
+                tags.add("fries")
+            if "drink" in item_name or "coffee" in item_name or "coke" in item_name or "sprite" in item_name:
+                tags.add("drink")
+
+        return tags

@@ -16,6 +16,7 @@ const dealListEl = document.getElementById("deal-list");
 const dealCountPillEl = document.getElementById("deal-count-pill");
 const rawSourceTabsEl = document.getElementById("raw-source-tabs");
 const rawSourceDetailEl = document.getElementById("raw-source-detail");
+const dealBreakdownEl = document.getElementById("deal-breakdown");
 const dealJsonEl = document.getElementById("deal-json");
 const crawlJsonEl = document.getElementById("crawl-json");
 const refreshButtonEl = document.getElementById("refresh-button");
@@ -143,13 +144,19 @@ function renderDeals() {
     }
 
     const chips = [
-      deal.price_text || "No price",
+      humanDealType(deal.deal_type || "other"),
+      deal.effective_price_amount != null
+        ? `Effective ${formatCurrency(deal.effective_price_amount)}`
+        : (deal.price_text || "No price"),
       `Confidence: ${deal.confidence || "unknown"}`,
-      deal.source_name || "Unknown source",
+      deal.deal_items?.length ? `${deal.deal_items.length} items` : null,
+      deal.conditions?.length ? `${deal.conditions.length} conditions` : null,
     ]
       .filter(Boolean)
       .map((chip) => `<span class="deal-chip">${escapeHtml(chip)}</span>`)
       .join("");
+
+    const flags = buildFlagPills(deal).join("");
 
     card.innerHTML = `
       <div class="deal-card-top">
@@ -157,7 +164,9 @@ function renderDeals() {
       </div>
       <div class="deal-card-summary">${escapeHtml(truncate(deal.summary || deal.offer_text || "", 260))}</div>
       <div class="deal-chip-row">${chips}</div>
+      ${flags ? `<div class="deal-flag-row">${flags}</div>` : ""}
       <div class="deal-card-meta">
+        Source: ${escapeHtml(deal.source_name || "Unknown source")}<br>
         Fetched: ${escapeHtml(deal.fetched_at || "unknown")}
       </div>
     `;
@@ -217,10 +226,170 @@ function renderRawSources() {
 function renderJsonPanels() {
   const deals = state.chain.normalized?.deals || [];
   const selectedDeal = deals[state.selectedDealIndex] || null;
+  renderDealBreakdown(selectedDeal);
   dealJsonEl.textContent = selectedDeal ? JSON.stringify(selectedDeal, null, 2) : "Select a parsed deal card.";
   crawlJsonEl.textContent = state.chain.normalized
     ? JSON.stringify(state.chain.normalized, null, 2)
     : "No normalized payload found for this chain.";
+}
+
+function renderDealBreakdown(deal) {
+  if (!deal) {
+    dealBreakdownEl.className = "deal-breakdown empty-state";
+    dealBreakdownEl.textContent = "Select a parsed deal card.";
+    return;
+  }
+
+  const statRows = [
+    breakdownStat("Deal Type", humanDealType(deal.deal_type || "other")),
+    breakdownStat("Headline", formatMaybePrice(deal.headline_price_amount, deal.price_text)),
+    breakdownStat("Effective", formatMaybePrice(deal.effective_price_amount, "Unknown")),
+    breakdownStat("Min Purchase", formatMaybePrice(deal.min_purchase_amount, "None")),
+    breakdownStat("Store Scope", humanStoreScope(deal.store_scope || "national")),
+    breakdownStat("Confidence", deal.confidence || "unknown"),
+  ].join("");
+
+  const flags = buildFlagPills(deal).join("") || '<span class="muted-inline">No structured flags</span>';
+
+  const dealItems = (deal.deal_items || []).length
+    ? renderStructuredList(
+        deal.deal_items.map((item) => {
+          const parts = [
+            `<strong>${escapeHtml(item.item_name_text || "Unknown item")}</strong>`,
+            escapeHtml(humanItemRole(item.item_role || "unknown")),
+          ];
+          if (item.selection_group) {
+            parts.push(`group ${escapeHtml(item.selection_group)}`);
+          }
+          if (item.discount_kind) {
+            parts.push(escapeHtml(humanDiscountKind(item.discount_kind)));
+          }
+          if (item.benefit_price_amount != null) {
+            parts.push(`benefit ${escapeHtml(formatCurrency(item.benefit_price_amount))}`);
+          }
+          if (item.notes) {
+            parts.push(escapeHtml(item.notes));
+          }
+          return parts.join(" • ");
+        }),
+      )
+    : '<div class="muted-inline">No structured deal items</div>';
+
+  const conditions = (deal.conditions || []).length
+    ? renderStructuredList(
+        deal.conditions.map((condition) => {
+          const parts = [
+            `<strong>${escapeHtml(condition.display_text || condition.condition_type || "Condition")}</strong>`,
+          ];
+          if (condition.value_text) {
+            parts.push(escapeHtml(condition.value_text));
+          }
+          if (condition.value_numeric != null && condition.unit) {
+            parts.push(`${escapeHtml(String(condition.value_numeric))} ${escapeHtml(condition.unit)}`);
+          }
+          if (condition.raw_text) {
+            parts.push(escapeHtml(truncate(condition.raw_text, 160)));
+          }
+          return parts.join(" • ");
+        }),
+      )
+    : '<div class="muted-inline">No structured conditions</div>';
+
+  dealBreakdownEl.className = "deal-breakdown";
+  dealBreakdownEl.innerHTML = `
+    <div class="breakdown-grid">
+      ${statRows}
+    </div>
+    <div class="breakdown-section">
+      <p class="eyebrow">Flags</p>
+      <div class="deal-flag-row">${flags}</div>
+    </div>
+    <div class="breakdown-section">
+      <p class="eyebrow">Discounted / Eligible Items</p>
+      ${dealItems}
+    </div>
+    <div class="breakdown-section">
+      <p class="eyebrow">Conditions</p>
+      ${conditions}
+    </div>
+  `;
+}
+
+function breakdownStat(label, value) {
+  return `
+    <div class="breakdown-stat">
+      <span class="breakdown-stat-label">${escapeHtml(label)}</span>
+      <strong class="breakdown-stat-value">${escapeHtml(value)}</strong>
+    </div>
+  `;
+}
+
+function renderStructuredList(items) {
+  return `<div class="structured-list">${items.map((item) => `<div class="structured-row">${item}</div>`).join("")}</div>`;
+}
+
+function buildFlagPills(deal) {
+  const flagMap = [
+    [deal.requires_app, "App only"],
+    [deal.requires_loyalty, "Rewards"],
+    [deal.requires_new_user, "New user"],
+    [deal.one_time_use, "One-time"],
+    [deal.equal_or_lesser_value, "Equal/lesser"],
+    [deal.limited_time, "Limited time"],
+    [deal.meal_deal, "Meal deal"],
+    [deal.participating_locations_only, "Participating only"],
+    [deal.excludes_delivery, "No delivery"],
+  ];
+  return flagMap
+    .filter(([enabled]) => Boolean(enabled))
+    .map(([, label]) => `<span class="deal-flag">${escapeHtml(label)}</span>`);
+}
+
+function humanDealType(value) {
+  const mapping = {
+    free_item: "Free item",
+    add_on_price: "Add one price",
+    bundle_price: "Bundle price",
+    value_menu: "Value menu",
+    bogo: "BOGO",
+    fixed_off: "Fixed discount",
+    percent_off: "Percent off",
+    free_delivery: "Free delivery",
+    other: "Other",
+  };
+  return mapping[value] || titleCaseFromToken(value);
+}
+
+function humanStoreScope(value) {
+  return titleCaseFromToken(value).replaceAll("Participating Locations", "Participating locations");
+}
+
+function humanItemRole(value) {
+  return titleCaseFromToken(value);
+}
+
+function humanDiscountKind(value) {
+  return titleCaseFromToken(value);
+}
+
+function titleCaseFromToken(value) {
+  return String(value)
+    .split("_")
+    .filter(Boolean)
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join(" ");
+}
+
+function formatCurrency(amount) {
+  return new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: "USD",
+    maximumFractionDigits: amount % 1 === 0 ? 0 : 2,
+  }).format(amount);
+}
+
+function formatMaybePrice(amount, fallback) {
+  return amount != null ? formatCurrency(amount) : fallback;
 }
 
 function truncate(text, maxLength) {

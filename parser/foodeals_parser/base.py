@@ -153,8 +153,9 @@ class BaseChainParser(ABC):
         confidence: str = "confirmed",
         redemption_channels: list[str] | None = None,
         raw_attributes: dict | None = None,
+        **extra_fields,
     ) -> DealRecord:
-        return DealRecord(
+        payload = dict(
             chain_slug=document.chain_slug,
             chain_name=document.chain_name,
             source_name=document.source_name,
@@ -171,3 +172,5 @@ class BaseChainParser(ABC):
             fetched_at=document.fetched_at,
             raw_attributes=raw_attributes or {},
         )
+        payload.update(extra_fields)
+        return DealRecord(**payload)
