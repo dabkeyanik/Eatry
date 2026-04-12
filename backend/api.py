@@ -4,7 +4,7 @@ Run with: uvicorn api:app --reload
 """
 
 import re
-from contextlib import contextmanager
+from contextlib import contextmanager, asynccontextmanager
 from fastapi import FastAPI, Query, HTTPException, Depends, Request, Security
 from fastapi.middleware.cors import CORSMiddleware
 from starlette.middleware.base import BaseHTTPMiddleware
@@ -22,20 +22,18 @@ log = get_logger("foodeals.api")
 # ── rate limiter ──────────────────────────────────────────────────────────────
 limiter = Limiter(key_func=get_remote_address)
 
-app = FastAPI(title="Foodeals API", version="1.0.0")
-app.state.limiter = limiter
-app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 
-
-@app.on_event("startup")
-def on_startup():
+@asynccontextmanager
+async def lifespan(app: FastAPI):
     db.init_pool()
     log.info(f"Foodeals API started — CORS origins: {config.ALLOWED_ORIGINS}")
-
-
-@app.on_event("shutdown")
-def on_shutdown():
+    yield
     db.close_pool()
+
+
+app = FastAPI(title="Foodeals API", version="1.0.0", lifespan=lifespan)
+app.state.limiter = limiter
+app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 
 
 # ── middleware ────────────────────────────────────────────────────────────────

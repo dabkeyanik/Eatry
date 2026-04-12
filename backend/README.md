@@ -266,6 +266,34 @@ Run the scraper on a schedule (nightly recommended) to keep prices fresh. Prices
 
 ---
 
+## Testing
+
+Tests run entirely offline — no real database or Supabase project needed. The DB and auth dependencies are mocked.
+
+### Run the test suite
+
+```bash
+python -m pytest tests/ -v
+```
+
+### What is tested
+
+| File | What it covers |
+|------|---------------|
+| `tests/test_health.py` | `/health` status code and response body |
+| `tests/test_sanitize.py` | `sanitize_food()` — normal input, special chars stripped, truncation, empty/injection raises 400 |
+| `tests/test_deals.py` | Auth guard, all invalid query params (metric, top_n, offset), response shape, ranking, pagination, SQL injection |
+| `tests/test_auth.py` | Signup, login, refresh, logout — success paths and failure cases |
+
+### Adding new tests
+
+- Put test files in `backend/tests/`
+- Use the `authed_client` fixture (from `conftest.py`) for any endpoint that requires a token
+- Use `unittest.mock.patch("api.query_deals", return_value=[...])` to mock DB results
+- Use `unittest.mock.patch("httpx.post", return_value=...)` to mock Supabase Auth calls
+
+---
+
 ## Project Structure
 
 ```
@@ -281,5 +309,11 @@ backend/
 ├── run.sh          # Starts the uvicorn server
 ├── requirements.txt
 ├── .env.example    # Template for environment variables
+├── tests/
+│   ├── conftest.py       # Shared fixtures (client, authed_client, FAKE_ROW)
+│   ├── test_health.py
+│   ├── test_sanitize.py
+│   ├── test_deals.py
+│   └── test_auth.py
 └── README.md       # This file
 ```
