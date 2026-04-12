@@ -4,7 +4,8 @@ Run once on a new database:  python init_db.py
 """
 
 import os
-import db
+import psycopg2
+import config
 
 SCHEMA_PATH = os.path.join(os.path.dirname(__file__), "schema.sql")
 
@@ -13,7 +14,7 @@ def init_db():
     with open(SCHEMA_PATH, "r") as f:
         schema = f.read()
 
-    con = db.get_connection()
+    con = psycopg2.connect(config.DATABASE_URL)
     cur = con.cursor()
 
     # Strip comment lines first, then split on semicolons

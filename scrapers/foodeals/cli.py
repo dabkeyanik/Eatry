@@ -39,7 +39,27 @@ def build_parser() -> argparse.ArgumentParser:
         default=str(DEFAULT_STORAGE_ROOT),
         help="Scraper workspace root where local data/ will be written",
     )
+    scrape_parser.add_argument(
+        "--write-db",
+        action="store_true",
+        help="Write scraped deals into the Supabase database (requires DATABASE_URL in backend/.env)",
+    )
     scrape_parser.set_defaults(func=run_scrape)
+
+    menu_parser = subparsers.add_parser("menu", help="Scrape full menu + nutrition via Nutritionix")
+    menu_parser.add_argument(
+        "--chain",
+        required=True,
+        choices=["all", "mcdonalds"],
+        help="Chain to scrape, or 'all'",
+    )
+    menu_parser.add_argument(
+        "--write-db",
+        action="store_true",
+        help="Write results into the Supabase database",
+    )
+    menu_parser.set_defaults(func=run_menu)
+
     return parser
 
 
@@ -53,12 +73,65 @@ def run_scrape(args: argparse.Namespace) -> int:
     store = DealDataStore(Path(args.root).resolve())
     scrapers = iter_scrapers() if args.chain == "all" else [get_scraper(args.chain)]
 
-    for scraper in scrapers:
-        result = scraper.scrape(store)
-        print(
-            f"{result.chain_slug}: sources={result.source_count} "
-            f"deals={result.deal_count} normalized={result.normalized_path}"
-        )
+    writer = None
+    if args.write_db:
+        from .db_writer import DBWriter
+        writer = DBWriter()
+
+    try:
+        for scraper in scrapers:
+            result = scraper.scrape(store)
+            print(
+                f"{result.chain_slug}: sources={result.source_count} "
+                f"deals={result.deal_count} normalized={result.normalized_path}"
+            )
+            if writer and result.deals:
+                write_result = writer.write_deals(result.chain_name, result.deals)
+                print(f"  -> db: {write_result}")
+    finally:
+        if writer:
+            writer.close()
+
+    return 0
+
+
+def run_menu(args: argparse.Namespace) -> int:
+    from .nutritionix import NutritionixClient
+    from .scrapers.franchises.mcdonalds_menu import McDonaldsMenuScraper
+
+    MENU_SCRAPERS = {
+        "mcdonalds": McDonaldsMenuScraper,
+    }
+
+    chains = list(MENU_SCRAPERS.keys()) if args.chain == "all" else [args.chain]
+
+    try:
+        nutritionix = NutritionixClient()
+    except RuntimeError as exc:
+        print(f"ERROR: {exc}")
+        return 1
+
+    writer = None
+    if args.write_db:
+        from .db_writer import DBWriter
+        writer = DBWriter()
+
+    try:
+        for chain in chains:
+            scraper = MENU_SCRAPERS[chain]()
+            print(f"Scraping {scraper.chain_name} menu...")
+            items = scraper.scrape(nutritionix)
+            enriched = sum(1 for i in items if i.calories is not None)
+            priced = sum(1 for i in items if i.price is not None)
+            print(f"  {len(items)} items, {enriched} with nutrition, {priced} with price")
+
+            if writer:
+                write_result = writer.write_menu_items(scraper.chain_name, items)
+                print(f"  -> db: {write_result}")
+    finally:
+        if writer:
+            writer.close()
+
     return 0
 
 

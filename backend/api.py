@@ -84,29 +84,34 @@ def query_deals(food: str, metric: str, top_n: int, offset: int) -> list[dict]:
     value_col = METRICS[metric]
 
     sql = f"""
-        SELECT
-            mi.name       AS item,
-            r.name        AS restaurant,
-            a.name        AS app,
-            ip.price      AS price,
-            n.calories    AS calories,
-            n.protein_g   AS protein_g,
-            n.carbs_g     AS carbs_g,
-            n.fat_g       AS fat_g,
-            {value_col}   AS value_score,
-            ROUND(ip.price / NULLIF(n.protein_g, 0), 3) AS cost_per_protein_g
-        FROM menu_items    mi
-        JOIN restaurants   r  ON r.id = mi.restaurant_id
-        JOIN item_prices   ip ON ip.menu_item_id = mi.id
-        JOIN apps          a  ON a.id = ip.app_id
-        JOIN nutrition     n  ON n.menu_item_id = mi.id
-        WHERE ip.price > 0
-          AND (
-            mi.name          ILIKE %(q)s
-            OR r.name        ILIKE %(q)s
-            OR mi.category   ILIKE %(q)s
-            OR mi.description ILIKE %(q)s
-          )
+        SELECT item, restaurant, app, price, calories, protein_g, carbs_g, fat_g,
+               value_score, cost_per_protein_g
+        FROM (
+            SELECT DISTINCT ON (mi.id)
+                mi.name       AS item,
+                r.name        AS restaurant,
+                a.name        AS app,
+                ip.price      AS price,
+                n.calories    AS calories,
+                n.protein_g   AS protein_g,
+                n.carbs_g     AS carbs_g,
+                n.fat_g       AS fat_g,
+                {value_col}   AS value_score,
+                ROUND(ip.price / NULLIF(n.protein_g, 0), 3) AS cost_per_protein_g
+            FROM menu_items    mi
+            JOIN restaurants   r  ON r.id = mi.restaurant_id
+            JOIN item_prices   ip ON ip.menu_item_id = mi.id
+            JOIN apps          a  ON a.id = ip.app_id
+            JOIN nutrition     n  ON n.menu_item_id = mi.id
+            WHERE ip.price > 0
+              AND (
+                mi.name           ILIKE %(q)s
+                OR r.name         ILIKE %(q)s
+                OR mi.category    ILIKE %(q)s
+                OR mi.description ILIKE %(q)s
+              )
+            ORDER BY mi.id, value_score DESC
+        ) deduped
         ORDER BY value_score DESC
         LIMIT %(top_n)s OFFSET %(offset)s
     """

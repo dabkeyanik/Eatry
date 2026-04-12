@@ -6,7 +6,7 @@ import requests
 
 from foodeals_parser.base import BaseChainParser
 
-from ..models import RawSourceDocument, ScrapeRunResult, SourceDefinition, utc_now_iso
+from ..models import DealRecord, RawSourceDocument, ScrapeRunResult, SourceDefinition, utc_now_iso
 from ..storage import DealDataStore
 
 
@@ -69,6 +69,7 @@ class BaseFranchiseScraper(ABC):
             deal_count=len(all_deals),
             raw_paths=raw_paths,
             normalized_path=str(normalized_path),
+            deals=all_deals,
         )
 
     def fetch_source(self, source: SourceDefinition) -> tuple[str, str, str]:

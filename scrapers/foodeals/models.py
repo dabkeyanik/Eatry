@@ -55,6 +55,22 @@ class RawSourceDocument:
 
 
 @dataclass(slots=True)
+class MenuItem:
+    chain_slug: str
+    chain_name: str
+    name: str
+    category: str = ""
+    description: str = ""
+    calories: float | None = None
+    protein_g: float | None = None
+    carbs_g: float | None = None
+    fat_g: float | None = None
+    serving_size_g: float | None = None
+    price: float | None = None
+    fetched_at: str = field(default_factory=utc_now_iso)
+
+
+@dataclass(slots=True)
 class ScrapeRunResult:
     chain_slug: str
     chain_name: str
@@ -64,3 +80,4 @@ class ScrapeRunResult:
     deal_count: int
     raw_paths: list[str] = field(default_factory=list)
     normalized_path: str = ""
+    deals: list[Any] = field(default_factory=list)  # list[DealRecord], typed as Any to avoid circular ref

@@ -12,7 +12,7 @@ CREATE TABLE IF NOT EXISTS apps (
 -- Restaurants
 CREATE TABLE IF NOT EXISTS restaurants (
     id           SERIAL PRIMARY KEY,
-    name         TEXT      NOT NULL,
+    name         TEXT      NOT NULL UNIQUE,
     cuisine_type TEXT,
     created_at   TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
@@ -82,6 +82,16 @@ CREATE TABLE IF NOT EXISTS deals (
     expires_at     TIMESTAMP,
     created_at     TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
+
+-- ─────────────────────────────────────────────
+-- Seed data: delivery apps (stable, always present)
+-- ─────────────────────────────────────────────
+
+INSERT INTO apps (name, website) VALUES
+    ('DoorDash',  'https://www.doordash.com'),
+    ('Uber Eats', 'https://www.ubereats.com'),
+    ('Grubhub',   'https://www.grubhub.com')
+ON CONFLICT (name) DO NOTHING;
 
 -- ─────────────────────────────────────────────
 -- Views for ranked value metrics
