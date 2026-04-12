@@ -1,0 +1,271 @@
+import 'package:flutter/material.dart';
+import 'package:food_deals/constants.dart';
+import 'package:food_deals/screens/home_screen.dart';
+import 'package:food_deals/screens/signup_screen.dart';
+import 'package:food_deals/services/api_service.dart';
+
+class LoginScreen extends StatefulWidget {
+  const LoginScreen({super.key});
+
+  @override
+  State<LoginScreen> createState() => _LoginScreenState();
+}
+
+class _LoginScreenState extends State<LoginScreen> {
+  final _emailController = TextEditingController();
+  final _passwordController = TextEditingController();
+  final _apiService = ApiService();
+
+  bool _isLoading = false;
+
+  @override
+  void dispose() {
+    _emailController.dispose();
+    _passwordController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _login() async {
+    final email = _emailController.text.trim();
+    final password = _passwordController.text;
+
+    if (email.isEmpty || password.isEmpty) {
+      _showMessage('Please enter email and password.');
+      return;
+    }
+
+    setState(() {
+      _isLoading = true;
+    });
+
+    try {
+      final token = await _apiService.login(email: email, password: password);
+
+      if (!mounted) {
+        return;
+      }
+
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (context) => HomeScreen(accessToken: token)),
+      );
+    } catch (e) {
+      _showMessage(e.toString().replaceFirst('Exception: ', ''));
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
+    }
+  }
+
+  void _showMessage(String message) {
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: Stack(
+        children: [
+          Positioned(
+            top: -330,
+            right: -330,
+            child: Container(
+              height: 600,
+              width: 600,
+              decoration: BoxDecoration(
+                color: textfieldColor,
+                shape: BoxShape.circle,
+              ),
+            ),
+          ),
+          Positioned(
+            top: -((1 / 4) * 500),
+            right: -((1 / 4) * 500),
+            child: Container(
+              height: 500,
+              width: 500,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(color: textfieldColor, width: 2),
+              ),
+            ),
+          ),
+          Padding(
+            padding: EdgeInsets.symmetric(horizontal: 22),
+            child: Column(
+              children: [
+                SizedBox(height: 100),
+                Text("Login Here", style: h2),
+                SizedBox(height: 10),
+                Text(
+                  "Welcome back! Please login to your account",
+                  style: h2.copyWith(fontSize: 18, color: black),
+                  textAlign: TextAlign.center,
+                ),
+                SizedBox(height: 100),
+                TextField(
+                  controller: _emailController,
+                  keyboardType: TextInputType.emailAddress,
+                  decoration: InputDecoration(
+                    fillColor: textfieldColor,
+                    filled: true,
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(10),
+                      borderSide: BorderSide.none,
+                    ),
+                    hintText: "Email",
+                  ),
+                ),
+                SizedBox(height: 20),
+                TextField(
+                  controller: _passwordController,
+                  obscureText: true,
+                  decoration: InputDecoration(
+                    fillColor: textfieldColor,
+                    filled: true,
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(10),
+                      borderSide: BorderSide.none,
+                    ),
+                    hintText: "Password",
+                  ),
+                ),
+                SizedBox(height: 10),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton(
+                    child: Text(
+                      "Forgot Password?",
+                      style: body.copyWith(
+                        fontSize: 15,
+                        color: primary,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                    onPressed: () {},
+                  ),
+                ),
+                SizedBox(height: 20),
+                SizedBox(
+                  height: 60,
+                  width: 250,
+                  child: ElevatedButton(
+                    onPressed: _isLoading ? null : _login,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: primary,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(30),
+                      ),
+                    ),
+                    child: _isLoading
+                        ? const SizedBox(
+                            height: 20,
+                            width: 20,
+                            child: CircularProgressIndicator(
+                              color: white,
+                              strokeWidth: 2,
+                            ),
+                          )
+                        : Text(
+                            "Login",
+                            style: h2.copyWith(color: white, fontSize: 15),
+                          ),
+                  ),
+                ),
+                SizedBox(height: 20),
+                TextButton(
+                  child: Text(
+                    "Create New Account",
+                    style: body.copyWith(
+                      fontSize: 15,
+                      color: Colors.blueGrey,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                  onPressed: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => const SignupScreen(),
+                      ),
+                    );
+                  },
+                ),
+                SizedBox(height: 8),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Divider(color: textfieldColor, thickness: 1.2),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 10),
+                      child: Text(
+                        "or continue with",
+                        style: body.copyWith(
+                          fontSize: 14,
+                          color: Colors.blueGrey,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ),
+                    Expanded(
+                      child: Divider(color: textfieldColor, thickness: 1.2),
+                    ),
+                  ],
+                ),
+                SizedBox(height: 12),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    InkWell(
+                      borderRadius: BorderRadius.circular(14),
+                      onTap: () {},
+                      child: Container(
+                        height: 52,
+                        width: 52,
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: white,
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(color: textfieldColor, width: 1.6),
+                        ),
+                        child: Image.asset(
+                          'assets/apple.png',
+                          fit: BoxFit.contain,
+                        ),
+                      ),
+                    ),
+                    SizedBox(width: 16),
+                    InkWell(
+                      borderRadius: BorderRadius.circular(14),
+                      onTap: () {},
+                      child: Container(
+                        height: 52,
+                        width: 52,
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: white,
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(color: textfieldColor, width: 1.6),
+                        ),
+                        child: Image.asset(
+                          'assets/google.png',
+                          fit: BoxFit.contain,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
