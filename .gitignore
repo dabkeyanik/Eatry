@@ -1,7 +1,14 @@
 __pycache__/
 *.pyc
 .venv/
+venv/
 *.egg-info/
+
+# generated database — run init_db.py to create locally
+foodeals.db
+
+# Claude Code memory
+.claude/
 
 scrapers/data/raw/*
 !scrapers/data/raw/.gitkeep
