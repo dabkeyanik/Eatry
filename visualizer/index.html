@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>FoodDeals Visualizer</title>
+    <link rel="stylesheet" href="/styles.css">
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar">
+        <div class="brand-block">
+          <p class="eyebrow">FoodDeals</p>
+          <h1>Pipeline Viewer</h1>
+          <p class="muted">Inspect scraper raw snapshots and parser output side by side.</p>
+        </div>
+
+        <div class="overview-grid" id="overview-cards">
+          <div class="stat-card">
+            <span class="stat-label">Chains</span>
+            <strong id="stat-chains">0</strong>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Parsed Deals</span>
+            <strong id="stat-deals">0</strong>
+          </div>
+        </div>
+
+        <div class="section-heading-row">
+          <h2>Chains</h2>
+          <button id="refresh-button" class="ghost-button" type="button">Refresh</button>
+        </div>
+        <div id="chain-list" class="chain-list"></div>
+      </aside>
+
+      <main class="content">
+        <section class="toolbar">
+          <div>
+            <p class="eyebrow">Selected Chain</p>
+            <h2 id="chain-title">Loading...</h2>
+          </div>
+          <label class="crawl-picker">
+            <span>Crawl</span>
+            <select id="crawl-select"></select>
+          </label>
+        </section>
+
+        <section class="content-grid">
+          <div class="panel">
+            <div class="panel-header">
+              <div>
+                <p class="eyebrow">Parsed Deals</p>
+                <h3>Deal Cards</h3>
+              </div>
+              <span id="deal-count-pill" class="pill">0 deals</span>
+            </div>
+            <div id="deal-list" class="deal-list"></div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header">
+              <div>
+                <p class="eyebrow">Raw Inputs</p>
+                <h3>Source Snapshots</h3>
+              </div>
+            </div>
+            <div id="raw-source-tabs" class="tab-row"></div>
+            <div id="raw-source-detail" class="raw-source-detail empty-state">
+              Select a raw source to inspect it.
+            </div>
+          </div>
+        </section>
+
+        <section class="bottom-grid">
+          <div class="panel">
+            <div class="panel-header">
+              <div>
+                <p class="eyebrow">Selected Deal</p>
+                <h3>Normalized JSON</h3>
+              </div>
+            </div>
+            <pre id="deal-json" class="code-block empty-state">Select a parsed deal card.</pre>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header">
+              <div>
+                <p class="eyebrow">Full Payload</p>
+                <h3>Crawl Output</h3>
+              </div>
+            </div>
+            <pre id="crawl-json" class="code-block empty-state">Loading crawl JSON...</pre>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <script src="/app.js"></script>
+  </body>
+</html>
