@@ -6,6 +6,8 @@ from pathlib import Path
 from .registry import SCRAPER_REGISTRY, get_scraper, iter_scrapers
 from .storage import DealDataStore
 
+DEFAULT_STORAGE_ROOT = Path(__file__).resolve().parents[1]
+
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Fast-food deal sourcing pipeline")
@@ -23,8 +25,8 @@ def build_parser() -> argparse.ArgumentParser:
     )
     scrape_parser.add_argument(
         "--root",
-        default=".",
-        help="Project root where data/ will be written",
+        default=str(DEFAULT_STORAGE_ROOT),
+        help="Scraper workspace root where local data/ will be written",
     )
     scrape_parser.set_defaults(func=run_scrape)
     return parser

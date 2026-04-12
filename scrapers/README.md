@@ -1,6 +1,8 @@
 # foodeals
 
-This repo starts with the deal-sourcing layer for a local fast-food deals app.
+Everything related to scraping lives in this `scrapers/` folder for now.
+
+This repo starts with the deal-sourcing layer for a local fast-food deals app, with all data stored locally until we plug in a database after parsing.
 
 The current shape is:
 
@@ -14,8 +16,11 @@ Core folders:
 - `data/raw/` stores fetched HTML by franchise and crawl id
 - `data/normalized/` stores parsed deal records by franchise and crawl id
 - `docs/` holds architecture notes
+- `supported-franchises.txt` tracks the current franchise scope
 
 ## Install
+
+Run these from the repository root:
 
 ```bash
 python3 -m venv .venv
@@ -46,3 +51,4 @@ The first implementation priority is correct data isolation:
 - every fetch gets a raw HTML snapshot
 - every parse writes a normalized JSON file
 - every franchise can evolve independently without breaking the others
+- downstream product code should read normalized local files, not live HTML

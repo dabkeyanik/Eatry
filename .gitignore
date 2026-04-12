@@ -3,8 +3,8 @@ __pycache__/
 .venv/
 *.egg-info/
 
-data/raw/*
-!data/raw/.gitkeep
+scrapers/data/raw/*
+!scrapers/data/raw/.gitkeep
 
-data/normalized/*
-!data/normalized/.gitkeep
+scrapers/data/normalized/*
+!scrapers/data/normalized/.gitkeep

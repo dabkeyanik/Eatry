@@ -18,8 +18,8 @@ Each franchise gets its own scraper module because the HTML shape, embedded meta
 
 Every crawl writes raw source material before parsing:
 
-- `data/raw/<chain>/<crawl_id>/<source>.html`
-- `data/raw/<chain>/<crawl_id>/<source>.metadata.json`
+- `scrapers/data/raw/<chain>/<crawl_id>/<source>.html`
+- `scrapers/data/raw/<chain>/<crawl_id>/<source>.metadata.json`
 
 This lets us:
 
@@ -51,8 +51,8 @@ The initial starter set is burger-heavy:
 
 Every parsed deal is written to:
 
-- `data/normalized/<chain>/<crawl_id>.json`
-- `data/normalized/<chain>/latest.json`
+- `scrapers/data/normalized/<chain>/<crawl_id>.json`
+- `scrapers/data/normalized/<chain>/latest.json`
 
 This is the contract the future API layer will read.
 
@@ -90,5 +90,6 @@ We do not want downstream app code reading live HTML directly. Scrapers are brit
 
 - raw snapshots are for scraper debugging
 - normalized JSON is for product features
+- a future database importer should read normalized outputs after parsing
 
 That separation keeps the rest of the app stable even when one franchise parser breaks.
