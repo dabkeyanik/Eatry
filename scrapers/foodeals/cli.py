@@ -16,6 +16,17 @@ def build_parser() -> argparse.ArgumentParser:
     list_parser = subparsers.add_parser("list", help="List configured scrapers")
     list_parser.set_defaults(func=run_list)
 
+    smoke_parser = subparsers.add_parser(
+        "smoke-test",
+        help="Fetch and parse all configured chains once",
+    )
+    smoke_parser.add_argument(
+        "--root",
+        default=str(DEFAULT_STORAGE_ROOT),
+        help="Scraper workspace root where local data/ will be written",
+    )
+    smoke_parser.set_defaults(func=run_smoke_test)
+
     scrape_parser = subparsers.add_parser("scrape", help="Run one or more scrapers")
     scrape_parser.add_argument(
         "--chain",
@@ -49,6 +60,24 @@ def run_scrape(args: argparse.Namespace) -> int:
             f"deals={result.deal_count} normalized={result.normalized_path}"
         )
     return 0
+
+
+def run_smoke_test(args: argparse.Namespace) -> int:
+    store = DealDataStore(Path(args.root).resolve())
+    exit_code = 0
+
+    for scraper in iter_scrapers():
+        try:
+            result = scraper.scrape(store)
+            print(
+                f"OK {result.chain_slug}: sources={result.source_count} "
+                f"deals={result.deal_count} normalized={result.normalized_path}"
+            )
+        except Exception as exc:
+            exit_code = 1
+            print(f"ERROR {scraper.chain_slug}: {exc}")
+
+    return exit_code
 
 
 def main() -> int:

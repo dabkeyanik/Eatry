@@ -17,6 +17,7 @@ Core folders:
 - `data/normalized/` stores parsed deal records by franchise and crawl id
 - `docs/` holds architecture notes
 - `supported-franchises.txt` tracks the current franchise scope
+- `../parser/` holds the parsing layer that turns raw source documents into deals
 
 ## Install
 

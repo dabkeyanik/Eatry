@@ -1,12 +1,20 @@
 from __future__ import annotations
 
+from foodeals_parser.chains import GenericKeywordParser
+
 from ..base import BaseFranchiseScraper
-from ...models import DealRecord, SourceDefinition
+from ...models import SourceDefinition
 
 
 class JackInTheBoxScraper(BaseFranchiseScraper):
     chain_slug = "jack_in_the_box"
     chain_name = "Jack in the Box"
+    parser = GenericKeywordParser(
+        chain_slug=chain_slug,
+        chain_name=chain_name,
+        class_keywords=["offer", "deal", "reward", "promo"],
+        default_channels=["app"],
+    )
     sources = (
         SourceDefinition(
             name="app",
@@ -14,21 +22,3 @@ class JackInTheBoxScraper(BaseFranchiseScraper):
             notes="App landing page that may expose public offer language.",
         ),
     )
-
-    def parse_source(
-        self,
-        *,
-        source: SourceDefinition,
-        body: str,
-        source_url: str,
-        fetched_at: str,
-    ) -> list[DealRecord]:
-        soup = self.make_soup(body)
-        return self.extract_keyword_cards(
-            soup=soup,
-            class_keywords=["offer", "deal", "reward", "promo"],
-            source=source,
-            source_url=source_url,
-            fetched_at=fetched_at,
-            default_channels=["app"],
-        )

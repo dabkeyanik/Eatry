@@ -1,12 +1,20 @@
 from __future__ import annotations
 
+from foodeals_parser.chains import GenericKeywordParser
+
 from ..base import BaseFranchiseScraper
-from ...models import DealRecord, SourceDefinition
+from ...models import SourceDefinition
 
 
 class HardeesScraper(BaseFranchiseScraper):
     chain_slug = "hardees"
     chain_name = "Hardee's"
+    parser = GenericKeywordParser(
+        chain_slug=chain_slug,
+        chain_name=chain_name,
+        class_keywords=["reward", "offer", "deal", "promo"],
+        default_channels=["app"],
+    )
     sources = (
         SourceDefinition(
             name="my_rewards",
@@ -14,21 +22,3 @@ class HardeesScraper(BaseFranchiseScraper):
             notes="Hardee's My Rewards page.",
         ),
     )
-
-    def parse_source(
-        self,
-        *,
-        source: SourceDefinition,
-        body: str,
-        source_url: str,
-        fetched_at: str,
-    ) -> list[DealRecord]:
-        soup = self.make_soup(body)
-        return self.extract_keyword_cards(
-            soup=soup,
-            class_keywords=["reward", "offer", "deal", "promo"],
-            source=source,
-            source_url=source_url,
-            fetched_at=fetched_at,
-            default_channels=["app"],
-        )

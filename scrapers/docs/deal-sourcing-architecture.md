@@ -32,8 +32,8 @@ This lets us:
 Each scraper:
 
 - fetches the configured source pages
-- builds a `BeautifulSoup` tree
-- applies chain-specific selectors or structured-data parsing
+- writes raw source documents locally
+- passes those raw documents into the parser layer
 - returns normalized `DealRecord` objects
 
 The initial starter set is burger-heavy:
@@ -91,5 +91,24 @@ We do not want downstream app code reading live HTML directly. Scrapers are brit
 - raw snapshots are for scraper debugging
 - normalized JSON is for product features
 - a future database importer should read normalized outputs after parsing
+
+## Parser boundary
+
+The parser now lives in the top-level `parser/` folder.
+
+Current flow:
+
+- scraper fetches HTML
+- scraper stores raw snapshot
+- parser consumes a `RawSourceDocument`
+- parser emits normalized deals
+
+Future flow:
+
+- scraper fetches HTML
+- scraper stores raw snapshot or raw database record
+- database layer stores raw source documents
+- parser reads raw records from the database
+- parser emits normalized deals into a downstream table
 
 That separation keeps the rest of the app stable even when one franchise parser breaks.

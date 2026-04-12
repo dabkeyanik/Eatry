@@ -41,6 +41,20 @@ class DealRecord:
 
 
 @dataclass(slots=True)
+class RawSourceDocument:
+    chain_slug: str
+    chain_name: str
+    crawl_id: str
+    source_name: str
+    source_url: str
+    content_type: str
+    body: str
+    fetched_at: str
+    raw_path: str = ""
+    metadata: dict[str, Any] = field(default_factory=dict)
+
+
+@dataclass(slots=True)
 class ScrapeRunResult:
     chain_slug: str
     chain_name: str

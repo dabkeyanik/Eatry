@@ -16,9 +16,6 @@ dependencies = [
 [project.scripts]
 foodeals = "foodeals.cli:main"
 
-[tool.setuptools]
-package-dir = {"" = "scrapers"}
-
 [tool.setuptools.packages.find]
-where = ["scrapers"]
-include = ["foodeals*"]
+where = ["scrapers", "parser"]
+include = ["foodeals*", "foodeals_parser*"]
