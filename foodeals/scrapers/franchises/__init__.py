@@ -1,0 +1,19 @@
+from .burger_king import BurgerKingScraper
+from .carls_jr import CarlsJrScraper
+from .hardees import HardeesScraper
+from .jack_in_the_box import JackInTheBoxScraper
+from .mcdonalds import McDonaldsScraper
+from .sonic import SonicScraper
+from .wendys import WendysScraper
+from .whataburger import WhataburgerScraper
+
+__all__ = [
+    "BurgerKingScraper",
+    "CarlsJrScraper",
+    "HardeesScraper",
+    "JackInTheBoxScraper",
+    "McDonaldsScraper",
+    "SonicScraper",
+    "WendysScraper",
+    "WhataburgerScraper",
+]
