@@ -5,22 +5,12 @@ Run with: uvicorn api:app --reload
 
 from fastapi import FastAPI, Query, HTTPException
 from pydantic import BaseModel
-import sqlite3
-import os
-
-DB_PATH = os.path.join(os.path.dirname(__file__), "foodeals.db")
+import db
 
 app = FastAPI(title="Foodeals API", version="1.0.0")
 
 
 # ── helpers ───────────────────────────────────────────────────────────────────
-
-def get_db():
-    con = sqlite3.connect(DB_PATH)
-    con.execute("PRAGMA foreign_keys = ON;")
-    con.row_factory = sqlite3.Row
-    return con
-
 
 def query_deals(food: str, metric: str, top_n: int) -> list[dict]:
     if metric == "protein":
@@ -39,25 +29,26 @@ def query_deals(food: str, metric: str, top_n: int) -> list[dict]:
             n.carbs_g     AS carbs_g,
             n.fat_g       AS fat_g,
             {value_col}   AS value_score
-        FROM (SELECT MIN(id) AS id, restaurant_id, name, description, category
-              FROM menu_items GROUP BY restaurant_id, name) mi
-        JOIN restaurants r  ON r.id = mi.restaurant_id
-        JOIN item_prices ip ON ip.menu_item_id = mi.id
-        JOIN apps        a  ON a.id = ip.app_id
-        JOIN nutrition   n  ON n.menu_item_id = mi.id
+        FROM menu_items    mi
+        JOIN restaurants   r  ON r.id = mi.restaurant_id
+        JOIN item_prices   ip ON ip.menu_item_id = mi.id
+        JOIN apps          a  ON a.id = ip.app_id
+        JOIN nutrition     n  ON n.menu_item_id = mi.id
         WHERE ip.price > 0
           AND (
-            mi.name          LIKE :q
-            OR r.name        LIKE :q
-            OR mi.category   LIKE :q
-            OR mi.description LIKE :q
+            mi.name          ILIKE %(q)s
+            OR r.name        ILIKE %(q)s
+            OR mi.category   ILIKE %(q)s
+            OR mi.description ILIKE %(q)s
           )
         ORDER BY value_score DESC
-        LIMIT :top_n
+        LIMIT %(top_n)s
     """
 
-    con = get_db()
-    rows = con.execute(sql, {"q": f"%{food}%", "top_n": top_n}).fetchall()
+    con = db.get_connection()
+    with con.cursor() as cur:
+        cur.execute(sql, {"q": f"%{food}%", "top_n": top_n})
+        rows = cur.fetchall()
     con.close()
     return [dict(r) for r in rows]
 
@@ -114,8 +105,10 @@ def get_deals(
 @app.get("/apps")
 def list_apps():
     """List all tracked food delivery apps."""
-    con = get_db()
-    rows = con.execute("SELECT id, name, website FROM apps ORDER BY name").fetchall()
+    con = db.get_connection()
+    with con.cursor() as cur:
+        cur.execute("SELECT id, name, website FROM apps ORDER BY name")
+        rows = cur.fetchall()
     con.close()
     return [dict(r) for r in rows]
 
@@ -123,17 +116,19 @@ def list_apps():
 @app.get("/restaurants")
 def list_restaurants(app_name: str | None = Query(None, description="Filter by app name")):
     """List all restaurants, optionally filtered by which app they're on."""
-    con = get_db()
-    if app_name:
-        rows = con.execute("""
-            SELECT DISTINCT r.id, r.name, r.cuisine_type
-            FROM restaurants r
-            JOIN restaurant_app_listings ral ON ral.restaurant_id = r.id
-            JOIN apps a ON a.id = ral.app_id
-            WHERE a.name LIKE ?
-            ORDER BY r.name
-        """, (f"%{app_name}%",)).fetchall()
-    else:
-        rows = con.execute("SELECT id, name, cuisine_type FROM restaurants ORDER BY name").fetchall()
+    con = db.get_connection()
+    with con.cursor() as cur:
+        if app_name:
+            cur.execute("""
+                SELECT DISTINCT r.id, r.name, r.cuisine_type
+                FROM restaurants r
+                JOIN restaurant_app_listings ral ON ral.restaurant_id = r.id
+                JOIN apps a ON a.id = ral.app_id
+                WHERE a.name ILIKE %(app_name)s
+                ORDER BY r.name
+            """, {"app_name": f"%{app_name}%"})
+        else:
+            cur.execute("SELECT id, name, cuisine_type FROM restaurants ORDER BY name")
+        rows = cur.fetchall()
     con.close()
     return [dict(r) for r in rows]

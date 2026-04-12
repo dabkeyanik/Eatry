@@ -10,6 +10,9 @@ foodeals.db
 # Claude Code memory
 .claude/
 
+# environment variables — never commit secrets
+.env
+
 scrapers/data/raw/*
 !scrapers/data/raw/.gitkeep
 
