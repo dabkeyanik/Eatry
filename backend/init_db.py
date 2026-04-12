@@ -16,8 +16,12 @@ def init_db():
     con = db.get_connection()
     cur = con.cursor()
 
-    # Run schema (split on semicolons to execute statement by statement)
-    for statement in schema.split(";"):
+    # Strip comment lines first, then split on semicolons
+    stripped = "\n".join(
+        line for line in schema.splitlines()
+        if not line.strip().startswith("--")
+    )
+    for statement in stripped.split(";"):
         statement = statement.strip()
         if statement:
             cur.execute(statement)

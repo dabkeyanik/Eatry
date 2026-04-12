@@ -3,16 +3,44 @@ api.py — Foodeals REST API
 Run with: uvicorn api:app --reload
 """
 
-from fastapi import FastAPI, Query, HTTPException
+import re
+from fastapi import FastAPI, Query, HTTPException, Depends, Request, Security
+from fastapi.middleware.cors import CORSMiddleware
+from slowapi import Limiter, _rate_limit_exceeded_handler
+from slowapi.util import get_remote_address
+from slowapi.errors import RateLimitExceeded
 from pydantic import BaseModel
 import db
+import auth
+
+# ── rate limiter ──────────────────────────────────────────────────────────────
+limiter = Limiter(key_func=get_remote_address)
 
 app = FastAPI(title="Foodeals API", version="1.0.0")
+app.state.limiter = limiter
+app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
+
+# ── CORS ──────────────────────────────────────────────────────────────────────
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:3000", "http://localhost:8081"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 
 # ── helpers ───────────────────────────────────────────────────────────────────
 
-def query_deals(food: str, metric: str, top_n: int) -> list[dict]:
+def sanitize_food(food: str) -> str:
+    """Strip non-alphanumeric characters and cap length."""
+    food = re.sub(r"[^\w\s]", "", food).strip()
+    if not food:
+        raise HTTPException(status_code=400, detail="Invalid food search term")
+    return food[:100]
+
+
+def query_deals(food: str, metric: str, top_n: int, offset: int) -> list[dict]:
     if metric == "protein":
         value_col = "ROUND(n.protein_g / ip.price, 2)"
     else:
@@ -42,18 +70,27 @@ def query_deals(food: str, metric: str, top_n: int) -> list[dict]:
             OR mi.description ILIKE %(q)s
           )
         ORDER BY value_score DESC
-        LIMIT %(top_n)s
+        LIMIT %(top_n)s OFFSET %(offset)s
     """
 
     con = db.get_connection()
     with con.cursor() as cur:
-        cur.execute(sql, {"q": f"%{food}%", "top_n": top_n})
+        cur.execute(sql, {"q": f"%{food}%", "top_n": top_n, "offset": offset})
         rows = cur.fetchall()
     con.close()
     return [dict(r) for r in rows]
 
 
-# ── response models ───────────────────────────────────────────────────────────
+# ── request / response models ─────────────────────────────────────────────────
+
+class AuthRequest(BaseModel):
+    email: str
+    password: str
+
+
+class RefreshRequest(BaseModel):
+    refresh_token: str
+
 
 class Deal(BaseModel):
     rank: int
@@ -66,28 +103,84 @@ class Deal(BaseModel):
     carbs_g: float | None
     fat_g: float | None
     value_score: float
-    metric: str          # "protein_per_dollar" | "calories_per_dollar"
+    metric: str
 
 
 class DealsResponse(BaseModel):
     food_query: str
     metric: str
+    offset: int
     results: list[Deal]
 
 
-# ── endpoints ─────────────────────────────────────────────────────────────────
+# ── auth endpoints (public) ───────────────────────────────────────────────────
+
+@app.post("/auth/signup", status_code=201)
+@limiter.limit("5/minute")
+def signup(request: Request, body: AuthRequest):
+    """Create a new user account."""
+    return auth.supabase_signup(body.email, body.password)
+
+
+@app.post("/auth/login")
+@limiter.limit("10/minute")
+def login(request: Request, body: AuthRequest):
+    """Login and receive a JWT access token and refresh token."""
+    data = auth.supabase_login(body.email, body.password)
+    return {
+        "access_token":  data["access_token"],
+        "refresh_token": data["refresh_token"],
+        "token_type":    "bearer",
+        "expires_in":    data.get("expires_in"),
+    }
+
+
+@app.post("/auth/refresh")
+@limiter.limit("20/minute")
+def refresh(request: Request, body: RefreshRequest):
+    """Exchange a refresh token for a new access token."""
+    data = auth.supabase_refresh(body.refresh_token)
+    return {
+        "access_token":  data["access_token"],
+        "refresh_token": data["refresh_token"],
+        "token_type":    "bearer",
+        "expires_in":    data.get("expires_in"),
+    }
+
+
+@app.post("/auth/logout", status_code=204)
+def logout(credentials: auth.HTTPAuthorizationCredentials = Security(auth.security)):
+    """Invalidate the current session."""
+    auth.supabase_logout(credentials.credentials)
+    return None
+
+
+# ── health check (public) ─────────────────────────────────────────────────────
+
+@app.get("/health")
+def health():
+    """Returns 200 if the server is running."""
+    return {"status": "ok"}
+
+
+# ── protected endpoints ───────────────────────────────────────────────────────
 
 @app.get("/deals", response_model=DealsResponse)
+@limiter.limit("30/minute")
 def get_deals(
+    request: Request,
     food: str = Query(..., description="Food to search for (e.g. 'chicken', 'burger')"),
     metric: str = Query("protein", description="Ranking metric: 'protein' or 'calories'"),
     top_n: int = Query(3, ge=1, le=20, description="Number of results to return"),
+    offset: int = Query(0, ge=0, description="Number of results to skip"),
+    user: dict = Depends(auth.get_current_user),
 ):
     """Return the top N deals for a food query, ranked by protein/$ or calories/$."""
     if metric not in ("protein", "calories"):
         raise HTTPException(status_code=400, detail="metric must be 'protein' or 'calories'")
 
-    rows = query_deals(food, metric, top_n)
+    food = sanitize_food(food)
+    rows = query_deals(food, metric, top_n, offset)
 
     if not rows:
         raise HTTPException(status_code=404, detail=f"No items found matching '{food}'")
@@ -95,15 +188,15 @@ def get_deals(
     metric_label = "protein_per_dollar" if metric == "protein" else "calories_per_dollar"
 
     results = [
-        Deal(rank=i + 1, metric=metric_label, **row)
+        Deal(rank=offset + i + 1, metric=metric_label, **row)
         for i, row in enumerate(rows)
     ]
 
-    return DealsResponse(food_query=food, metric=metric_label, results=results)
+    return DealsResponse(food_query=food, metric=metric_label, offset=offset, results=results)
 
 
 @app.get("/apps")
-def list_apps():
+def list_apps(user: dict = Depends(auth.get_current_user)):
     """List all tracked food delivery apps."""
     con = db.get_connection()
     with con.cursor() as cur:
@@ -114,7 +207,10 @@ def list_apps():
 
 
 @app.get("/restaurants")
-def list_restaurants(app_name: str | None = Query(None, description="Filter by app name")):
+def list_restaurants(
+    app_name: str | None = Query(None, description="Filter by app name"),
+    user: dict = Depends(auth.get_current_user),
+):
     """List all restaurants, optionally filtered by which app they're on."""
     con = db.get_connection()
     with con.cursor() as cur:
