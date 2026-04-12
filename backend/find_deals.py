@@ -1,24 +1,24 @@
 """
-find_deals.py — find the top N food deals by protein/$ or calories/$
+find_deals.py — find the top N food deals by protein/$, calories/$, or lean protein score
 Usage:
-  python find_deals.py                        (interactive)
-  python find_deals.py --food chicken         (defaults to protein/$, top 3)
+  python find_deals.py                                    (interactive)
+  python find_deals.py --food chicken                     (defaults to protein/$, top 3)
   python find_deals.py --food burger --metric calories --top 5
+  python find_deals.py --food chicken --metric lean_protein
 """
 
 import argparse
 import db
 
+METRICS = {
+    "protein":      ("ROUND(n.protein_g / ip.price, 2)",                   "protein_per_dollar",  "g protein/$"),
+    "calories":     ("ROUND(n.calories / ip.price, 2)",                    "calories_per_dollar",  "kcal/$"),
+    "lean_protein": ("ROUND(n.protein_g * 100.0 / (ip.price * n.calories), 3)", "lean_protein_score", "g protein/$·100kcal"),
+}
+
 
 def search_deals(food_query: str, metric: str, top_n: int = 3) -> list[dict]:
-    if metric == "protein":
-        value_col = "ROUND(n.protein_g / ip.price, 2)"
-        value_label = "protein_per_dollar"
-        unit = "g protein"
-    else:
-        value_col = "ROUND(n.calories / ip.price, 2)"
-        value_label = "calories_per_dollar"
-        unit = "kcal"
+    value_col, value_label, unit = METRICS[metric]
 
     sql = f"""
         SELECT
@@ -35,6 +35,7 @@ def search_deals(food_query: str, metric: str, top_n: int = 3) -> list[dict]:
         JOIN apps          a  ON a.id = ip.app_id
         JOIN nutrition     n  ON n.menu_item_id = mi.id
         WHERE ip.price > 0
+          AND n.calories > 0
           AND (
             mi.name          ILIKE %(q)s
             OR r.name        ILIKE %(q)s
@@ -55,28 +56,36 @@ def search_deals(food_query: str, metric: str, top_n: int = 3) -> list[dict]:
 
 
 def print_results(results: list[dict], metric: str, food_query: str):
-    metric_label = "Protein / $" if metric == "protein" else "Calories / $"
+    _, _, unit = METRICS[metric]
+    metric_labels = {
+        "protein":      "Protein / $",
+        "calories":     "Calories / $",
+        "lean_protein": "Lean Protein Score",
+    }
+    metric_label = metric_labels[metric]
+
     print(f"\nTop {len(results)} deals for \"{food_query}\" — ranked by {metric_label}\n")
 
     if not results:
         print("  No matches found. Try a broader search term.")
         return
 
-    print(f"{'#':<3} {'Item':<30} {'Restaurant':<16} {'App':<12} {'Price':>7}  {'Calories':>9}  {'Protein':>8}  {metric_label:>14}")
-    print("-" * 105)
+    print(f"{'#':<3} {'Item':<30} {'Restaurant':<16} {'App':<12} {'Price':>7}  {'Calories':>9}  {'Protein':>8}  {metric_label:>22}")
+    print("-" * 115)
 
     for i, r in enumerate(results, 1):
-        score = f"{r['value_score']} {r['unit']}/$"
+        score = f"{r['value_score']} {unit}"
         print(
             f"{i:<3} {r['item']:<30} {r['restaurant']:<16} {r['app']:<12}"
-            f"  ${r['price']:>6.2f}  {r['calories']:>7.0f} kcal  {r['protein_g']:>5.1f} g  {score:>14}"
+            f"  ${r['price']:>6.2f}  {r['calories']:>7.0f} kcal  {r['protein_g']:>5.1f} g  {score:>22}"
         )
 
 
 def main():
     parser = argparse.ArgumentParser(description="Foodeals — find the best food deals")
     parser.add_argument("--food",   type=str, help="Food to search for (e.g. chicken, burger)")
-    parser.add_argument("--metric", type=str, choices=["protein", "calories"], default="protein")
+    parser.add_argument("--metric", type=str, choices=list(METRICS), default="protein",
+                        help="protein | calories | lean_protein")
     parser.add_argument("--top",    type=int, default=3, help="Number of results (default: 3)")
     args = parser.parse_args()
 
@@ -94,8 +103,9 @@ def main():
         print("\nRank by:")
         print("  1. Protein per dollar")
         print("  2. Calories per dollar")
-        choice = input("Choose [1/2]: ").strip()
-        metric = "protein" if choice != "2" else "calories"
+        print("  3. Lean protein (max protein/$, min calories)")
+        choice = input("Choose [1/2/3]: ").strip()
+        metric = {"1": "protein", "2": "calories", "3": "lean_protein"}.get(choice, "protein")
 
     results = search_deals(food_query, metric, args.top)
     print_results(results, metric, food_query)

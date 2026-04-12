@@ -50,11 +50,22 @@ def sanitize_food(food: str) -> str:
     return food[:100]
 
 
+METRICS = {
+    "protein":      "ROUND(n.protein_g / ip.price, 2)",
+    "calories":     "ROUND(n.calories / ip.price, 2)",
+    # protein per dollar per 100 calories — maximizes protein, minimizes calories and price
+    "lean_protein": "ROUND(n.protein_g * 100.0 / (ip.price * n.calories), 3)",
+}
+
+METRIC_LABELS = {
+    "protein":      "protein_per_dollar",
+    "calories":     "calories_per_dollar",
+    "lean_protein": "lean_protein_score",
+}
+
+
 def query_deals(food: str, metric: str, top_n: int, offset: int) -> list[dict]:
-    if metric == "protein":
-        value_col = "ROUND(n.protein_g / ip.price, 2)"
-    else:
-        value_col = "ROUND(n.calories / ip.price, 2)"
+    value_col = METRICS[metric]
 
     sql = f"""
         SELECT
@@ -180,14 +191,14 @@ def health():
 def get_deals(
     request: Request,
     food: str = Query(..., description="Food to search for (e.g. 'chicken', 'burger')"),
-    metric: str = Query("protein", description="Ranking metric: 'protein' or 'calories'"),
+    metric: str = Query("protein", description="Ranking metric: 'protein', 'calories', or 'lean_protein'"),
     top_n: int = Query(3, ge=1, le=20, description="Number of results to return"),
     offset: int = Query(0, ge=0, description="Number of results to skip"),
     user: dict = Depends(auth.get_current_user),
 ):
     """Return the top N deals for a food query, ranked by protein/$ or calories/$."""
-    if metric not in ("protein", "calories"):
-        raise HTTPException(status_code=400, detail="metric must be 'protein' or 'calories'")
+    if metric not in METRICS:
+        raise HTTPException(status_code=400, detail=f"metric must be one of: {', '.join(METRICS)}")
 
     food = sanitize_food(food)
     log.info(f"Deal search: food={food!r} metric={metric} top_n={top_n} offset={offset} user={user.get('sub')}")
@@ -197,7 +208,7 @@ def get_deals(
         log.info(f"No results for: {food!r}")
         raise HTTPException(status_code=404, detail=f"No items found matching '{food}'")
 
-    metric_label = "protein_per_dollar" if metric == "protein" else "calories_per_dollar"
+    metric_label = METRIC_LABELS[metric]
 
     results = [
         Deal(rank=offset + i + 1, metric=metric_label, **row)
