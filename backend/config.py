@@ -1,0 +1,42 @@
+"""
+config.py — centralized configuration and secrets management
+
+Loads from environment variables (production) or .env file (local dev).
+The app will refuse to start if any required variable is missing.
+"""
+
+import os
+import sys
+from dotenv import load_dotenv
+
+# .env is only used locally — in production, set these as environment variables
+# in your deployment platform (Railway, Render, Fly.io, etc.)
+load_dotenv(override=False)  # never override vars already set in the environment
+
+
+def _require(name: str) -> str:
+    """Return the value of a required environment variable or exit with a clear error."""
+    value = os.environ.get(name, "").strip()
+    if not value:
+        print(f"ERROR: Required environment variable '{name}' is not set.", file=sys.stderr)
+        sys.exit(1)
+    return value
+
+
+def _optional(name: str, default: str = "") -> str:
+    return os.environ.get(name, default).strip()
+
+
+# ── Required ──────────────────────────────────────────────────────────────────
+DATABASE_URL       = _require("DATABASE_URL")
+SUPABASE_URL       = _require("SUPABASE_URL")
+SUPABASE_ANON_KEY  = _require("SUPABASE_ANON_KEY")
+
+# ── Optional ──────────────────────────────────────────────────────────────────
+# Comma-separated list of allowed frontend origins, e.g.:
+#   ALLOWED_ORIGINS=https://myapp.com,https://www.myapp.com
+ALLOWED_ORIGINS = [
+    o.strip()
+    for o in _optional("ALLOWED_ORIGINS", "http://localhost:3000,http://localhost:8081").split(",")
+    if o.strip()
+]

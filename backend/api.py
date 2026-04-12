@@ -6,24 +6,34 @@ Run with: uvicorn api:app --reload
 import re
 from fastapi import FastAPI, Query, HTTPException, Depends, Request, Security
 from fastapi.middleware.cors import CORSMiddleware
+from starlette.middleware.base import BaseHTTPMiddleware
 from slowapi import Limiter, _rate_limit_exceeded_handler
 from slowapi.util import get_remote_address
 from slowapi.errors import RateLimitExceeded
 from pydantic import BaseModel
+import config
 import db
 import auth
+from logger import get_logger, log_requests
+
+log = get_logger("foodeals.api")
 
 # ── rate limiter ──────────────────────────────────────────────────────────────
 limiter = Limiter(key_func=get_remote_address)
 
 app = FastAPI(title="Foodeals API", version="1.0.0")
+
+@app.on_event("startup")
+def on_startup():
+    log.info(f"Foodeals API starting — CORS origins: {config.ALLOWED_ORIGINS}")
 app.state.limiter = limiter
 app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 
-# ── CORS ──────────────────────────────────────────────────────────────────────
+# ── middleware ────────────────────────────────────────────────────────────────
+app.add_middleware(BaseHTTPMiddleware, dispatch=log_requests)
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:3000", "http://localhost:8081"],
+    allow_origins=config.ALLOWED_ORIGINS,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -180,9 +190,11 @@ def get_deals(
         raise HTTPException(status_code=400, detail="metric must be 'protein' or 'calories'")
 
     food = sanitize_food(food)
+    log.info(f"Deal search: food={food!r} metric={metric} top_n={top_n} offset={offset} user={user.get('sub')}")
     rows = query_deals(food, metric, top_n, offset)
 
     if not rows:
+        log.info(f"No results for: {food!r}")
         raise HTTPException(status_code=404, detail=f"No items found matching '{food}'")
 
     metric_label = "protein_per_dollar" if metric == "protein" else "calories_per_dollar"
