@@ -67,7 +67,7 @@ def build_parser() -> argparse.ArgumentParser:
     evaluate_parser.add_argument(
         "--chain",
         required=True,
-        choices=["mcdonalds"],
+        choices=["mcdonalds", "burger_king", "jack_in_the_box", "wendys", "sonic", "whataburger"],
         help="Chain to evaluate",
     )
     evaluate_parser.set_defaults(func=run_evaluate_deals)

@@ -18,8 +18,15 @@ class BurgerKingParser(BaseChainParser):
         r'<h3 class="advant__heading">(.*?)</h3><p class="p mod--advant">(.*?)</p>',
         re.S,
     )
+    _DOLLAR_RE = re.compile(r"\$(\d+(?:\.\d{1,2})?)")
+    _FREE_ITEM_RE = re.compile(r"free\s+(.+?)(?:\s+with|\s+on\s+purchase|$)", re.I)
+    _MIN_PURCHASE_RE = re.compile(r"purchase\s+of?\s+\$?(\d+(?:\.\d{1,2})?)", re.I)
+    _QTY_ITEM_RE = re.compile(r"(\d+)\s+([A-Z][a-zA-Z\s'.]+?)(?=\s+(?:and|&|\+)\s+\d|\s*$)")
 
     def parse_document(self, document: RawSourceDocument) -> list[DealRecord]:
+        if document.source_name == "ffmp_coupons":
+            return self._parse_ffmp_coupons(document)
+
         if "royal_perks" in document.source_name:
             deals = self._parse_royal_perks(document)
             if deals:
@@ -55,6 +62,105 @@ class BurgerKingParser(BaseChainParser):
             )
 
         return deals
+
+    def _parse_ffmp_coupons(self, document: RawSourceDocument) -> list[DealRecord]:
+        soup = self.make_soup(document.body)
+        content = soup.select_one(".entry-content, .post-content, main article, #content")
+        if not content:
+            return []
+
+        deals: list[DealRecord] = []
+        seen_titles: set[str] = set()
+
+        for ul in content.select("ul"):
+            ul_text = ul.get_text().lower()
+            if not any(tok in ul_text for tok in ["$", "free", "bogo", "buy one"]):
+                continue
+            for li in ul.select("li"):
+                title = self.normalize_text(li.get_text(" ", strip=True))
+                if not title or title in seen_titles:
+                    continue
+                if not self.looks_like_deal_text(title):
+                    continue
+                seen_titles.add(title)
+                parsed = self._interpret_bk_offer(title)
+                deals.append(
+                    self.build_structured_deal(
+                        document=document,
+                        title=title,
+                        summary="",
+                        price_text=parsed.pop("price_text", ""),
+                        offer_text=title,
+                        confidence="medium",
+                        redemption_channels=["app", "web"],
+                        raw_attributes={"selector": "ul > li", "source": "fastfoodmenuprices"},
+                        **parsed,
+                    )
+                )
+
+        return deals
+
+    def _interpret_bk_offer(self, title: str) -> dict:
+        lowered = title.lower()
+        parsed: dict = {
+            "deal_type": "other",
+            "price_text": self.extract_price_text(title),
+            "requires_app": True,
+        }
+
+        price_match = self._DOLLAR_RE.search(title)
+        price = float(price_match.group(1)) if price_match else None
+
+        if "bogo" in lowered:
+            parsed["deal_type"] = "bogo"
+            item_text = re.sub(r"(?i)^bogo\s+", "", title).strip()
+            parsed["deal_items"] = [
+                self._deal_item(item_text, "eligible_item"),
+                self._deal_item(item_text, "discounted_item"),
+            ]
+        elif "free" in lowered:
+            parsed["deal_type"] = "free_item"
+            parsed["headline_price_amount"] = 0.0
+            free_match = self._FREE_ITEM_RE.search(title)
+            if free_match:
+                parsed["deal_items"] = [self._deal_item(free_match.group(1).strip(), "discounted_item")]
+            min_match = self._MIN_PURCHASE_RE.search(title)
+            if min_match:
+                min_val = float(min_match.group(1))
+                parsed["min_purchase_amount"] = min_val
+                parsed["effective_price_amount"] = min_val
+        elif price is not None:
+            parsed["deal_type"] = "fixed_price"
+            parsed["headline_price_amount"] = price
+            parsed["effective_price_amount"] = price
+            item_part = re.sub(r"^\$\d+(?:\.\d{1,2})?\s+(?:for\s+)?", "", title, flags=re.I).strip()
+            qty_items = self._QTY_ITEM_RE.findall(item_part)
+            if qty_items:
+                deal_items = []
+                for qty_str, item_name in qty_items:
+                    deal_items.append({
+                        "item_name_text": self._singularize_item(item_name.strip()),
+                        "item_role": "discounted_item",
+                        "quantity": int(qty_str),
+                    })
+                parsed["deal_items"] = deal_items
+            else:
+                parsed["deal_items"] = [self._deal_item(item_part, "discounted_item")]
+
+        return parsed
+
+    def _singularize_item(self, name: str) -> str:
+        for plural, singular in [
+            ("Sandwiches", "Sandwich"),
+            ("Burgers", "Burger"),
+            ("Shakes", "Shake"),
+            ("Biscuits", "Biscuit"),
+            ("Cookies", "Cookie"),
+            ("Rolls", "Roll"),
+        ]:
+            if name.endswith(plural):
+                return name[: -len(plural)] + singular
+        return name
 
     def _parse_royal_perks(self, document: RawSourceDocument) -> list[DealRecord]:
         deals: list[DealRecord] = []

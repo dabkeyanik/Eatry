@@ -31,4 +31,9 @@ class BurgerKingScraper(BaseFranchiseScraper):
             url="https://campaign.bk.com/royal-perks",
             notes="Burger King rewards and offers landing page.",
         ),
+        SourceDefinition(
+            name="ffmp_coupons",
+            url="https://fastfoodmenuprices.com/burger-king-coupons/",
+            notes="Third-party aggregator; carries current BK app deal list as static HTML. Used as fallback since bk.com/offers is client-rendered.",
+        ),
     )
