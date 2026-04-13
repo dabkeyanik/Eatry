@@ -90,11 +90,13 @@ def _infer_category(name: str) -> str:
                                   "side", "hash brown"]):
         return "Sides"
     if any(w in lower for w in ["milkshake", "shake", "sundae", "soft serve",
-                                  "hershey", "oreo", "pie"]):
+                                  "hershey", "oreo", "pie", "cookie", "cinnamon roll",
+                                  "cinnamon rolls"]):
         return "Desserts & Shakes"
     if any(w in lower for w in ["coffee", "latte", "iced tea", "orange juice",
                                   "milk", "water", "soda", "coca-cola", "sprite",
-                                  "dr pepper", "hi-c", "juice", "slushie", "frozen"]):
+                                  "dr pepper", "hi-c", "juice", "slushie", "frozen",
+                                  "fountain drink", "icee", "smoothie", "frappe"]):
         return "Beverages"
     if any(w in lower for w in ["breakfast", "croissan", "egg", "sausage",
                                   "bacon", "biscuit", "french toast"]):
@@ -134,17 +136,33 @@ class BurgerKingMenuScraper:
         price_pattern = re.compile(r"\$(\d+\.\d{2})")
 
         for row in soup.find_all("tr"):
-            text = row.get_text(" ", strip=True)
-            m = price_pattern.search(text)
-            if not m:
-                continue
-            price = float(m.group(1))
-            if price == 0.0:
-                continue
+            tds = row.find_all(["td", "th"])
 
-            name = text[: text.index("$")].strip()
-            name = re.sub(r"\s+\d+ Cal\.?$", "", name).strip()
-            name = _clean_name(name)
+            # Use column-aware parsing when the table has the expected 3-column layout
+            # (name | size | price) to keep size qualifiers out of the name key.
+            if len(tds) == 3:
+                name_raw = tds[0].get_text(strip=True)
+                price_raw = tds[2].get_text(strip=True)
+                m = price_pattern.search(price_raw)
+                if not m:
+                    continue
+                price = float(m.group(1))
+                if price == 0.0:
+                    continue
+                name = _clean_name(name_raw)
+            else:
+                # Fallback: parse from raw row text (handles non-standard layouts)
+                text = row.get_text(" ", strip=True)
+                m = price_pattern.search(text)
+                if not m:
+                    continue
+                price = float(m.group(1))
+                if price == 0.0:
+                    continue
+                name = text[: text.index("$")].strip()
+                name = re.sub(r"\s+\d+ Cal\.?$", "", name).strip()
+                name = _clean_name(name)
+
             if not name:
                 continue
 
@@ -163,17 +181,31 @@ class BurgerKingMenuScraper:
             if norm and norm not in prices:
                 prices[norm] = price
 
+    # Map section headers from fastfoodmenuprices.com to canonical category names.
+    _SECTION_CATEGORY_MAP: dict[str, str] = {
+        "main menu":                    "",          # use _infer_category per item
+        "value menu":                   "",
+        "sides":                        "Sides",
+        "salads & more":                "Salads & Sides",
+        "desserts":                     "Desserts & Shakes",
+        "coffees & iced teas":          "Beverages",
+        "drinks":                       "Beverages",
+        "real fruit smoothies & frappes": "Beverages",
+        "kids menu":                    "Kids Meals",
+    }
+
     def fetch_menu_items(self) -> list[tuple[str, str]]:
         """
-        Fetch the BK menu page and return a deduplicated list of (name, category) tuples.
+        Parse standalone menu items from fastfoodmenuprices.com.
 
-        bk.com/menu renders categories as section headings and items as cards beneath them.
-        We walk the DOM looking for category headers then item names below each.
-        Falls back to _infer_category when the DOM structure doesn't yield a category.
+        bk.com renders via React Native / JavaScript and returns only a 3 KB shell,
+        so we source items from the price page which has full category sections and
+        item names in a static HTML table.  Category rows have a single <td>
+        (colspan); item rows have three <td>s (name, size, price).
         """
         resp = requests.get(
-            MENU_URL,
-            headers={"User-Agent": _USER_AGENT, "Accept-Language": "en-US,en;q=0.9"},
+            PRICES_URL,
+            headers={"User-Agent": _USER_AGENT},
             timeout=20,
         )
         resp.raise_for_status()
@@ -181,41 +213,46 @@ class BurgerKingMenuScraper:
 
         seen: set[str] = set()
         items: list[tuple[str, str]] = []
-
-        # Strategy 1: category sections — BK groups items under labelled sections
-        # The page typically uses <h2> or <h3> headings for categories and
-        # nested <a> or <div> tags for item names.
         current_category = ""
-        for tag in soup.find_all(["h2", "h3", "h4", "a", "div"]):
-            tag_text = tag.get_text(strip=True)
-            if not tag_text:
+
+        for row in soup.find_all("tr"):
+            tds = row.find_all(["td", "th"])
+            if not tds:
                 continue
 
-            # Detect category headings (short, no price, common BK category words)
-            if tag.name in ("h2", "h3", "h4"):
-                candidate = _clean_name(tag_text)
-                if candidate:
-                    current_category = candidate
+            # Single-cell row = section header
+            if len(tds) == 1:
+                raw_section = tds[0].get_text(" ", strip=True)
+                # Strip trailing notes like "Includes Side, Drink & Treat"
+                section_key = raw_section.split("Includes")[0].split("Combo")[0].strip().lower()
+                current_category = self._SECTION_CATEGORY_MAP.get(section_key, "")
                 continue
 
-            # Detect product links
-            if tag.name == "a":
-                href = tag.get("href", "")
-                if "/food/" in href or "/menu/" in href:
-                    name = _clean_name(tag_text)
-                    if name and name not in seen:
-                        seen.add(name)
-                        category = current_category if current_category else _infer_category(name)
-                        items.append((name, category))
+            # Three-cell row = item (name, size, price)
+            if len(tds) != 3:
+                continue
 
-        # Strategy 2: fallback — grab all product links regardless of nesting
-        if not items:
-            log.warning("Strategy 1 found no items — falling back to link scan")
-            for a in soup.find_all("a", href=re.compile(r"/(food|menu|product)/")):
-                name = _clean_name(a.get_text(strip=True))
-                if name and name not in seen:
-                    seen.add(name)
-                    items.append((name, _infer_category(name)))
+            name_raw = tds[0].get_text(strip=True)
+            name = _clean_name(name_raw)
+            if not name:
+                continue
+
+            # Skip header row
+            if name.lower() == "food":
+                continue
+
+            # Skip combos / meals
+            word_set = set(name.lower().split())
+            if word_set & _SKIP_ALWAYS:
+                continue
+
+            # Deduplicate by name (multiple sizes of the same item are separate rows)
+            if name in seen:
+                continue
+            seen.add(name)
+
+            category = current_category if current_category else _infer_category(name)
+            items.append((name, category))
 
         log.info("Found %d unique menu items for %s", len(items), self.chain_name)
         return items

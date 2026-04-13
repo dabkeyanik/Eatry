@@ -64,82 +64,91 @@ python3 -m foodeals.cli scrape --chain all --write-db
 
 | Table | Behaviour |
 |-------|-----------|
-| `restaurants` | Get-or-created by chain name |
-| `menu_items` | Upserted by `(restaurant_id, name)` |
-| `item_prices` | Upserted — price applied to every known delivery app |
+| `brands` | Get-or-created by chain name |
+| `menu_items` | Upserted by `(brand_id, canonical_key)` |
+| `menu_item_price_observations` | Upserted by `(menu_item_id, source)` |
 | `deals` | Deleted then reinserted each run so expired promos are cleared |
-| `nutrition` | Not written by deal scrapers |
+| `menu_item_nutrition` | Not written by deal scrapers |
 
 ## Menu scrapers (full menu + nutrition + prices)
 
-### Run and write to database
+### Supported chains
+
+| Slug | Chain |
+|------|-------|
+| `mcdonalds` | McDonald's |
+| `burger_king` | Burger King |
+| `wendys` | Wendy's |
+| `jack_in_the_box` | Jack in the Box |
+| `whataburger` | Whataburger |
+| `sonic` | Sonic Drive-In |
+
+### Run one chain
 
 ```bash
-# McDonald's
-python3 -m foodeals.cli menu --chain mcdonalds --write-db
-
-# All supported chains
-python3 -m foodeals.cli menu --chain all --write-db
+python3 -m foodeals.cli menu --chain sonic
 ```
 
-Dry run (no DB write — prints item/nutrition/price counts):
+Prints item/nutrition/price counts. No DB write.
+
+### Run one chain and write to database
 
 ```bash
-python3 -m foodeals.cli menu --chain mcdonalds
+python3 -m foodeals.cli menu --chain sonic --write-db
+```
+
+### Run all chains and write to database
+
+```bash
+python3 -m foodeals.cli menu --chain all --write-db
 ```
 
 ### What gets written (menu)
 
 | Table | Behaviour |
 |-------|-----------|
-| `restaurants` | Get-or-created by chain name |
-| `menu_items` | Upserted by `(restaurant_id, name)` — category updated on conflict |
-| `nutrition` | Upserted by `menu_item_id` — all fields updated on conflict |
-| `item_prices` | Upserted by `(menu_item_id, app_id)` — price updated on conflict |
+| `brands` | Get-or-created by chain name |
+| `menu_items` | Upserted by `(brand_id, canonical_key)` — category updated on conflict |
+| `menu_item_nutrition` | Upserted by `menu_item_id` — all nutrition fields updated on conflict |
+| `menu_item_price_observations` | Upserted by `(menu_item_id, source)` — price updated on conflict |
 | `deals` | Not written by menu scrapers |
 
-The menu scraper is safe to re-run at any time — all writes are idempotent upserts.
+Menu scrapers are safe to re-run at any time — all writes are idempotent upserts.
 
-## Resetting and repopulating the database
+## Deleting menu scraper data
 
-### Soft reset (recommended) — clear chain data, keep app seeds
+### Delete data for one chain
 
-Run this in the Supabase SQL editor. It removes all restaurant data and cascades
-to `menu_items`, `item_prices`, `nutrition`, and `deals`. The `apps` table
-(DoorDash, Uber Eats, Grubhub) is left intact.
-
-```sql
-TRUNCATE restaurants CASCADE;
-```
-
-Then repopulate:
-
-```bash
-python3 -m foodeals.cli menu --chain mcdonalds --write-db
-```
-
-### Full reset — clear everything including apps
-
-If you also truncate `apps`, you must reseed it before running the scraper,
-otherwise `item_prices` will come back empty (the scraper reads app IDs from
-the DB and skips price writes if none are found).
+Run in the Supabase SQL editor. Replace `'Sonic Drive-In'` with the chain name
+as written in the `brands` table (`McDonald's`, `Burger King`, `Wendy's`,
+`Jack in the Box`, `Whataburger`, `Sonic Drive-In`).
 
 ```sql
-TRUNCATE apps CASCADE;  -- also clears all dependent tables
+DELETE FROM brands WHERE name = 'Sonic Drive-In';
 ```
 
-Reseed apps by re-running the database initialisation script:
+Deleting a brand cascades automatically to `menu_items`, `menu_item_nutrition`,
+and `menu_item_price_observations` via foreign key constraints.
 
-```bash
-cd ../backend
-python init_db.py
+### Delete all menu scraper data (keep schema intact)
+
+Clears every brand and all dependent menu data. Seed rows for `platforms` and
+`tags` are not affected.
+
+```sql
+TRUNCATE brands CASCADE;
 ```
 
-Then repopulate:
+### Re-populate after a delete
+
+Run whichever chains you cleared:
 
 ```bash
-cd ../scrapers
-python3 -m foodeals.cli menu --chain mcdonalds --write-db
+# One chain
+python3 -m foodeals.cli menu --chain sonic --write-db
+
+# All chains
+python3 -m foodeals.cli menu --chain all --write-db
 ```
 
 ## Smoke test

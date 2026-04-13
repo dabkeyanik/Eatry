@@ -20,8 +20,7 @@ FAKE_USER = {"sub": "test-user-id", "email": "test@example.com", "role": "authen
 # A realistic deal row as returned by query_deals()
 FAKE_ROW = {
     "item": "Grilled Chicken Sandwich",
-    "restaurant": "Wendy's",
-    "app": "DoorDash",
+    "brand": "Wendy's",
     "price": 6.49,
     "calories": 380.0,
     "protein_g": 34.0,

@@ -68,9 +68,9 @@ def sanitize_food(food: str) -> str:
 
 
 METRICS = {
-    "protein":      "ROUND(n.protein_g / ip.price, 2)",
-    "calories":     "ROUND(n.calories / ip.price, 2)",
-    "lean_protein": "ROUND(n.protein_g * 100.0 / (ip.price * n.calories), 3)",
+    "protein":      "ROUND(n.protein_g / po.price_amount, 2)",
+    "calories":     "ROUND(n.calories / po.price_amount, 2)",
+    "lean_protein": "ROUND(n.protein_g * 100.0 / (po.price_amount * n.calories), 3)",
 }
 
 METRIC_LABELS = {
@@ -84,33 +84,31 @@ def query_deals(food: str, metric: str, top_n: int, offset: int) -> list[dict]:
     value_col = METRICS[metric]
 
     sql = f"""
-        SELECT item, restaurant, app, price, calories, protein_g, carbs_g, fat_g,
+        SELECT item, brand, price, calories, protein_g, carbs_g, fat_g,
                value_score, cost_per_protein_g
         FROM (
             SELECT DISTINCT ON (mi.id)
-                mi.name       AS item,
-                r.name        AS restaurant,
-                a.name        AS app,
-                ip.price      AS price,
-                n.calories    AS calories,
-                n.protein_g   AS protein_g,
-                n.carbs_g     AS carbs_g,
-                n.fat_g       AS fat_g,
-                {value_col}   AS value_score,
-                ROUND(ip.price / NULLIF(n.protein_g, 0), 3) AS cost_per_protein_g
-            FROM menu_items    mi
-            JOIN restaurants   r  ON r.id = mi.restaurant_id
-            JOIN item_prices   ip ON ip.menu_item_id = mi.id
-            JOIN apps          a  ON a.id = ip.app_id
-            JOIN nutrition     n  ON n.menu_item_id = mi.id
-            WHERE ip.price > 0
+                mi.name             AS item,
+                b.name              AS brand,
+                po.price_amount     AS price,
+                n.calories          AS calories,
+                n.protein_g         AS protein_g,
+                n.carbs_g           AS carbs_g,
+                n.fat_g             AS fat_g,
+                {value_col}         AS value_score,
+                ROUND(po.price_amount / NULLIF(n.protein_g, 0), 3) AS cost_per_protein_g
+            FROM menu_items mi
+            JOIN brands b ON b.id = mi.brand_id
+            JOIN menu_item_price_observations po ON po.menu_item_id = mi.id
+            JOIN menu_item_nutrition n ON n.menu_item_id = mi.id
+            WHERE po.price_amount > 0
               AND (
-                mi.name           ILIKE %(q)s
-                OR r.name         ILIKE %(q)s
-                OR mi.category    ILIKE %(q)s
+                mi.name        ILIKE %(q)s
+                OR b.name      ILIKE %(q)s
+                OR mi.category ILIKE %(q)s
                 OR mi.description ILIKE %(q)s
               )
-            ORDER BY mi.id, value_score DESC
+            ORDER BY mi.id, po.observed_at DESC
         ) deduped
         ORDER BY value_score DESC
         LIMIT %(top_n)s OFFSET %(offset)s
@@ -137,8 +135,7 @@ class RefreshRequest(BaseModel):
 class Deal(BaseModel):
     rank: int
     item: str
-    restaurant: str
-    app: str
+    brand: str
     price: float
     calories: float | None
     protein_g: float | None
@@ -240,34 +237,11 @@ def get_deals(
     return DealsResponse(food_query=food, metric=metric_label, offset=offset, results=results)
 
 
-@app.get("/apps")
-def list_apps(user: dict = Depends(auth.get_current_user)):
-    """List all tracked food delivery apps."""
+@app.get("/brands")
+def list_brands(user: dict = Depends(auth.get_current_user)):
+    """List all tracked fast-food brands."""
     with get_db() as con:
         with con.cursor() as cur:
-            cur.execute("SELECT id, name, website FROM apps ORDER BY name")
-            rows = cur.fetchall()
-    return [dict(r) for r in rows]
-
-
-@app.get("/restaurants")
-def list_restaurants(
-    app_name: str | None = Query(None, description="Filter by app name"),
-    user: dict = Depends(auth.get_current_user),
-):
-    """List all restaurants, optionally filtered by which app they're on."""
-    with get_db() as con:
-        with con.cursor() as cur:
-            if app_name:
-                cur.execute("""
-                    SELECT DISTINCT r.id, r.name, r.cuisine_type
-                    FROM restaurants r
-                    JOIN restaurant_app_listings ral ON ral.restaurant_id = r.id
-                    JOIN apps a ON a.id = ral.app_id
-                    WHERE a.name ILIKE %(app_name)s
-                    ORDER BY r.name
-                """, {"app_name": f"%{app_name}%"})
-            else:
-                cur.execute("SELECT id, name, cuisine_type FROM restaurants ORDER BY name")
+            cur.execute("SELECT id, slug, name, category FROM brands ORDER BY name")
             rows = cur.fetchall()
     return [dict(r) for r in rows]

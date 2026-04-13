@@ -66,8 +66,7 @@ def test_deals_response_shape(authed_client):
     deal = body["results"][0]
     assert deal["rank"] == 1
     assert deal["item"] == FAKE_ROW["item"]
-    assert deal["restaurant"] == FAKE_ROW["restaurant"]
-    assert deal["app"] == FAKE_ROW["app"]
+    assert deal["brand"] == FAKE_ROW["brand"]
     assert deal["price"] == FAKE_ROW["price"]
     assert deal["metric"] == "protein_per_dollar"
     assert "cost_per_protein_g" in deal

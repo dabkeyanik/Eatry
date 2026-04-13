@@ -50,7 +50,7 @@ def build_parser() -> argparse.ArgumentParser:
     menu_parser.add_argument(
         "--chain",
         required=True,
-        choices=["all", "mcdonalds", "burger_king"],
+        choices=["all", "mcdonalds", "burger_king", "wendys", "jack_in_the_box", "whataburger", "sonic"],
         help="Chain to scrape, or 'all'",
     )
     menu_parser.add_argument(
@@ -99,10 +99,18 @@ def run_menu(args: argparse.Namespace) -> int:
     from .usda_client import USDAClient
     from .scrapers.franchises.menu_scrapers.mcdonalds_menu import McDonaldsMenuScraper
     from .scrapers.franchises.menu_scrapers.burger_king_menu import BurgerKingMenuScraper
+    from .scrapers.franchises.menu_scrapers.wendys_menu import WendysMenuScraper
+    from .scrapers.franchises.menu_scrapers.jack_in_the_box_menu import JackInTheBoxMenuScraper
+    from .scrapers.franchises.menu_scrapers.whataburger_menu import WhataburgerMenuScraper
+    from .scrapers.franchises.menu_scrapers.sonic_menu import SonicMenuScraper
 
     MENU_SCRAPERS = {
         "mcdonalds": McDonaldsMenuScraper,
         "burger_king": BurgerKingMenuScraper,
+        "wendys": WendysMenuScraper,
+        "jack_in_the_box": JackInTheBoxMenuScraper,
+        "whataburger": WhataburgerMenuScraper,
+        "sonic": SonicMenuScraper,
     }
 
     chains = list(MENU_SCRAPERS.keys()) if args.chain == "all" else [args.chain]
