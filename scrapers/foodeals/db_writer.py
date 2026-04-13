@@ -17,8 +17,25 @@ import psycopg2
 import psycopg2.extras
 from dotenv import load_dotenv
 
-from .deal_linker import McDonaldsDealEngine
+from .deal_linker import (
+    BaseDealEngine,
+    BurgerKingDealEngine,
+    JackInTheBoxDealEngine,
+    McDonaldsDealEngine,
+    SonicDealEngine,
+    WendysDealEngine,
+    WhataburgerDealEngine,
+)
 from .models import DealRecord, MenuItem
+
+_DEAL_ENGINES: dict[str, BaseDealEngine] = {
+    "mcdonald_s": McDonaldsDealEngine(),
+    "burger_king": BurgerKingDealEngine(),
+    "jack_in_the_box": JackInTheBoxDealEngine(),
+    "wendy_s": WendysDealEngine(),
+    "sonic_drive_in": SonicDealEngine(),
+    "whataburger": WhataburgerDealEngine(),
+}
 
 _BACKEND_ENV = Path(__file__).resolve().parents[2] / "backend" / ".env"
 load_dotenv(_BACKEND_ENV, override=False)
@@ -135,7 +152,6 @@ class DBWriter:
             database_url,
             cursor_factory=psycopg2.extras.RealDictCursor,
         )
-        self._mcdonalds_engine = McDonaldsDealEngine()
 
     def close(self) -> None:
         self.con.close()
@@ -221,11 +237,12 @@ class DBWriter:
         brand_id: int,
         result: WriteResult,
     ) -> None:
-        if _slugify(chain_name) != "mcdonald_s":
+        engine = _DEAL_ENGINES.get(_slugify(chain_name))
+        if engine is None:
             return
-        result.aliases_seeded += self._mcdonalds_engine.seed_aliases(cur, brand_id)
-        result.deal_items_resolved += self._mcdonalds_engine.resolve_deal_items(cur, brand_id)
-        result.evaluated_options_written += self._mcdonalds_engine.evaluate_deals(cur, brand_id)
+        result.aliases_seeded += engine.seed_aliases(cur, brand_id)
+        result.deal_items_resolved += engine.resolve_deal_items(cur, brand_id)
+        result.evaluated_options_written += engine.evaluate_deals(cur, brand_id)
 
     def _get_or_create_brand(self, cur, chain_name: str, result: WriteResult) -> int:
         slug = _slugify(chain_name)
@@ -454,7 +471,6 @@ class DBWriter:
                 limited_time,
                 meal_deal,
                 min_purchase_amount,
-                min_order_amount,
                 minimum_quantity,
                 start_at,
                 end_at,
@@ -465,7 +481,7 @@ class DBWriter:
             VALUES (
                 %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, 'active', %s, %s, %s, %s,
                 %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s,
-                %s, %s, %s, %s, %s, %s, %s, NOW(), NOW(), %s
+                %s, %s, %s, %s, %s, %s, NOW(), NOW(), %s
             )
             ON CONFLICT (canonical_key) DO UPDATE
                 SET title = EXCLUDED.title,
@@ -500,7 +516,6 @@ class DBWriter:
                     limited_time = EXCLUDED.limited_time,
                     meal_deal = EXCLUDED.meal_deal,
                     min_purchase_amount = EXCLUDED.min_purchase_amount,
-                    min_order_amount = EXCLUDED.min_order_amount,
                     minimum_quantity = EXCLUDED.minimum_quantity,
                     start_at = EXCLUDED.start_at,
                     end_at = EXCLUDED.end_at,
@@ -546,7 +561,6 @@ class DBWriter:
                 deal.limited_time,
                 deal.meal_deal,
                 deal.min_purchase_amount,
-                deal.min_order_amount,
                 deal.minimum_quantity,
                 deal.start_at,
                 deal.end_at,

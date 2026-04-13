@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import difflib
 import itertools
+import math
 import re
 import unicodedata
 from dataclasses import dataclass
@@ -65,6 +66,10 @@ def normalize_menu_text(text: str) -> str:
     return " ".join(lowered.split())
 
 
+# ---------------------------------------------------------------------------
+# Chain-specific alias tables
+# ---------------------------------------------------------------------------
+
 _MCDONALDS_ALIAS_ROWS: tuple[dict[str, str], ...] = (
     {
         "alias_text": "small fries",
@@ -82,16 +87,112 @@ _MCDONALDS_ALIAS_ROWS: tuple[dict[str, str], ...] = (
     },
 )
 
+_JITB_ALIAS_ROWS: tuple[dict[str, str], ...] = (
+    {
+        "alias_text": "small curly fries",
+        "target_name": "Small Curly Fries",
+        "alias_type": "manual",
+        "confidence": "confirmed",
+        "notes": "Common size shorthand in deal copy.",
+    },
+    {
+        "alias_text": "small drink",
+        "target_name": "Small Soft Drink",
+        "alias_type": "representative",
+        "confidence": "medium",
+        "notes": "Representative beverage for price modeling; nutrition varies by drink choice.",
+    },
+    {
+        "alias_text": "medium drink",
+        "target_name": "Medium Soft Drink",
+        "alias_type": "representative",
+        "confidence": "medium",
+        "notes": "Representative beverage for price modeling; nutrition varies by drink choice.",
+    },
+)
 
-class McDonaldsDealEngine:
-    chain_slug = "mcdonald_s"
+# NOTE: "Premium Combo" deals (e.g. "$1 off Premium Combo") cannot be evaluated
+# because "Premium Combo" is a deal-copy concept, not a discrete scraped menu item —
+# it has no nutrition or price in the DB. To unlock metrics for combo deals, the
+# Wendy's parser would need to decompose the combo into its constituent items
+# (e.g. sandwich + fries + drink) so each can be resolved individually.
+_WENDYS_ALIAS_ROWS: tuple[dict[str, str], ...] = (
+    {
+        "alias_text": "any size fry",
+        "target_name": "Natural-Cut Fries",
+        "alias_type": "representative",
+        "confidence": "medium",
+        "notes": "Representative fry for price/nutrition modeling; actual size chosen by customer.",
+    },
+    {
+        "alias_text": "small frosty",
+        "target_name": "Classic Frosty (Chocolate or Vanilla)",
+        "alias_type": "manual",
+        "confidence": "confirmed",
+        "notes": "Deal copy shorthand; maps to the Classic Frosty which carries price and nutrition.",
+    },
+    {
+        "alias_text": "6 piece chicken nuggets",
+        "target_name": "6 Pc. Regular or Spicy Chicken Nuggets",
+        "alias_type": "manual",
+        "confidence": "confirmed",
+        "notes": "Deal copy uses '6 piece' while menu uses '6 Pc. Regular or Spicy' full name.",
+    },
+)
+
+_SONIC_ALIAS_ROWS: tuple[dict[str, str], ...] = (
+    {
+        "alias_text": "small float",
+        "target_name": "Old School Floats",
+        "alias_type": "representative",
+        "confidence": "medium",
+        "notes": "Named floats (Coca-Cola, Barq's, etc.) have no USDA nutrition data; Old School Floats is the best available proxy with protein and calorie data.",
+    },
+    {
+        "alias_text": "coca-cola float",
+        "target_name": "Old School Floats",
+        "alias_type": "representative",
+        "confidence": "medium",
+        "notes": "No USDA nutrition data for branded floats; Old School Floats used as proxy.",
+    },
+    {
+        "alias_text": "dr pepper float",
+        "target_name": "Old School Floats",
+        "alias_type": "representative",
+        "confidence": "medium",
+        "notes": "No USDA nutrition data for branded floats; Old School Floats used as proxy.",
+    },
+    {
+        "alias_text": "barq's root beer float",
+        "target_name": "Old School Floats",
+        "alias_type": "representative",
+        "confidence": "medium",
+        "notes": "No USDA nutrition data for branded floats; Old School Floats used as proxy.",
+    },
+    {
+        "alias_text": "fanta float",
+        "target_name": "Old School Floats",
+        "alias_type": "representative",
+        "confidence": "medium",
+        "notes": "No USDA nutrition data for branded floats; Old School Floats used as proxy.",
+    },
+)
+
+
+# ---------------------------------------------------------------------------
+# Base engine — all shared resolution, evaluation, and option-building logic
+# ---------------------------------------------------------------------------
+
+class BaseDealEngine:
+    chain_slug: str  # set by each subclass
+    _ALIAS_ROWS: tuple[dict[str, str], ...] = ()
 
     def seed_aliases(self, cur, brand_id: int) -> int:
         snapshots = self._load_menu_item_snapshots(cur, brand_id)
         by_name = {item.name: item for item in snapshots}
         inserted = 0
 
-        for row in _MCDONALDS_ALIAS_ROWS:
+        for row in self._ALIAS_ROWS:
             target = by_name.get(row["target_name"])
             if not target:
                 continue
@@ -205,7 +306,8 @@ class McDonaldsDealEngine:
         return resolved
 
     def evaluate_deals(self, cur, brand_id: int) -> int:
-        snapshots = {item.id: item for item in self._load_menu_item_snapshots(cur, brand_id)}
+        _snapshot_list = self._load_menu_item_snapshots(cur, brand_id)
+        snapshots = {item.id: item for item in _snapshot_list}
 
         cur.execute(
             """
@@ -239,6 +341,7 @@ class McDonaldsDealEngine:
                 d.deal_type,
                 d.headline_price_amount,
                 d.effective_price_amount,
+                d.discount_amount,
                 d.min_purchase_amount,
                 d.equal_or_lesser_value,
                 d.raw_attributes
@@ -255,6 +358,8 @@ class McDonaldsDealEngine:
         for deal in deals:
             components = self._load_deal_components(cur, deal["id"], snapshots)
             options = self._build_options_for_deal(deal, components)
+            if not options and deal.get("min_purchase_amount"):
+                options = self._build_basket_discount_options(deal, _snapshot_list)
             for option in options:
                 option_id = self._insert_option(cur, deal["id"], option)
                 for item in option["items"]:
@@ -297,6 +402,336 @@ class McDonaldsDealEngine:
 
         self._mark_best_options(cur, brand_id)
         return written
+
+    # ------------------------------------------------------------------
+    # Option building — dispatches by deal_type
+    # ------------------------------------------------------------------
+
+    def _build_options_for_deal(
+        self,
+        deal: dict[str, Any],
+        components: list[DealComponent],
+    ) -> list[dict[str, Any]]:
+        deal_type = deal["deal_type"]
+        if deal_type == "free_item":
+            return self._build_free_item_options(deal, components)
+        if deal_type == "bundle_price":
+            return self._build_bundle_options(deal, components)
+        if deal_type == "add_on_price":
+            return self._build_add_on_options(deal, components)
+        if deal_type == "fixed_price":
+            return self._build_fixed_price_options(deal, components)
+        if deal_type == "fixed_off":
+            return self._build_fixed_off_options(deal, components)
+        if deal_type == "free_delivery":
+            return []
+        # "other" and anything unrecognised: best-effort from discounted_items
+        return self._build_discounted_item_options(deal, components)
+
+    def _build_free_item_options(self, deal: dict[str, Any], components: list[DealComponent]) -> list[dict[str, Any]]:
+        options: list[dict[str, Any]] = []
+        for component in components:
+            if component.item_role != "discounted_item":
+                continue
+            item_payload = self._component_payload(component)
+            out_of_pocket = self._first_amount(
+                deal.get("effective_price_amount"),
+                deal.get("min_purchase_amount"),
+                0.0,
+            )
+            regular_total = None
+            savings = None
+            if component.snapshot and component.snapshot.price_amount is not None:
+                savings = component.snapshot.price_amount
+                if out_of_pocket is not None:
+                    regular_total = out_of_pocket + component.snapshot.price_amount
+
+            options.append(
+                self._finalize_option(
+                    option_key=normalize_menu_text(component.item_name_text).replace(" ", "_"),
+                    option_label=f"{component.item_name_text} free item",
+                    evaluation_method="free_item_choice",
+                    pricing_basis="minimum_purchase_plus_free_item",
+                    nutrition_basis="discounted_item_only",
+                    items=[item_payload],
+                    estimated_out_of_pocket_amount=out_of_pocket,
+                    regular_menu_total_amount=regular_total,
+                    estimated_savings_amount=savings,
+                    notes="Nutrition excludes the qualifying purchase basket and only counts the free item.",
+                )
+            )
+        return options
+
+    def _build_bundle_options(self, deal: dict[str, Any], components: list[DealComponent]) -> list[dict[str, Any]]:
+        fixed = [component for component in components if component.item_role != "choice_item"]
+        choices = [component for component in components if component.item_role == "choice_item"]
+        if not choices:
+            return []
+
+        options: list[dict[str, Any]] = []
+        for choice in choices:
+            items = [self._component_payload(component) for component in [*fixed, choice]]
+            option_price = self._first_amount(
+                choice.benefit_price_amount,
+                deal.get("effective_price_amount"),
+                deal.get("headline_price_amount"),
+            )
+            options.append(
+                self._finalize_option(
+                    option_key=normalize_menu_text(choice.item_name_text).replace(" ", "_"),
+                    option_label=f"{deal['title']} with {choice.item_name_text}",
+                    evaluation_method="bundle_choice",
+                    pricing_basis="bundle_price",
+                    nutrition_basis="resolved_components_only",
+                    items=items,
+                    estimated_out_of_pocket_amount=option_price,
+                    regular_menu_total_amount=self._sum_regular_prices(items),
+                    estimated_savings_amount=None,
+                    notes="Representative drink aliases contribute to price but not nutrition.",
+                )
+            )
+        return options
+
+    def _build_add_on_options(self, deal: dict[str, Any], components: list[DealComponent]) -> list[dict[str, Any]]:
+        eligible = [component for component in components if component.item_role == "eligible_item"]
+        discounted = [component for component in components if component.item_role == "discounted_item"]
+        options: list[dict[str, Any]] = []
+
+        for first, second in itertools.product(eligible, discounted):
+            if first.selection_group and second.selection_group and first.selection_group != second.selection_group:
+                continue
+            if (
+                deal.get("equal_or_lesser_value")
+                and first.snapshot
+                and second.snapshot
+                and first.snapshot.price_amount is not None
+                and second.snapshot.price_amount is not None
+                and second.snapshot.price_amount > first.snapshot.price_amount
+            ):
+                continue
+
+            item_a = self._component_payload(first)
+            item_b = self._component_payload(second, override_price=second.benefit_price_amount or 1.0)
+            option_price = None
+            if item_a["unit_price_amount"] is not None and item_b["unit_price_amount"] is not None:
+                option_price = round(item_a["total_price_amount"] + item_b["total_price_amount"], 2)
+
+            regular_total = self._sum_regular_prices([item_a, self._component_payload(second)])
+            savings = None
+            if regular_total is not None and option_price is not None:
+                savings = round(regular_total - option_price, 2)
+
+            options.append(
+                self._finalize_option(
+                    option_key=(
+                        normalize_menu_text(first.item_name_text).replace(" ", "_")
+                        + "__"
+                        + normalize_menu_text(second.item_name_text).replace(" ", "_")
+                    ),
+                    option_label=f"{first.item_name_text} + {second.item_name_text} ($1 add-on)",
+                    evaluation_method="add_on_pair",
+                    pricing_basis="eligible_plus_discounted_pair",
+                    nutrition_basis="pair_components_only",
+                    items=[item_a, item_b],
+                    estimated_out_of_pocket_amount=option_price,
+                    regular_menu_total_amount=regular_total,
+                    estimated_savings_amount=savings,
+                    notes="Second item is evaluated at the promotional add-on price.",
+                )
+            )
+        return options
+
+    def _build_fixed_price_options(self, deal: dict[str, Any], components: list[DealComponent]) -> list[dict[str, Any]]:
+        discounted = [c for c in components if c.item_role == "discounted_item"]
+        if not discounted:
+            return []
+        fixed_price = self._first_amount(
+            deal.get("effective_price_amount"),
+            deal.get("headline_price_amount"),
+        )
+        options: list[dict[str, Any]] = []
+        for component in discounted:
+            item_payload = self._component_payload(component, override_price=fixed_price)
+            regular_price = component.snapshot.price_amount if component.snapshot else None
+            savings = None
+            if regular_price is not None and fixed_price is not None and regular_price > fixed_price:
+                savings = round(regular_price - fixed_price, 2)
+            options.append(
+                self._finalize_option(
+                    option_key=normalize_menu_text(component.item_name_text).replace(" ", "_"),
+                    option_label=f"{component.item_name_text} at fixed price",
+                    evaluation_method="fixed_price_item",
+                    pricing_basis="fixed_price",
+                    nutrition_basis="discounted_item_only",
+                    items=[item_payload],
+                    estimated_out_of_pocket_amount=fixed_price,
+                    regular_menu_total_amount=regular_price,
+                    estimated_savings_amount=savings,
+                    notes=None,
+                )
+            )
+        return options
+
+    def _build_fixed_off_options(self, deal: dict[str, Any], components: list[DealComponent]) -> list[dict[str, Any]]:
+        discounted = [c for c in components if c.item_role == "discounted_item"]
+        if not discounted:
+            return []
+        discount = deal.get("discount_amount")
+        options: list[dict[str, Any]] = []
+        for component in discounted:
+            regular_price = component.snapshot.price_amount if component.snapshot else None
+            out_of_pocket = None
+            if regular_price is not None and discount is not None:
+                out_of_pocket = round(max(regular_price - float(discount), 0.0), 2)
+            item_payload = self._component_payload(component, override_price=out_of_pocket)
+            savings = float(discount) if discount is not None else None
+            options.append(
+                self._finalize_option(
+                    option_key=normalize_menu_text(component.item_name_text).replace(" ", "_"),
+                    option_label=f"{component.item_name_text} ${discount} off",
+                    evaluation_method="fixed_discount_item",
+                    pricing_basis="menu_price_minus_discount",
+                    nutrition_basis="discounted_item_only",
+                    items=[item_payload],
+                    estimated_out_of_pocket_amount=out_of_pocket,
+                    regular_menu_total_amount=regular_price,
+                    estimated_savings_amount=savings,
+                    notes=f"${discount} discount applied to menu price.",
+                )
+            )
+        return options
+
+    def _build_basket_discount_options(
+        self,
+        deal: dict[str, Any],
+        snapshots: list[MenuItemSnapshot],
+        *,
+        top_n: int = 5,
+        overshoot_limit: float = 2.0,
+    ) -> list[dict[str, Any]]:
+        """
+        For basket-level discounts (e.g. "$3 off $20+ purchase"): enumerate all
+        menu items with price + nutrition and find the single-item baskets that
+        just hit the minimum spend and maximise protein per effective dollar.
+
+        The optimal basket for any given item is always qty = ceil(min_spend / price)
+        units of that item. Because the discount is fixed, spending more reduces its
+        proportional impact, so we cap baskets that overshoot min_spend by more than
+        overshoot_limit dollars.
+        """
+        min_spend = float(deal["min_purchase_amount"])
+        discount = float(deal.get("discount_amount") or 0)
+
+        candidates = []
+        for item in snapshots:
+            if item.price_amount is None or item.price_amount <= 0:
+                continue
+            if item.protein_g is None or item.calories is None:
+                continue
+
+            qty = math.ceil(min_spend / item.price_amount)
+            basket_price = round(qty * item.price_amount, 2)
+
+            if basket_price > min_spend + overshoot_limit:
+                continue
+
+            effective_cost = round(basket_price - discount, 2)
+            if effective_cost <= 0:
+                continue
+
+            total_protein = round(qty * item.protein_g, 2)
+            total_calories = round(qty * item.calories, 2)
+            ppd = round(total_protein / effective_cost, 6)
+            candidates.append((ppd, item, qty, basket_price, effective_cost, total_protein, total_calories))
+
+        candidates.sort(key=lambda x: x[0], reverse=True)
+
+        options = []
+        for ppd, item, qty, basket_price, effective_cost, total_protein, total_calories in candidates[:top_n]:
+            ppc = round(total_protein / total_calories, 6) if total_calories > 0 else None
+            cpd = round(total_calories / effective_cost, 6)
+            options.append({
+                "option_key": f"basket_{normalize_menu_text(item.name).replace(' ', '_')}",
+                "option_label": f"{qty}x {item.name}",
+                "evaluation_method": "basket_optimization",
+                "pricing_basis": f"min_spend_{min_spend:.0f}_minus_discount",
+                "nutrition_basis": "basket_items_only",
+                "estimated_out_of_pocket_amount": effective_cost,
+                "regular_menu_total_amount": basket_price,
+                "estimated_savings_amount": discount,
+                "total_calories": total_calories,
+                "total_protein_g": total_protein,
+                "protein_per_dollar": ppd,
+                "protein_per_calorie": ppc,
+                "calories_per_dollar": cpd,
+                "value_score": round(discount / effective_cost, 6),
+                "confidence_score": 0.82,
+                "completeness_score": 1.0,
+                "price_component_count": 1,
+                "resolved_price_component_count": 1,
+                "nutrition_component_count": 1,
+                "resolved_nutrition_component_count": 1,
+                "notes": (
+                    f"Basket optimisation: {qty}x {item.name} @ ${item.price_amount:.2f} = "
+                    f"${basket_price:.2f}. ${discount:.0f} discount → ${effective_cost:.2f} effective."
+                ),
+                "items": [{
+                    "deal_menu_item_id": None,
+                    "menu_item_id": item.id,
+                    "item_name_text": item.name,
+                    "item_role": "basket_item",
+                    "quantity": qty,
+                    "unit_price_amount": item.price_amount,
+                    "total_price_amount": basket_price,
+                    "calories": total_calories,
+                    "protein_g": total_protein,
+                    "contributes_to_price": True,
+                    "contributes_to_nutrition": True,
+                    "resolution_score": 0.95,
+                    "notes": f"{qty}x to meet ${min_spend:.0f} minimum.",
+                }],
+                "raw_payload": {
+                    "item_names": [item.name],
+                    "basket_qty": qty,
+                    "basket_price": basket_price,
+                    "effective_cost": effective_cost,
+                },
+            })
+        return options
+
+    def _build_discounted_item_options(self, deal: dict[str, Any], components: list[DealComponent]) -> list[dict[str, Any]]:
+        """Catch-all for 'other' deal types: emit one option per discounted_item."""
+        discounted = [c for c in components if c.item_role == "discounted_item"]
+        if not discounted:
+            return []
+        out_of_pocket = self._first_amount(
+            deal.get("effective_price_amount"),
+            deal.get("headline_price_amount"),
+        )
+        options: list[dict[str, Any]] = []
+        for component in discounted:
+            regular_price = component.snapshot.price_amount if component.snapshot else None
+            effective_price = out_of_pocket if out_of_pocket is not None else regular_price
+            item_payload = self._component_payload(component, override_price=effective_price)
+            options.append(
+                self._finalize_option(
+                    option_key=normalize_menu_text(component.item_name_text).replace(" ", "_"),
+                    option_label=component.item_name_text,
+                    evaluation_method="generic_discounted_item",
+                    pricing_basis="effective_price_or_menu_price",
+                    nutrition_basis="discounted_item_only",
+                    items=[item_payload],
+                    estimated_out_of_pocket_amount=effective_price,
+                    regular_menu_total_amount=regular_price,
+                    estimated_savings_amount=None,
+                    notes="Generic option; deal type not fully structured.",
+                )
+            )
+        return options
+
+    # ------------------------------------------------------------------
+    # Resolution helpers
+    # ------------------------------------------------------------------
 
     def _resolve_row(
         self,
@@ -437,133 +872,6 @@ class McDonaldsDealEngine:
                 )
             )
         return components
-
-    def _build_options_for_deal(
-        self,
-        deal: dict[str, Any],
-        components: list[DealComponent],
-    ) -> list[dict[str, Any]]:
-        deal_type = deal["deal_type"]
-        if deal_type == "free_item":
-            return self._build_free_item_options(deal, components)
-        if deal_type == "bundle_price":
-            return self._build_bundle_options(deal, components)
-        if deal_type == "add_on_price":
-            return self._build_add_on_options(deal, components)
-        return []
-
-    def _build_free_item_options(self, deal: dict[str, Any], components: list[DealComponent]) -> list[dict[str, Any]]:
-        options: list[dict[str, Any]] = []
-        for component in components:
-            if component.item_role != "discounted_item":
-                continue
-            item_payload = self._component_payload(component)
-            out_of_pocket = self._first_amount(
-                deal.get("effective_price_amount"),
-                deal.get("min_purchase_amount"),
-                0.0,
-            )
-            regular_total = None
-            savings = None
-            if component.snapshot and component.snapshot.price_amount is not None:
-                savings = component.snapshot.price_amount
-                if out_of_pocket is not None:
-                    regular_total = out_of_pocket + component.snapshot.price_amount
-
-            options.append(
-                self._finalize_option(
-                    option_key=normalize_menu_text(component.item_name_text).replace(" ", "_"),
-                    option_label=f"{component.item_name_text} free item",
-                    evaluation_method="free_item_choice",
-                    pricing_basis="minimum_purchase_plus_free_item",
-                    nutrition_basis="discounted_item_only",
-                    items=[item_payload],
-                    estimated_out_of_pocket_amount=out_of_pocket,
-                    regular_menu_total_amount=regular_total,
-                    estimated_savings_amount=savings,
-                    notes="Nutrition excludes the qualifying purchase basket and only counts the free item.",
-                )
-            )
-        return options
-
-    def _build_bundle_options(self, deal: dict[str, Any], components: list[DealComponent]) -> list[dict[str, Any]]:
-        fixed = [component for component in components if component.item_role != "choice_item"]
-        choices = [component for component in components if component.item_role == "choice_item"]
-        if not choices:
-            return []
-
-        options: list[dict[str, Any]] = []
-        for choice in choices:
-            items = [self._component_payload(component) for component in [*fixed, choice]]
-            option_price = self._first_amount(
-                choice.benefit_price_amount,
-                deal.get("effective_price_amount"),
-                deal.get("headline_price_amount"),
-            )
-            options.append(
-                self._finalize_option(
-                    option_key=normalize_menu_text(choice.item_name_text).replace(" ", "_"),
-                    option_label=f"{deal['title']} with {choice.item_name_text}",
-                    evaluation_method="bundle_choice",
-                    pricing_basis="bundle_price",
-                    nutrition_basis="resolved_components_only",
-                    items=items,
-                    estimated_out_of_pocket_amount=option_price,
-                    regular_menu_total_amount=self._sum_regular_prices(items),
-                    estimated_savings_amount=None,
-                    notes="Representative drink aliases contribute to price but not nutrition.",
-                )
-            )
-        return options
-
-    def _build_add_on_options(self, deal: dict[str, Any], components: list[DealComponent]) -> list[dict[str, Any]]:
-        eligible = [component for component in components if component.item_role == "eligible_item"]
-        discounted = [component for component in components if component.item_role == "discounted_item"]
-        options: list[dict[str, Any]] = []
-
-        for first, second in itertools.product(eligible, discounted):
-            if first.selection_group and second.selection_group and first.selection_group != second.selection_group:
-                continue
-            if (
-                deal.get("equal_or_lesser_value")
-                and first.snapshot
-                and second.snapshot
-                and first.snapshot.price_amount is not None
-                and second.snapshot.price_amount is not None
-                and second.snapshot.price_amount > first.snapshot.price_amount
-            ):
-                continue
-
-            item_a = self._component_payload(first)
-            item_b = self._component_payload(second, override_price=second.benefit_price_amount or 1.0)
-            option_price = None
-            if item_a["unit_price_amount"] is not None and item_b["unit_price_amount"] is not None:
-                option_price = round(item_a["total_price_amount"] + item_b["total_price_amount"], 2)
-
-            regular_total = self._sum_regular_prices([item_a, self._component_payload(second)])
-            savings = None
-            if regular_total is not None and option_price is not None:
-                savings = round(regular_total - option_price, 2)
-
-            options.append(
-                self._finalize_option(
-                    option_key=(
-                        normalize_menu_text(first.item_name_text).replace(" ", "_")
-                        + "__"
-                        + normalize_menu_text(second.item_name_text).replace(" ", "_")
-                    ),
-                    option_label=f"{first.item_name_text} + {second.item_name_text} ($1 add-on)",
-                    evaluation_method="add_on_pair",
-                    pricing_basis="eligible_plus_discounted_pair",
-                    nutrition_basis="pair_components_only",
-                    items=[item_a, item_b],
-                    estimated_out_of_pocket_amount=option_price,
-                    regular_menu_total_amount=regular_total,
-                    estimated_savings_amount=savings,
-                    notes="Second item is evaluated at the promotional add-on price.",
-                )
-            )
-        return options
 
     def _component_payload(
         self,
@@ -837,3 +1145,115 @@ class McDonaldsDealEngine:
                 continue
             return float(value)
         return None
+
+
+# ---------------------------------------------------------------------------
+# Chain-specific engines
+# ---------------------------------------------------------------------------
+
+class McDonaldsDealEngine(BaseDealEngine):
+    chain_slug = "mcdonald_s"
+    _ALIAS_ROWS = _MCDONALDS_ALIAS_ROWS
+
+
+class JackInTheBoxDealEngine(BaseDealEngine):
+    chain_slug = "jack_in_the_box"
+    _ALIAS_ROWS = _JITB_ALIAS_ROWS
+
+
+class WendysDealEngine(BaseDealEngine):
+    chain_slug = "wendy_s"
+    _ALIAS_ROWS = _WENDYS_ALIAS_ROWS
+
+
+class SonicDealEngine(BaseDealEngine):
+    chain_slug = "sonic_drive_in"
+    _ALIAS_ROWS = _SONIC_ALIAS_ROWS
+
+
+_WHATABURGER_ALIAS_ROWS: tuple[dict[str, str], ...] = (
+    {
+        "alias_text": "small fries",
+        "target_name": "French Fries",
+        "alias_type": "representative",
+        "confidence": "medium",
+        "notes": "Menu lists a single 'French Fries' entry; used as representative for any fry size in deal copy.",
+    },
+    {
+        "alias_text": "small drink",
+        "target_name": "Soft Drinks & Tea",
+        "alias_type": "representative",
+        "confidence": "medium",
+        "notes": "Representative beverage for price modeling; nutrition varies by drink choice.",
+    },
+    {
+        "alias_text": "grilled chicken sandwich",
+        "target_name": "Grilled Chicken Sandwich",
+        "alias_type": "manual",
+        "confidence": "confirmed",
+        "notes": "Exact name match; alias ensures resolution even if deal copy omits capitalisation.",
+    },
+)
+
+
+class WhataburgerDealEngine(BaseDealEngine):
+    chain_slug = "whataburger"
+    _ALIAS_ROWS = _WHATABURGER_ALIAS_ROWS
+
+
+_BURGER_KING_ALIAS_ROWS: tuple[dict[str, str], ...] = (
+    {
+        "alias_text": "small fries",
+        "target_name": "French Fries",
+        "alias_type": "representative",
+        "confidence": "medium",
+        "notes": "Deal copy uses 'small fries'; menu lists a single French Fries entry used as representative.",
+    },
+    {
+        "alias_text": "large fries",
+        "target_name": "French Fries",
+        "alias_type": "representative",
+        "confidence": "medium",
+        "notes": "Deal copy uses 'large fries'; menu lists a single French Fries entry used as representative.",
+    },
+    {
+        "alias_text": "original chicken sandwich",
+        "target_name": "Crispy Chicken Sandwich",
+        "alias_type": "manual",
+        "confidence": "medium",
+        "notes": "BK deal copy uses 'Original Chicken Sandwich'; closest current menu item is Crispy Chicken Sandwich.",
+    },
+    {
+        "alias_text": "vanilla shake",
+        "target_name": "Hand-Spun Shakes (Vanilla, Strawberry, or Chocolate)",
+        "alias_type": "representative",
+        "confidence": "medium",
+        "notes": "Representative shake for price modeling; nutrition varies by flavor.",
+    },
+    {
+        "alias_text": "oreo cookie shake",
+        "target_name": "Hand-Spun Shakes (Vanilla, Strawberry, or Chocolate)",
+        "alias_type": "representative",
+        "confidence": "medium",
+        "notes": "Representative shake; Oreo variant may be seasonal.",
+    },
+    {
+        "alias_text": "soft serve cup or cone",
+        "target_name": "Soft Serve (Cup or Cone)",
+        "alias_type": "manual",
+        "confidence": "confirmed",
+        "notes": "Exact menu name match; alias handles case normalization.",
+    },
+    {
+        "alias_text": "10 piece nuggets",
+        "target_name": "Chicken Nuggets",
+        "alias_type": "manual",
+        "confidence": "confirmed",
+        "notes": "Deal copy specifies quantity; maps to the base Chicken Nuggets menu item.",
+    },
+)
+
+
+class BurgerKingDealEngine(BaseDealEngine):
+    chain_slug = "burger_king"
+    _ALIAS_ROWS = _BURGER_KING_ALIAS_ROWS
