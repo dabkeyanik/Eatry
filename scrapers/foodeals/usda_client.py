@@ -1,5 +1,5 @@
 """
-nutritionix.py — USDA FoodData Central client for nutrition enrichment.
+usda_client.py — USDA FoodData Central client for nutrition enrichment.
 
 Add to backend/.env:
     USDA_API_KEY=your_key_here
@@ -34,12 +34,7 @@ _NUTRIENT_CARBS    = 1005
 _NUTRIENT_FAT      = 1004
 
 
-class NutritionixClient:
-    """
-    Wrapper around the USDA FoodData Central API.
-    Named NutritionixClient to avoid touching the rest of the codebase.
-    """
-
+class USDAClient:
     def __init__(self) -> None:
         self.api_key = os.environ.get("USDA_API_KEY", "").strip()
         if not self.api_key:

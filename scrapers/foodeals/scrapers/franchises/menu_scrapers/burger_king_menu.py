@@ -1,10 +1,10 @@
 """
-mcdonalds_menu.py — scrapes the full McDonald's menu, nutrition, and prices.
+burger_king_menu.py — scrapes the full Burger King menu, nutrition, and prices.
 
-Menu items + nutrition: from mcdonalds.com + USDA FoodData Central.
+Menu items + categories: from bk.com/menu.
+Nutrition: from Nutritionix (USDA-backed brand database).
 Prices: from fastfoodmenuprices.com (US national averages, standalone items only).
-  - Main menu prices + breakfast prices fetched from separate pages.
-  - Size-prefixed entries ("Medium Coca-Cola") are stored without the prefix.
+  - Size-prefixed entries ("Medium Whopper Jr") are stored without the prefix.
 """
 
 from __future__ import annotations
@@ -17,47 +17,35 @@ import unicodedata
 import requests
 from bs4 import BeautifulSoup
 
-from ...models import MenuItem, utc_now_iso
-from ...nutritionix import NutritionixClient
+from ....models import MenuItem, utc_now_iso
+from ....usda_client import USDAClient
 
 log = logging.getLogger(__name__)
 
-# Minimum similarity ratio (0–1) for fuzzy price matching
 _FUZZY_THRESHOLD = 0.72
 
-MENU_URL            = "https://www.mcdonalds.com/us/en-us/full-menu.html"
-PRICES_URL          = "https://www.fastfoodmenuprices.com/mcdonalds-prices/"
-BREAKFAST_PRICES_URL = "https://www.fastfoodmenuprices.com/mcdonalds-breakfast-prices/"
+MENU_URL   = "https://www.bk.com/menu"
+PRICES_URL = "https://www.fastfoodmenuprices.com/burger-king-prices/"
 
 # Words that always indicate a combo/bundle — skip the whole row
-_SKIP_ALWAYS = {"meal", "pack", "box", "tote", "strip", "strips"}
+_SKIP_ALWAYS = {"meal", "combo", "bundle", "pack", "box", "nuggets meal"}
 
 # Size words at the START of a name → strip the prefix, keep the item
-# ("Medium Coca-Cola" → "Coca-Cola")
-_SIZE_PREFIXES = {"small", "medium", "large"}
+_SIZE_PREFIXES = {"small", "medium", "large", "value"}
 
 _USER_AGENT = (
     "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
     "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
 )
 
-# Trademark / special characters to strip from item names
 _TRADEMARK_RE = re.compile(r"[®™°*^]")
-
-# Keep only a-z, 0-9, and spaces after Unicode normalisation
 _NORMALIZE_RE = re.compile(r"[^a-z0-9 ]")
 
 
 def _normalize(name: str) -> str:
-    """
-    Lowercase, convert accented chars to ASCII (é→e), strip punctuation,
-    collapse spaces — used for price matching on both sides of the lookup.
-    """
     s = _TRADEMARK_RE.sub("", name).lower()
-    # NFD decomposition + strip combining marks: café → cafe, é → e
     s = unicodedata.normalize("NFD", s)
     s = "".join(c for c in s if not unicodedata.combining(c))
-    # Drop subtitle after colon: "Hamburger: The Classic McDonald's Burger" → "Hamburger"
     s = s.split(":")[0]
     s = s.replace("pc.", "piece").replace("pc ", "piece ")
     s = re.sub(r"\bw/\b", "with", s)
@@ -66,12 +54,6 @@ def _normalize(name: str) -> str:
 
 
 def _fuzzy_price_lookup(normalized_name: str, price_lookup: dict[str, float]) -> float | None:
-    """
-    Return a price by fuzzy name match if exact match fails.
-    Uses difflib SequenceMatcher; only accepts matches above _FUZZY_THRESHOLD.
-    Requires the best fuzzy match to share at least one non-trivial word with the
-    query to avoid cross-category false positives (e.g. "cookie" matching "shake").
-    """
     candidates = list(price_lookup.keys())
     matches = difflib.get_close_matches(normalized_name, candidates, n=1, cutoff=_FUZZY_THRESHOLD)
     if not matches:
@@ -79,7 +61,6 @@ def _fuzzy_price_lookup(normalized_name: str, price_lookup: dict[str, float]) ->
 
     matched_key = matches[0]
 
-    # Reject matches where no content word overlaps (avoids e.g. "vanilla cone" → "vanilla shake")
     _STOP = {"with", "and", "the", "a", "an", "of", "n", "in", "sauce", "dipping"}
     query_words = set(normalized_name.split()) - _STOP
     match_words = set(matched_key.split()) - _STOP
@@ -91,58 +72,57 @@ def _fuzzy_price_lookup(normalized_name: str, price_lookup: dict[str, float]) ->
 
 
 def _clean_name(raw: str) -> str:
-    """Remove trademark symbols and normalise whitespace."""
     return _TRADEMARK_RE.sub("", raw).strip()
 
 
 def _infer_category(name: str) -> str:
-    """Best-effort category from item name when the page doesn't tell us."""
+    """Best-effort category from item name when the page category is unavailable."""
     lower = name.lower()
-    if any(w in lower for w in ["egg", "mcmuffin", "biscuit", "mcgriddles", "bagel",
-                                  "hotcakes", "oatmeal", "hash brown", "burrito", "breakfast"]):
-        return "Breakfast"
-    if any(w in lower for w in ["big mac", "quarter pounder", "mcdouble", "cheeseburger",
-                                  "hamburger", "double"]):
+    if any(w in lower for w in ["whopper", "burger", "cheeseburger", "hamburger",
+                                  "double", "triple", "steakhouse", "mushroom swiss"]):
         return "Burgers"
-    if any(w in lower for w in ["mcnugget", "mccrispy", "filet", "mcchicken", "snack wrap"]):
-        return "Chicken & Fish"
-    if any(w in lower for w in ["fries", "apple slice", "side salad"]):
-        return "Fries & Sides"
-    if any(w in lower for w in ["mcflurry", "sundae", "shake", "cone", "pie", "cookie", "frappe"]):
-        return "Sweets & Treats"
-    if any(w in lower for w in ["coffee", "latte", "cappuccino", "mocha", "americano",
-                                  "macchiato", "mccafe"]):
-        return "McCafe"
-    if any(w in lower for w in ["coca-cola", "sprite", "dr pepper", "fanta", "diet coke",
-                                  "hi-c", "frozen", "smoothie", "lemonade", "tea", "juice",
-                                  "milk", "water", "chocolate"]):
+    if any(w in lower for w in ["chicken", "crispy", "spicy", "sandwich", "strips",
+                                  "nugget", "tender", "ch'king", "original chicken"]):
+        return "Chicken"
+    if any(w in lower for w in ["fish", "filet"]):
+        return "Fish"
+    if any(w in lower for w in ["fries", "onion rings", "mozzarella", "mac n cheeto",
+                                  "side", "hash brown"]):
+        return "Sides"
+    if any(w in lower for w in ["milkshake", "shake", "sundae", "soft serve",
+                                  "hershey", "oreo", "pie"]):
+        return "Desserts & Shakes"
+    if any(w in lower for w in ["coffee", "latte", "iced tea", "orange juice",
+                                  "milk", "water", "soda", "coca-cola", "sprite",
+                                  "dr pepper", "hi-c", "juice", "slushie", "frozen"]):
         return "Beverages"
-    if any(w in lower for w in ["sauce", "ketchup", "mustard", "mayo", "honey", "ranch", "bbq"]):
+    if any(w in lower for w in ["breakfast", "croissan", "egg", "sausage",
+                                  "bacon", "biscuit", "french toast"]):
+        return "Breakfast"
+    if any(w in lower for w in ["salad", "apple slices"]):
+        return "Salads & Sides"
+    if any(w in lower for w in ["sauce", "dipping", "ketchup", "mayo", "ranch", "bbq",
+                                  "honey mustard", "buffalo"]):
         return "Sauces & Condiments"
-    if "happy meal" in lower:
-        return "Happy Meal"
+    if "kids" in lower or "king jr" in lower:
+        return "Kids Meals"
     return "Other"
 
 
-class McDonaldsMenuScraper:
-    chain_slug = "mcdonalds"
-    chain_name = "McDonald's"
+class BurgerKingMenuScraper:
+    chain_slug = "burger_king"
+    chain_name = "Burger King"
 
     def fetch_prices(self) -> dict[str, float]:
         """
-        Scrape standalone item prices from fastfoodmenuprices.com (main + breakfast pages).
+        Scrape standalone item prices from fastfoodmenuprices.com.
         Returns {normalized_name: price}.
-
-        Size-prefixed entries like "Medium Coca-Cola" are stored as "coca cola" so they
-        can match against the plain menu item names. First occurrence wins when a name
-        appears at multiple sizes.
         """
         prices: dict[str, float] = {}
-        for url in [PRICES_URL, BREAKFAST_PRICES_URL]:
-            try:
-                self._fetch_price_page(url, prices)
-            except requests.RequestException as exc:
-                log.warning("Price page %s failed: %s", url, exc)
+        try:
+            self._fetch_price_page(PRICES_URL, prices)
+        except requests.RequestException as exc:
+            log.warning("Price page %s failed: %s", PRICES_URL, exc)
         log.info("Scraped %d price entries for %s", len(prices), self.chain_name)
         return prices
 
@@ -171,23 +151,25 @@ class McDonaldsMenuScraper:
             words = name.lower().split()
             word_set = set(words)
 
-            # Skip combo meals and strip/strips items (size variants of nuggets, etc.)
             if word_set & _SKIP_ALWAYS:
                 continue
 
-            # Strip a leading size prefix so "Medium Coca-Cola" → "Coca-Cola"
             if words and words[0] in _SIZE_PREFIXES:
                 name = " ".join(name.split()[1:])
                 if not name:
                     continue
 
             norm = _normalize(name)
-            if norm and norm not in prices:  # first occurrence wins (typically medium/base price)
+            if norm and norm not in prices:
                 prices[norm] = price
 
     def fetch_menu_items(self) -> list[tuple[str, str]]:
         """
-        Fetch the full menu page and return a deduplicated list of (name, category) tuples.
+        Fetch the BK menu page and return a deduplicated list of (name, category) tuples.
+
+        bk.com/menu renders categories as section headings and items as cards beneath them.
+        We walk the DOM looking for category headers then item names below each.
+        Falls back to _infer_category when the DOM structure doesn't yield a category.
         """
         resp = requests.get(
             MENU_URL,
@@ -200,26 +182,47 @@ class McDonaldsMenuScraper:
         seen: set[str] = set()
         items: list[tuple[str, str]] = []
 
-        for link in soup.find_all("a", href=re.compile(r"/product/")):
-            href = link["href"]
-            if href in seen:
-                continue
-            seen.add(href)
-
-            raw_name = link.get_text(strip=True)
-            name = _clean_name(raw_name)
-            if not name:
+        # Strategy 1: category sections — BK groups items under labelled sections
+        # The page typically uses <h2> or <h3> headings for categories and
+        # nested <a> or <div> tags for item names.
+        current_category = ""
+        for tag in soup.find_all(["h2", "h3", "h4", "a", "div"]):
+            tag_text = tag.get_text(strip=True)
+            if not tag_text:
                 continue
 
-            category = _infer_category(name)
-            items.append((name, category))
+            # Detect category headings (short, no price, common BK category words)
+            if tag.name in ("h2", "h3", "h4"):
+                candidate = _clean_name(tag_text)
+                if candidate:
+                    current_category = candidate
+                continue
+
+            # Detect product links
+            if tag.name == "a":
+                href = tag.get("href", "")
+                if "/food/" in href or "/menu/" in href:
+                    name = _clean_name(tag_text)
+                    if name and name not in seen:
+                        seen.add(name)
+                        category = current_category if current_category else _infer_category(name)
+                        items.append((name, category))
+
+        # Strategy 2: fallback — grab all product links regardless of nesting
+        if not items:
+            log.warning("Strategy 1 found no items — falling back to link scan")
+            for a in soup.find_all("a", href=re.compile(r"/(food|menu|product)/")):
+                name = _clean_name(a.get_text(strip=True))
+                if name and name not in seen:
+                    seen.add(name)
+                    items.append((name, _infer_category(name)))
 
         log.info("Found %d unique menu items for %s", len(items), self.chain_name)
         return items
 
-    def scrape(self, nutritionix: NutritionixClient) -> list[MenuItem]:
+    def scrape(self, usda: USDAClient) -> list[MenuItem]:
         """
-        Fetch menu items, enrich with nutrition (USDA) and prices (fastfoodmenuprices.com).
+        Fetch menu items, enrich with nutrition (Nutritionix) and prices.
         Returns a list of MenuItem objects ready for DB insertion.
         """
         raw_items = self.fetch_menu_items()
@@ -229,9 +232,8 @@ class McDonaldsMenuScraper:
 
         for i, (name, category) in enumerate(raw_items, 1):
             log.info("[%d/%d] Fetching nutrition for: %s", i, len(raw_items), name)
-            nutrition = nutritionix.get_nutrition(name, brand=self.chain_name)
+            nutrition = usda.get_nutrition(name, brand=self.chain_name)
 
-            # Match price: exact first, then fuzzy fallback
             norm = _normalize(name)
             price = price_lookup.get(norm) or _fuzzy_price_lookup(norm, price_lookup)
 

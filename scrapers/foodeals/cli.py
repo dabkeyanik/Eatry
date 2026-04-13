@@ -46,11 +46,11 @@ def build_parser() -> argparse.ArgumentParser:
     )
     scrape_parser.set_defaults(func=run_scrape)
 
-    menu_parser = subparsers.add_parser("menu", help="Scrape full menu + nutrition via Nutritionix")
+    menu_parser = subparsers.add_parser("menu", help="Scrape full menu + nutrition via USDA FoodData Central")
     menu_parser.add_argument(
         "--chain",
         required=True,
-        choices=["all", "mcdonalds"],
+        choices=["all", "mcdonalds", "burger_king"],
         help="Chain to scrape, or 'all'",
     )
     menu_parser.add_argument(
@@ -96,17 +96,19 @@ def run_scrape(args: argparse.Namespace) -> int:
 
 
 def run_menu(args: argparse.Namespace) -> int:
-    from .nutritionix import NutritionixClient
-    from .scrapers.franchises.mcdonalds_menu import McDonaldsMenuScraper
+    from .usda_client import USDAClient
+    from .scrapers.franchises.menu_scrapers.mcdonalds_menu import McDonaldsMenuScraper
+    from .scrapers.franchises.menu_scrapers.burger_king_menu import BurgerKingMenuScraper
 
     MENU_SCRAPERS = {
         "mcdonalds": McDonaldsMenuScraper,
+        "burger_king": BurgerKingMenuScraper,
     }
 
     chains = list(MENU_SCRAPERS.keys()) if args.chain == "all" else [args.chain]
 
     try:
-        nutritionix = NutritionixClient()
+        usda = USDAClient()
     except RuntimeError as exc:
         print(f"ERROR: {exc}")
         return 1
@@ -120,7 +122,7 @@ def run_menu(args: argparse.Namespace) -> int:
         for chain in chains:
             scraper = MENU_SCRAPERS[chain]()
             print(f"Scraping {scraper.chain_name} menu...")
-            items = scraper.scrape(nutritionix)
+            items = scraper.scrape(usda)
             enriched = sum(1 for i in items if i.calories is not None)
             priced = sum(1 for i in items if i.price is not None)
             print(f"  {len(items)} items, {enriched} with nutrition, {priced} with price")
