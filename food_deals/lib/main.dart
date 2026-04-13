@@ -65,7 +65,9 @@ Widget _resolveInitialScreen() {
     // Supabase may not be initialized when env vars are absent.
   }
 
-  debugPrint('[${_ts()}] [LaunchRouting] no session, routing to OnboardingScreen');
+  debugPrint(
+    '[${_ts()}] [LaunchRouting] no session, routing to OnboardingScreen',
+  );
   return const OnboardingScreen();
 }
 

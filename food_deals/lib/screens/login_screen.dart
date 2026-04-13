@@ -70,10 +70,14 @@ class _LoginScreenState extends State<LoginScreen> {
 
     try {
       final token = await _apiService.signInWithGoogle();
-      debugPrint('[${_ts()}] [LoginScreen] Google token received length=${token.length}');
+      debugPrint(
+        '[${_ts()}] [LoginScreen] Google token received length=${token.length}',
+      );
 
       if (!mounted) {
-        debugPrint('[${_ts()}] [LoginScreen] Widget unmounted before navigation');
+        debugPrint(
+          '[${_ts()}] [LoginScreen] Widget unmounted before navigation',
+        );
         return;
       }
 

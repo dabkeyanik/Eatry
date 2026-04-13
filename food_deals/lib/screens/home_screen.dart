@@ -172,15 +172,15 @@ class _HomeScreenState extends State<HomeScreen> {
                         subtitle: const Text('Tap to load burger deals'),
                         onTap: _isDealsLoading
                             ? null
-                            : () => _fetchDealsForRestaurant(_restaurants[index]),
+                            : () =>
+                                  _fetchDealsForRestaurant(_restaurants[index]),
                       ),
                     );
                   },
                 ),
               ),
             const SizedBox(height: 10),
-            if (_isDealsLoading)
-              const LinearProgressIndicator(color: primary),
+            if (_isDealsLoading) const LinearProgressIndicator(color: primary),
             if (_selectedRestaurant != null)
               Padding(
                 padding: const EdgeInsets.only(top: 8),

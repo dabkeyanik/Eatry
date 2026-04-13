@@ -72,10 +72,14 @@ class _SignupScreenState extends State<SignupScreen> {
 
     try {
       final token = await _apiService.signInWithGoogle();
-      debugPrint('[${_ts()}] [SignupScreen] Google token received length=${token.length}');
+      debugPrint(
+        '[${_ts()}] [SignupScreen] Google token received length=${token.length}',
+      );
 
       if (!mounted) {
-        debugPrint('[${_ts()}] [SignupScreen] Widget unmounted before navigation');
+        debugPrint(
+          '[${_ts()}] [SignupScreen] Widget unmounted before navigation',
+        );
         return;
       }
 
