@@ -17,6 +17,8 @@ class _SignupScreenState extends State<SignupScreen> {
 
   bool _isLoading = false;
 
+  String _ts() => DateTime.now().toIso8601String();
+
   @override
   void dispose() {
     _emailController.dispose();
@@ -52,6 +54,38 @@ class _SignupScreenState extends State<SignupScreen> {
         MaterialPageRoute(builder: (context) => HomeScreen(accessToken: token)),
       );
     } catch (e) {
+      _showMessage(e.toString().replaceFirst('Exception: ', ''));
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
+    }
+  }
+
+  Future<void> _signupWithGoogle() async {
+    debugPrint('[${_ts()}] [SignupScreen] Google button tapped');
+    setState(() {
+      _isLoading = true;
+    });
+
+    try {
+      final token = await _apiService.signInWithGoogle();
+      debugPrint('[${_ts()}] [SignupScreen] Google token received length=${token.length}');
+
+      if (!mounted) {
+        debugPrint('[${_ts()}] [SignupScreen] Widget unmounted before navigation');
+        return;
+      }
+
+      debugPrint('[${_ts()}] [SignupScreen] Navigating to HomeScreen');
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (context) => HomeScreen(accessToken: token)),
+      );
+    } catch (e) {
+      debugPrint('[${_ts()}] [SignupScreen] Google flow failed: $e');
       _showMessage(e.toString().replaceFirst('Exception: ', ''));
     } finally {
       if (mounted) {
@@ -223,7 +257,7 @@ class _SignupScreenState extends State<SignupScreen> {
                     const SizedBox(width: 16),
                     InkWell(
                       borderRadius: BorderRadius.circular(14),
-                      onTap: () {},
+                      onTap: _isLoading ? null : _signupWithGoogle,
                       child: Container(
                         height: 52,
                         width: 52,
