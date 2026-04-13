@@ -17,6 +17,7 @@ const dealCountPillEl = document.getElementById("deal-count-pill");
 const rawSourceTabsEl = document.getElementById("raw-source-tabs");
 const rawSourceDetailEl = document.getElementById("raw-source-detail");
 const dealBreakdownEl = document.getElementById("deal-breakdown");
+const dealEvaluationsEl = document.getElementById("deal-evaluations");
 const dealJsonEl = document.getElementById("deal-json");
 const crawlJsonEl = document.getElementById("crawl-json");
 const refreshButtonEl = document.getElementById("refresh-button");
@@ -46,7 +47,17 @@ async function loadChain(chainSlug, crawlId = null) {
   state.selectedRawIndex = 0;
 
   const query = crawlId ? `?crawl_id=${encodeURIComponent(crawlId)}` : "";
-  state.chain = await fetchJson(`/api/chains/${encodeURIComponent(chainSlug)}${query}`);
+  const [chainData, evaluatedData] = await Promise.all([
+    fetchJson(`/api/chains/${encodeURIComponent(chainSlug)}${query}`),
+    fetchJson(`/api/evaluated/${encodeURIComponent(chainSlug)}`).catch(() => ({
+      available: false,
+      reason: "Evaluation endpoint unavailable",
+      best: {},
+      all: [],
+    })),
+  ]);
+  state.chain = chainData;
+  state.chain.evaluated = evaluatedData;
 
   if (state.chain.normalized && state.chain.normalized.deals.length > 0) {
     state.selectedDealIndex = 0;
@@ -227,10 +238,54 @@ function renderJsonPanels() {
   const deals = state.chain.normalized?.deals || [];
   const selectedDeal = deals[state.selectedDealIndex] || null;
   renderDealBreakdown(selectedDeal);
+  renderDealEvaluations(selectedDeal);
   dealJsonEl.textContent = selectedDeal ? JSON.stringify(selectedDeal, null, 2) : "Select a parsed deal card.";
   crawlJsonEl.textContent = state.chain.normalized
     ? JSON.stringify(state.chain.normalized, null, 2)
     : "No normalized payload found for this chain.";
+}
+
+function renderDealEvaluations(deal) {
+  const evaluated = state.chain?.evaluated;
+  if (!deal) {
+    dealEvaluationsEl.className = "deal-breakdown empty-state";
+    dealEvaluationsEl.textContent = "Select a parsed deal card.";
+    return;
+  }
+  if (!evaluated?.available) {
+    dealEvaluationsEl.className = "deal-breakdown empty-state";
+    dealEvaluationsEl.textContent = evaluated?.reason || "No evaluated ranking data available.";
+    return;
+  }
+
+  const rows = (evaluated.all || []).filter((row) => row.deal_title === deal.title);
+  const best = [];
+  const globalBest = evaluated.best || {};
+  if (globalBest.value?.deal_title === deal.title) {
+    best.push(renderEvaluationCard("Best Value", globalBest.value));
+  }
+  if (globalBest.protein_per_dollar?.deal_title === deal.title) {
+    best.push(renderEvaluationCard("Best Protein / Dollar", globalBest.protein_per_dollar));
+  }
+  if (globalBest.protein_per_calorie?.deal_title === deal.title) {
+    best.push(renderEvaluationCard("Best Protein / Calorie", globalBest.protein_per_calorie));
+  }
+
+  const allRows = rows.length
+    ? renderStructuredList(rows.map((row) => renderEvaluationRow(row)))
+    : '<div class="muted-inline">No evaluated options stored for this deal yet.</div>';
+
+  dealEvaluationsEl.className = "deal-breakdown";
+  dealEvaluationsEl.innerHTML = `
+    <div class="breakdown-section">
+      <p class="eyebrow">Top Picks</p>
+      ${best.length ? `<div class="evaluation-grid">${best.join("")}</div>` : '<div class="muted-inline">This deal is not currently the top-ranked option in any global category.</div>'}
+    </div>
+    <div class="breakdown-section">
+      <p class="eyebrow">All Evaluated Options</p>
+      ${allRows}
+    </div>
+  `;
 }
 
 function renderDealBreakdown(deal) {
@@ -345,6 +400,48 @@ function buildFlagPills(deal) {
     .map(([, label]) => `<span class="deal-flag">${escapeHtml(label)}</span>`);
 }
 
+function renderEvaluationCard(label, row) {
+  const stats = [
+    row.estimated_out_of_pocket_amount != null ? formatCurrency(row.estimated_out_of_pocket_amount) : "Price n/a",
+    row.total_protein_g != null ? `${trimNumber(row.total_protein_g)}g protein` : "Protein n/a",
+    row.total_calories != null ? `${trimNumber(row.total_calories)} cal` : "Calories n/a",
+  ];
+  return `
+    <div class="evaluation-card">
+      <span class="evaluation-label">${escapeHtml(label)}</span>
+      <strong class="evaluation-title">${escapeHtml(row.option_label)}</strong>
+      <div class="evaluation-stats">${stats.map((stat) => `<span class="deal-chip">${escapeHtml(stat)}</span>`).join("")}</div>
+      <div class="evaluation-metrics">
+        ${metricPill("Value", row.value_score)}
+        ${metricPill("Protein/$", row.protein_per_dollar)}
+        ${metricPill("Protein/Cal", row.protein_per_calorie)}
+      </div>
+    </div>
+  `;
+}
+
+function renderEvaluationRow(row) {
+  const bits = [
+    `<strong>${escapeHtml(row.option_label)}</strong>`,
+    row.estimated_out_of_pocket_amount != null ? `out of pocket ${escapeHtml(formatCurrency(row.estimated_out_of_pocket_amount))}` : "out of pocket n/a",
+    row.total_protein_g != null ? `${escapeHtml(trimNumber(row.total_protein_g))}g protein` : "protein n/a",
+    row.total_calories != null ? `${escapeHtml(trimNumber(row.total_calories))} cal` : "calories n/a",
+    row.protein_per_dollar != null ? `protein/$ ${escapeHtml(trimMetric(row.protein_per_dollar))}` : null,
+    row.protein_per_calorie != null ? `protein/cal ${escapeHtml(trimMetric(row.protein_per_calorie))}` : null,
+    row.value_score != null ? `value ${escapeHtml(trimMetric(row.value_score))}` : null,
+    `complete ${escapeHtml(trimMetric(row.completeness_score))}`,
+    `confidence ${escapeHtml(trimMetric(row.confidence_score))}`,
+  ].filter(Boolean);
+  return bits.join(" • ");
+}
+
+function metricPill(label, value) {
+  if (value == null) {
+    return "";
+  }
+  return `<span class="deal-flag">${escapeHtml(label)} ${escapeHtml(trimMetric(value))}</span>`;
+}
+
 function humanDealType(value) {
   const mapping = {
     free_item: "Free item",
@@ -390,6 +487,14 @@ function formatCurrency(amount) {
 
 function formatMaybePrice(amount, fallback) {
   return amount != null ? formatCurrency(amount) : fallback;
+}
+
+function trimMetric(value) {
+  return Number(value).toFixed(3).replace(/\.?0+$/, "");
+}
+
+function trimNumber(value) {
+  return Number(value).toFixed(2).replace(/\.?0+$/, "");
 }
 
 function truncate(text, maxLength) {

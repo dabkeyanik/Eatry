@@ -215,6 +215,22 @@ CREATE TABLE IF NOT EXISTS menu_items (
     UNIQUE (brand_id, canonical_key)
 );
 
+CREATE TABLE IF NOT EXISTS menu_item_aliases (
+    id                  BIGSERIAL PRIMARY KEY,
+    brand_id            BIGINT NOT NULL REFERENCES brands(id) ON DELETE CASCADE,
+    menu_item_id        BIGINT NOT NULL REFERENCES menu_items(id) ON DELETE CASCADE,
+    alias_text          TEXT NOT NULL,
+    normalized_alias    TEXT NOT NULL,
+    alias_type          TEXT NOT NULL DEFAULT 'manual',
+    confidence          TEXT NOT NULL DEFAULT 'confirmed',
+    notes               TEXT,
+    created_at          TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at          TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    UNIQUE (brand_id, normalized_alias, menu_item_id),
+    CHECK (alias_type IN ('manual', 'exact', 'fuzzy', 'representative', 'parser_hint')),
+    CHECK (confidence IN ('low', 'medium', 'high', 'confirmed'))
+);
+
 CREATE TABLE IF NOT EXISTS menu_item_nutrition (
     id                      BIGSERIAL PRIMARY KEY,
     menu_item_id            BIGINT NOT NULL UNIQUE REFERENCES menu_items(id) ON DELETE CASCADE,
@@ -336,6 +352,18 @@ CREATE TABLE IF NOT EXISTS deal_menu_items (
     CHECK (match_confidence IN ('low', 'medium', 'high', 'confirmed'))
 );
 
+ALTER TABLE deal_menu_items
+    ADD COLUMN IF NOT EXISTS resolved_via_alias_id BIGINT REFERENCES menu_item_aliases(id) ON DELETE SET NULL;
+
+ALTER TABLE deal_menu_items
+    ADD COLUMN IF NOT EXISTS resolution_method TEXT;
+
+ALTER TABLE deal_menu_items
+    ADD COLUMN IF NOT EXISTS resolution_score NUMERIC(5, 4);
+
+ALTER TABLE deal_menu_items
+    ADD COLUMN IF NOT EXISTS resolution_notes TEXT;
+
 CREATE TABLE IF NOT EXISTS deal_conditions (
     id                  BIGSERIAL PRIMARY KEY,
     deal_id             BIGINT NOT NULL REFERENCES deals(id) ON DELETE CASCADE,
@@ -376,12 +404,66 @@ CREATE TABLE IF NOT EXISTS deal_location_availability (
     CHECK (availability_status IN ('active', 'inactive', 'unknown'))
 );
 
+CREATE TABLE IF NOT EXISTS deal_evaluated_options (
+    id                                  BIGSERIAL PRIMARY KEY,
+    deal_id                             BIGINT NOT NULL REFERENCES deals(id) ON DELETE CASCADE,
+    option_key                          TEXT NOT NULL,
+    option_label                        TEXT NOT NULL,
+    evaluation_method                   TEXT NOT NULL,
+    pricing_basis                       TEXT NOT NULL DEFAULT 'deal_components_only',
+    nutrition_basis                     TEXT NOT NULL DEFAULT 'resolved_components_only',
+    estimated_out_of_pocket_amount      NUMERIC(10, 2),
+    regular_menu_total_amount           NUMERIC(10, 2),
+    estimated_savings_amount            NUMERIC(10, 2),
+    total_calories                      NUMERIC(10, 2),
+    total_protein_g                     NUMERIC(10, 2),
+    protein_per_dollar                  NUMERIC(12, 6),
+    protein_per_calorie                 NUMERIC(12, 6),
+    calories_per_dollar                 NUMERIC(12, 6),
+    value_score                         NUMERIC(12, 6),
+    confidence_score                    NUMERIC(5, 4),
+    completeness_score                  NUMERIC(5, 4),
+    price_component_count               INTEGER NOT NULL DEFAULT 0,
+    resolved_price_component_count      INTEGER NOT NULL DEFAULT 0,
+    nutrition_component_count           INTEGER NOT NULL DEFAULT 0,
+    resolved_nutrition_component_count  INTEGER NOT NULL DEFAULT 0,
+    is_best_value                       BOOLEAN NOT NULL DEFAULT FALSE,
+    is_best_protein_per_dollar          BOOLEAN NOT NULL DEFAULT FALSE,
+    is_best_protein_per_calorie         BOOLEAN NOT NULL DEFAULT FALSE,
+    notes                               TEXT,
+    raw_payload                         JSONB NOT NULL DEFAULT '{}'::JSONB,
+    created_at                          TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at                          TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    UNIQUE (deal_id, option_key)
+);
+
+CREATE TABLE IF NOT EXISTS deal_evaluated_option_items (
+    id                          BIGSERIAL PRIMARY KEY,
+    deal_evaluated_option_id    BIGINT NOT NULL REFERENCES deal_evaluated_options(id) ON DELETE CASCADE,
+    deal_menu_item_id           BIGINT REFERENCES deal_menu_items(id) ON DELETE SET NULL,
+    menu_item_id                BIGINT REFERENCES menu_items(id) ON DELETE SET NULL,
+    item_name_text              TEXT NOT NULL,
+    item_role                   TEXT NOT NULL,
+    quantity                    NUMERIC(10, 2) NOT NULL DEFAULT 1,
+    unit_price_amount           NUMERIC(10, 2),
+    total_price_amount          NUMERIC(10, 2),
+    calories                    NUMERIC(10, 2),
+    protein_g                   NUMERIC(10, 2),
+    contributes_to_price        BOOLEAN NOT NULL DEFAULT TRUE,
+    contributes_to_nutrition    BOOLEAN NOT NULL DEFAULT TRUE,
+    notes                       TEXT,
+    created_at                  TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
 -- ─────────────────────────────────────────────
 -- Indexes
 -- ─────────────────────────────────────────────
 
 CREATE INDEX IF NOT EXISTS idx_menu_items_brand_name
     ON menu_items (brand_id, name);
+
+CREATE INDEX IF NOT EXISTS idx_menu_item_aliases_brand_alias
+    ON menu_item_aliases (brand_id, normalized_alias);
 
 CREATE INDEX IF NOT EXISTS idx_menu_item_price_observations_lookup
     ON menu_item_price_observations (menu_item_id, location_id, platform_id, observed_at DESC);
@@ -391,6 +473,19 @@ CREATE INDEX IF NOT EXISTS idx_deals_brand_status
 
 CREATE INDEX IF NOT EXISTS idx_deal_conditions_deal_id
     ON deal_conditions (deal_id, condition_type);
+
+CREATE INDEX IF NOT EXISTS idx_deal_menu_items_deal_id
+    ON deal_menu_items (deal_id, item_role, selection_group);
+
+CREATE INDEX IF NOT EXISTS idx_deal_evaluated_options_deal_id
+    ON deal_evaluated_options (deal_id);
+
+CREATE INDEX IF NOT EXISTS idx_deal_evaluated_options_best_flags
+    ON deal_evaluated_options (
+        is_best_value,
+        is_best_protein_per_dollar,
+        is_best_protein_per_calorie
+    );
 
 CREATE INDEX IF NOT EXISTS idx_brand_locations_geo
     ON brand_locations USING GIST (geo);
@@ -441,6 +536,10 @@ DROP TRIGGER IF EXISTS trg_menu_items_updated_at ON menu_items;
 CREATE TRIGGER trg_menu_items_updated_at
     BEFORE UPDATE ON menu_items FOR EACH ROW EXECUTE FUNCTION set_updated_at();
 
+DROP TRIGGER IF EXISTS trg_menu_item_aliases_updated_at ON menu_item_aliases;
+CREATE TRIGGER trg_menu_item_aliases_updated_at
+    BEFORE UPDATE ON menu_item_aliases FOR EACH ROW EXECUTE FUNCTION set_updated_at();
+
 DROP TRIGGER IF EXISTS trg_menu_item_nutrition_updated_at ON menu_item_nutrition;
 CREATE TRIGGER trg_menu_item_nutrition_updated_at
     BEFORE UPDATE ON menu_item_nutrition FOR EACH ROW EXECUTE FUNCTION set_updated_at();
@@ -453,11 +552,16 @@ DROP TRIGGER IF EXISTS trg_deal_location_availability_updated_at ON deal_locatio
 CREATE TRIGGER trg_deal_location_availability_updated_at
     BEFORE UPDATE ON deal_location_availability FOR EACH ROW EXECUTE FUNCTION set_updated_at();
 
+DROP TRIGGER IF EXISTS trg_deal_evaluated_options_updated_at ON deal_evaluated_options;
+CREATE TRIGGER trg_deal_evaluated_options_updated_at
+    BEFORE UPDATE ON deal_evaluated_options FOR EACH ROW EXECUTE FUNCTION set_updated_at();
+
 -- ─────────────────────────────────────────────
 -- Views
 -- ─────────────────────────────────────────────
 
-CREATE OR REPLACE VIEW v_active_deal_metrics AS
+CREATE OR REPLACE VIEW v_active_deal_metrics
+WITH (security_invoker=on) AS
 WITH included_nutrition AS (
     SELECT
         dmi.deal_id,
@@ -520,6 +624,47 @@ SELECT
 FROM deals d
 JOIN brands b ON b.id = d.brand_id
 LEFT JOIN included_nutrition n ON n.deal_id = d.id
+WHERE d.status = 'active'
+  AND (d.end_at IS NULL OR d.end_at > NOW());
+
+CREATE OR REPLACE VIEW v_best_deal_rankings
+WITH (security_invoker=on) AS
+SELECT
+    deo.id                            AS deal_option_id,
+    deo.deal_id,
+    d.brand_id,
+    b.slug                            AS brand_slug,
+    b.name                            AS brand_name,
+    d.title                           AS deal_title,
+    deo.option_label,
+    deo.evaluation_method,
+    deo.pricing_basis,
+    deo.nutrition_basis,
+    deo.estimated_out_of_pocket_amount,
+    deo.regular_menu_total_amount,
+    deo.estimated_savings_amount,
+    deo.total_calories,
+    deo.total_protein_g,
+    deo.protein_per_dollar,
+    deo.protein_per_calorie,
+    deo.calories_per_dollar,
+    deo.value_score,
+    deo.confidence_score,
+    deo.completeness_score,
+    deo.is_best_value,
+    deo.is_best_protein_per_dollar,
+    deo.is_best_protein_per_calorie,
+    d.requires_app,
+    d.requires_loyalty,
+    d.requires_new_user,
+    d.one_time_use,
+    d.min_purchase_amount,
+    d.start_at,
+    d.end_at,
+    d.last_seen_at
+FROM deal_evaluated_options deo
+JOIN deals d ON d.id = deo.deal_id
+JOIN brands b ON b.id = d.brand_id
 WHERE d.status = 'active'
   AND (d.end_at IS NULL OR d.end_at > NOW());
 

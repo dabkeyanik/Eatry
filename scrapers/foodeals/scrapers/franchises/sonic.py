@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from foodeals_parser.chains import GenericKeywordParser
+from foodeals_parser.chains import SonicParser
 
 from ..base import BaseFranchiseScraper
 from ...models import SourceDefinition
@@ -9,16 +9,16 @@ from ...models import SourceDefinition
 class SonicScraper(BaseFranchiseScraper):
     chain_slug = "sonic"
     chain_name = "Sonic Drive-In"
-    parser = GenericKeywordParser(
-        chain_slug=chain_slug,
-        chain_name=chain_name,
-        class_keywords=["deal", "offer", "reward", "promo"],
-        default_channels=["app"],
-    )
+    parser = SonicParser()
     sources = (
         SourceDefinition(
             name="deals",
-            url="https://www.sonicdrivein.com/app",
-            notes="Sonic app page with deals messaging.",
+            url="https://www.sonicdrivein.com/deals/",
+            notes="Official Sonic deals page with structured featured deal content.",
+        ),
+        SourceDefinition(
+            name="deals_tw_dev",
+            url="https://tw-dev-dot-sonic-web.appspot.com/deals",
+            notes="Legacy Sonic deals page useful as a fallback/reference source.",
         ),
     )

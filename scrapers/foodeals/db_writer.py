@@ -17,6 +17,7 @@ import psycopg2
 import psycopg2.extras
 from dotenv import load_dotenv
 
+from .deal_linker import McDonaldsDealEngine
 from .models import DealRecord, MenuItem
 
 _BACKEND_ENV = Path(__file__).resolve().parents[2] / "backend" / ".env"
@@ -39,6 +40,9 @@ class WriteResult:
     deal_items_inserted: int = 0
     deal_conditions_inserted: int = 0
     deal_tags_inserted: int = 0
+    aliases_seeded: int = 0
+    deal_items_resolved: int = 0
+    evaluated_options_written: int = 0
     skipped_no_price: int = 0
 
     def __str__(self) -> str:
@@ -52,6 +56,9 @@ class WriteResult:
             f"deal_items={self.deal_items_inserted} "
             f"deal_conditions={self.deal_conditions_inserted} "
             f"deal_tags={self.deal_tags_inserted} "
+            f"aliases={self.aliases_seeded} "
+            f"resolved={self.deal_items_resolved} "
+            f"evaluated={self.evaluated_options_written} "
             f"skipped_no_price={self.skipped_no_price}"
         )
 
@@ -128,6 +135,7 @@ class DBWriter:
             database_url,
             cursor_factory=psycopg2.extras.RealDictCursor,
         )
+        self._mcdonalds_engine = McDonaldsDealEngine()
 
     def close(self) -> None:
         self.con.close()
@@ -169,6 +177,8 @@ class DBWriter:
                     (brand_id,),
                 )
 
+            self._run_post_write_enrichment(cur, chain_name, brand_id, result)
+
         self.con.commit()
         return result
 
@@ -195,6 +205,27 @@ class DBWriter:
 
         self.con.commit()
         return result
+
+    def evaluate_deals(self, chain_name: str) -> WriteResult:
+        result = WriteResult(chain_name=chain_name)
+        with self.con.cursor() as cur:
+            brand_id = self._get_or_create_brand(cur, chain_name, result)
+            self._run_post_write_enrichment(cur, chain_name, brand_id, result)
+        self.con.commit()
+        return result
+
+    def _run_post_write_enrichment(
+        self,
+        cur,
+        chain_name: str,
+        brand_id: int,
+        result: WriteResult,
+    ) -> None:
+        if _slugify(chain_name) != "mcdonald_s":
+            return
+        result.aliases_seeded += self._mcdonalds_engine.seed_aliases(cur, brand_id)
+        result.deal_items_resolved += self._mcdonalds_engine.resolve_deal_items(cur, brand_id)
+        result.evaluated_options_written += self._mcdonalds_engine.evaluate_deals(cur, brand_id)
 
     def _get_or_create_brand(self, cur, chain_name: str, result: WriteResult) -> int:
         slug = _slugify(chain_name)

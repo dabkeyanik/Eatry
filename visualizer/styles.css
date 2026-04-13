@@ -439,6 +439,47 @@ h3 {
   gap: 8px;
 }
 
+.evaluation-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+}
+
+.evaluation-card {
+  padding: 14px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  background: linear-gradient(180deg, #fff7f0 0%, #fffdf9 100%);
+}
+
+.evaluation-label {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.evaluation-title {
+  display: block;
+  margin-bottom: 10px;
+  font-size: 15px;
+  line-height: 1.35;
+}
+
+.evaluation-stats,
+.evaluation-metrics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.evaluation-metrics {
+  margin-top: 10px;
+}
+
 .structured-row {
   padding: 10px 12px;
   border-radius: 12px;

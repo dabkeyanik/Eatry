@@ -1,0 +1,839 @@
+from __future__ import annotations
+
+import difflib
+import itertools
+import re
+import unicodedata
+from dataclasses import dataclass
+from typing import Any
+
+import psycopg2.extras
+
+
+_NON_ALNUM_RE = re.compile(r"[^a-z0-9]+")
+_TRADEMARK_RE = re.compile(r"[®™]")
+
+
+@dataclass
+class EvaluationSummary:
+    aliases_seeded: int = 0
+    deal_items_resolved: int = 0
+    evaluated_options_written: int = 0
+
+
+@dataclass
+class MenuItemSnapshot:
+    id: int
+    name: str
+    canonical_key: str
+    normalized_name: str
+    calories: float | None
+    protein_g: float | None
+    price_amount: float | None
+
+    @property
+    def has_nutrition(self) -> bool:
+        return self.calories is not None and self.protein_g is not None
+
+    @property
+    def completeness_points(self) -> int:
+        return int(self.has_nutrition) + int(self.price_amount is not None)
+
+
+@dataclass
+class DealComponent:
+    deal_menu_item_id: int
+    menu_item_id: int | None
+    item_name_text: str
+    item_role: str
+    quantity: float
+    selection_group: str | None
+    benefit_price_amount: float | None
+    discount_kind: str | None
+    resolution_method: str | None
+    resolution_score: float | None
+    alias_type: str | None
+    alias_notes: str | None
+    snapshot: MenuItemSnapshot | None
+
+
+def normalize_menu_text(text: str) -> str:
+    lowered = _TRADEMARK_RE.sub("", text).lower()
+    lowered = unicodedata.normalize("NFD", lowered)
+    lowered = "".join(ch for ch in lowered if not unicodedata.combining(ch))
+    lowered = _NON_ALNUM_RE.sub(" ", lowered)
+    return " ".join(lowered.split())
+
+
+_MCDONALDS_ALIAS_ROWS: tuple[dict[str, str], ...] = (
+    {
+        "alias_text": "small fries",
+        "target_name": "Small World Famous Fries",
+        "alias_type": "manual",
+        "confidence": "confirmed",
+        "notes": "Deal copy uses shorthand while menu pricing uses the branded fries name.",
+    },
+    {
+        "alias_text": "small soft drink",
+        "target_name": "Coca-Cola",
+        "alias_type": "representative",
+        "confidence": "medium",
+        "notes": "Representative fountain soft drink for price modeling only; nutrition varies by drink choice.",
+    },
+)
+
+
+class McDonaldsDealEngine:
+    chain_slug = "mcdonald_s"
+
+    def seed_aliases(self, cur, brand_id: int) -> int:
+        snapshots = self._load_menu_item_snapshots(cur, brand_id)
+        by_name = {item.name: item for item in snapshots}
+        inserted = 0
+
+        for row in _MCDONALDS_ALIAS_ROWS:
+            target = by_name.get(row["target_name"])
+            if not target:
+                continue
+            cur.execute(
+                """
+                INSERT INTO menu_item_aliases (
+                    brand_id,
+                    menu_item_id,
+                    alias_text,
+                    normalized_alias,
+                    alias_type,
+                    confidence,
+                    notes
+                )
+                VALUES (%s, %s, %s, %s, %s, %s, %s)
+                ON CONFLICT (brand_id, normalized_alias, menu_item_id) DO UPDATE
+                    SET alias_type = EXCLUDED.alias_type,
+                        confidence = EXCLUDED.confidence,
+                        notes = EXCLUDED.notes,
+                        updated_at = NOW()
+                """,
+                (
+                    brand_id,
+                    target.id,
+                    row["alias_text"],
+                    normalize_menu_text(row["alias_text"]),
+                    row["alias_type"],
+                    row["confidence"],
+                    row["notes"],
+                ),
+            )
+            inserted += 1
+
+        return inserted
+
+    def resolve_deal_items(self, cur, brand_id: int) -> int:
+        snapshots = self._load_menu_item_snapshots(cur, brand_id)
+        by_id = {item.id: item for item in snapshots}
+        by_normalized_name: dict[str, list[MenuItemSnapshot]] = {}
+        for item in snapshots:
+            by_normalized_name.setdefault(item.normalized_name, []).append(item)
+
+        cur.execute(
+            """
+            SELECT
+                mia.id,
+                mia.menu_item_id,
+                mia.normalized_alias,
+                mia.alias_type,
+                mia.confidence,
+                mia.notes
+            FROM menu_item_aliases mia
+            WHERE mia.brand_id = %s
+            """,
+            (brand_id,),
+        )
+        aliases = {row["normalized_alias"]: row for row in cur.fetchall()}
+
+        cur.execute(
+            """
+            SELECT
+                dmi.id,
+                dmi.item_name_text,
+                dmi.menu_item_id
+            FROM deal_menu_items dmi
+            JOIN deals d ON d.id = dmi.deal_id
+            WHERE d.brand_id = %s
+              AND d.status = 'active'
+            ORDER BY dmi.id
+            """,
+            (brand_id,),
+        )
+
+        resolved = 0
+        for row in cur.fetchall():
+            match = self._resolve_row(
+                row["item_name_text"],
+                aliases=aliases,
+                by_id=by_id,
+                by_normalized_name=by_normalized_name,
+                snapshots=snapshots,
+            )
+            if match is None:
+                continue
+
+            current_id = row["menu_item_id"]
+            if current_id == match["menu_item_id"] and match["method"] == "exact_existing":
+                continue
+
+            cur.execute(
+                """
+                UPDATE deal_menu_items
+                   SET menu_item_id = %s,
+                       resolved_via_alias_id = %s,
+                       resolution_method = %s,
+                       resolution_score = %s,
+                       resolution_notes = %s
+                 WHERE id = %s
+                """,
+                (
+                    match["menu_item_id"],
+                    match.get("alias_id"),
+                    match["method"],
+                    match["score"],
+                    match.get("notes"),
+                    row["id"],
+                ),
+            )
+            resolved += 1
+
+        return resolved
+
+    def evaluate_deals(self, cur, brand_id: int) -> int:
+        snapshots = {item.id: item for item in self._load_menu_item_snapshots(cur, brand_id)}
+
+        cur.execute(
+            """
+            DELETE FROM deal_evaluated_option_items
+             WHERE deal_evaluated_option_id IN (
+                SELECT deo.id
+                FROM deal_evaluated_options deo
+                JOIN deals d ON d.id = deo.deal_id
+                WHERE d.brand_id = %s
+             )
+            """,
+            (brand_id,),
+        )
+        cur.execute(
+            """
+            DELETE FROM deal_evaluated_options
+             WHERE deal_id IN (
+                SELECT id
+                FROM deals
+                WHERE brand_id = %s
+             )
+            """,
+            (brand_id,),
+        )
+
+        cur.execute(
+            """
+            SELECT
+                d.id,
+                d.title,
+                d.deal_type,
+                d.headline_price_amount,
+                d.effective_price_amount,
+                d.min_purchase_amount,
+                d.equal_or_lesser_value,
+                d.raw_attributes
+            FROM deals d
+            WHERE d.brand_id = %s
+              AND d.status = 'active'
+            ORDER BY d.id
+            """,
+            (brand_id,),
+        )
+        deals = cur.fetchall()
+        written = 0
+
+        for deal in deals:
+            components = self._load_deal_components(cur, deal["id"], snapshots)
+            options = self._build_options_for_deal(deal, components)
+            for option in options:
+                option_id = self._insert_option(cur, deal["id"], option)
+                for item in option["items"]:
+                    cur.execute(
+                        """
+                        INSERT INTO deal_evaluated_option_items (
+                            deal_evaluated_option_id,
+                            deal_menu_item_id,
+                            menu_item_id,
+                            item_name_text,
+                            item_role,
+                            quantity,
+                            unit_price_amount,
+                            total_price_amount,
+                            calories,
+                            protein_g,
+                            contributes_to_price,
+                            contributes_to_nutrition,
+                            notes
+                        )
+                        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                        """,
+                        (
+                            option_id,
+                            item["deal_menu_item_id"],
+                            item["menu_item_id"],
+                            item["item_name_text"],
+                            item["item_role"],
+                            item["quantity"],
+                            item["unit_price_amount"],
+                            item["total_price_amount"],
+                            item["calories"],
+                            item["protein_g"],
+                            item["contributes_to_price"],
+                            item["contributes_to_nutrition"],
+                            item["notes"],
+                        ),
+                    )
+                written += 1
+
+        self._mark_best_options(cur, brand_id)
+        return written
+
+    def _resolve_row(
+        self,
+        item_name_text: str,
+        *,
+        aliases: dict[str, dict[str, Any]],
+        by_id: dict[int, MenuItemSnapshot],
+        by_normalized_name: dict[str, list[MenuItemSnapshot]],
+        snapshots: list[MenuItemSnapshot],
+    ) -> dict[str, Any] | None:
+        normalized = normalize_menu_text(item_name_text)
+        alias = aliases.get(normalized)
+        if alias:
+            target = by_id.get(alias["menu_item_id"])
+            if target:
+                return {
+                    "menu_item_id": target.id,
+                    "alias_id": alias["id"],
+                    "method": f"alias_{alias['alias_type']}",
+                    "score": self._confidence_score(alias["confidence"]),
+                    "notes": alias["notes"],
+                }
+
+        exact = by_normalized_name.get(normalized)
+        if exact:
+            best = max(exact, key=lambda item: (item.completeness_points, item.id))
+            return {
+                "menu_item_id": best.id,
+                "method": "exact_existing",
+                "score": 0.95,
+                "notes": "Matched by normalized menu item name.",
+            }
+
+        best_ratio = 0.0
+        best_item: MenuItemSnapshot | None = None
+        for item in snapshots:
+            ratio = difflib.SequenceMatcher(a=normalized, b=item.normalized_name).ratio()
+            if ratio > best_ratio:
+                best_ratio = ratio
+                best_item = item
+        if best_item and best_ratio >= 0.84:
+            return {
+                "menu_item_id": best_item.id,
+                "method": "fuzzy_existing",
+                "score": round(best_ratio, 4),
+                "notes": f"Fuzzy matched to {best_item.name}.",
+            }
+
+        return None
+
+    def _load_menu_item_snapshots(self, cur, brand_id: int) -> list[MenuItemSnapshot]:
+        cur.execute(
+            """
+            SELECT
+                m.id,
+                m.name,
+                m.canonical_key,
+                n.calories,
+                n.protein_g,
+                latest_price.price_amount
+            FROM menu_items m
+            LEFT JOIN menu_item_nutrition n ON n.menu_item_id = m.id
+            LEFT JOIN LATERAL (
+                SELECT p.price_amount
+                FROM menu_item_price_observations p
+                WHERE p.menu_item_id = m.id
+                ORDER BY p.observed_at DESC, p.id DESC
+                LIMIT 1
+            ) latest_price ON TRUE
+            WHERE m.brand_id = %s
+            """,
+            (brand_id,),
+        )
+        return [
+            MenuItemSnapshot(
+                id=row["id"],
+                name=row["name"],
+                canonical_key=row["canonical_key"],
+                normalized_name=normalize_menu_text(row["name"]),
+                calories=float(row["calories"]) if row["calories"] is not None else None,
+                protein_g=float(row["protein_g"]) if row["protein_g"] is not None else None,
+                price_amount=float(row["price_amount"]) if row["price_amount"] is not None else None,
+            )
+            for row in cur.fetchall()
+        ]
+
+    def _load_deal_components(
+        self,
+        cur,
+        deal_id: int,
+        snapshots: dict[int, MenuItemSnapshot],
+    ) -> list[DealComponent]:
+        cur.execute(
+            """
+            SELECT
+                dmi.id,
+                dmi.menu_item_id,
+                dmi.item_name_text,
+                dmi.item_role,
+                dmi.quantity,
+                dmi.selection_group,
+                dmi.benefit_price_amount,
+                dmi.discount_kind,
+                dmi.resolution_method,
+                dmi.resolution_score,
+                mia.alias_type,
+                mia.notes AS alias_notes
+            FROM deal_menu_items dmi
+            LEFT JOIN menu_item_aliases mia ON mia.id = dmi.resolved_via_alias_id
+            WHERE dmi.deal_id = %s
+            ORDER BY dmi.id
+            """,
+            (deal_id,),
+        )
+        components: list[DealComponent] = []
+        for row in cur.fetchall():
+            menu_item_id = row["menu_item_id"]
+            snapshot = snapshots.get(menu_item_id) if menu_item_id is not None else None
+            components.append(
+                DealComponent(
+                    deal_menu_item_id=row["id"],
+                    menu_item_id=menu_item_id,
+                    item_name_text=row["item_name_text"],
+                    item_role=row["item_role"],
+                    quantity=float(row["quantity"] or 1),
+                    selection_group=row["selection_group"],
+                    benefit_price_amount=float(row["benefit_price_amount"])
+                    if row["benefit_price_amount"] is not None
+                    else None,
+                    discount_kind=row["discount_kind"],
+                    resolution_method=row["resolution_method"],
+                    resolution_score=float(row["resolution_score"])
+                    if row["resolution_score"] is not None
+                    else None,
+                    alias_type=row["alias_type"],
+                    alias_notes=row["alias_notes"],
+                    snapshot=snapshot,
+                )
+            )
+        return components
+
+    def _build_options_for_deal(
+        self,
+        deal: dict[str, Any],
+        components: list[DealComponent],
+    ) -> list[dict[str, Any]]:
+        deal_type = deal["deal_type"]
+        if deal_type == "free_item":
+            return self._build_free_item_options(deal, components)
+        if deal_type == "bundle_price":
+            return self._build_bundle_options(deal, components)
+        if deal_type == "add_on_price":
+            return self._build_add_on_options(deal, components)
+        return []
+
+    def _build_free_item_options(self, deal: dict[str, Any], components: list[DealComponent]) -> list[dict[str, Any]]:
+        options: list[dict[str, Any]] = []
+        for component in components:
+            if component.item_role != "discounted_item":
+                continue
+            item_payload = self._component_payload(component)
+            out_of_pocket = self._first_amount(
+                deal.get("effective_price_amount"),
+                deal.get("min_purchase_amount"),
+                0.0,
+            )
+            regular_total = None
+            savings = None
+            if component.snapshot and component.snapshot.price_amount is not None:
+                savings = component.snapshot.price_amount
+                if out_of_pocket is not None:
+                    regular_total = out_of_pocket + component.snapshot.price_amount
+
+            options.append(
+                self._finalize_option(
+                    option_key=normalize_menu_text(component.item_name_text).replace(" ", "_"),
+                    option_label=f"{component.item_name_text} free item",
+                    evaluation_method="free_item_choice",
+                    pricing_basis="minimum_purchase_plus_free_item",
+                    nutrition_basis="discounted_item_only",
+                    items=[item_payload],
+                    estimated_out_of_pocket_amount=out_of_pocket,
+                    regular_menu_total_amount=regular_total,
+                    estimated_savings_amount=savings,
+                    notes="Nutrition excludes the qualifying purchase basket and only counts the free item.",
+                )
+            )
+        return options
+
+    def _build_bundle_options(self, deal: dict[str, Any], components: list[DealComponent]) -> list[dict[str, Any]]:
+        fixed = [component for component in components if component.item_role != "choice_item"]
+        choices = [component for component in components if component.item_role == "choice_item"]
+        if not choices:
+            return []
+
+        options: list[dict[str, Any]] = []
+        for choice in choices:
+            items = [self._component_payload(component) for component in [*fixed, choice]]
+            option_price = self._first_amount(
+                choice.benefit_price_amount,
+                deal.get("effective_price_amount"),
+                deal.get("headline_price_amount"),
+            )
+            options.append(
+                self._finalize_option(
+                    option_key=normalize_menu_text(choice.item_name_text).replace(" ", "_"),
+                    option_label=f"{deal['title']} with {choice.item_name_text}",
+                    evaluation_method="bundle_choice",
+                    pricing_basis="bundle_price",
+                    nutrition_basis="resolved_components_only",
+                    items=items,
+                    estimated_out_of_pocket_amount=option_price,
+                    regular_menu_total_amount=self._sum_regular_prices(items),
+                    estimated_savings_amount=None,
+                    notes="Representative drink aliases contribute to price but not nutrition.",
+                )
+            )
+        return options
+
+    def _build_add_on_options(self, deal: dict[str, Any], components: list[DealComponent]) -> list[dict[str, Any]]:
+        eligible = [component for component in components if component.item_role == "eligible_item"]
+        discounted = [component for component in components if component.item_role == "discounted_item"]
+        options: list[dict[str, Any]] = []
+
+        for first, second in itertools.product(eligible, discounted):
+            if first.selection_group and second.selection_group and first.selection_group != second.selection_group:
+                continue
+            if (
+                deal.get("equal_or_lesser_value")
+                and first.snapshot
+                and second.snapshot
+                and first.snapshot.price_amount is not None
+                and second.snapshot.price_amount is not None
+                and second.snapshot.price_amount > first.snapshot.price_amount
+            ):
+                continue
+
+            item_a = self._component_payload(first)
+            item_b = self._component_payload(second, override_price=second.benefit_price_amount or 1.0)
+            option_price = None
+            if item_a["unit_price_amount"] is not None and item_b["unit_price_amount"] is not None:
+                option_price = round(item_a["total_price_amount"] + item_b["total_price_amount"], 2)
+
+            regular_total = self._sum_regular_prices([item_a, self._component_payload(second)])
+            savings = None
+            if regular_total is not None and option_price is not None:
+                savings = round(regular_total - option_price, 2)
+
+            options.append(
+                self._finalize_option(
+                    option_key=(
+                        normalize_menu_text(first.item_name_text).replace(" ", "_")
+                        + "__"
+                        + normalize_menu_text(second.item_name_text).replace(" ", "_")
+                    ),
+                    option_label=f"{first.item_name_text} + {second.item_name_text} ($1 add-on)",
+                    evaluation_method="add_on_pair",
+                    pricing_basis="eligible_plus_discounted_pair",
+                    nutrition_basis="pair_components_only",
+                    items=[item_a, item_b],
+                    estimated_out_of_pocket_amount=option_price,
+                    regular_menu_total_amount=regular_total,
+                    estimated_savings_amount=savings,
+                    notes="Second item is evaluated at the promotional add-on price.",
+                )
+            )
+        return options
+
+    def _component_payload(
+        self,
+        component: DealComponent,
+        *,
+        override_price: float | None = None,
+    ) -> dict[str, Any]:
+        snapshot = component.snapshot
+        unit_price = override_price if override_price is not None else (snapshot.price_amount if snapshot else None)
+        contributes_to_nutrition = True
+        notes = component.alias_notes
+        if component.alias_type == "representative" and "soft drink" in normalize_menu_text(component.item_name_text):
+            contributes_to_nutrition = False
+            notes = (
+                f"{component.alias_notes} Nutrition excluded because beverage choice varies."
+                if component.alias_notes
+                else "Nutrition excluded because beverage choice varies."
+            )
+
+        calories = None
+        protein = None
+        if snapshot and contributes_to_nutrition:
+            calories = snapshot.calories * component.quantity if snapshot.calories is not None else None
+            protein = snapshot.protein_g * component.quantity if snapshot.protein_g is not None else None
+
+        total_price = unit_price * component.quantity if unit_price is not None else None
+        return {
+            "deal_menu_item_id": component.deal_menu_item_id,
+            "menu_item_id": component.menu_item_id,
+            "item_name_text": component.item_name_text,
+            "item_role": component.item_role,
+            "quantity": component.quantity,
+            "unit_price_amount": unit_price,
+            "total_price_amount": total_price,
+            "calories": calories,
+            "protein_g": protein,
+            "contributes_to_price": True,
+            "contributes_to_nutrition": contributes_to_nutrition,
+            "resolution_score": component.resolution_score,
+            "notes": notes,
+        }
+
+    def _finalize_option(
+        self,
+        *,
+        option_key: str,
+        option_label: str,
+        evaluation_method: str,
+        pricing_basis: str,
+        nutrition_basis: str,
+        items: list[dict[str, Any]],
+        estimated_out_of_pocket_amount: float | None,
+        regular_menu_total_amount: float | None,
+        estimated_savings_amount: float | None,
+        notes: str | None,
+    ) -> dict[str, Any]:
+        price_component_count = len([item for item in items if item["contributes_to_price"]])
+        resolved_price_component_count = len(
+            [item for item in items if item["contributes_to_price"] and item["unit_price_amount"] is not None]
+        )
+        nutrition_component_count = len([item for item in items if item["contributes_to_nutrition"]])
+        resolved_nutrition_component_count = len(
+            [item for item in items if item["contributes_to_nutrition"] and item["calories"] is not None]
+        )
+
+        total_calories = round(
+            sum(item["calories"] for item in items if item["calories"] is not None),
+            2,
+        ) if any(item["calories"] is not None for item in items) else None
+        total_protein = round(
+            sum(item["protein_g"] for item in items if item["protein_g"] is not None),
+            2,
+        ) if any(item["protein_g"] is not None for item in items) else None
+
+        protein_per_dollar = None
+        calories_per_dollar = None
+        if estimated_out_of_pocket_amount and estimated_out_of_pocket_amount > 0:
+            if total_protein is not None:
+                protein_per_dollar = round(total_protein / estimated_out_of_pocket_amount, 6)
+            if total_calories is not None:
+                calories_per_dollar = round(total_calories / estimated_out_of_pocket_amount, 6)
+
+        protein_per_calorie = None
+        if total_protein is not None and total_calories and total_calories > 0:
+            protein_per_calorie = round(total_protein / total_calories, 6)
+
+        value_score = None
+        if (
+            estimated_savings_amount is not None
+            and estimated_out_of_pocket_amount
+            and estimated_out_of_pocket_amount > 0
+        ):
+            value_score = round(estimated_savings_amount / estimated_out_of_pocket_amount, 6)
+
+        ratios = []
+        if price_component_count:
+            ratios.append(resolved_price_component_count / price_component_count)
+        if nutrition_component_count:
+            ratios.append(resolved_nutrition_component_count / nutrition_component_count)
+        completeness = round(sum(ratios) / len(ratios), 4) if ratios else 0.0
+
+        resolution_scores = [item["resolution_score"] for item in items if item["resolution_score"] is not None]
+        avg_resolution = sum(resolution_scores) / len(resolution_scores) if resolution_scores else 0.6
+        confidence = round((avg_resolution * 0.6) + (completeness * 0.4), 4)
+
+        return {
+            "option_key": option_key,
+            "option_label": option_label,
+            "evaluation_method": evaluation_method,
+            "pricing_basis": pricing_basis,
+            "nutrition_basis": nutrition_basis,
+            "estimated_out_of_pocket_amount": estimated_out_of_pocket_amount,
+            "regular_menu_total_amount": regular_menu_total_amount,
+            "estimated_savings_amount": estimated_savings_amount,
+            "total_calories": total_calories,
+            "total_protein_g": total_protein,
+            "protein_per_dollar": protein_per_dollar,
+            "protein_per_calorie": protein_per_calorie,
+            "calories_per_dollar": calories_per_dollar,
+            "value_score": value_score,
+            "confidence_score": confidence,
+            "completeness_score": completeness,
+            "price_component_count": price_component_count,
+            "resolved_price_component_count": resolved_price_component_count,
+            "nutrition_component_count": nutrition_component_count,
+            "resolved_nutrition_component_count": resolved_nutrition_component_count,
+            "notes": notes,
+            "items": items,
+            "raw_payload": {
+                "item_names": [item["item_name_text"] for item in items],
+            },
+        }
+
+    def _sum_regular_prices(self, items: list[dict[str, Any]]) -> float | None:
+        prices = [item["unit_price_amount"] for item in items if item["unit_price_amount"] is not None]
+        expected = len([item for item in items if item["contributes_to_price"]])
+        if not expected or len(prices) != expected:
+            return None
+        return round(sum(item["total_price_amount"] for item in items if item["total_price_amount"] is not None), 2)
+
+    def _insert_option(self, cur, deal_id: int, option: dict[str, Any]) -> int:
+        cur.execute(
+            """
+            INSERT INTO deal_evaluated_options (
+                deal_id,
+                option_key,
+                option_label,
+                evaluation_method,
+                pricing_basis,
+                nutrition_basis,
+                estimated_out_of_pocket_amount,
+                regular_menu_total_amount,
+                estimated_savings_amount,
+                total_calories,
+                total_protein_g,
+                protein_per_dollar,
+                protein_per_calorie,
+                calories_per_dollar,
+                value_score,
+                confidence_score,
+                completeness_score,
+                price_component_count,
+                resolved_price_component_count,
+                nutrition_component_count,
+                resolved_nutrition_component_count,
+                notes,
+                raw_payload
+            )
+            VALUES (
+                %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s,
+                %s, %s, %s, %s, %s
+            )
+            RETURNING id
+            """,
+            (
+                deal_id,
+                option["option_key"],
+                option["option_label"],
+                option["evaluation_method"],
+                option["pricing_basis"],
+                option["nutrition_basis"],
+                option["estimated_out_of_pocket_amount"],
+                option["regular_menu_total_amount"],
+                option["estimated_savings_amount"],
+                option["total_calories"],
+                option["total_protein_g"],
+                option["protein_per_dollar"],
+                option["protein_per_calorie"],
+                option["calories_per_dollar"],
+                option["value_score"],
+                option["confidence_score"],
+                option["completeness_score"],
+                option["price_component_count"],
+                option["resolved_price_component_count"],
+                option["nutrition_component_count"],
+                option["resolved_nutrition_component_count"],
+                option["notes"],
+                psycopg2.extras.Json(option["raw_payload"]),
+            ),
+        )
+        return cur.fetchone()["id"]
+
+    def _mark_best_options(self, cur, brand_id: int) -> None:
+        cur.execute(
+            """
+            UPDATE deal_evaluated_options deo
+               SET is_best_value = FALSE,
+                   is_best_protein_per_dollar = FALSE,
+                   is_best_protein_per_calorie = FALSE
+             WHERE deo.deal_id IN (
+                SELECT id
+                FROM deals
+                WHERE brand_id = %s
+             )
+            """,
+            (brand_id,),
+        )
+
+        flag_queries = {
+            "is_best_value": """
+                SELECT deo.id
+                FROM deal_evaluated_options deo
+                JOIN deals d ON d.id = deo.deal_id
+                WHERE d.brand_id = %s
+                  AND deo.value_score IS NOT NULL
+                ORDER BY deo.value_score DESC, deo.completeness_score DESC, deo.confidence_score DESC
+                LIMIT 1
+            """,
+            "is_best_protein_per_dollar": """
+                SELECT deo.id
+                FROM deal_evaluated_options deo
+                JOIN deals d ON d.id = deo.deal_id
+                WHERE d.brand_id = %s
+                  AND deo.protein_per_dollar IS NOT NULL
+                ORDER BY deo.protein_per_dollar DESC, deo.completeness_score DESC, deo.confidence_score DESC
+                LIMIT 1
+            """,
+            "is_best_protein_per_calorie": """
+                SELECT deo.id
+                FROM deal_evaluated_options deo
+                JOIN deals d ON d.id = deo.deal_id
+                WHERE d.brand_id = %s
+                  AND deo.protein_per_calorie IS NOT NULL
+                ORDER BY deo.protein_per_calorie DESC, deo.completeness_score DESC, deo.confidence_score DESC
+                LIMIT 1
+            """,
+        }
+
+        for column_name, query in flag_queries.items():
+            cur.execute(query, (brand_id,))
+            row = cur.fetchone()
+            if not row:
+                continue
+            cur.execute(
+                f"UPDATE deal_evaluated_options SET {column_name} = TRUE WHERE id = %s",
+                (row["id"],),
+            )
+
+    def _confidence_score(self, confidence: str) -> float:
+        mapping = {
+            "low": 0.45,
+            "medium": 0.65,
+            "high": 0.82,
+            "confirmed": 0.95,
+        }
+        return mapping.get(confidence, 0.6)
+
+    def _first_amount(self, *values: Any) -> float | None:
+        for value in values:
+            if value is None:
+                continue
+            return float(value)
+        return None

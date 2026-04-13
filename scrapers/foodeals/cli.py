@@ -60,6 +60,18 @@ def build_parser() -> argparse.ArgumentParser:
     )
     menu_parser.set_defaults(func=run_menu)
 
+    evaluate_parser = subparsers.add_parser(
+        "evaluate-deals",
+        help="Resolve deal items against menu data and compute ranking metrics in the database",
+    )
+    evaluate_parser.add_argument(
+        "--chain",
+        required=True,
+        choices=["mcdonalds"],
+        help="Chain to evaluate",
+    )
+    evaluate_parser.set_defaults(func=run_evaluate_deals)
+
     return parser
 
 
@@ -161,6 +173,16 @@ def run_smoke_test(args: argparse.Namespace) -> int:
             print(f"ERROR {scraper.chain_slug}: {exc}")
 
     return exit_code
+
+
+def run_evaluate_deals(args: argparse.Namespace) -> int:
+    from .db_writer import DBWriter
+
+    with DBWriter() as writer:
+        result = writer.evaluate_deals(get_scraper(args.chain).chain_name)
+        print(f"{args.chain}: {result}")
+
+    return 0
 
 
 def main() -> int:

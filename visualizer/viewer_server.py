@@ -2,10 +2,23 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
+
+try:
+    import psycopg2
+    import psycopg2.extras
+except ModuleNotFoundError:  # pragma: no cover - optional local dependency
+    psycopg2 = None
+
+try:
+    from dotenv import load_dotenv
+except ModuleNotFoundError:  # pragma: no cover - optional local dependency
+    def load_dotenv(*_args, **_kwargs):
+        return False
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
@@ -13,6 +26,9 @@ VISUALIZER_ROOT = Path(__file__).resolve().parent
 SCRAPER_ROOT = PROJECT_ROOT / "scrapers"
 NORMALIZED_ROOT = SCRAPER_ROOT / "data" / "normalized"
 RAW_ROOT = SCRAPER_ROOT / "data" / "raw"
+BACKEND_ENV = PROJECT_ROOT / "backend" / ".env"
+
+load_dotenv(BACKEND_ENV, override=False)
 
 
 def read_text(path: Path) -> str:
@@ -190,6 +206,72 @@ def build_chain_response(chain_slug: str, crawl_id: str | None = None) -> dict:
     }
 
 
+def _database_url() -> str | None:
+    value = os.environ.get("DATABASE_URL", "").strip()
+    return value or None
+
+
+def load_evaluated_rankings(chain_slug: str) -> dict:
+    if psycopg2 is None:
+        return {
+            "available": False,
+            "reason": "Install psycopg2 to load DB-backed ranking data.",
+            "best": {},
+            "all": [],
+        }
+
+    database_url = _database_url()
+    if not database_url:
+        return {"available": False, "reason": "DATABASE_URL not configured", "best": {}, "all": []}
+
+    query = """
+        SELECT
+            deal_title,
+            option_label,
+            evaluation_method,
+            pricing_basis,
+            nutrition_basis,
+            estimated_out_of_pocket_amount,
+            regular_menu_total_amount,
+            estimated_savings_amount,
+            total_calories,
+            total_protein_g,
+            protein_per_dollar,
+            protein_per_calorie,
+            calories_per_dollar,
+            value_score,
+            confidence_score,
+            completeness_score,
+            is_best_value,
+            is_best_protein_per_dollar,
+            is_best_protein_per_calorie
+        FROM v_best_deal_rankings
+        WHERE brand_slug = %s
+        ORDER BY deal_title, option_label
+    """
+
+    with psycopg2.connect(database_url, cursor_factory=psycopg2.extras.RealDictCursor) as con:
+        with con.cursor() as cur:
+            cur.execute(query, (chain_slug,))
+            rows = [dict(row) for row in cur.fetchall()]
+
+    best = {}
+    for row in rows:
+        if row.get("is_best_value"):
+            best["value"] = row
+        if row.get("is_best_protein_per_dollar"):
+            best["protein_per_dollar"] = row
+        if row.get("is_best_protein_per_calorie"):
+            best["protein_per_calorie"] = row
+
+    return {
+        "available": True,
+        "reason": None,
+        "best": best,
+        "all": rows,
+    }
+
+
 def content_type_for_path(path: Path) -> str:
     if path.suffix == ".css":
         return "text/css; charset=utf-8"
@@ -215,6 +297,9 @@ class ViewerHandler(BaseHTTPRequestHandler):
         if path.startswith("/api/chains/"):
             chain_slug = path.removeprefix("/api/chains/")
             return self.serve_json(build_chain_response(chain_slug, first_query_value(query, "crawl_id")))
+        if path.startswith("/api/evaluated/"):
+            chain_slug = path.removeprefix("/api/evaluated/")
+            return self.serve_json(load_evaluated_rankings(chain_slug))
         if path == "/api/raw":
             return self.serve_raw_file(query)
 
