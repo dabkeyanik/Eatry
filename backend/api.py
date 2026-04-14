@@ -4,6 +4,7 @@ Run with: uvicorn api:app --reload
 """
 
 import re
+import time
 from contextlib import contextmanager, asynccontextmanager
 from fastapi import FastAPI, Query, HTTPException, Depends, Request, Security
 from fastapi.middleware.cors import CORSMiddleware
@@ -12,6 +13,7 @@ from slowapi import Limiter, _rate_limit_exceeded_handler
 from slowapi.util import get_remote_address
 from slowapi.errors import RateLimitExceeded
 from pydantic import BaseModel
+import httpx
 import config
 import db
 import auth
@@ -78,6 +80,128 @@ METRIC_LABELS = {
     "calories":     "calories_per_dollar",
     "lean_protein": "lean_protein_score",
 }
+
+_nearby_cache: dict[tuple[float, float, int, int], tuple[float, list[dict]]] = {}
+
+
+def _normalize_name(value: str) -> str:
+    return re.sub(r"[^a-z0-9\s]", "", value.lower()).strip()
+
+
+def _known_brand_names() -> list[str]:
+    with get_db() as con:
+        with con.cursor() as cur:
+            cur.execute("SELECT name FROM brands ORDER BY LENGTH(name) DESC")
+            rows = cur.fetchall()
+    return [r["name"] for r in rows if r.get("name")]
+
+
+def _match_brand(place_name: str, brands: list[str]) -> str | None:
+    normalized_place = _normalize_name(place_name)
+    for brand in brands:
+        normalized_brand = _normalize_name(brand)
+        if not normalized_brand:
+            continue
+        if normalized_brand in normalized_place or normalized_place in normalized_brand:
+            return brand
+    return None
+
+
+def _fetch_nearby_restaurants_from_overpass(
+    latitude: float,
+    longitude: float,
+    radius_m: int,
+    limit: int,
+) -> list[dict]:
+    cache_key = (round(latitude, 3), round(longitude, 3), radius_m, limit)
+    cached = _nearby_cache.get(cache_key)
+    now = time.time()
+    if cached and cached[0] > now:
+        return cached[1]
+
+    query = f"""
+[out:json][timeout:25];
+(
+  node["amenity"~"restaurant|fast_food"]["name"](around:{radius_m},{latitude},{longitude});
+  way["amenity"~"restaurant|fast_food"]["name"](around:{radius_m},{latitude},{longitude});
+  relation["amenity"~"restaurant|fast_food"]["name"](around:{radius_m},{latitude},{longitude});
+);
+out center {max(limit * 2, 30)};
+"""
+
+    resp = httpx.post(
+        config.OVERPASS_API_URL,
+        headers={"Content-Type": "text/plain; charset=utf-8"},
+        content=query,
+        timeout=20.0,
+    )
+    if resp.status_code != 200:
+        raise HTTPException(
+            status_code=502,
+            detail=f"Nearby lookup provider error ({resp.status_code})",
+        )
+
+    payload = resp.json()
+    elements = payload.get("elements", [])
+    brands = _known_brand_names()
+    out: list[dict] = []
+    matched_deals_count = 0
+    seen: set[tuple[str, int, int]] = set()
+
+    for element in elements:
+        tags = element.get("tags") or {}
+        name = str(tags.get("name") or "").strip()
+        if not name:
+            continue
+
+        lat = element.get("lat")
+        lon = element.get("lon")
+        center = element.get("center") or {}
+        if lat is None:
+            lat = center.get("lat")
+        if lon is None:
+            lon = center.get("lon")
+        if lat is None or lon is None:
+            continue
+
+        brand = _match_brand(name, brands)
+        display_brand = brand if brand is not None else name
+        has_deals = brand is not None
+        if has_deals:
+            matched_deals_count += 1
+
+        key = (
+            _normalize_name(display_brand),
+            int(float(lat) * 10000),
+            int(float(lon) * 10000),
+        )
+        if key in seen:
+            continue
+        seen.add(key)
+
+        out.append(
+            {
+                "name": name,
+                "brand": display_brand,
+                "has_deals": has_deals,
+                "latitude": float(lat),
+                "longitude": float(lon),
+            }
+        )
+        if len(out) >= limit:
+            break
+
+    log.info(
+        "Nearby lookup complete lat=%s lon=%s radius_m=%s total=%s with_tracked_deals=%s",
+        latitude,
+        longitude,
+        radius_m,
+        len(out),
+        matched_deals_count,
+    )
+
+    _nearby_cache[cache_key] = (now + config.NEARBY_CACHE_TTL_SECONDS, out)
+    return out
 
 
 def query_deals(food: str, metric: str, top_n: int, offset: int) -> list[dict]:
@@ -151,6 +275,22 @@ class DealsResponse(BaseModel):
     metric: str
     offset: int
     results: list[Deal]
+
+
+class NearbyRestaurant(BaseModel):
+    name: str
+    brand: str
+    has_deals: bool
+    latitude: float
+    longitude: float
+
+
+class NearbyRestaurantsResponse(BaseModel):
+    latitude: float
+    longitude: float
+    radius_m: int
+    count: int
+    restaurants: list[NearbyRestaurant]
 
 
 # ── auth endpoints (public) ───────────────────────────────────────────────────
@@ -245,3 +385,29 @@ def list_brands(user: dict = Depends(auth.get_current_user)):
             cur.execute("SELECT id, slug, name, category FROM brands ORDER BY name")
             rows = cur.fetchall()
     return [dict(r) for r in rows]
+
+
+@app.get("/nearby-restaurants", response_model=NearbyRestaurantsResponse)
+@limiter.limit("30/minute")
+def nearby_restaurants(
+    request: Request,
+    latitude: float = Query(..., ge=-90, le=90),
+    longitude: float = Query(..., ge=-180, le=180),
+    radius_m: int = Query(config.NEARBY_DEFAULT_RADIUS_METERS, ge=250, le=20000),
+    limit: int = Query(config.NEARBY_RESULT_LIMIT, ge=1, le=100),
+    user: dict = Depends(auth.get_current_user),
+):
+    restaurants = _fetch_nearby_restaurants_from_overpass(
+        latitude=latitude,
+        longitude=longitude,
+        radius_m=radius_m,
+        limit=limit,
+    )
+
+    return NearbyRestaurantsResponse(
+        latitude=latitude,
+        longitude=longitude,
+        radius_m=radius_m,
+        count=len(restaurants),
+        restaurants=[NearbyRestaurant(**r) for r in restaurants],
+    )

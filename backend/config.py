@@ -44,3 +44,9 @@ ALLOWED_ORIGINS = [
 # Connection pool size — keep max low on Supabase free tier (limit is 60 total)
 DB_POOL_MIN = int(_optional("DB_POOL_MIN", "2"))
 DB_POOL_MAX = int(_optional("DB_POOL_MAX", "10"))
+
+# Nearby restaurants (free OSM/Overpass lookup)
+OVERPASS_API_URL = _optional("OVERPASS_API_URL", "https://overpass-api.de/api/interpreter")
+NEARBY_CACHE_TTL_SECONDS = int(_optional("NEARBY_CACHE_TTL_SECONDS", "600"))
+NEARBY_DEFAULT_RADIUS_METERS = int(_optional("NEARBY_DEFAULT_RADIUS_METERS", "4000"))
+NEARBY_RESULT_LIMIT = int(_optional("NEARBY_RESULT_LIMIT", "25"))
