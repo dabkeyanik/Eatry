@@ -1,2 +1,3 @@
 #!/bin/bash
-uvicorn api:app --reload --host 0.0.0.0 --port 8000
+uvicorn api:app --reload --host 0.0.0.0 --port 8000 &
+uvicorn apiv2:app --reload --host 0.0.0.0 --port 8001
