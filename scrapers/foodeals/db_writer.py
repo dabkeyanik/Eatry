@@ -141,6 +141,95 @@ def _headline_value_text(deal: DealRecord) -> str:
     return deal.title
 
 
+def _classify_menu_item(
+    *,
+    item_name: str,
+    category: str | None = None,
+    description: str | None = None,
+) -> dict[str, Any]:
+    text = " ".join(
+        part for part in [item_name or "", category or "", description or ""] if part
+    ).lower()
+
+    is_dessert = any(
+        token in text
+        for token in ["cookie", "churro", "pie", "ice cream", "sundae", "dessert", "bar"]
+    )
+    is_shake = (not is_dessert) and any(
+        token in text
+        for token in ["shake", "frosty", "float", "smoothie", "malt"]
+    )
+    is_beverage = is_shake or any(
+        token in text
+        for token in [
+            "drink",
+            "coffee",
+            "tea",
+            "coke",
+            "cola",
+            "sprite",
+            "fanta",
+            "dr pepper",
+            "soft drink",
+            "lemonade",
+            "juice",
+            "soda",
+            "sweet tea",
+        ]
+    )
+    is_sauce = any(token in text for token in ["sauce", "dressing", "ketchup", "mustard", "mayo"])
+    is_side = any(
+        token in text
+        for token in ["fries", "hash brown", "tots", "onion rings", "apple slices", "side", "nuggets"]
+    )
+    is_breakfast = any(
+        token in text
+        for token in ["breakfast", "croissant", "biscuit", "sausage", "egg", "pancake"]
+    )
+    is_combo = any(token in text for token in ["combo", "meal deal", "meal", "munchie meal", "bundle", "pack"])
+    if is_shake:
+        item_kind = "shake"
+    elif is_beverage:
+        item_kind = "beverage"
+    elif is_sauce:
+        item_kind = "sauce"
+    elif is_combo:
+        item_kind = "combo"
+    elif is_breakfast:
+        item_kind = "breakfast"
+    elif is_side:
+        item_kind = "side"
+    elif is_dessert:
+        item_kind = "dessert"
+    elif any(
+        token in text
+        for token in [
+            "burger",
+            "sandwich",
+            "wrap",
+            "whopper",
+            "taco",
+            "quesadilla",
+            "chicken",
+        ]
+    ):
+        item_kind = "entree"
+    elif any(token in text for token in ["snack", "slider"]):
+        item_kind = "snack"
+    else:
+        item_kind = "unknown"
+
+    is_food = not is_beverage and not is_sauce
+    protein_ranking_eligible = is_food or is_shake
+
+    return {
+        "item_kind": item_kind,
+        "is_food": is_food,
+        "is_beverage": is_beverage,
+        "protein_ranking_eligible": protein_ranking_eligible,
+    }
+
+
 class DBWriter:
     def __init__(self) -> None:
         database_url = os.environ.get("DATABASE_URL", "").strip()
@@ -320,6 +409,11 @@ class DBWriter:
     ) -> int:
         clean_name = _TRADEMARK_RE.sub("", item_name).strip()
         canonical_key = _canonical_key(clean_name)
+        classification = _classify_menu_item(
+            item_name=clean_name,
+            category=category,
+            description=description,
+        )
         cur.execute(
             """
             INSERT INTO menu_items (
@@ -327,13 +421,21 @@ class DBWriter:
                 canonical_key,
                 name,
                 category,
-                description
+                description,
+                item_kind,
+                is_food,
+                is_beverage,
+                protein_ranking_eligible
             )
-            VALUES (%s, %s, %s, %s, %s)
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
             ON CONFLICT (brand_id, canonical_key) DO UPDATE
                 SET name = EXCLUDED.name,
                     category = COALESCE(EXCLUDED.category, menu_items.category),
                     description = COALESCE(EXCLUDED.description, menu_items.description),
+                    item_kind = EXCLUDED.item_kind,
+                    is_food = EXCLUDED.is_food,
+                    is_beverage = EXCLUDED.is_beverage,
+                    protein_ranking_eligible = EXCLUDED.protein_ranking_eligible,
                     updated_at = NOW()
             RETURNING id
             """,
@@ -343,6 +445,10 @@ class DBWriter:
                 clean_name,
                 category or None,
                 description or None,
+                classification["item_kind"],
+                classification["is_food"],
+                classification["is_beverage"],
+                classification["protein_ranking_eligible"],
             ),
         )
         result.menu_items_upserted += 1

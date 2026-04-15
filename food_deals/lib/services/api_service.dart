@@ -9,40 +9,222 @@ import 'package:url_launcher/url_launcher.dart';
 
 class DealResult {
   DealResult({
-    required this.rank,
-    required this.item,
+    required this.dealId,
+    required this.optionId,
+    required this.title,
+    required this.brandSlug,
     required this.restaurant,
-    required this.app,
+    required this.dealType,
+    required this.requiresApp,
+    required this.requiresLoyalty,
     required this.price,
+    required this.regularPrice,
+    required this.savings,
     required this.calories,
     required this.proteinG,
     required this.valueScore,
-    required this.costPerProteinG,
+    required this.proteinPerDollar,
+    required this.proteinPerCalorie,
+    required this.caloriesPerDollar,
+    required this.overallRank,
+    required this.brandRank,
+    required this.optionLabel,
   });
 
-  final int rank;
-  final String item;
+  final String dealId;
+  final String optionId;
+  final String title;
+  final String brandSlug;
   final String restaurant;
-  final String app;
+  final String dealType;
+  final bool requiresApp;
+  final bool requiresLoyalty;
   final double price;
+  final double? regularPrice;
+  final double? savings;
   final double? calories;
   final double? proteinG;
-  final double valueScore;
-  final double? costPerProteinG;
+  final double? valueScore;
+  final double? proteinPerDollar;
+  final double? proteinPerCalorie;
+  final double? caloriesPerDollar;
+  final int overallRank;
+  final int brandRank;
+  final String? optionLabel;
+
+  String get subtitle =>
+      optionLabel?.trim().isNotEmpty == true ? optionLabel! : title;
+
+  double? get costPerProteinG {
+    if (proteinPerDollar == null || proteinPerDollar == 0) {
+      return null;
+    }
+    return price / proteinG!;
+  }
 
   factory DealResult.fromJson(Map<String, dynamic> json) {
-    final restaurantName = (json['restaurant'] ?? json['brand'] ?? '')
-        .toString();
+    final brand = (json['brand'] as Map<String, dynamic>? ?? const {});
+    final metrics = (json['metrics'] as Map<String, dynamic>? ?? const {});
+    final ranks = (json['ranks'] as Map<String, dynamic>? ?? const {});
     return DealResult(
-      rank: (json['rank'] as num?)?.toInt() ?? 0,
-      item: (json['item'] ?? '').toString(),
-      restaurant: restaurantName,
-      app: (json['app'] ?? '').toString(),
-      price: (json['price'] as num?)?.toDouble() ?? 0,
+      dealId: (json['deal_id'] ?? '').toString(),
+      optionId: (json['option_id'] ?? '').toString(),
+      title: (json['title'] ?? json['raw_title'] ?? '').toString(),
+      brandSlug: (brand['slug'] ?? '').toString(),
+      restaurant: (brand['name'] ?? '').toString(),
+      dealType: (json['deal_type'] ?? '').toString(),
+      requiresApp: json['requires_app'] == true,
+      requiresLoyalty: json['requires_loyalty'] == true,
+      price: (json['out_of_pocket'] as num?)?.toDouble() ?? 0,
+      regularPrice: (json['regular_price'] as num?)?.toDouble(),
+      savings: (json['savings'] as num?)?.toDouble(),
+      calories: (json['total_calories'] as num?)?.toDouble(),
+      proteinG: (json['total_protein_g'] as num?)?.toDouble(),
+      valueScore:
+          (json['savings'] as num?) != null &&
+              (json['out_of_pocket'] as num?) != null &&
+              (json['out_of_pocket'] as num).toDouble() > 0
+          ? ((json['savings'] as num).toDouble() /
+                (json['out_of_pocket'] as num).toDouble())
+          : null,
+      proteinPerDollar: (metrics['protein_per_dollar'] as num?)?.toDouble(),
+      proteinPerCalorie: (metrics['protein_per_calorie'] as num?)?.toDouble(),
+      caloriesPerDollar: (metrics['calories_per_dollar'] as num?)?.toDouble(),
+      overallRank: (ranks['overall'] as num?)?.toInt() ?? 0,
+      brandRank: (ranks['brand'] as num?)?.toInt() ?? 0,
+      optionLabel: (json['option_label'] as String?)?.trim(),
+    );
+  }
+}
+
+class DealOptionResult {
+  DealOptionResult({
+    required this.optionId,
+    required this.optionLabel,
+    required this.price,
+    required this.regularPrice,
+    required this.savings,
+    required this.calories,
+    required this.proteinG,
+    required this.proteinPerDollar,
+    required this.proteinPerCalorie,
+    required this.caloriesPerDollar,
+    required this.overallRank,
+    required this.brandRank,
+    required this.items,
+  });
+
+  final String optionId;
+  final String? optionLabel;
+  final double? price;
+  final double? regularPrice;
+  final double? savings;
+  final double? calories;
+  final double? proteinG;
+  final double? proteinPerDollar;
+  final double? proteinPerCalorie;
+  final double? caloriesPerDollar;
+  final int overallRank;
+  final int brandRank;
+  final List<DealOptionItem> items;
+
+  factory DealOptionResult.fromJson(Map<String, dynamic> json) {
+    final metrics = (json['metrics'] as Map<String, dynamic>? ?? const {});
+    final ranks = (json['ranks'] as Map<String, dynamic>? ?? const {});
+    return DealOptionResult(
+      optionId: (json['option_id'] ?? '').toString(),
+      optionLabel: (json['option_label'] as String?)?.trim(),
+      price: (json['out_of_pocket'] as num?)?.toDouble(),
+      regularPrice: (json['regular_price'] as num?)?.toDouble(),
+      savings: (json['savings'] as num?)?.toDouble(),
+      calories: (json['total_calories'] as num?)?.toDouble(),
+      proteinG: (json['total_protein_g'] as num?)?.toDouble(),
+      proteinPerDollar: (metrics['protein_per_dollar'] as num?)?.toDouble(),
+      proteinPerCalorie: (metrics['protein_per_calorie'] as num?)?.toDouble(),
+      caloriesPerDollar: (metrics['calories_per_dollar'] as num?)?.toDouble(),
+      overallRank: (ranks['overall'] as num?)?.toInt() ?? 0,
+      brandRank: (ranks['brand'] as num?)?.toInt() ?? 0,
+      items: (json['items'] as List<dynamic>? ?? [])
+          .whereType<Map<String, dynamic>>()
+          .map(DealOptionItem.fromJson)
+          .toList(),
+    );
+  }
+}
+
+class DealOptionItem {
+  DealOptionItem({
+    required this.name,
+    required this.role,
+    required this.quantity,
+    required this.unitPrice,
+    required this.calories,
+    required this.proteinG,
+  });
+
+  final String name;
+  final String role;
+  final int quantity;
+  final double? unitPrice;
+  final double? calories;
+  final double? proteinG;
+
+  factory DealOptionItem.fromJson(Map<String, dynamic> json) {
+    return DealOptionItem(
+      name: (json['name'] ?? '').toString(),
+      role: (json['role'] ?? '').toString(),
+      quantity: (json['quantity'] as num?)?.toInt() ?? 1,
+      unitPrice: (json['unit_price'] as num?)?.toDouble(),
       calories: (json['calories'] as num?)?.toDouble(),
       proteinG: (json['protein_g'] as num?)?.toDouble(),
-      valueScore: (json['value_score'] as num?)?.toDouble() ?? 0,
-      costPerProteinG: (json['cost_per_protein_g'] as num?)?.toDouble(),
+    );
+  }
+}
+
+class DealDetailResult {
+  DealDetailResult({
+    required this.dealId,
+    required this.title,
+    required this.rawTitle,
+    required this.brandName,
+    required this.brandSlug,
+    required this.dealType,
+    required this.requiresApp,
+    required this.requiresLoyalty,
+    required this.minPurchaseAmount,
+    required this.summary,
+    required this.options,
+  });
+
+  final String dealId;
+  final String title;
+  final String rawTitle;
+  final String brandName;
+  final String brandSlug;
+  final String dealType;
+  final bool requiresApp;
+  final bool requiresLoyalty;
+  final double? minPurchaseAmount;
+  final String? summary;
+  final List<DealOptionResult> options;
+
+  factory DealDetailResult.fromJson(Map<String, dynamic> json) {
+    final brand = (json['brand'] as Map<String, dynamic>? ?? const {});
+    return DealDetailResult(
+      dealId: (json['deal_id'] ?? '').toString(),
+      title: (json['title'] ?? '').toString(),
+      rawTitle: (json['raw_title'] ?? '').toString(),
+      brandName: (brand['name'] ?? '').toString(),
+      brandSlug: (brand['slug'] ?? '').toString(),
+      dealType: (json['deal_type'] ?? '').toString(),
+      requiresApp: json['requires_app'] == true,
+      requiresLoyalty: json['requires_loyalty'] == true,
+      minPurchaseAmount: (json['min_purchase_amount'] as num?)?.toDouble(),
+      summary: json['summary']?.toString(),
+      options: (json['options'] as List<dynamic>? ?? [])
+          .whereType<Map<String, dynamic>>()
+          .map(DealOptionResult.fromJson)
+          .toList(),
     );
   }
 }
@@ -201,7 +383,7 @@ class ApiService {
   }
 
   Future<List<String>> getRestaurants({required String accessToken}) async {
-    final uri = Uri.parse('$_baseUrl/restaurants');
+    final uri = Uri.parse('$_baseUrl/v2/brands');
     final response = await http.get(
       uri,
       headers: {'Authorization': 'Bearer $accessToken'},
@@ -226,10 +408,10 @@ class ApiService {
     required int topN,
     required int offset,
   }) async {
-    final uri = Uri.parse('$_baseUrl/deals').replace(
+    final metricKey = _mapMetric(metric);
+    final uri = Uri.parse('$_baseUrl/v2/deals/top').replace(
       queryParameters: {
-        'food': food,
-        'metric': metric,
+        'metric': metricKey,
         'top_n': '$topN',
         'offset': '$offset',
       },
@@ -295,7 +477,42 @@ class ApiService {
         .map(DealResult.fromJson)
         .toList();
 
-    return results;
+    final loweredFood = food.trim().toLowerCase();
+    if (loweredFood.isEmpty) {
+      return results;
+    }
+
+    return results.where((deal) {
+      final haystack = [
+        deal.title,
+        deal.subtitle,
+        deal.restaurant,
+        deal.dealType,
+      ].join(' ').toLowerCase();
+      return haystack.contains(loweredFood);
+    }).toList();
+  }
+
+  Future<DealDetailResult> getDealDetail({
+    required String accessToken,
+    required String dealId,
+    required String metric,
+  }) async {
+    final uri = Uri.parse(
+      '$_baseUrl/v2/deals/$dealId',
+    ).replace(queryParameters: {'metric': _mapMetric(metric)});
+
+    final response = await http.get(
+      uri,
+      headers: {'Authorization': 'Bearer $accessToken'},
+    );
+
+    if (response.statusCode != 200) {
+      throw Exception(_extractError(response));
+    }
+
+    final data = jsonDecode(response.body) as Map<String, dynamic>;
+    return DealDetailResult.fromJson(data);
   }
 
   Future<List<NearbyPlace>> getNearbyRestaurants({
@@ -353,5 +570,18 @@ class ApiService {
     }
 
     return 'Request failed with status ${response.statusCode}';
+  }
+
+  String _mapMetric(String metric) {
+    switch (metric) {
+      case 'protein':
+        return 'protein_per_dollar';
+      case 'lean_protein':
+        return 'protein_per_calorie';
+      case 'calories':
+        return 'calories_per_dollar';
+      default:
+        return 'protein_per_dollar';
+    }
   }
 }

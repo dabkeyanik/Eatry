@@ -290,22 +290,22 @@ class _HomeScreenState extends State<HomeScreen> {
           filterChip('Sort'),
           filterChip('Nearby', selected: true),
           filterChip(
-            'Price',
-            selected: _metric == 'calories',
-            onTap: () => _setMetric('calories'),
-          ),
-          filterChip(
-            'Protein',
+            'Value',
             selected: _metric == 'protein',
             onTap: () => _setMetric('protein'),
           ),
           filterChip(
-            'Lean',
+            r'Protein/$',
+            selected: _metric == 'protein',
+            onTap: () => _setMetric('protein'),
+          ),
+          filterChip(
+            'Protein/Cal',
             selected: _metric == 'lean_protein',
             onTap: () => _setMetric('lean_protein'),
           ),
           filterChip(
-            'Calories',
+            r'Calories/$',
             selected: _metric == 'calories',
             onTap: () => _setMetric('calories'),
           ),
@@ -321,12 +321,43 @@ class _HomeScreenState extends State<HomeScreen> {
     final proteinText = deal.proteinG != null
         ? '${deal.proteinG!.toStringAsFixed(0)}g'
         : '--';
-    final costPerCal = (deal.calories != null && deal.calories! > 0)
-        ? (deal.price / deal.calories!).toStringAsFixed(3)
+    final costPerCal =
+        deal.caloriesPerDollar != null && deal.caloriesPerDollar! > 0
+        ? (1 / deal.caloriesPerDollar!).toStringAsFixed(3)
         : '--';
     final costPerProtein = deal.costPerProteinG != null
         ? deal.costPerProteinG!.toStringAsFixed(2)
         : '--';
+    final regularPrice = deal.regularPrice ?? (deal.price * 1.25);
+    final badges = <Widget>[
+      Chip(
+        label: Text(
+          '#${deal.overallRank} overall',
+          style: body.copyWith(color: const Color(0xFF7E22CE)),
+        ),
+        side: const BorderSide(color: Color(0xFFE9D5FF)),
+        backgroundColor: const Color(0xFFF5F3FF),
+      ),
+    ];
+    if (deal.requiresApp) {
+      badges.add(
+        Chip(
+          label: Text(
+            'App required',
+            style: body.copyWith(color: Colors.black87),
+          ),
+          backgroundColor: const Color(0xFFECECEC),
+        ),
+      );
+    }
+    if (deal.requiresLoyalty) {
+      badges.add(
+        Chip(
+          label: Text('Rewards', style: body.copyWith(color: Colors.black87)),
+          backgroundColor: const Color(0xFFECECEC),
+        ),
+      );
+    }
 
     return InkWell(
       onTap: onTap,
@@ -367,7 +398,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        '0.7 mi • Open now',
+                        '#${deal.brandRank} in ${deal.restaurant}',
                         style: body.copyWith(
                           color: Colors.green.shade700,
                           fontWeight: FontWeight.w600,
@@ -387,7 +418,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
                     ),
                     Text(
-                      '\$${(deal.price * 1.5).toStringAsFixed(2)}',
+                      '\$${regularPrice.toStringAsFixed(2)}',
                       style: body.copyWith(
                         color: Colors.black45,
                         decoration: TextDecoration.lineThrough,
@@ -399,32 +430,23 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
             const SizedBox(height: 12),
             Text(
-              deal.item,
+              deal.title,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: h2.copyWith(fontSize: 18, color: Colors.black87),
             ),
             const SizedBox(height: 6),
-            Wrap(
-              spacing: 8,
-              children: [
-                Chip(
-                  label: Text(
-                    'Participating locations',
-                    style: body.copyWith(color: const Color(0xFF7E22CE)),
-                  ),
-                  side: const BorderSide(color: Color(0xFFE9D5FF)),
-                  backgroundColor: const Color(0xFFF5F3FF),
+            if (deal.subtitle != deal.title)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Text(
+                  deal.subtitle,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: body.copyWith(color: Colors.black54),
                 ),
-                Chip(
-                  label: Text(
-                    'Updated 3h ago',
-                    style: body.copyWith(color: Colors.black54),
-                  ),
-                  backgroundColor: const Color(0xFFECECEC),
-                ),
-              ],
-            ),
+              ),
+            Wrap(spacing: 8, children: badges),
             const SizedBox(height: 10),
             const Divider(height: 1),
             const SizedBox(height: 10),
@@ -659,8 +681,11 @@ class _HomeScreenState extends State<HomeScreen> {
                           Navigator.push(
                             context,
                             MaterialPageRoute(
-                              builder: (_) =>
-                                  DealDetailScreen(deal: _deals.first),
+                              builder: (_) => DealDetailScreen(
+                                deal: _deals.first,
+                                accessToken: widget.accessToken,
+                                metric: _metric,
+                              ),
                             ),
                           );
                         }
@@ -674,7 +699,11 @@ class _HomeScreenState extends State<HomeScreen> {
                           Navigator.push(
                             context,
                             MaterialPageRoute(
-                              builder: (_) => DealDetailScreen(deal: _deals[1]),
+                              builder: (_) => DealDetailScreen(
+                                deal: _deals[1],
+                                accessToken: widget.accessToken,
+                                metric: _metric,
+                              ),
                             ),
                           );
                         }
@@ -839,7 +868,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                 horizontal: 24,
                               ),
                               child: Text(
-                                'No deals yet. Search and submit to populate list cards.',
+                                'No evaluated deals yet. Try a broader search or a different metric.',
                                 style: body.copyWith(color: Colors.black54),
                                 textAlign: TextAlign.center,
                               ),
@@ -884,8 +913,11 @@ class _HomeScreenState extends State<HomeScreen> {
                                     Navigator.push(
                                       context,
                                       MaterialPageRoute(
-                                        builder: (_) =>
-                                            DealDetailScreen(deal: deal),
+                                        builder: (_) => DealDetailScreen(
+                                          deal: deal,
+                                          accessToken: widget.accessToken,
+                                          metric: _metric,
+                                        ),
                                       ),
                                     );
                                   },

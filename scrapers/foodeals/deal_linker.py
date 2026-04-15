@@ -28,6 +28,10 @@ class MenuItemSnapshot:
     name: str
     canonical_key: str
     normalized_name: str
+    item_kind: str
+    is_food: bool
+    is_beverage: bool
+    protein_ranking_eligible: bool
     calories: float | None
     protein_g: float | None
     price_amount: float | None
@@ -610,94 +614,165 @@ class BaseDealEngine:
         overshoot_limit: float = 2.0,
     ) -> list[dict[str, Any]]:
         """
-        For basket-level discounts (e.g. "$3 off $20+ purchase"): enumerate all
-        menu items with price + nutrition and find the single-item baskets that
-        just hit the minimum spend and maximise protein per effective dollar.
-
-        The optimal basket for any given item is always qty = ceil(min_spend / price)
-        units of that item. Because the discount is fixed, spending more reduces its
-        proportional impact, so we cap baskets that overshoot min_spend by more than
-        overshoot_limit dollars.
+        For basket-level discounts (e.g. "$3 off $20+ purchase"): enumerate realistic
+        1-3 item baskets that hit the spend threshold without relying on extreme
+        single-item spam such as "21 coffees" or "21 nuggets".
         """
         min_spend = float(deal["min_purchase_amount"])
         discount = float(deal.get("discount_amount") or 0)
+        eligible_items = self._basket_candidate_items(snapshots)
+        if not eligible_items:
+            return []
 
-        candidates = []
-        for item in snapshots:
-            if item.price_amount is None or item.price_amount <= 0:
-                continue
-            if item.protein_g is None or item.calories is None:
-                continue
+        candidate_rows: list[dict[str, Any]] = []
+        seen_option_keys: set[str] = set()
 
-            qty = math.ceil(min_spend / item.price_amount)
-            basket_price = round(qty * item.price_amount, 2)
-
-            if basket_price > min_spend + overshoot_limit:
-                continue
-
-            effective_cost = round(basket_price - discount, 2)
+        for basket in self._iter_reasonable_baskets(
+            eligible_items,
+            min_spend=min_spend,
+            overshoot_limit=overshoot_limit,
+        ):
+            total_price = round(sum(item.price_amount * qty for item, qty in basket), 2)
+            effective_cost = round(total_price - discount, 2)
             if effective_cost <= 0:
                 continue
 
-            total_protein = round(qty * item.protein_g, 2)
-            total_calories = round(qty * item.calories, 2)
-            ppd = round(total_protein / effective_cost, 6)
-            candidates.append((ppd, item, qty, basket_price, effective_cost, total_protein, total_calories))
-
-        candidates.sort(key=lambda x: x[0], reverse=True)
-
-        options = []
-        for ppd, item, qty, basket_price, effective_cost, total_protein, total_calories in candidates[:top_n]:
-            ppc = round(total_protein / total_calories, 6) if total_calories > 0 else None
-            cpd = round(total_calories / effective_cost, 6)
-            options.append({
-                "option_key": f"basket_{normalize_menu_text(item.name).replace(' ', '_')}",
-                "option_label": f"{qty}x {item.name}",
-                "evaluation_method": "basket_optimization",
-                "pricing_basis": f"min_spend_{min_spend:.0f}_minus_discount",
-                "nutrition_basis": "basket_items_only",
-                "estimated_out_of_pocket_amount": effective_cost,
-                "regular_menu_total_amount": basket_price,
-                "estimated_savings_amount": discount,
-                "total_calories": total_calories,
-                "total_protein_g": total_protein,
-                "protein_per_dollar": ppd,
-                "protein_per_calorie": ppc,
-                "calories_per_dollar": cpd,
-                "value_score": round(discount / effective_cost, 6),
-                "confidence_score": 0.82,
-                "completeness_score": 1.0,
-                "price_component_count": 1,
-                "resolved_price_component_count": 1,
-                "nutrition_component_count": 1,
-                "resolved_nutrition_component_count": 1,
-                "notes": (
-                    f"Basket optimisation: {qty}x {item.name} @ ${item.price_amount:.2f} = "
-                    f"${basket_price:.2f}. ${discount:.0f} discount → ${effective_cost:.2f} effective."
-                ),
-                "items": [{
+            items_payload = []
+            total_quantity = 0
+            distinct_count = len(basket)
+            for item, qty in basket:
+                total_quantity += qty
+                items_payload.append({
                     "deal_menu_item_id": None,
                     "menu_item_id": item.id,
                     "item_name_text": item.name,
                     "item_role": "basket_item",
                     "quantity": qty,
                     "unit_price_amount": item.price_amount,
-                    "total_price_amount": basket_price,
-                    "calories": total_calories,
-                    "protein_g": total_protein,
+                    "total_price_amount": round(item.price_amount * qty, 2),
+                    "calories": round(item.calories * qty, 2) if item.calories is not None else None,
+                    "protein_g": round(item.protein_g * qty, 2) if item.protein_g is not None else None,
                     "contributes_to_price": True,
                     "contributes_to_nutrition": True,
                     "resolution_score": 0.95,
-                    "notes": f"{qty}x to meet ${min_spend:.0f} minimum.",
-                }],
-                "raw_payload": {
-                    "item_names": [item.name],
-                    "basket_qty": qty,
-                    "basket_price": basket_price,
-                    "effective_cost": effective_cost,
-                },
+                    "notes": f"{qty}x toward the ${min_spend:.0f} minimum.",
+                })
+
+            option = self._finalize_option(
+                option_key="basket_" + "__".join(
+                    f"{qty}x_{normalize_menu_text(item.name).replace(' ', '_')}"
+                    for item, qty in basket
+                ),
+                option_label=" + ".join(f"{qty}x {item.name}" for item, qty in basket),
+                evaluation_method="basket_optimization",
+                pricing_basis=f"min_spend_{min_spend:.0f}_minus_discount",
+                nutrition_basis="basket_items_only",
+                items=items_payload,
+                estimated_out_of_pocket_amount=effective_cost,
+                regular_menu_total_amount=total_price,
+                estimated_savings_amount=discount,
+                notes=(
+                    f"Basket optimisation: {' + '.join(f'{qty}x {item.name}' for item, qty in basket)} = "
+                    f"${total_price:.2f}. ${discount:.0f} discount → ${effective_cost:.2f} effective."
+                ),
+            )
+            option["confidence_score"] = min(0.9, max(option["confidence_score"], 0.84))
+            option["raw_payload"].update({
+                "basket_price": total_price,
+                "effective_cost": effective_cost,
+                "distinct_item_count": distinct_count,
+                "total_quantity": total_quantity,
             })
-        return options
+
+            if option["option_key"] in seen_option_keys:
+                continue
+            seen_option_keys.add(option["option_key"])
+            candidate_rows.append(option)
+
+        candidate_rows.sort(
+            key=lambda option: (
+                option["protein_per_dollar"] or 0,
+                option["raw_payload"]["distinct_item_count"],
+                -option["raw_payload"]["total_quantity"],
+                -(option["estimated_out_of_pocket_amount"] or 0),
+            ),
+            reverse=True,
+        )
+        return candidate_rows[:top_n]
+
+    def _basket_candidate_items(self, snapshots: list[MenuItemSnapshot]) -> list[MenuItemSnapshot]:
+        def basket_rank(item: MenuItemSnapshot) -> tuple[float, float]:
+            protein_density = (item.protein_g / item.price_amount) if item.protein_g and item.price_amount else 0
+            return (protein_density, item.price_amount or 0)
+
+        eligible = []
+        for item in snapshots:
+            if item.price_amount is None or item.price_amount <= 0:
+                continue
+            if item.protein_g is None or item.calories is None:
+                continue
+            if not item.protein_ranking_eligible:
+                continue
+            if item.item_kind in {"sauce", "dessert"}:
+                continue
+            eligible.append(item)
+
+        preferred = [item for item in eligible if item.item_kind in {"entree", "breakfast", "combo", "shake"}]
+        secondary = [item for item in eligible if item.item_kind == "side"]
+        preferred_by_protein = sorted(preferred, key=basket_rank, reverse=True)
+        preferred_by_price = sorted(preferred, key=lambda item: item.price_amount or 0, reverse=True)
+        secondary.sort(key=basket_rank, reverse=True)
+
+        selected: list[MenuItemSnapshot] = []
+        seen_ids: set[int] = set()
+        for item in preferred_by_protein[:8] + preferred_by_price[:6] + secondary[:4]:
+            if item.id in seen_ids:
+                continue
+            seen_ids.add(item.id)
+            selected.append(item)
+        return selected
+
+    def _max_reasonable_quantity(self, item: MenuItemSnapshot) -> int:
+        if item.item_kind == "combo":
+            return 2
+        if item.item_kind in {"entree", "breakfast"}:
+            return 3
+        if item.item_kind == "shake":
+            return 2
+        if item.item_kind in {"side", "snack"}:
+            return 2
+        return 2
+
+    def _iter_reasonable_baskets(
+        self,
+        items: list[MenuItemSnapshot],
+        *,
+        min_spend: float,
+        overshoot_limit: float,
+    ) -> list[list[tuple[MenuItemSnapshot, int]]]:
+        baskets: list[list[tuple[MenuItemSnapshot, int]]] = []
+
+        for basket_size in (1, 2, 3):
+            for item_group in itertools.combinations(items, basket_size):
+                quantity_ranges = [
+                    range(1, self._max_reasonable_quantity(item) + 1)
+                    for item in item_group
+                ]
+                for quantity_combo in itertools.product(*quantity_ranges):
+                    total_quantity = sum(quantity_combo)
+                    if total_quantity > 8:
+                        continue
+                    basket_price = round(
+                        sum(item.price_amount * qty for item, qty in zip(item_group, quantity_combo)),
+                        2,
+                    )
+                    if basket_price < min_spend or basket_price > min_spend + overshoot_limit:
+                        continue
+                    if not any(item.item_kind in {"entree", "breakfast", "combo"} for item in item_group):
+                        continue
+                    baskets.append(list(zip(item_group, quantity_combo)))
+
+        return baskets
 
     def _build_discounted_item_options(self, deal: dict[str, Any], components: list[DealComponent]) -> list[dict[str, Any]]:
         """Catch-all for 'other' deal types: emit one option per discounted_item."""
@@ -789,6 +864,10 @@ class BaseDealEngine:
                 m.id,
                 m.name,
                 m.canonical_key,
+                m.item_kind,
+                m.is_food,
+                m.is_beverage,
+                m.protein_ranking_eligible,
                 n.calories,
                 n.protein_g,
                 latest_price.price_amount
@@ -811,6 +890,10 @@ class BaseDealEngine:
                 name=row["name"],
                 canonical_key=row["canonical_key"],
                 normalized_name=normalize_menu_text(row["name"]),
+                item_kind=row["item_kind"] or "unknown",
+                is_food=bool(row["is_food"]),
+                is_beverage=bool(row["is_beverage"]),
+                protein_ranking_eligible=bool(row["protein_ranking_eligible"]),
                 calories=float(row["calories"]) if row["calories"] is not None else None,
                 protein_g=float(row["protein_g"]) if row["protein_g"] is not None else None,
                 price_amount=float(row["price_amount"]) if row["price_amount"] is not None else None,
@@ -895,7 +978,14 @@ class BaseDealEngine:
         protein = None
         if snapshot and contributes_to_nutrition:
             calories = snapshot.calories * component.quantity if snapshot.calories is not None else None
-            protein = snapshot.protein_g * component.quantity if snapshot.protein_g is not None else None
+            if snapshot.protein_ranking_eligible:
+                protein = snapshot.protein_g * component.quantity if snapshot.protein_g is not None else None
+            else:
+                notes = (
+                    f"{notes} Protein excluded from ranking because this item is classified as a beverage."
+                    if notes
+                    else "Protein excluded from ranking because this item is classified as a beverage."
+                )
 
         total_price = unit_price * component.quantity if unit_price is not None else None
         return {

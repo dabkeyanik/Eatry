@@ -2,101 +2,179 @@ import 'package:flutter/material.dart';
 import 'package:food_deals/constants.dart';
 import 'package:food_deals/services/api_service.dart';
 
-class DealDetailScreen extends StatelessWidget {
-  const DealDetailScreen({required this.deal, super.key});
+class DealDetailScreen extends StatefulWidget {
+  const DealDetailScreen({
+    required this.deal,
+    required this.accessToken,
+    required this.metric,
+    super.key,
+  });
 
   final DealResult deal;
+  final String accessToken;
+  final String metric;
+
+  @override
+  State<DealDetailScreen> createState() => _DealDetailScreenState();
+}
+
+class _DealDetailScreenState extends State<DealDetailScreen> {
+  final ApiService _apiService = ApiService();
+  late Future<DealDetailResult> _detailFuture;
+
+  @override
+  void initState() {
+    super.initState();
+    _detailFuture = _apiService.getDealDetail(
+      accessToken: widget.accessToken,
+      dealId: widget.deal.dealId,
+      metric: widget.metric,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
-    final calories = deal.calories != null
-        ? deal.calories!.toStringAsFixed(0)
-        : '--';
-    final protein = deal.proteinG != null
-        ? '${deal.proteinG!.toStringAsFixed(0)}g'
-        : '--';
-    final costPerProtein = deal.costPerProteinG != null
-        ? '${deal.costPerProteinG!.toStringAsFixed(2)}¢'
-        : '--';
-
     return Scaffold(
       appBar: AppBar(
         title: const Text('Deal Details'),
         backgroundColor: primary,
         foregroundColor: white,
       ),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          Text(
-            deal.restaurant,
-            style: h2.copyWith(fontSize: 30, color: Colors.black87),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            deal.item,
-            style: h2.copyWith(fontSize: 22, color: Colors.black87),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            'App: ${deal.app}',
-            style: body.copyWith(fontSize: 16, color: Colors.black54),
-          ),
-          const SizedBox(height: 16),
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: const Color(0xFFF7F7F7),
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: const Color(0xFFE1E1E1)),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  '\$${deal.price.toStringAsFixed(2)}',
-                  style: h2.copyWith(fontSize: 30),
+      body: FutureBuilder<DealDetailResult>(
+        future: _detailFuture,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return const Center(
+              child: CircularProgressIndicator(color: primary),
+            );
+          }
+
+          if (snapshot.hasError) {
+            return Padding(
+              padding: const EdgeInsets.all(24),
+              child: Center(
+                child: Text(
+                  snapshot.error.toString().replaceFirst('Exception: ', ''),
+                  style: body.copyWith(color: Colors.red),
+                  textAlign: TextAlign.center,
                 ),
-                const SizedBox(height: 10),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    _stat('Calories', calories),
-                    _stat('Protein', protein),
-                    _stat('\$/Protein', costPerProtein),
-                  ],
+              ),
+            );
+          }
+
+          final detail = snapshot.data;
+          if (detail == null) {
+            return Center(
+              child: Text(
+                'No detail available for this deal yet.',
+                style: body.copyWith(color: Colors.black54),
+              ),
+            );
+          }
+
+          final topOption = detail.options.isNotEmpty
+              ? detail.options.first
+              : null;
+          final calories = topOption?.calories != null
+              ? topOption!.calories!.toStringAsFixed(0)
+              : '--';
+          final protein = topOption?.proteinG != null
+              ? '${topOption!.proteinG!.toStringAsFixed(0)}g'
+              : '--';
+          final proteinPerDollar = topOption?.proteinPerDollar != null
+              ? topOption!.proteinPerDollar!.toStringAsFixed(2)
+              : '--';
+
+          return ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              Text(
+                detail.brandName,
+                style: h2.copyWith(fontSize: 30, color: Colors.black87),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                detail.title,
+                style: h2.copyWith(fontSize: 22, color: Colors.black87),
+              ),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  _badge(detail.dealType.replaceAll('_', ' ')),
+                  if (detail.requiresApp) _badge('App required'),
+                  if (detail.requiresLoyalty) _badge('Rewards'),
+                  if (detail.minPurchaseAmount != null)
+                    _badge(
+                      'Min \$${detail.minPurchaseAmount!.toStringAsFixed(0)}',
+                    ),
+                ],
+              ),
+              if (detail.summary != null &&
+                  detail.summary!.trim().isNotEmpty) ...[
+                const SizedBox(height: 14),
+                Text(
+                  detail.summary!,
+                  style: body.copyWith(fontSize: 16, color: Colors.black54),
                 ),
               ],
-            ),
-          ),
-          const SizedBox(height: 18),
-          Text(
-            'Fulfillment options (placeholder for app integrations)',
-            style: body.copyWith(fontWeight: FontWeight.w700, fontSize: 15),
-          ),
-          const SizedBox(height: 10),
-          _channelTile(
-            'Uber Eats',
-            'Delivery: \$${(deal.price + 2.50).toStringAsFixed(2)}',
-            'Pickup: \$${deal.price.toStringAsFixed(2)}',
-          ),
-          _channelTile(
-            'DoorDash',
-            'Delivery: \$${(deal.price + 2.75).toStringAsFixed(2)}',
-            'Pickup: \$${(deal.price + 0.50).toStringAsFixed(2)}',
-          ),
-          _channelTile(
-            'Restaurant Direct',
-            'Delivery: \$${(deal.price + 1.25).toStringAsFixed(2)}',
-            'Pickup: \$${(deal.price - 0.50).toStringAsFixed(2)}',
-          ),
-          const SizedBox(height: 18),
-          Text(
-            'Later: deep links to each provider app/website and live pricing.',
-            style: body.copyWith(color: Colors.black54),
-          ),
-        ],
+              const SizedBox(height: 16),
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF7F7F7),
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(color: const Color(0xFFE1E1E1)),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      topOption?.price != null
+                          ? '\$${topOption!.price!.toStringAsFixed(2)}'
+                          : '\$${widget.deal.price.toStringAsFixed(2)}',
+                      style: h2.copyWith(fontSize: 30),
+                    ),
+                    if ((topOption?.regularPrice ?? widget.deal.regularPrice) !=
+                        null)
+                      Text(
+                        '\$${(topOption?.regularPrice ?? widget.deal.regularPrice)!.toStringAsFixed(2)} regular',
+                        style: body.copyWith(
+                          color: Colors.black45,
+                          decoration: TextDecoration.lineThrough,
+                        ),
+                      ),
+                    const SizedBox(height: 10),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        _stat('Calories', calories),
+                        _stat('Protein', protein),
+                        _stat('Protein/\$', proteinPerDollar),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 18),
+              Text(
+                'Evaluated options',
+                style: body.copyWith(fontWeight: FontWeight.w700, fontSize: 15),
+              ),
+              const SizedBox(height: 10),
+              ...detail.options.map(_optionTile),
+            ],
+          );
+        },
       ),
+    );
+  }
+
+  Widget _badge(String text) {
+    return Chip(
+      label: Text(text, style: body.copyWith(color: Colors.black87)),
+      backgroundColor: const Color(0xFFECECEC),
     );
   }
 
@@ -111,7 +189,7 @@ class DealDetailScreen extends StatelessWidget {
     );
   }
 
-  Widget _channelTile(String name, String line1, String line2) {
+  Widget _optionTile(DealOptionResult option) {
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(12),
@@ -124,12 +202,26 @@ class DealDetailScreen extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            name,
+            option.optionLabel ?? 'Option #${option.overallRank}',
             style: body.copyWith(fontWeight: FontWeight.w700, fontSize: 15),
           ),
           const SizedBox(height: 4),
-          Text(line1, style: body),
-          Text(line2, style: body),
+          Text(
+            'Out of pocket: ${option.price != null ? '\$${option.price!.toStringAsFixed(2)}' : '--'}'
+            ' • Protein/\$: ${option.proteinPerDollar?.toStringAsFixed(2) ?? '--'}',
+            style: body,
+          ),
+          const SizedBox(height: 8),
+          ...option.items.map(
+            (item) => Padding(
+              padding: const EdgeInsets.only(bottom: 4),
+              child: Text(
+                '${item.quantity}x ${item.name}'
+                '${item.proteinG != null ? ' • ${item.proteinG!.toStringAsFixed(0)}g protein' : ''}',
+                style: body.copyWith(color: Colors.black87),
+              ),
+            ),
+          ),
         ],
       ),
     );

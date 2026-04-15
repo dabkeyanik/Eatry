@@ -208,11 +208,19 @@ CREATE TABLE IF NOT EXISTS menu_items (
     description         TEXT,
     category            TEXT,
     subcategory         TEXT,
+    item_kind           TEXT NOT NULL DEFAULT 'unknown',
+    is_food             BOOLEAN NOT NULL DEFAULT TRUE,
+    is_beverage         BOOLEAN NOT NULL DEFAULT FALSE,
+    protein_ranking_eligible BOOLEAN NOT NULL DEFAULT TRUE,
     serving_size_text   TEXT,
     is_active           BOOLEAN NOT NULL DEFAULT TRUE,
     created_at          TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at          TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    UNIQUE (brand_id, canonical_key)
+    UNIQUE (brand_id, canonical_key),
+    CHECK (item_kind IN (
+        'entree', 'side', 'dessert', 'beverage', 'shake', 'sauce',
+        'combo', 'breakfast', 'snack', 'unknown'
+    ))
 );
 
 CREATE TABLE IF NOT EXISTS menu_item_aliases (
