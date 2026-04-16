@@ -82,6 +82,8 @@ python3 -m foodeals.cli scrape --chain all --write-db
 | `jack_in_the_box` | Jack in the Box |
 | `whataburger` | Whataburger |
 | `sonic` | Sonic Drive-In |
+| `carls_jr` | Carl's Jr. |
+| `hardees` | Hardee's |
 
 ### Run one chain
 
@@ -121,7 +123,7 @@ Menu scrapers are safe to re-run at any time — all writes are idempotent upser
 
 Run in the Supabase SQL editor. Replace `'Sonic Drive-In'` with the chain name
 as written in the `brands` table (`McDonald's`, `Burger King`, `Wendy's`,
-`Jack in the Box`, `Whataburger`, `Sonic Drive-In`).
+`Jack in the Box`, `Whataburger`, `Sonic Drive-In`, `Carl's Jr.`, `Hardee's`).
 
 ```sql
 DELETE FROM brands WHERE name = 'Sonic Drive-In';
