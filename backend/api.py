@@ -81,7 +81,7 @@ METRIC_LABELS = {
     "lean_protein": "lean_protein_score",
 }
 
-_nearby_cache: dict[tuple[float, float, int, int], tuple[float, list[dict]]] = {}
+_nearby_cache: dict[tuple[float, float, int, int, str, str], tuple[float, list[dict]]] = {}
 
 
 def _normalize_name(value: str) -> str:
@@ -107,13 +107,98 @@ def _match_brand(place_name: str, brands: list[str]) -> str | None:
     return None
 
 
+def _build_address(tags: dict) -> str | None:
+    addr_full = str(tags.get("addr:full") or "").strip()
+    if addr_full:
+        return addr_full
+
+    street_number = str(tags.get("addr:housenumber") or "").strip()
+    street_name = str(tags.get("addr:street") or "").strip()
+    city = str(tags.get("addr:city") or "").strip()
+    state = str(tags.get("addr:state") or "").strip()
+    postcode = str(tags.get("addr:postcode") or "").strip()
+
+    line1 = " ".join(part for part in [street_number, street_name] if part).strip()
+    line2 = ", ".join(part for part in [city, state, postcode] if part).strip()
+
+    parts = [part for part in [line1, line2] if part]
+    if not parts:
+        return None
+    return ", ".join(parts)
+
+
+def _keyword_score(keyword: str | None, place_name: str, brand_name: str) -> int:
+    normalized_keyword = _normalize_name(keyword or "")
+    if not normalized_keyword:
+        return 0
+
+    normalized_place = _normalize_name(place_name)
+    normalized_brand = _normalize_name(brand_name)
+
+    if normalized_keyword == normalized_brand:
+        return 3
+    if normalized_keyword in normalized_brand:
+        return 2
+    if normalized_keyword in normalized_place:
+        return 1
+    return 0
+
+
+def _overpass_urls() -> list[str]:
+    urls: list[str] = []
+    for url in [config.OVERPASS_API_URL, *config.OVERPASS_API_FALLBACK_URLS]:
+        cleaned = url.strip()
+        if cleaned and cleaned not in urls:
+            urls.append(cleaned)
+    return urls
+
+
+def _post_overpass(query: str) -> httpx.Response:
+    last_error = "unknown error"
+    for url in _overpass_urls():
+        try:
+            resp = httpx.post(
+                url,
+                headers={"Content-Type": "text/plain; charset=utf-8"},
+                content=query,
+                timeout=20.0,
+            )
+        except httpx.HTTPError as exc:
+            last_error = f"{url}: {exc.__class__.__name__}"
+            continue
+
+        if resp.status_code == 200:
+            return resp
+        last_error = f"{url}: HTTP {resp.status_code}"
+
+    raise HTTPException(
+        status_code=502,
+        detail=f"Nearby lookup provider error ({last_error})",
+    )
+
+
 def _fetch_nearby_restaurants_from_overpass(
     latitude: float,
     longitude: float,
     radius_m: int,
     limit: int,
+    keyword: str | None = None,
+    target_brands: list[str] | None = None,
 ) -> list[dict]:
-    cache_key = (round(latitude, 3), round(longitude, 3), radius_m, limit)
+    match_brands = [b.strip() for b in (target_brands or []) if b.strip()]
+    if not match_brands:
+        match_brands = _known_brand_names()
+
+    brand_cache_key = ",".join(sorted(_normalize_name(b) for b in match_brands))
+    keyword_key = _normalize_name(keyword or "")
+    cache_key = (
+        round(latitude, 3),
+        round(longitude, 3),
+        radius_m,
+        limit,
+        brand_cache_key,
+        keyword_key,
+    )
     cached = _nearby_cache.get(cache_key)
     now = time.time()
     if cached and cached[0] > now:
@@ -129,21 +214,10 @@ def _fetch_nearby_restaurants_from_overpass(
 out center {max(limit * 2, 30)};
 """
 
-    resp = httpx.post(
-        config.OVERPASS_API_URL,
-        headers={"Content-Type": "text/plain; charset=utf-8"},
-        content=query,
-        timeout=20.0,
-    )
-    if resp.status_code != 200:
-        raise HTTPException(
-            status_code=502,
-            detail=f"Nearby lookup provider error ({resp.status_code})",
-        )
+    resp = _post_overpass(query)
 
     payload = resp.json()
     elements = payload.get("elements", [])
-    brands = _known_brand_names()
     out: list[dict] = []
     matched_deals_count = 0
     seen: set[tuple[str, int, int]] = set()
@@ -164,7 +238,10 @@ out center {max(limit * 2, 30)};
         if lat is None or lon is None:
             continue
 
-        brand = _match_brand(name, brands)
+        brand = _match_brand(name, match_brands)
+        if brand is None:
+            continue
+
         display_brand = brand if brand is not None else name
         has_deals = brand is not None
         if has_deals:
@@ -184,18 +261,27 @@ out center {max(limit * 2, 30)};
                 "name": name,
                 "brand": display_brand,
                 "has_deals": has_deals,
+                "address": _build_address(tags),
                 "latitude": float(lat),
                 "longitude": float(lon),
+                "_keyword_score": _keyword_score(keyword_key, name, display_brand),
             }
         )
-        if len(out) >= limit:
-            break
+
+    if keyword_key:
+        out.sort(key=lambda r: r.get("_keyword_score", 0), reverse=True)
+
+    for row in out:
+        row.pop("_keyword_score", None)
+
+    out = out[:limit]
 
     log.info(
-        "Nearby lookup complete lat=%s lon=%s radius_m=%s total=%s with_tracked_deals=%s",
+        "Nearby lookup complete lat=%s lon=%s radius_m=%s keyword=%r total=%s with_tracked_deals=%s",
         latitude,
         longitude,
         radius_m,
+        keyword,
         len(out),
         matched_deals_count,
     )
@@ -204,16 +290,37 @@ out center {max(limit * 2, 30)};
     return out
 
 
-def query_deals(food: str, metric: str, top_n: int, offset: int) -> list[dict]:
+def query_deals(
+    food: str,
+    metric: str,
+    top_n: int,
+    offset: int,
+    brand: str | None = None,
+) -> list[dict]:
     value_col = METRICS[metric]
+    brand_clause = ""
+    params: dict[str, str | int] = {
+        "q": f"%{food}%",
+        "top_n": top_n,
+        "offset": offset,
+    }
+
+    if brand:
+        brand_clause = " AND b.name ILIKE %(brand_q)s"
+        params["brand_q"] = f"%{brand}%"
 
     sql = f"""
-        SELECT item, brand, price, calories, protein_g, carbs_g, fat_g,
+        SELECT item, brand, app, platform_slug, store_external_id, listing_url,
+               price, calories, protein_g, carbs_g, fat_g,
                value_score, cost_per_protein_g
         FROM (
             SELECT DISTINCT ON (mi.id)
                 mi.name             AS item,
                 b.name              AS brand,
+                p.name              AS app,
+                p.slug              AS platform_slug,
+                lpl.external_id     AS store_external_id,
+                lpl.listing_url     AS listing_url,
                 po.price_amount     AS price,
                 n.calories          AS calories,
                 n.protein_g         AS protein_g,
@@ -225,6 +332,10 @@ def query_deals(food: str, metric: str, top_n: int, offset: int) -> list[dict]:
             JOIN brands b ON b.id = mi.brand_id
             JOIN menu_item_price_observations po ON po.menu_item_id = mi.id
             JOIN menu_item_nutrition n ON n.menu_item_id = mi.id
+            LEFT JOIN platforms p ON p.id = po.platform_id
+            LEFT JOIN location_platform_listings lpl
+                ON lpl.location_id = po.location_id
+               AND lpl.platform_id = po.platform_id
             WHERE po.price_amount > 0
               AND (
                 mi.name        ILIKE %(q)s
@@ -232,6 +343,7 @@ def query_deals(food: str, metric: str, top_n: int, offset: int) -> list[dict]:
                 OR mi.category ILIKE %(q)s
                 OR mi.description ILIKE %(q)s
               )
+                            {brand_clause}
             ORDER BY mi.id, po.observed_at DESC
         ) deduped
         ORDER BY value_score DESC
@@ -240,7 +352,7 @@ def query_deals(food: str, metric: str, top_n: int, offset: int) -> list[dict]:
 
     with get_db() as con:
         with con.cursor() as cur:
-            cur.execute(sql, {"q": f"%{food}%", "top_n": top_n, "offset": offset})
+            cur.execute(sql, params)
             rows = cur.fetchall()
     return [dict(r) for r in rows]
 
@@ -260,6 +372,10 @@ class Deal(BaseModel):
     rank: int
     item: str
     brand: str
+    app: str | None = None
+    platform_slug: str | None = None
+    store_external_id: str | None = None
+    listing_url: str | None = None
     price: float
     calories: float | None
     protein_g: float | None
@@ -281,6 +397,7 @@ class NearbyRestaurant(BaseModel):
     name: str
     brand: str
     has_deals: bool
+    address: str | None = None
     latitude: float
     longitude: float
 
@@ -313,7 +430,6 @@ def login(request: Request, body: AuthRequest):
         "token_type":    "bearer",
         "expires_in":    data.get("expires_in"),
     }
-
 
 @app.post("/auth/refresh")
 @limiter.limit("20/minute")
@@ -353,6 +469,7 @@ def get_deals(
     metric: str = Query("protein", description="Ranking metric: 'protein', 'calories', or 'lean_protein'"),
     top_n: int = Query(3, ge=1, le=20, description="Number of results to return"),
     offset: int = Query(0, ge=0, description="Number of results to skip"),
+    brand: str | None = Query(None, description="Optional brand filter"),
     user: dict = Depends(auth.get_current_user),
 ):
     """Return the top N deals for a food query, ranked by protein/$ or calories/$."""
@@ -360,8 +477,16 @@ def get_deals(
         raise HTTPException(status_code=400, detail=f"metric must be one of: {', '.join(METRICS)}")
 
     food = sanitize_food(food)
-    log.info(f"Deal search: food={food!r} metric={metric} top_n={top_n} offset={offset} user={user.get('sub')}")
-    rows = query_deals(food, metric, top_n, offset)
+    log.info(
+        "Deal search: food=%r brand=%r metric=%s top_n=%s offset=%s user=%s",
+        food,
+        brand,
+        metric,
+        top_n,
+        offset,
+        user.get("sub"),
+    )
+    rows = query_deals(food, metric, top_n, offset, brand=brand)
 
     if not rows:
         log.info(f"No results for: {food!r}")
@@ -395,13 +520,24 @@ def nearby_restaurants(
     longitude: float = Query(..., ge=-180, le=180),
     radius_m: int = Query(config.NEARBY_DEFAULT_RADIUS_METERS, ge=250, le=20000),
     limit: int = Query(config.NEARBY_RESULT_LIMIT, ge=1, le=100),
+    keyword: str | None = Query(None, description="Optional keyword used to bias nearby restaurant search"),
+    brands_csv: str | None = Query(None, description="Optional comma-separated brand names"),
     user: dict = Depends(auth.get_current_user),
 ):
+    target_brands = None
+    if brands_csv:
+        parsed = [v.strip() for v in brands_csv.split(",") if v.strip()]
+        if not parsed:
+            raise HTTPException(status_code=400, detail="brands_csv was provided but empty")
+        target_brands = parsed
+
     restaurants = _fetch_nearby_restaurants_from_overpass(
         latitude=latitude,
         longitude=longitude,
         radius_m=radius_m,
         limit=limit,
+        keyword=keyword,
+        target_brands=target_brands,
     )
 
     return NearbyRestaurantsResponse(

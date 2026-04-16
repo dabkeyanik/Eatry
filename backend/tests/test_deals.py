@@ -127,3 +127,14 @@ def test_deals_multiple_results_ranked_correctly(authed_client):
     assert results[0]["rank"] == 1
     assert results[1]["rank"] == 2
     assert results[2]["rank"] == 3
+
+
+def test_deals_brand_filter_forwarded(authed_client):
+    with mock.patch("api.query_deals", return_value=[FAKE_ROW]) as query_mock:
+        resp = authed_client.get(
+            "/deals",
+            params={"food": "burger", "brand": "Wendy's"},
+        )
+
+    assert resp.status_code == 200
+    assert query_mock.call_args.kwargs["brand"] == "Wendy's"

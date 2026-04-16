@@ -1,7 +1,10 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:food_deals/constants.dart';
 import 'package:food_deals/screens/deal_detail_screen.dart';
 import 'package:food_deals/screens/onboarding_screen.dart';
+import 'package:food_deals/services/delivery_app_linker.dart';
 import 'package:food_deals/services/api_service.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
@@ -27,11 +30,20 @@ class _HomeScreenState extends State<HomeScreen> {
   String? _mapError;
   String _foodQuery = 'burger';
   String _metric = 'lean_protein';
+  double _mapZoom = 13.2;
+  int _nearbyRadiusMeters = 4000;
+  String _lastNearbyFetchKey = '';
+  bool _isNearbyRefreshInFlight = false;
   List<DealResult> _deals = [];
   List<NearbyPlace> _nearbyRestaurants = [];
+  List<String> _trackedBrands = [];
   LatLng _mapCenter = const LatLng(40.741, -73.989);
+  CameraPosition? _lastCameraPosition;
   int _heroIndex = 1;
   GoogleMapController? _googleMapController;
+  final DraggableScrollableController _sheetController =
+      DraggableScrollableController();
+  NearbyPlace? _selectedPlace;
 
   final List<String> _heroImages = const ['assets/food.png', 'assets/food.jpg'];
 
@@ -39,11 +51,12 @@ class _HomeScreenState extends State<HomeScreen> {
   void initState() {
     super.initState();
     _refreshData();
-    _loadLocationAndNearbyPlaces();
+    _loadTrackedBrandsAndNearbyPlaces();
   }
 
   @override
   void dispose() {
+    _sheetController.dispose();
     _googleMapController?.dispose();
     _searchController.dispose();
     super.dispose();
@@ -51,6 +64,23 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Future<void> _refreshData() async {
     await _fetchDeals();
+  }
+
+  Future<void> _loadTrackedBrandsAndNearbyPlaces() async {
+    try {
+      final brands = await _apiService.getBrands(
+        accessToken: widget.accessToken,
+      );
+      if (mounted) {
+        setState(() {
+          _trackedBrands = brands;
+        });
+      }
+    } catch (_) {
+      // Nearby lookup falls back to backend defaults if brand fetch fails.
+    }
+
+    await _loadLocationAndNearbyPlaces();
   }
 
   Future<void> _loadLocationAndNearbyPlaces() async {
@@ -82,10 +112,21 @@ class _HomeScreenState extends State<HomeScreen> {
       );
 
       final center = LatLng(position.latitude, position.longitude);
+      const initialZoom = 11.5;
+      final radiusMeters = _radiusFromZoom(
+        zoom: initialZoom,
+        latitude: center.latitude,
+      );
+      _mapZoom = initialZoom;
+      _lastCameraPosition = CameraPosition(target: center, zoom: initialZoom);
+
       final places = await _apiService.getNearbyRestaurants(
         latitude: position.latitude,
         longitude: position.longitude,
         accessToken: widget.accessToken,
+        radiusMeters: radiusMeters,
+        keyword: _foodQuery,
+        brands: _trackedBrands,
       );
 
       if (!mounted) {
@@ -94,12 +135,24 @@ class _HomeScreenState extends State<HomeScreen> {
 
       setState(() {
         _mapCenter = center;
+        _nearbyRadiusMeters = radiusMeters;
+        _lastNearbyFetchKey = _nearbyFetchKey(center, radiusMeters);
         _nearbyRestaurants = places;
+        if (_selectedPlace != null) {
+          final stillExists = places.any(
+            (p) =>
+                p.latitude == _selectedPlace!.latitude &&
+                p.longitude == _selectedPlace!.longitude,
+          );
+          if (!stillExists) {
+            _selectedPlace = null;
+          }
+        }
       });
 
       if (_googleMapController != null) {
         await _googleMapController!.animateCamera(
-          CameraUpdate.newLatLngZoom(center, 14.2),
+          CameraUpdate.newLatLngZoom(center, initialZoom),
         );
       }
     } catch (e) {
@@ -136,19 +189,21 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Future<void> _fetchDeals() async {
+  Future<void> _fetchDeals({String? brand, String? foodOverride}) async {
     setState(() {
       _isDealsLoading = true;
       _searchError = null;
     });
 
     try {
+      final effectiveFood = foodOverride ?? _foodQuery;
       final deals = await _apiService.getDeals(
         accessToken: widget.accessToken,
-        food: _foodQuery,
+        food: effectiveFood,
         metric: _metric,
-        topN: 10,
+        topN: 20,
         offset: 0,
+        brand: brand,
       );
 
       if (!mounted) {
@@ -181,8 +236,83 @@ class _HomeScreenState extends State<HomeScreen> {
     }
     setState(() {
       _foodQuery = query;
+      _selectedPlace = null;
     });
     _fetchDeals();
+    _refreshNearbyForCamera(force: true);
+  }
+
+  int _radiusFromZoom({required double zoom, required double latitude}) {
+    final widthPx = MediaQuery.of(context).size.width;
+    final metersPerPixel =
+        156543.03392 * math.cos(latitude * math.pi / 180) / math.pow(2, zoom);
+    final estimated = (metersPerPixel * widthPx * 0.65).round();
+    return estimated.clamp(4000, 20000);
+  }
+
+  String _nearbyFetchKey(LatLng center, int radiusMeters) {
+    return '${center.latitude.toStringAsFixed(3)}|${center.longitude.toStringAsFixed(3)}|$radiusMeters|${_foodQuery.toLowerCase()}';
+  }
+
+  Future<void> _refreshNearbyForCamera({bool force = false}) async {
+    if (!mounted || _isNearbyRefreshInFlight) {
+      return;
+    }
+
+    final camera =
+        _lastCameraPosition ?? CameraPosition(target: _mapCenter, zoom: _mapZoom);
+    final radiusMeters = _radiusFromZoom(
+      zoom: camera.zoom,
+      latitude: camera.target.latitude,
+    );
+    final fetchKey = _nearbyFetchKey(camera.target, radiusMeters);
+    if (!force && fetchKey == _lastNearbyFetchKey) {
+      return;
+    }
+
+    _isNearbyRefreshInFlight = true;
+    try {
+      final places = await _apiService.getNearbyRestaurants(
+        latitude: camera.target.latitude,
+        longitude: camera.target.longitude,
+        accessToken: widget.accessToken,
+        radiusMeters: radiusMeters,
+        keyword: _foodQuery,
+        brands: _trackedBrands,
+      );
+
+      if (!mounted) {
+        return;
+      }
+
+      setState(() {
+        _mapCenter = camera.target;
+        _mapZoom = camera.zoom;
+        _nearbyRadiusMeters = radiusMeters;
+        _lastNearbyFetchKey = fetchKey;
+        _mapError = null;
+        _nearbyRestaurants = places;
+        if (_selectedPlace != null) {
+          final stillExists = places.any(
+            (p) =>
+                p.latitude == _selectedPlace!.latitude &&
+                p.longitude == _selectedPlace!.longitude,
+          );
+          if (!stillExists) {
+            _selectedPlace = null;
+          }
+        }
+      });
+    } catch (e) {
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _mapError = e.toString().replaceFirst('Exception: ', '');
+      });
+    } finally {
+      _isNearbyRefreshInFlight = false;
+    }
   }
 
   void _setMetric(String metric) {
@@ -195,7 +325,121 @@ class _HomeScreenState extends State<HomeScreen> {
     _fetchDeals();
   }
 
+  Future<void> _onMarkerSelected(NearbyPlace place) async {
+    setState(() {
+      _selectedPlace = place;
+    });
+
+    if (_sheetController.isAttached && _sheetController.size < 0.5) {
+      await _sheetController.animateTo(
+        0.58,
+        duration: const Duration(milliseconds: 220),
+        curve: Curves.easeOutCubic,
+      );
+    }
+
+    final brandOrName = place.brand.isNotEmpty ? place.brand : place.name;
+    await _fetchDeals(brand: brandOrName, foodOverride: brandOrName);
+  }
+
+  void _clearSelectedPlace() {
+    if (_selectedPlace == null) {
+      return;
+    }
+    setState(() {
+      _selectedPlace = null;
+    });
+    _fetchDeals();
+  }
+
+  String? _platformForDeal(DealResult deal) {
+    final platformSlug = (deal.platformSlug ?? '').toLowerCase();
+    if (platformSlug.contains('doordash')) {
+      return 'doordash';
+    }
+    if (platformSlug.contains('uber')) {
+      return 'ubereats';
+    }
+
+    final app = deal.app.toLowerCase();
+    if (app.contains('door')) {
+      return 'doordash';
+    }
+    if (app.contains('uber')) {
+      return 'ubereats';
+    }
+    return null;
+  }
+
+  String _slugifyStoreName(String name) {
+    return name
+        .toLowerCase()
+        .replaceAll(RegExp(r'[^a-z0-9\s-]'), '')
+        .trim()
+        .replaceAll(RegExp(r'\s+'), '-');
+  }
+
+  Future<void> _openDealFromFeed(DealResult deal) async {
+    final platform = _platformForDeal(deal);
+    if (platform == null) {
+      if (!mounted) {
+        return;
+      }
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => DealDetailScreen(
+            deal: deal,
+            accessToken: widget.accessToken,
+            metric: _metric,
+          ),
+        ),
+      );
+      return;
+    }
+
+    final storeData = <String, dynamic>{
+      'listingUrl': deal.listingUrl,
+      'storeUuid': deal.storeExternalId,
+      'storeSlug': _slugifyStoreName(deal.restaurant),
+      'itemSlug': _slugifyStoreName(deal.title),
+    };
+
+    final launched = await DeliveryAppLinker.openStore(
+      platform: platform,
+      storeData: storeData,
+    );
+
+    if (!mounted) {
+      return;
+    }
+
+    if (!launched) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Could not open provider app/link for this deal. Showing details instead.',
+          ),
+        ),
+      );
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => DealDetailScreen(
+            deal: deal,
+            accessToken: widget.accessToken,
+            metric: _metric,
+          ),
+        ),
+      );
+    }
+  }
+
   List<DealResult> _mapDeals() {
+    if (_selectedPlace != null) {
+      return _deals;
+    }
+
     if (_nearbyRestaurants.isEmpty) {
       return _deals;
     }
@@ -677,36 +921,14 @@ class _HomeScreenState extends State<HomeScreen> {
                   userName: 'Dave',
                   message: 'saved \$5 at McD\'s',
                   onTap: _deals.isNotEmpty
-                      ? () {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (_) => DealDetailScreen(
-                                deal: _deals.first,
-                                accessToken: widget.accessToken,
-                                metric: _metric,
-                              ),
-                            ),
-                          );
-                        }
+                      ? () => _openDealFromFeed(_deals.first)
                       : null,
                 ),
                 _buildFeedCard(
                   userName: 'Mina',
                   message: 'shared a new burger deal near SoHo',
                   onTap: _deals.length > 1
-                      ? () {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (_) => DealDetailScreen(
-                                deal: _deals[1],
-                                accessToken: widget.accessToken,
-                                metric: _metric,
-                              ),
-                            ),
-                          );
-                        }
+                      ? () => _openDealFromFeed(_deals[1])
                       : null,
                 ),
                 const SizedBox(height: 10),
@@ -754,13 +976,22 @@ class _HomeScreenState extends State<HomeScreen> {
         infoWindow: const InfoWindow(title: 'You are here'),
         icon: BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueAzure),
       ),
-      ..._nearbyRestaurants.map(
-        (place) => Marker(
-          markerId: MarkerId('nearby-${place.latitude}-${place.longitude}'),
+      ..._nearbyRestaurants.map((place) {
+        final id = 'nearby-${place.latitude}-${place.longitude}';
+        final isSelected =
+            _selectedPlace != null &&
+            _selectedPlace!.latitude == place.latitude &&
+            _selectedPlace!.longitude == place.longitude;
+        return Marker(
+          markerId: MarkerId(id),
           position: LatLng(place.latitude, place.longitude),
           infoWindow: InfoWindow(title: place.name),
-        ),
-      ),
+          icon: BitmapDescriptor.defaultMarkerWithHue(
+            isSelected ? BitmapDescriptor.hueOrange : BitmapDescriptor.hueRed,
+          ),
+          onTap: () => _onMarkerSelected(place),
+        );
+      }),
     };
 
     return Stack(
@@ -778,6 +1009,17 @@ class _HomeScreenState extends State<HomeScreen> {
             mapToolbarEnabled: false,
             onMapCreated: (controller) {
               _googleMapController = controller;
+              _lastCameraPosition = CameraPosition(
+                target: _mapCenter,
+                zoom: _mapZoom,
+              );
+            },
+            onCameraMove: (position) {
+              _lastCameraPosition = position;
+              _mapZoom = position.zoom;
+            },
+            onCameraIdle: () {
+              _refreshNearbyForCamera();
             },
           ),
         ),
@@ -798,10 +1040,14 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ),
         DraggableScrollableSheet(
+          controller: _sheetController,
           initialChildSize: 0.52,
-          minChildSize: 0.35,
-          maxChildSize: 0.92,
+          minChildSize: 0.1,
+          maxChildSize: 0.95,
+          snap: true,
+          snapSizes: const [0.1, 0.52, 0.95],
           builder: (context, scrollController) {
+            final mapDeals = _mapDeals();
             return Container(
               decoration: const BoxDecoration(
                 color: Color(0xFFF7F3FB),
@@ -823,13 +1069,26 @@ class _HomeScreenState extends State<HomeScreen> {
                     child: Row(
                       children: [
                         Text(
-                          'Sorting by',
+                          _selectedPlace == null
+                              ? 'Restaurants Nearby'
+                              : 'Deals for ${_selectedPlace!.brand}',
                           style: body.copyWith(fontWeight: FontWeight.w700),
                         ),
                         const SizedBox(width: 8),
                         Expanded(
                           child: Container(height: 2, color: Colors.black26),
                         ),
+                        if (_selectedPlace != null)
+                          TextButton(
+                            onPressed: _clearSelectedPlace,
+                            child: Text(
+                              'Show all',
+                              style: body.copyWith(
+                                color: Colors.black87,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
                       ],
                     ),
                   ),
@@ -840,7 +1099,9 @@ class _HomeScreenState extends State<HomeScreen> {
                       child: Text(
                         _isLocationLoading
                             ? 'Finding your location and nearby restaurants...'
-                            : '${_nearbyRestaurants.length} nearby restaurants found',
+                            : _selectedPlace == null
+                            ? '${_nearbyRestaurants.length} nearby restaurants found within ${(_nearbyRadiusMeters / 1000).toStringAsFixed(1)} km'
+                            : 'Showing offers for the selected map pin',
                         style: body.copyWith(color: Colors.black54),
                       ),
                     ),
@@ -861,14 +1122,14 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
                     ),
                   Expanded(
-                    child: _nearbyRestaurants.isEmpty && _deals.isEmpty
+                    child: (_nearbyRestaurants.isEmpty && mapDeals.isEmpty)
                         ? Center(
                             child: Padding(
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 24,
                               ),
                               child: Text(
-                                'No evaluated deals yet. Try a broader search or a different metric.',
+                                'No matching restaurants or deals found here yet.',
                                 style: body.copyWith(color: Colors.black54),
                                 textAlign: TextAlign.center,
                               ),
@@ -878,11 +1139,13 @@ class _HomeScreenState extends State<HomeScreen> {
                             controller: scrollController,
                             padding: const EdgeInsets.fromLTRB(16, 6, 16, 30),
                             children: [
-                              if (_nearbyRestaurants.isNotEmpty)
+                              if (_selectedPlace == null &&
+                                  _nearbyRestaurants.isNotEmpty)
                                 ..._nearbyRestaurants
-                                    .take(6)
+                                    .take(8)
                                     .map(
                                       (place) => ListTile(
+                                        onTap: () => _onMarkerSelected(place),
                                         contentPadding: EdgeInsets.zero,
                                         leading: const Icon(
                                           Icons.fastfood,
@@ -897,16 +1160,39 @@ class _HomeScreenState extends State<HomeScreen> {
                                           ),
                                         ),
                                         subtitle: Text(
-                                          '${place.latitude.toStringAsFixed(4)}, ${place.longitude.toStringAsFixed(4)} • ${place.hasDeals ? 'Deals tracked' : 'No tracked deals yet'}',
+                                          (place.address != null &&
+                                                  place.address!.trim().isNotEmpty)
+                                              ? place.address!
+                                              : '${place.latitude.toStringAsFixed(4)}, ${place.longitude.toStringAsFixed(4)}',
                                           style: body.copyWith(
                                             color: Colors.black54,
                                           ),
                                         ),
                                       ),
                                     ),
-                              if (_nearbyRestaurants.isNotEmpty)
+                              if (_selectedPlace == null &&
+                                  _nearbyRestaurants.isNotEmpty)
                                 const Divider(height: 24),
-                              ..._mapDeals().map(
+                              if (_selectedPlace != null)
+                                Padding(
+                                  padding: const EdgeInsets.only(bottom: 8),
+                                  child: Text(
+                                    'Selected: ${_selectedPlace!.name}',
+                                    style: body.copyWith(
+                                      fontWeight: FontWeight.w700,
+                                      color: Colors.black87,
+                                    ),
+                                  ),
+                                ),
+                              if (mapDeals.isEmpty)
+                                Padding(
+                                  padding: const EdgeInsets.only(top: 12),
+                                  child: Text(
+                                    'No deals found for this restaurant yet.',
+                                    style: body.copyWith(color: Colors.black54),
+                                  ),
+                                ),
+                              ...mapDeals.map(
                                 (deal) => _buildDealCard(
                                   deal,
                                   onTap: () {

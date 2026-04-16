@@ -47,6 +47,14 @@ DB_POOL_MAX = int(_optional("DB_POOL_MAX", "10"))
 
 # Nearby restaurants (free OSM/Overpass lookup)
 OVERPASS_API_URL = _optional("OVERPASS_API_URL", "https://overpass-api.de/api/interpreter")
+OVERPASS_API_FALLBACK_URLS = [
+    u.strip()
+    for u in _optional(
+        "OVERPASS_API_FALLBACK_URLS",
+        "https://overpass.kumi.systems/api/interpreter,https://lz4.overpass-api.de/api/interpreter",
+    ).split(",")
+    if u.strip()
+]
 NEARBY_CACHE_TTL_SECONDS = int(_optional("NEARBY_CACHE_TTL_SECONDS", "600"))
 NEARBY_DEFAULT_RADIUS_METERS = int(_optional("NEARBY_DEFAULT_RADIUS_METERS", "4000"))
 NEARBY_RESULT_LIMIT = int(_optional("NEARBY_RESULT_LIMIT", "25"))

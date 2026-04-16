@@ -1,6 +1,5 @@
-import 'dart:convert';
-import 'dart:io';
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
@@ -17,6 +16,10 @@ class DealResult {
     required this.dealType,
     required this.requiresApp,
     required this.requiresLoyalty,
+    required this.app,
+    required this.platformSlug,
+    required this.storeExternalId,
+    required this.listingUrl,
     required this.price,
     required this.regularPrice,
     required this.savings,
@@ -39,6 +42,10 @@ class DealResult {
   final String dealType;
   final bool requiresApp;
   final bool requiresLoyalty;
+  final String app;
+  final String? platformSlug;
+  final String? storeExternalId;
+  final String? listingUrl;
   final double price;
   final double? regularPrice;
   final double? savings;
@@ -56,7 +63,7 @@ class DealResult {
       optionLabel?.trim().isNotEmpty == true ? optionLabel! : title;
 
   double? get costPerProteinG {
-    if (proteinPerDollar == null || proteinPerDollar == 0) {
+    if (proteinPerDollar == null || proteinG == null || proteinG == 0) {
       return null;
     }
     return price / proteinG!;
@@ -66,32 +73,85 @@ class DealResult {
     final brand = (json['brand'] as Map<String, dynamic>? ?? const {});
     final metrics = (json['metrics'] as Map<String, dynamic>? ?? const {});
     final ranks = (json['ranks'] as Map<String, dynamic>? ?? const {});
+    final dealId = (json['deal_id'] ?? json['id'] ?? json['rank'] ?? '')
+        .toString();
+    final optionId = (json['option_id'] ?? json['optionId'] ?? dealId)
+        .toString();
+    final title = (json['title'] ?? json['raw_title'] ?? json['item'] ?? '')
+        .toString();
+    final brandSlug = (brand['slug'] ?? json['brand_slug'] ?? '').toString();
+    final restaurant =
+        (brand['name'] ?? json['restaurant'] ?? json['brand'] ?? '').toString();
+    final dealType = (json['deal_type'] ?? '').toString();
+    final app = (json['app'] ?? '').toString();
+    final platformSlug = (json['platform_slug'] ?? json['platformSlug'])
+        ?.toString()
+        .trim();
+    final storeExternalId =
+        (json['store_external_id'] ?? json['storeExternalId'])
+            ?.toString()
+            .trim();
+    final listingUrl = (json['listing_url'] ?? json['listingUrl'])
+        ?.toString()
+        .trim();
+
+    final price =
+        (json['price'] as num?)?.toDouble() ??
+        (json['out_of_pocket'] as num?)?.toDouble() ??
+        0;
+    final regularPrice = (json['regular_price'] as num?)?.toDouble();
+    final savings = (json['savings'] as num?)?.toDouble();
+    final calories =
+        (json['calories'] as num?)?.toDouble() ??
+        (json['total_calories'] as num?)?.toDouble();
+    final proteinG =
+        (json['protein_g'] as num?)?.toDouble() ??
+        (json['total_protein_g'] as num?)?.toDouble();
+
+    double? valueScore = (json['value_score'] as num?)?.toDouble();
+    if (valueScore == null && savings != null && price > 0) {
+      valueScore = savings / price;
+    }
+
     return DealResult(
-      dealId: (json['deal_id'] ?? '').toString(),
-      optionId: (json['option_id'] ?? '').toString(),
-      title: (json['title'] ?? json['raw_title'] ?? '').toString(),
-      brandSlug: (brand['slug'] ?? '').toString(),
-      restaurant: (brand['name'] ?? '').toString(),
-      dealType: (json['deal_type'] ?? '').toString(),
+      dealId: dealId,
+      optionId: optionId,
+      title: title,
+      brandSlug: brandSlug,
+      restaurant: restaurant,
+      dealType: dealType,
       requiresApp: json['requires_app'] == true,
       requiresLoyalty: json['requires_loyalty'] == true,
-      price: (json['out_of_pocket'] as num?)?.toDouble() ?? 0,
-      regularPrice: (json['regular_price'] as num?)?.toDouble(),
-      savings: (json['savings'] as num?)?.toDouble(),
-      calories: (json['total_calories'] as num?)?.toDouble(),
-      proteinG: (json['total_protein_g'] as num?)?.toDouble(),
-      valueScore:
-          (json['savings'] as num?) != null &&
-              (json['out_of_pocket'] as num?) != null &&
-              (json['out_of_pocket'] as num).toDouble() > 0
-          ? ((json['savings'] as num).toDouble() /
-                (json['out_of_pocket'] as num).toDouble())
+      app: app,
+      platformSlug: platformSlug?.isNotEmpty == true ? platformSlug : null,
+      storeExternalId: storeExternalId?.isNotEmpty == true
+          ? storeExternalId
           : null,
-      proteinPerDollar: (metrics['protein_per_dollar'] as num?)?.toDouble(),
-      proteinPerCalorie: (metrics['protein_per_calorie'] as num?)?.toDouble(),
-      caloriesPerDollar: (metrics['calories_per_dollar'] as num?)?.toDouble(),
-      overallRank: (ranks['overall'] as num?)?.toInt() ?? 0,
-      brandRank: (ranks['brand'] as num?)?.toInt() ?? 0,
+      listingUrl: listingUrl?.isNotEmpty == true ? listingUrl : null,
+      price: price,
+      regularPrice: regularPrice,
+      savings: savings,
+      calories: calories,
+      proteinG: proteinG,
+      valueScore: valueScore,
+      proteinPerDollar:
+          (metrics['protein_per_dollar'] as num?)?.toDouble() ??
+          (json['protein_per_dollar'] as num?)?.toDouble(),
+      proteinPerCalorie:
+          (metrics['protein_per_calorie'] as num?)?.toDouble() ??
+          (json['protein_per_calorie'] as num?)?.toDouble(),
+      caloriesPerDollar:
+          (metrics['calories_per_dollar'] as num?)?.toDouble() ??
+          (json['calories_per_dollar'] as num?)?.toDouble(),
+      overallRank:
+          (ranks['overall'] as num?)?.toInt() ??
+          (json['overall_rank'] as num?)?.toInt() ??
+          (json['rank'] as num?)?.toInt() ??
+          0,
+      brandRank:
+          (ranks['brand'] as num?)?.toInt() ??
+          (json['brand_rank'] as num?)?.toInt() ??
+          0,
       optionLabel: (json['option_label'] as String?)?.trim(),
     );
   }
@@ -236,33 +296,38 @@ class NearbyPlace {
     required this.hasDeals,
     required this.latitude,
     required this.longitude,
+    required this.address,
   });
 
   final String name;
   final String brand;
   final bool hasDeals;
+  final String? address;
   final double latitude;
   final double longitude;
 }
 
 class ApiService {
-  ApiService({String? baseUrl}) : _baseUrl = baseUrl ?? _defaultBaseUrl;
+  ApiService({String? baseUrl})
+    : _baseUrl = _normalizeBaseUrl(baseUrl ?? _defaultBaseUrl);
 
   final String _baseUrl;
   static const _googleCallbackUrl = 'com.foodeals.app://login-callback/';
 
   static String _ts() => DateTime.now().toIso8601String();
 
+  static String _normalizeBaseUrl(String value) {
+    return value.endsWith('/') ? value.substring(0, value.length - 1) : value;
+  }
+
   static String get _defaultBaseUrl {
     const fromEnv = String.fromEnvironment('API_BASE_URL');
-    if (fromEnv.isNotEmpty) {
-      return fromEnv;
+    if (fromEnv.isEmpty) {
+      throw StateError(
+        'API_BASE_URL is not set. Pass it with --dart-define-from-file=.env.',
+      );
     }
-
-    if (Platform.isAndroid) {
-      return 'http://100.100.163.125:8000';
-    }
-    return 'http://100.100.163.125:8000';
+    return fromEnv;
   }
 
   Future<String> login({
@@ -352,7 +417,9 @@ class ApiService {
         debugPrint(
           '[${_ts()}] [GoogleOAuth] signedIn received, completing flow',
         );
-        completer.complete(session.accessToken);
+        if (!completer.isCompleted) {
+          completer.complete(session.accessToken);
+        }
       }
     });
 
@@ -383,7 +450,7 @@ class ApiService {
   }
 
   Future<List<String>> getRestaurants({required String accessToken}) async {
-    final uri = Uri.parse('$_baseUrl/v2/brands');
+    final uri = Uri.parse('$_baseUrl/restaurants');
     final response = await http.get(
       uri,
       headers: {'Authorization': 'Bearer $accessToken'},
@@ -398,6 +465,26 @@ class ApiService {
         .whereType<Map<String, dynamic>>()
         .map((restaurant) => (restaurant['name'] ?? '').toString())
         .where((name) => name.isNotEmpty)
+        .toList();
+  }
+
+  Future<List<String>> getBrands({required String accessToken}) async {
+    final uri = Uri.parse('$_baseUrl/brands');
+    final response = await http.get(
+      uri,
+      headers: {'Authorization': 'Bearer $accessToken'},
+    );
+
+    if (response.statusCode != 200) {
+      throw Exception(_extractError(response));
+    }
+
+    final data = jsonDecode(response.body) as List<dynamic>;
+    return data
+        .whereType<Map<String, dynamic>>()
+        .map((brand) => (brand['name'] ?? '').toString().trim())
+        .where((name) => name.isNotEmpty)
+        .toSet()
         .toList();
   }
 
@@ -452,15 +539,19 @@ class ApiService {
     required String metric,
     required int topN,
     required int offset,
+    String? brand,
   }) async {
-    final uri = Uri.parse('$_baseUrl/deals').replace(
-      queryParameters: {
-        'food': food,
-        'metric': metric,
-        'top_n': '$topN',
-        'offset': '$offset',
-      },
-    );
+    final params = <String, String>{
+      'food': food,
+      'metric': metric,
+      'top_n': '$topN',
+      'offset': '$offset',
+    };
+    if (brand != null && brand.trim().isNotEmpty) {
+      params['brand'] = brand.trim();
+    }
+
+    final uri = Uri.parse('$_baseUrl/deals').replace(queryParameters: params);
 
     final response = await http.get(
       uri,
@@ -521,15 +612,31 @@ class ApiService {
     required String accessToken,
     int radiusMeters = 4000,
     int limit = 25,
+    String? keyword,
+    List<String> brands = const [],
   }) async {
-    final uri = Uri.parse('$_baseUrl/nearby-restaurants').replace(
-      queryParameters: {
-        'latitude': '$latitude',
-        'longitude': '$longitude',
-        'radius_m': '$radiusMeters',
-        'limit': '$limit',
-      },
-    );
+    final params = <String, String>{
+      'latitude': '$latitude',
+      'longitude': '$longitude',
+      'radius_m': '$radiusMeters',
+      'limit': '$limit',
+    };
+
+    final searchKeyword = keyword?.trim();
+    if (searchKeyword != null && searchKeyword.isNotEmpty) {
+      params['keyword'] = searchKeyword;
+    }
+
+    final compactBrands = brands
+        .map((b) => b.trim())
+        .where((b) => b.isNotEmpty);
+    if (compactBrands.isNotEmpty) {
+      params['brands_csv'] = compactBrands.join(',');
+    }
+
+    final uri = Uri.parse(
+      '$_baseUrl/nearby-restaurants',
+    ).replace(queryParameters: params);
 
     final response = await http.get(
       uri,
@@ -550,6 +657,7 @@ class ApiService {
         name: (element['name'] ?? '').toString(),
         brand: (element['brand'] ?? '').toString(),
         hasDeals: element['has_deals'] == true,
+        address: (element['address'] as String?)?.trim(),
         latitude: (element['latitude'] as num?)?.toDouble() ?? latitude,
         longitude: (element['longitude'] as num?)?.toDouble() ?? longitude,
       );

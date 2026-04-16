@@ -41,6 +41,11 @@
 	<string>AIzaSyD8FCgwUrQq3s8ok3X4WjbpivRp-iqkXWA</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>LSApplicationQueriesSchemes</key>
+	<array>
+		<string>doordash</string>
+		<string>ubereats</string>
+	</array>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>We use your location to show nearby deals and restaurants.</string>
 	<key>UIApplicationSceneManifest</key>
