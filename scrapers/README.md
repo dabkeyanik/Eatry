@@ -84,6 +84,7 @@ python3 -m foodeals.cli scrape --chain all --write-db
 | `sonic` | Sonic Drive-In |
 | `carls_jr` | Carl's Jr. |
 | `hardees` | Hardee's |
+| `dominos` | Domino's |
 
 ### Run one chain
 
