@@ -94,6 +94,19 @@ class ProfileOut(BaseModel):
     bio: Optional[str]
 
 
+class ProfileCreate(BaseModel):
+    username: str
+    display_name: str = ""
+
+    @field_validator("username")
+    @classmethod
+    def validate_username(cls, v: str) -> str:
+        v = v.lower().strip()
+        if not USERNAME_RE.match(v):
+            raise ValueError("username must be 3-30 chars: lowercase letters, digits, underscores")
+        return v
+
+
 class ProfileUpdate(BaseModel):
     username: Optional[str] = None
     display_name: Optional[str] = None
@@ -162,13 +175,67 @@ def get_own_profile(user: dict = Depends(auth.get_current_user)):
     )
 
 
+@router.post("/me/profile", response_model=ProfileOut, status_code=201)
+def create_profile(
+    body: ProfileCreate,
+    user: dict = Depends(auth.get_current_user),
+):
+    """Create a profile for an existing auth user (one-time setup)."""
+    uid = _uid(user)
+    with _db() as con:
+        with con.cursor() as cur:
+            # Check if already exists
+            cur.execute("SELECT * FROM profiles WHERE user_id = %s", (uid,))
+            existing = cur.fetchone()
+            if existing:
+                return ProfileOut(
+                    user_id=str(existing["user_id"]),
+                    username=existing["username"],
+                    display_name=existing["display_name"],
+                    avatar_url=existing.get("avatar_url"),
+                    bio=existing.get("bio"),
+                )
+            try:
+                cur.execute(
+                    """
+                    INSERT INTO profiles (user_id, username, display_name)
+                    VALUES (%s, %s, %s)
+                    RETURNING *
+                    """,
+                    (uid, body.username, body.display_name.strip()),
+                )
+                row = cur.fetchone()
+                con.commit()
+            except Exception as exc:
+                con.rollback()
+                if "profiles_username_key" in str(exc):
+                    raise HTTPException(status_code=409, detail="Username already taken")
+                raise HTTPException(status_code=500, detail=f"Could not create profile: {exc}")
+
+    return ProfileOut(
+        user_id=str(row["user_id"]),
+        username=row["username"],
+        display_name=row["display_name"],
+        avatar_url=row.get("avatar_url"),
+        bio=row.get("bio"),
+    )
+
+
 @router.put("/me/profile", response_model=ProfileOut)
 def update_own_profile(
     body: ProfileUpdate,
     user: dict = Depends(auth.get_current_user),
 ):
-    """Update username, display_name, and/or bio."""
+    """
+    Upsert the caller's profile. Creates the row if it doesn't exist yet
+    (covers users who signed up before the auto-create trigger was added),
+    then applies any provided field updates.
+    """
     uid = _uid(user)
+
+    # Build a default username from the uid if we need to insert
+    default_username = "user_" + uid.replace("-", "")[:12]
+
     updates: dict = {}
     if body.username is not None:
         updates["username"] = body.username.lower()
@@ -177,29 +244,41 @@ def update_own_profile(
     if body.bio is not None:
         updates["bio"] = body.bio.strip() or None
 
-    if not updates:
-        raise HTTPException(status_code=400, detail="No fields to update")
-
-    set_clause = ", ".join(f"{k} = %s" for k in updates)
-    values = list(updates.values()) + [uid]
-
     with _db() as con:
         with con.cursor() as cur:
             try:
+                # Ensure a profile row exists for this user
                 cur.execute(
-                    f"UPDATE profiles SET {set_clause} WHERE user_id = %s RETURNING *",
-                    values,
+                    """
+                    INSERT INTO profiles (user_id, username, display_name)
+                    VALUES (%s, %s, '')
+                    ON CONFLICT (user_id) DO NOTHING
+                    """,
+                    (uid, default_username),
                 )
-                row = cur.fetchone()
+
+                # Apply updates if any fields were provided
+                if updates:
+                    set_clause = ", ".join(f"{k} = %s" for k in updates)
+                    values = list(updates.values()) + [uid]
+                    cur.execute(
+                        f"UPDATE profiles SET {set_clause} WHERE user_id = %s RETURNING *",
+                        values,
+                    )
+                    row = cur.fetchone()
+                else:
+                    cur.execute("SELECT * FROM profiles WHERE user_id = %s", (uid,))
+                    row = cur.fetchone()
+
             except Exception as exc:
                 con.rollback()
                 if "profiles_username_key" in str(exc):
                     raise HTTPException(status_code=409, detail="Username already taken")
-                raise HTTPException(status_code=500, detail="Profile update failed")
+                raise HTTPException(status_code=500, detail=f"Profile update failed: {exc}")
             con.commit()
 
     if not row:
-        raise HTTPException(status_code=404, detail="Profile not found")
+        raise HTTPException(status_code=500, detail="Profile row missing after upsert")
 
     return ProfileOut(
         user_id=str(row["user_id"]),
