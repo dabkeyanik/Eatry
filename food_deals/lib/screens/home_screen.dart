@@ -1,14 +1,13 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-import 'package:flutter_map/flutter_map.dart';
+import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:food_deals/constants.dart';
 import 'package:food_deals/screens/deal_detail_screen.dart';
 import 'package:food_deals/screens/onboarding_screen.dart';
 import 'package:food_deals/services/delivery_app_linker.dart';
 import 'package:food_deals/services/api_service.dart';
 import 'package:geolocator/geolocator.dart';
-import 'package:latlong2/latlong.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -51,7 +50,7 @@ class _HomeScreenState extends State<HomeScreen> {
   List<BrandReference> _trackedBrands = [];
   LatLng _mapCenter = const LatLng(40.741, -73.989);
   int _heroIndex = 1;
-  final MapController _mapController = MapController();
+  GoogleMapController? _mapController;
   final DraggableScrollableController _sheetController =
       DraggableScrollableController();
   NearbyPlace? _selectedPlace;
@@ -168,10 +167,14 @@ class _HomeScreenState extends State<HomeScreen> {
       });
 
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted) {
+        if (!mounted || _mapController == null) {
           return;
         }
-        _mapController.move(center, initialZoom);
+        _mapController!.animateCamera(
+          CameraUpdate.newCameraPosition(
+            CameraPosition(target: center, zoom: initialZoom),
+          ),
+        );
       });
     } catch (e) {
       if (!mounted) {
@@ -1003,69 +1006,59 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget _buildMapListPage() {
     final topInset = MediaQuery.of(context).padding.top;
 
-    final markers = <Marker>[
+    final markers = <Marker>{
       Marker(
-        point: _mapCenter,
-        width: 36,
-        height: 36,
-        child: Container(
-          decoration: BoxDecoration(
-            color: Colors.lightBlueAccent,
-            shape: BoxShape.circle,
-            border: Border.all(color: white, width: 2),
-          ),
-          child: const Icon(Icons.my_location, color: white, size: 18),
-        ),
+        markerId: const MarkerId('user-location'),
+        position: LatLng(_mapCenter.latitude, _mapCenter.longitude),
+        infoWindow: const InfoWindow(title: 'Your Location'),
       ),
       ..._nearbyRestaurants.map((place) {
-        final isSelected =
-            _selectedPlace != null &&
-            _selectedPlace!.latitude == place.latitude &&
-            _selectedPlace!.longitude == place.longitude;
+        final markerId = 'place-${place.latitude}-${place.longitude}';
         return Marker(
-          point: LatLng(place.latitude, place.longitude),
-          width: 44,
-          height: 44,
-          child: GestureDetector(
-            onTap: () => _onMarkerSelected(place),
-            child: Icon(
-              Icons.location_on,
-              size: 40,
-              color: isSelected ? Colors.deepOrange : Colors.redAccent,
-            ),
+          markerId: MarkerId(markerId),
+          position: LatLng(place.latitude, place.longitude),
+          infoWindow: InfoWindow(
+            title: place.brand.isNotEmpty ? place.brand : place.name,
+            snippet:
+                place.address ??
+                '${place.latitude.toStringAsFixed(4)}, ${place.longitude.toStringAsFixed(4)}',
           ),
+          onTap: () => _onMarkerSelected(place),
         );
-      }),
-    ];
+      }).toSet(),
+    };
 
     return Stack(
       children: [
         Positioned.fill(
-          child: FlutterMap(
-            mapController: _mapController,
-            options: MapOptions(
-              initialCenter: _mapCenter,
-              initialZoom: 13.2,
-              onPositionChanged: (camera, hasGesture) {
-                final nextCenter = camera.center;
-                final nextZoom = camera.zoom;
-                if (nextCenter == _mapCenter && nextZoom == _mapZoom) {
-                  return;
-                }
+          child: GoogleMap(
+            onMapCreated: (controller) {
+              _mapController = controller;
+            },
+            initialCameraPosition: CameraPosition(
+              target: LatLng(_mapCenter.latitude, _mapCenter.longitude),
+              zoom: 11.5,
+            ),
+            markers: markers,
+            onCameraMove: (position) {
+              final nextCenter = LatLng(
+                position.target.latitude,
+                position.target.longitude,
+              );
+              final nextZoom = position.zoom;
+              if (nextCenter.latitude != _mapCenter.latitude ||
+                  nextCenter.longitude != _mapCenter.longitude ||
+                  nextZoom != _mapZoom) {
                 _mapCenter = nextCenter;
                 _mapZoom = nextZoom;
-                if (hasGesture) {
-                  _refreshNearbyForCamera();
-                }
-              },
-            ),
-            children: [
-              TileLayer(
-                urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                userAgentPackageName: 'com.aadit.foodeals',
-              ),
-              MarkerLayer(markers: markers),
-            ],
+              }
+            },
+            onCameraIdle: () {
+              _refreshNearbyForCamera();
+            },
+            mapType: MapType.normal,
+            myLocationEnabled: false,
+            myLocationButtonEnabled: false,
           ),
         ),
         Positioned(
