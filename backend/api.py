@@ -18,6 +18,16 @@ import config
 import db
 import auth
 from logger import get_logger, log_requests
+from apiv2 import (
+    DEFAULT_METRIC as EVALUATED_DEALS_DEFAULT_METRIC,
+    METRIC_COLS as EVALUATED_DEALS_METRIC_COLS,
+    TopDealsResponse,
+    DealDetail as EvaluatedDealDetail,
+    _top_deals_sql as evaluated_deals_top_sql,
+    _detail_options_sql as evaluated_deal_options_sql,
+    _to_deal_summary as to_evaluated_deal_summary,
+    _to_deal_option as to_evaluated_deal_option,
+)
 
 log = get_logger("foodeals.api")
 
@@ -88,18 +98,22 @@ def _normalize_name(value: str) -> str:
     return re.sub(r"[^a-z0-9\s]", "", value.lower()).strip()
 
 
-def _known_brand_names() -> list[str]:
+def _known_brand_rows() -> list[dict]:
     with get_db() as con:
         with con.cursor() as cur:
-            cur.execute("SELECT name FROM brands ORDER BY LENGTH(name) DESC")
+            cur.execute("SELECT slug, name FROM brands ORDER BY LENGTH(name) DESC")
             rows = cur.fetchall()
-    return [r["name"] for r in rows if r.get("name")]
+    return [
+        {"slug": r["slug"], "name": r["name"]}
+        for r in rows
+        if r.get("name") and r.get("slug")
+    ]
 
 
-def _match_brand(place_name: str, brands: list[str]) -> str | None:
+def _match_brand(place_name: str, brands: list[dict]) -> dict | None:
     normalized_place = _normalize_name(place_name)
     for brand in brands:
-        normalized_brand = _normalize_name(brand)
+        normalized_brand = _normalize_name(brand["name"])
         if not normalized_brand:
             continue
         if normalized_brand in normalized_place or normalized_place in normalized_brand:
@@ -185,11 +199,17 @@ def _fetch_nearby_restaurants_from_overpass(
     keyword: str | None = None,
     target_brands: list[str] | None = None,
 ) -> list[dict]:
-    match_brands = [b.strip() for b in (target_brands or []) if b.strip()]
-    if not match_brands:
-        match_brands = _known_brand_names()
+    known_brands = _known_brand_rows()
+    if target_brands:
+        normalized_targets = {_normalize_name(b) for b in target_brands if b.strip()}
+        match_brands = [
+            brand for brand in known_brands
+            if _normalize_name(brand["name"]) in normalized_targets
+        ]
+    else:
+        match_brands = known_brands
 
-    brand_cache_key = ",".join(sorted(_normalize_name(b) for b in match_brands))
+    brand_cache_key = ",".join(sorted(brand["slug"] for brand in match_brands))
     keyword_key = _normalize_name(keyword or "")
     cache_key = (
         round(latitude, 3),
@@ -238,12 +258,13 @@ out center {max(limit * 2, 30)};
         if lat is None or lon is None:
             continue
 
-        brand = _match_brand(name, match_brands)
-        if brand is None:
+        brand_row = _match_brand(name, match_brands)
+        if brand_row is None:
             continue
 
-        display_brand = brand if brand is not None else name
-        has_deals = brand is not None
+        display_brand = brand_row["name"]
+        brand_slug = brand_row["slug"]
+        has_deals = True
         if has_deals:
             matched_deals_count += 1
 
@@ -260,6 +281,7 @@ out center {max(limit * 2, 30)};
             {
                 "name": name,
                 "brand": display_brand,
+                "brand_slug": brand_slug,
                 "has_deals": has_deals,
                 "address": _build_address(tags),
                 "latitude": float(lat),
@@ -396,6 +418,7 @@ class DealsResponse(BaseModel):
 class NearbyRestaurant(BaseModel):
     name: str
     brand: str
+    brand_slug: str | None = None
     has_deals: bool
     address: str | None = None
     latitude: float
@@ -510,6 +533,232 @@ def list_brands(user: dict = Depends(auth.get_current_user)):
             cur.execute("SELECT id, slug, name, category FROM brands ORDER BY name")
             rows = cur.fetchall()
     return [dict(r) for r in rows]
+
+
+@app.get("/v2/health")
+def health_v2():
+    return {"status": "ok", "version": "2"}
+
+
+@app.get("/v2/brands")
+def list_brands_v2(user: dict = Depends(auth.get_current_user)):
+    return list_brands(user)
+
+
+@app.get("/v2/deals/top", response_model=TopDealsResponse)
+@limiter.limit("30/minute")
+def get_top_deals_v2(
+    request: Request,
+    metric: str = Query(
+        EVALUATED_DEALS_DEFAULT_METRIC,
+        description="Ranking metric: protein_per_dollar | calories_per_dollar | protein_per_calorie",
+    ),
+    brand_slugs: str | None = Query(
+        None,
+        description="Comma-separated brand slugs to filter, e.g. burger_king,wendys",
+    ),
+    deal_types: str | None = Query(
+        None,
+        description="Comma-separated deal types, e.g. fixed_price,free_item,bogo",
+    ),
+    requires_app: bool | None = Query(
+        None,
+        description="true = app-only deals, false = no-app deals, omit = all",
+    ),
+    location_id: str | None = Query(
+        None,
+        description="Reserved — location proximity filter (not yet active)",
+    ),
+    top_n: int = Query(10, ge=1, le=50, description="Results per page"),
+    offset: int = Query(0, ge=0, description="Pagination offset"),
+    user: dict = Depends(auth.get_current_user),
+):
+    if metric not in EVALUATED_DEALS_METRIC_COLS:
+        raise HTTPException(
+            400,
+            detail=f"metric must be one of: {', '.join(EVALUATED_DEALS_METRIC_COLS)}",
+        )
+
+    brand_list = [s.strip() for s in brand_slugs.split(",")] if brand_slugs else None
+    type_list = [s.strip() for s in deal_types.split(",")] if deal_types else None
+
+    with get_db() as con:
+        with con.cursor() as cur:
+            cur.execute(
+                evaluated_deals_top_sql(EVALUATED_DEALS_METRIC_COLS[metric]),
+                {
+                    "brand_slugs": brand_list,
+                    "deal_types": type_list,
+                    "requires_app": requires_app,
+                    "top_n": top_n,
+                    "offset": offset,
+                },
+            )
+            rows = [dict(r) for r in cur.fetchall()]
+
+    return TopDealsResponse(
+        metric=metric,
+        total_shown=len(rows),
+        offset=offset,
+        results=[to_evaluated_deal_summary(r) for r in rows],
+    )
+
+
+@app.get("/v2/deals/{deal_id}", response_model=EvaluatedDealDetail)
+@limiter.limit("60/minute")
+def get_deal_detail_v2(
+    request: Request,
+    deal_id: str,
+    metric: str = Query(
+        EVALUATED_DEALS_DEFAULT_METRIC,
+        description="Metric used to rank options and compute global ranks",
+    ),
+    user: dict = Depends(auth.get_current_user),
+):
+    if metric not in EVALUATED_DEALS_METRIC_COLS:
+        raise HTTPException(
+            400,
+            detail=f"metric must be one of: {', '.join(EVALUATED_DEALS_METRIC_COLS)}",
+        )
+
+    deal_sql = """
+        SELECT d.id, d.title, d.deal_type, d.requires_app, d.requires_loyalty,
+               d.min_purchase_amount, d.summary,
+               b.slug AS brand_slug, b.name AS brand_name
+        FROM deals d
+        JOIN brands b ON b.id = d.brand_id
+        WHERE d.id = %(deal_id)s AND d.status = 'active'
+    """
+
+    items_sql = """
+        SELECT
+            deoi.deal_evaluated_option_id,
+            COALESCE(mi.name, deoi.item_name_text) AS name,
+            deoi.item_role AS role,
+            deoi.quantity,
+            deoi.unit_price_amount AS unit_price,
+            deoi.calories,
+            deoi.protein_g
+        FROM deal_evaluated_option_items deoi
+        LEFT JOIN menu_items mi ON mi.id = deoi.menu_item_id
+        WHERE deoi.deal_evaluated_option_id = ANY(%(option_ids)s)
+        ORDER BY deoi.deal_evaluated_option_id, deoi.id
+    """
+
+    with get_db() as con:
+        with con.cursor() as cur:
+            cur.execute(deal_sql, {"deal_id": deal_id})
+            deal_row = cur.fetchone()
+            if not deal_row:
+                raise HTTPException(404, detail="Deal not found")
+            deal_row = dict(deal_row)
+
+            cur.execute(
+                evaluated_deal_options_sql(EVALUATED_DEALS_METRIC_COLS[metric]),
+                {"deal_id": deal_id},
+            )
+            option_rows = [dict(r) for r in cur.fetchall()]
+            if not option_rows:
+                raise HTTPException(404, detail="No evaluated options for this deal")
+
+            option_ids = [str(r["option_id"]) for r in option_rows]
+            cur.execute(items_sql, {"option_ids": option_ids})
+            item_rows = [dict(r) for r in cur.fetchall()]
+
+    items_by_option: dict[str, list] = {}
+    for item in item_rows:
+        key = str(item["deal_evaluated_option_id"])
+        items_by_option.setdefault(key, []).append(
+            {
+                "name": item["name"] or "",
+                "role": item["role"] or "",
+                "quantity": int(item.get("quantity") or 1),
+                "unit_price": item.get("unit_price"),
+                "calories": item.get("calories"),
+                "protein_g": item.get("protein_g"),
+            }
+        )
+
+    from apiv2 import DealItem  # imported lazily to keep module initialization simpler
+
+    options = [
+        to_evaluated_deal_option(
+            row,
+            [
+                DealItem(
+                    name=item["name"],
+                    role=item["role"],
+                    quantity=item["quantity"],
+                    unit_price=item["unit_price"],
+                    calories=item["calories"],
+                    protein_g=item["protein_g"],
+                )
+                for item in items_by_option.get(str(row["option_id"]), [])
+            ],
+        )
+        for row in option_rows
+    ]
+
+    from apiv2 import BrandInfo
+
+    return EvaluatedDealDetail(
+        deal_id=str(deal_row["id"]),
+        title=deal_row["title"],
+        raw_title=deal_row["title"],
+        brand=BrandInfo(slug=deal_row["brand_slug"], name=deal_row["brand_name"]),
+        deal_type=deal_row["deal_type"],
+        requires_app=bool(deal_row["requires_app"]),
+        requires_loyalty=bool(deal_row.get("requires_loyalty", False)),
+        min_purchase_amount=deal_row.get("min_purchase_amount"),
+        summary=deal_row.get("summary"),
+        options=options,
+    )
+
+
+@app.get("/v2/brands/{slug}/deals", response_model=TopDealsResponse)
+@limiter.limit("30/minute")
+def get_brand_deals_v2(
+    request: Request,
+    slug: str,
+    metric: str = Query(EVALUATED_DEALS_DEFAULT_METRIC, description="Ranking metric"),
+    deal_types: str | None = Query(None, description="Comma-separated deal types"),
+    requires_app: bool | None = Query(None),
+    location_id: str | None = Query(None, description="Reserved — not yet active"),
+    top_n: int = Query(10, ge=1, le=50),
+    offset: int = Query(0, ge=0),
+    user: dict = Depends(auth.get_current_user),
+):
+    if metric not in EVALUATED_DEALS_METRIC_COLS:
+        raise HTTPException(
+            400,
+            detail=f"metric must be one of: {', '.join(EVALUATED_DEALS_METRIC_COLS)}",
+        )
+
+    type_list = [s.strip() for s in deal_types.split(",")] if deal_types else None
+
+    with get_db() as con:
+        with con.cursor() as cur:
+            cur.execute(
+                evaluated_deals_top_sql(EVALUATED_DEALS_METRIC_COLS[metric]),
+                {
+                    "brand_slugs": [slug],
+                    "deal_types": type_list,
+                    "requires_app": requires_app,
+                    "top_n": top_n,
+                    "offset": offset,
+                },
+            )
+            rows = [dict(r) for r in cur.fetchall()]
+
+    if not rows:
+        raise HTTPException(404, detail=f"No evaluated deals found for brand '{slug}'")
+
+    return TopDealsResponse(
+        metric=metric,
+        total_shown=len(rows),
+        offset=offset,
+        results=[to_evaluated_deal_summary(r) for r in rows],
+    )
 
 
 @app.get("/nearby-restaurants", response_model=NearbyRestaurantsResponse)

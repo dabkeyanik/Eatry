@@ -1,0 +1,44 @@
+{
+  "deal_id": "deal-mcd-1",
+  "title": "Free Snack Wrap",
+  "raw_title": "Free Snack Wrap®? Say less.",
+  "deal_type": "free_item",
+  "requires_app": true,
+  "requires_loyalty": true,
+  "min_purchase_amount": 1.0,
+  "summary": "New users in the McDonald's app can unlock a free Snack Wrap with a minimum purchase.",
+  "brand": {
+    "slug": "mcdonalds",
+    "name": "McDonald's"
+  },
+  "options": [
+    {
+      "option_id": "opt-mcd-1",
+      "option_label": "1x Ranch Snack Wrap",
+      "out_of_pocket": 1.0,
+      "regular_price": 3.29,
+      "savings": 2.29,
+      "total_calories": 330,
+      "total_protein_g": 16,
+      "metrics": {
+        "protein_per_dollar": 16.0,
+        "protein_per_calorie": 0.048,
+        "calories_per_dollar": 330.0
+      },
+      "ranks": {
+        "overall": 1,
+        "brand": 1
+      },
+      "items": [
+        {
+          "name": "Ranch Snack Wrap",
+          "role": "discounted_item",
+          "quantity": 1,
+          "unit_price": 3.29,
+          "calories": 330,
+          "protein_g": 16
+        }
+      ]
+    }
+  ]
+}

@@ -72,19 +72,28 @@ class DeliveryAppLinker {
     final itemSlug = (storeData['itemSlug'] ?? '').toString().trim();
 
     if (platform == 'doordash') {
-      final slug = storeSlug.isNotEmpty ? storeSlug : _extractDoorDashSlug(listingUrl);
+      final slug = storeSlug.isNotEmpty
+          ? storeSlug
+          : _extractDoorDashSlug(listingUrl);
       if (slug.isEmpty) {
         return null;
       }
 
       final web = Uri.parse('https://www.doordash.com/store/$slug/');
       final app = Uri.parse('doordash://store/$slug');
-      return _PlatformLinks(webUri: _appendItemHint(web, itemSlug), appUri: app);
+      return _PlatformLinks(
+        webUri: _appendItemHint(web, itemSlug),
+        appUri: app,
+      );
     }
 
     if (platform == 'ubereats') {
-      final slug = storeSlug.isNotEmpty ? storeSlug : _extractUberSlug(listingUrl);
-      final uuid = storeUuid.isNotEmpty ? storeUuid : _extractUberUuid(listingUrl);
+      final slug = storeSlug.isNotEmpty
+          ? storeSlug
+          : _extractUberSlug(listingUrl);
+      final uuid = storeUuid.isNotEmpty
+          ? storeUuid
+          : _extractUberUuid(listingUrl);
 
       if (uuid.isEmpty) {
         // Uber native scheme needs UUID; if absent, we can still use web listing fallback.
@@ -98,7 +107,10 @@ class DeliveryAppLinker {
           ? Uri.parse('https://www.ubereats.com/store/$slug/$uuid')
           : Uri.parse('https://www.ubereats.com/store/$uuid');
       final app = Uri.parse('ubereats://store/$uuid');
-      return _PlatformLinks(webUri: _appendItemHint(web, itemSlug), appUri: app);
+      return _PlatformLinks(
+        webUri: _appendItemHint(web, itemSlug),
+        appUri: app,
+      );
     }
 
     return null;
@@ -114,14 +126,18 @@ class DeliveryAppLinker {
   }
 
   static String _extractDoorDashSlug(String listingUrl) {
-    final match = RegExp(r'doordash\.com/store/([^/?#]+)', caseSensitive: false)
-        .firstMatch(listingUrl);
+    final match = RegExp(
+      r'doordash\.com/store/([^/?#]+)',
+      caseSensitive: false,
+    ).firstMatch(listingUrl);
     return match?.group(1)?.trim() ?? '';
   }
 
   static String _extractUberSlug(String listingUrl) {
-    final match = RegExp(r'ubereats\.com/store/([^/?#]+)', caseSensitive: false)
-        .firstMatch(listingUrl);
+    final match = RegExp(
+      r'ubereats\.com/store/([^/?#]+)',
+      caseSensitive: false,
+    ).firstMatch(listingUrl);
     return match?.group(1)?.trim() ?? '';
   }
 

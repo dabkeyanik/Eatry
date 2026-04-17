@@ -1,0 +1,14 @@
+[
+  {
+    "slug": "mcdonalds",
+    "name": "McDonald's"
+  },
+  {
+    "slug": "wendys",
+    "name": "Wendy's"
+  },
+  {
+    "slug": "sonic",
+    "name": "Sonic"
+  }
+]

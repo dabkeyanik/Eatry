@@ -8,19 +8,21 @@ class DealDetailScreen extends StatefulWidget {
     required this.deal,
     required this.accessToken,
     required this.metric,
+    this.apiService,
     super.key,
   });
 
-  final DealResult deal;
+  final DealSummary deal;
   final String accessToken;
   final String metric;
+  final ApiService? apiService;
 
   @override
   State<DealDetailScreen> createState() => _DealDetailScreenState();
 }
 
 class _DealDetailScreenState extends State<DealDetailScreen> {
-  final ApiService _apiService = ApiService();
+  late final ApiService _apiService = widget.apiService ?? ApiService();
   late Future<DealDetailResult> _detailFuture;
 
   @override

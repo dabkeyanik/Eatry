@@ -6,8 +6,8 @@ import 'package:http/http.dart' as http;
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-class DealResult {
-  DealResult({
+class DealSummary {
+  DealSummary({
     required this.dealId,
     required this.optionId,
     required this.title,
@@ -69,7 +69,7 @@ class DealResult {
     return price / proteinG!;
   }
 
-  factory DealResult.fromJson(Map<String, dynamic> json) {
+  factory DealSummary.fromJson(Map<String, dynamic> json) {
     final brand = (json['brand'] as Map<String, dynamic>? ?? const {});
     final metrics = (json['metrics'] as Map<String, dynamic>? ?? const {});
     final ranks = (json['ranks'] as Map<String, dynamic>? ?? const {});
@@ -113,7 +113,7 @@ class DealResult {
       valueScore = savings / price;
     }
 
-    return DealResult(
+    return DealSummary(
       dealId: dealId,
       optionId: optionId,
       title: title,
@@ -289,10 +289,25 @@ class DealDetailResult {
   }
 }
 
+class BrandReference {
+  BrandReference({required this.slug, required this.name});
+
+  final String slug;
+  final String name;
+
+  factory BrandReference.fromJson(Map<String, dynamic> json) {
+    return BrandReference(
+      slug: (json['slug'] ?? '').toString().trim(),
+      name: (json['name'] ?? '').toString().trim(),
+    );
+  }
+}
+
 class NearbyPlace {
   NearbyPlace({
     required this.name,
     required this.brand,
+    required this.brandSlug,
     required this.hasDeals,
     required this.latitude,
     required this.longitude,
@@ -301,6 +316,7 @@ class NearbyPlace {
 
   final String name;
   final String brand;
+  final String? brandSlug;
   final bool hasDeals;
   final String? address;
   final double latitude;
@@ -449,8 +465,8 @@ class ApiService {
     }
   }
 
-  Future<List<String>> getRestaurants({required String accessToken}) async {
-    final uri = Uri.parse('$_baseUrl/restaurants');
+  Future<List<BrandReference>> getBrands({required String accessToken}) async {
+    final uri = Uri.parse('$_baseUrl/v2/brands');
     final response = await http.get(
       uri,
       headers: {'Authorization': 'Bearer $accessToken'},
@@ -463,95 +479,31 @@ class ApiService {
     final data = jsonDecode(response.body) as List<dynamic>;
     return data
         .whereType<Map<String, dynamic>>()
-        .map((restaurant) => (restaurant['name'] ?? '').toString())
-        .where((name) => name.isNotEmpty)
+        .map(BrandReference.fromJson)
+        .where((brand) => brand.name.isNotEmpty && brand.slug.isNotEmpty)
         .toList();
   }
 
-  Future<List<String>> getBrands({required String accessToken}) async {
-    final uri = Uri.parse('$_baseUrl/brands');
-    final response = await http.get(
-      uri,
-      headers: {'Authorization': 'Bearer $accessToken'},
-    );
-
-    if (response.statusCode != 200) {
-      throw Exception(_extractError(response));
-    }
-
-    final data = jsonDecode(response.body) as List<dynamic>;
-    return data
-        .whereType<Map<String, dynamic>>()
-        .map((brand) => (brand['name'] ?? '').toString().trim())
-        .where((name) => name.isNotEmpty)
-        .toSet()
-        .toList();
-  }
-
-  Future<List<String>> getDealsTextLines({
+  Future<List<DealSummary>> getTopDeals({
     required String accessToken,
     required String food,
     required String metric,
     required int topN,
     required int offset,
-  }) async {
-    final metricKey = _mapMetric(metric);
-    final uri = Uri.parse('$_baseUrl/v2/deals/top').replace(
-      queryParameters: {
-        'metric': metricKey,
-        'top_n': '$topN',
-        'offset': '$offset',
-      },
-    );
-
-    final response = await http.get(
-      uri,
-      headers: {'Authorization': 'Bearer $accessToken'},
-    );
-
-    if (response.statusCode != 200) {
-      throw Exception(_extractError(response));
-    }
-
-    final data = jsonDecode(response.body) as Map<String, dynamic>;
-    final results = (data['results'] as List<dynamic>? ?? [])
-        .whereType<Map<String, dynamic>>()
-        .toList();
-
-    if (results.isEmpty) {
-      return ['No deals returned.'];
-    }
-
-    return results.map((deal) {
-      final rank = deal['rank'];
-      final item = deal['item'];
-      final restaurant = deal['restaurant'];
-      final app = deal['app'];
-      final price = deal['price'];
-      final value = deal['value_score'];
-      return '#$rank | $item | $restaurant | $app | \$$price | score=$value';
-    }).toList();
-  }
-
-  Future<List<DealResult>> getDeals({
-    required String accessToken,
-    required String food,
-    required String metric,
-    required int topN,
-    required int offset,
-    String? brand,
+    String? brandSlug,
   }) async {
     final params = <String, String>{
-      'food': food,
-      'metric': metric,
+      'metric': _mapMetric(metric),
       'top_n': '$topN',
       'offset': '$offset',
     };
-    if (brand != null && brand.trim().isNotEmpty) {
-      params['brand'] = brand.trim();
+    if (brandSlug != null && brandSlug.trim().isNotEmpty) {
+      params['brand_slugs'] = brandSlug.trim();
     }
 
-    final uri = Uri.parse('$_baseUrl/deals').replace(queryParameters: params);
+    final uri = Uri.parse(
+      '$_baseUrl/v2/deals/top',
+    ).replace(queryParameters: params);
 
     final response = await http.get(
       uri,
@@ -565,7 +517,7 @@ class ApiService {
     final data = jsonDecode(response.body) as Map<String, dynamic>;
     final results = (data['results'] as List<dynamic>? ?? [])
         .whereType<Map<String, dynamic>>()
-        .map(DealResult.fromJson)
+        .map(DealSummary.fromJson)
         .toList();
 
     final loweredFood = food.trim().toLowerCase();
@@ -656,6 +608,7 @@ class ApiService {
       return NearbyPlace(
         name: (element['name'] ?? '').toString(),
         brand: (element['brand'] ?? '').toString(),
+        brandSlug: (element['brand_slug'] as String?)?.trim(),
         hasDeals: element['has_deals'] == true,
         address: (element['address'] as String?)?.trim(),
         latitude: (element['latitude'] as num?)?.toDouble() ?? latitude,

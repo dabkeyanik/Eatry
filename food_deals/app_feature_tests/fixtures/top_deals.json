@@ -1,0 +1,66 @@
+{
+  "results": [
+    {
+      "deal_id": "deal-mcd-1",
+      "option_id": "opt-mcd-1",
+      "title": "Free Snack Wrap",
+      "deal_type": "free_item",
+      "requires_app": true,
+      "requires_loyalty": true,
+      "app": "McDonald's App",
+      "platform_slug": null,
+      "store_external_id": null,
+      "listing_url": null,
+      "out_of_pocket": 1.00,
+      "regular_price": 3.29,
+      "savings": 2.29,
+      "total_calories": 330,
+      "total_protein_g": 16,
+      "option_label": "1x Ranch Snack Wrap",
+      "brand": {
+        "slug": "mcdonalds",
+        "name": "McDonald's"
+      },
+      "metrics": {
+        "protein_per_dollar": 16.0,
+        "protein_per_calorie": 0.048,
+        "calories_per_dollar": 330.0
+      },
+      "ranks": {
+        "overall": 1,
+        "brand": 1
+      }
+    },
+    {
+      "deal_id": "deal-wen-20off",
+      "option_id": "opt-wen-20off",
+      "title": "$3 Off $20+ Purchase",
+      "deal_type": "fixed_off_threshold",
+      "requires_app": true,
+      "requires_loyalty": false,
+      "app": "Wendy's App",
+      "platform_slug": null,
+      "store_external_id": null,
+      "listing_url": null,
+      "out_of_pocket": 17.00,
+      "regular_price": 20.00,
+      "savings": 3.00,
+      "total_calories": 2360,
+      "total_protein_g": 138,
+      "option_label": "Burger stack combo: 3x Crispy Chicken Sandwich + 3x Double Stack + 2x Asiago Ranch Chicken Club",
+      "brand": {
+        "slug": "wendys",
+        "name": "Wendy's"
+      },
+      "metrics": {
+        "protein_per_dollar": 8.12,
+        "protein_per_calorie": 0.058,
+        "calories_per_dollar": 138.82
+      },
+      "ranks": {
+        "overall": 2,
+        "brand": 1
+      }
+    }
+  ]
+}

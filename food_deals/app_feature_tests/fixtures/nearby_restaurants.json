@@ -1,0 +1,22 @@
+{
+  "restaurants": [
+    {
+      "name": "McDonald's Broadway",
+      "brand": "McDonald's",
+      "brand_slug": "mcdonalds",
+      "has_deals": true,
+      "address": "123 Broadway",
+      "latitude": 40.741,
+      "longitude": -73.989
+    },
+    {
+      "name": "Wendy's 6th Ave",
+      "brand": "Wendy's",
+      "brand_slug": "wendys",
+      "has_deals": true,
+      "address": "456 6th Ave",
+      "latitude": 40.742,
+      "longitude": -73.987
+    }
+  ]
+}

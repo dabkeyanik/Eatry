@@ -4,7 +4,16 @@ import 'package:food_deals/screens/home_screen.dart';
 import 'package:food_deals/services/api_service.dart';
 
 class SignupScreen extends StatefulWidget {
-  const SignupScreen({super.key});
+  const SignupScreen({
+    super.key,
+    this.apiService,
+    this.enableLocationLookup = true,
+    this.enableMap = true,
+  });
+
+  final ApiService? apiService;
+  final bool enableLocationLookup;
+  final bool enableMap;
 
   @override
   State<SignupScreen> createState() => _SignupScreenState();
@@ -13,7 +22,7 @@ class SignupScreen extends StatefulWidget {
 class _SignupScreenState extends State<SignupScreen> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
-  final _apiService = ApiService();
+  late final ApiService _apiService = widget.apiService ?? ApiService();
 
   bool _isLoading = false;
 
@@ -41,8 +50,6 @@ class _SignupScreenState extends State<SignupScreen> {
 
     try {
       await _apiService.signup(email: email, password: password);
-
-      // Immediately login after signup so the user can use protected APIs.
       final token = await _apiService.login(email: email, password: password);
 
       if (!mounted) {
@@ -51,7 +58,14 @@ class _SignupScreenState extends State<SignupScreen> {
 
       Navigator.pushReplacement(
         context,
-        MaterialPageRoute(builder: (context) => HomeScreen(accessToken: token)),
+        MaterialPageRoute(
+          builder: (context) => HomeScreen(
+            accessToken: token,
+            apiService: _apiService,
+            enableLocationLookup: widget.enableLocationLookup,
+            enableMap: widget.enableMap,
+          ),
+        ),
       );
     } catch (e) {
       _showMessage(e.toString().replaceFirst('Exception: ', ''));
@@ -86,7 +100,14 @@ class _SignupScreenState extends State<SignupScreen> {
       debugPrint('[${_ts()}] [SignupScreen] Navigating to HomeScreen');
       Navigator.pushReplacement(
         context,
-        MaterialPageRoute(builder: (context) => HomeScreen(accessToken: token)),
+        MaterialPageRoute(
+          builder: (context) => HomeScreen(
+            accessToken: token,
+            apiService: _apiService,
+            enableLocationLookup: widget.enableLocationLookup,
+            enableMap: widget.enableMap,
+          ),
+        ),
       );
     } catch (e) {
       debugPrint('[${_ts()}] [SignupScreen] Google flow failed: $e');
@@ -135,151 +156,160 @@ class _SignupScreenState extends State<SignupScreen> {
               ),
             ),
           ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 22),
-            child: Column(
-              children: [
-                const SizedBox(height: 100),
-                Text('Create Account', style: h2),
-                const SizedBox(height: 10),
-                Text(
-                  'Sign up to start finding food deals.',
-                  style: h2.copyWith(fontSize: 18, color: black),
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 100),
-                TextField(
-                  controller: _emailController,
-                  keyboardType: TextInputType.emailAddress,
-                  decoration: InputDecoration(
-                    fillColor: textfieldColor,
-                    filled: true,
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(10),
-                      borderSide: BorderSide.none,
-                    ),
-                    hintText: 'Email',
+          SafeArea(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.symmetric(horizontal: 22),
+              child: Column(
+                children: [
+                  const SizedBox(height: 100),
+                  Text('Create Account', style: h2),
+                  const SizedBox(height: 10),
+                  Text(
+                    'Sign up to start finding food deals.',
+                    style: h2.copyWith(fontSize: 18, color: black),
+                    textAlign: TextAlign.center,
                   ),
-                ),
-                const SizedBox(height: 20),
-                TextField(
-                  controller: _passwordController,
-                  obscureText: true,
-                  decoration: InputDecoration(
-                    fillColor: textfieldColor,
-                    filled: true,
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(10),
-                      borderSide: BorderSide.none,
-                    ),
-                    hintText: 'Password',
-                  ),
-                ),
-                const SizedBox(height: 30),
-                SizedBox(
-                  height: 60,
-                  width: 250,
-                  child: ElevatedButton(
-                    onPressed: _isLoading ? null : _signup,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: primary,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(30),
+                  const SizedBox(height: 100),
+                  TextField(
+                    controller: _emailController,
+                    keyboardType: TextInputType.emailAddress,
+                    decoration: InputDecoration(
+                      fillColor: textfieldColor,
+                      filled: true,
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(10),
+                        borderSide: BorderSide.none,
                       ),
+                      hintText: 'Email',
                     ),
-                    child: _isLoading
-                        ? const SizedBox(
-                            height: 20,
-                            width: 20,
-                            child: CircularProgressIndicator(
-                              color: white,
-                              strokeWidth: 2,
+                  ),
+                  const SizedBox(height: 20),
+                  TextField(
+                    controller: _passwordController,
+                    obscureText: true,
+                    decoration: InputDecoration(
+                      fillColor: textfieldColor,
+                      filled: true,
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(10),
+                        borderSide: BorderSide.none,
+                      ),
+                      hintText: 'Password',
+                    ),
+                  ),
+                  const SizedBox(height: 30),
+                  SizedBox(
+                    height: 60,
+                    width: 250,
+                    child: ElevatedButton(
+                      onPressed: _isLoading ? null : _signup,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: primary,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(30),
+                        ),
+                      ),
+                      child: _isLoading
+                          ? const SizedBox(
+                              height: 20,
+                              width: 20,
+                              child: CircularProgressIndicator(
+                                color: white,
+                                strokeWidth: 2,
+                              ),
+                            )
+                          : Text(
+                              'Sign Up',
+                              style: h2.copyWith(color: white, fontSize: 15),
                             ),
-                          )
-                        : Text(
-                            'Sign Up',
-                            style: h2.copyWith(color: white, fontSize: 15),
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  TextButton(
+                    onPressed: () => Navigator.pop(context),
+                    child: Text(
+                      'Already have an account? Login',
+                      style: body.copyWith(
+                        fontSize: 15,
+                        color: Colors.blueGrey,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      const Expanded(
+                        child: Divider(color: textfieldColor, thickness: 1.2),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 10),
+                        child: Text(
+                          'or continue with',
+                          style: body.copyWith(
+                            fontSize: 14,
+                            color: Colors.blueGrey,
+                            fontWeight: FontWeight.w500,
                           ),
+                        ),
+                      ),
+                      const Expanded(
+                        child: Divider(color: textfieldColor, thickness: 1.2),
+                      ),
+                    ],
                   ),
-                ),
-                const SizedBox(height: 14),
-                TextButton(
-                  onPressed: () => Navigator.pop(context),
-                  child: Text(
-                    'Already have an account? Login',
-                    style: body.copyWith(
-                      fontSize: 15,
-                      color: Colors.blueGrey,
-                      fontWeight: FontWeight.w500,
-                    ),
+                  const SizedBox(height: 12),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      InkWell(
+                        borderRadius: BorderRadius.circular(14),
+                        onTap: () {},
+                        child: Container(
+                          height: 52,
+                          width: 52,
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color: white,
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(
+                              color: textfieldColor,
+                              width: 1.6,
+                            ),
+                          ),
+                          child: Image.asset(
+                            'assets/apple.png',
+                            fit: BoxFit.contain,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 16),
+                      InkWell(
+                        borderRadius: BorderRadius.circular(14),
+                        onTap: _isLoading ? null : _signupWithGoogle,
+                        child: Container(
+                          height: 52,
+                          width: 52,
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color: white,
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(
+                              color: textfieldColor,
+                              width: 1.6,
+                            ),
+                          ),
+                          child: Image.asset(
+                            'assets/google.png',
+                            fit: BoxFit.contain,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
-                ),
-                const SizedBox(height: 8),
-                Row(
-                  children: [
-                    const Expanded(
-                      child: Divider(color: textfieldColor, thickness: 1.2),
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 10),
-                      child: Text(
-                        'or continue with',
-                        style: body.copyWith(
-                          fontSize: 14,
-                          color: Colors.blueGrey,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                    ),
-                    const Expanded(
-                      child: Divider(color: textfieldColor, thickness: 1.2),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    InkWell(
-                      borderRadius: BorderRadius.circular(14),
-                      onTap: () {},
-                      child: Container(
-                        height: 52,
-                        width: 52,
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color: white,
-                          borderRadius: BorderRadius.circular(14),
-                          border: Border.all(color: textfieldColor, width: 1.6),
-                        ),
-                        child: Image.asset(
-                          'assets/apple.png',
-                          fit: BoxFit.contain,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 16),
-                    InkWell(
-                      borderRadius: BorderRadius.circular(14),
-                      onTap: _isLoading ? null : _signupWithGoogle,
-                      child: Container(
-                        height: 52,
-                        width: 52,
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color: white,
-                          borderRadius: BorderRadius.circular(14),
-                          border: Border.all(color: textfieldColor, width: 1.6),
-                        ),
-                        child: Image.asset(
-                          'assets/google.png',
-                          fit: BoxFit.contain,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
+                  const SizedBox(height: 24),
+                ],
+              ),
             ),
           ),
         ],

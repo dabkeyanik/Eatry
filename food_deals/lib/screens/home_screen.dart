@@ -1,26 +1,38 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
 import 'package:food_deals/constants.dart';
 import 'package:food_deals/screens/deal_detail_screen.dart';
 import 'package:food_deals/screens/onboarding_screen.dart';
 import 'package:food_deals/services/delivery_app_linker.dart';
 import 'package:food_deals/services/api_service.dart';
 import 'package:geolocator/geolocator.dart';
-import 'package:google_maps_flutter/google_maps_flutter.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({required this.accessToken, super.key});
+  const HomeScreen({
+    required this.accessToken,
+    this.apiService,
+    this.enableLocationLookup = true,
+    this.initialTabIndex = 0,
+    this.enableMap = true,
+    super.key,
+  });
 
   final String accessToken;
+  final ApiService? apiService;
+  final bool enableLocationLookup;
+  final int initialTabIndex;
+  final bool enableMap;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  final _apiService = ApiService();
+  late final ApiService _apiService = widget.apiService ?? ApiService();
   final _searchController = TextEditingController(text: 'burger');
 
   int _selectedTab = 0;
@@ -34,39 +46,47 @@ class _HomeScreenState extends State<HomeScreen> {
   int _nearbyRadiusMeters = 4000;
   String _lastNearbyFetchKey = '';
   bool _isNearbyRefreshInFlight = false;
-  List<DealResult> _deals = [];
+  List<DealSummary> _deals = [];
   List<NearbyPlace> _nearbyRestaurants = [];
-  List<String> _trackedBrands = [];
+  List<BrandReference> _trackedBrands = [];
   LatLng _mapCenter = const LatLng(40.741, -73.989);
-  CameraPosition? _lastCameraPosition;
   int _heroIndex = 1;
-  GoogleMapController? _googleMapController;
+  final MapController _mapController = MapController();
   final DraggableScrollableController _sheetController =
       DraggableScrollableController();
   NearbyPlace? _selectedPlace;
 
-  final List<String> _heroImages = const ['assets/food.png', 'assets/food.jpg'];
+  final List<String> _heroImages = const ['assets/food.jpg'];
 
   @override
   void initState() {
     super.initState();
+    _selectedTab = widget.initialTabIndex;
     _refreshData();
-    _loadTrackedBrandsAndNearbyPlaces();
+    if (widget.enableLocationLookup) {
+      _loadTrackedBrandsAndNearbyPlaces();
+    } else {
+      _loadTrackedBrands();
+    }
   }
 
   @override
   void dispose() {
     _sheetController.dispose();
-    _googleMapController?.dispose();
     _searchController.dispose();
     super.dispose();
   }
 
   Future<void> _refreshData() async {
-    await _fetchDeals();
+    await _fetchTopDeals();
   }
 
   Future<void> _loadTrackedBrandsAndNearbyPlaces() async {
+    await _loadTrackedBrands();
+    await _loadLocationAndNearbyPlaces();
+  }
+
+  Future<void> _loadTrackedBrands() async {
     try {
       final brands = await _apiService.getBrands(
         accessToken: widget.accessToken,
@@ -79,8 +99,6 @@ class _HomeScreenState extends State<HomeScreen> {
     } catch (_) {
       // Nearby lookup falls back to backend defaults if brand fetch fails.
     }
-
-    await _loadLocationAndNearbyPlaces();
   }
 
   Future<void> _loadLocationAndNearbyPlaces() async {
@@ -118,7 +136,6 @@ class _HomeScreenState extends State<HomeScreen> {
         latitude: center.latitude,
       );
       _mapZoom = initialZoom;
-      _lastCameraPosition = CameraPosition(target: center, zoom: initialZoom);
 
       final places = await _apiService.getNearbyRestaurants(
         latitude: position.latitude,
@@ -126,7 +143,7 @@ class _HomeScreenState extends State<HomeScreen> {
         accessToken: widget.accessToken,
         radiusMeters: radiusMeters,
         keyword: _foodQuery,
-        brands: _trackedBrands,
+        brands: _trackedBrands.map((brand) => brand.name).toList(),
       );
 
       if (!mounted) {
@@ -150,11 +167,12 @@ class _HomeScreenState extends State<HomeScreen> {
         }
       });
 
-      if (_googleMapController != null) {
-        await _googleMapController!.animateCamera(
-          CameraUpdate.newLatLngZoom(center, initialZoom),
-        );
-      }
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) {
+          return;
+        }
+        _mapController.move(center, initialZoom);
+      });
     } catch (e) {
       if (!mounted) {
         return;
@@ -189,7 +207,7 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Future<void> _fetchDeals({String? brand, String? foodOverride}) async {
+  Future<void> _fetchTopDeals({String? brandSlug, String? foodOverride}) async {
     setState(() {
       _isDealsLoading = true;
       _searchError = null;
@@ -197,13 +215,13 @@ class _HomeScreenState extends State<HomeScreen> {
 
     try {
       final effectiveFood = foodOverride ?? _foodQuery;
-      final deals = await _apiService.getDeals(
+      final deals = await _apiService.getTopDeals(
         accessToken: widget.accessToken,
         food: effectiveFood,
         metric: _metric,
         topN: 20,
         offset: 0,
-        brand: brand,
+        brandSlug: brandSlug,
       );
 
       if (!mounted) {
@@ -238,7 +256,7 @@ class _HomeScreenState extends State<HomeScreen> {
       _foodQuery = query;
       _selectedPlace = null;
     });
-    _fetchDeals();
+    _fetchTopDeals();
     _refreshNearbyForCamera(force: true);
   }
 
@@ -259,13 +277,11 @@ class _HomeScreenState extends State<HomeScreen> {
       return;
     }
 
-    final camera =
-        _lastCameraPosition ?? CameraPosition(target: _mapCenter, zoom: _mapZoom);
     final radiusMeters = _radiusFromZoom(
-      zoom: camera.zoom,
-      latitude: camera.target.latitude,
+      zoom: _mapZoom,
+      latitude: _mapCenter.latitude,
     );
-    final fetchKey = _nearbyFetchKey(camera.target, radiusMeters);
+    final fetchKey = _nearbyFetchKey(_mapCenter, radiusMeters);
     if (!force && fetchKey == _lastNearbyFetchKey) {
       return;
     }
@@ -273,12 +289,12 @@ class _HomeScreenState extends State<HomeScreen> {
     _isNearbyRefreshInFlight = true;
     try {
       final places = await _apiService.getNearbyRestaurants(
-        latitude: camera.target.latitude,
-        longitude: camera.target.longitude,
+        latitude: _mapCenter.latitude,
+        longitude: _mapCenter.longitude,
         accessToken: widget.accessToken,
         radiusMeters: radiusMeters,
         keyword: _foodQuery,
-        brands: _trackedBrands,
+        brands: _trackedBrands.map((brand) => brand.name).toList(),
       );
 
       if (!mounted) {
@@ -286,8 +302,6 @@ class _HomeScreenState extends State<HomeScreen> {
       }
 
       setState(() {
-        _mapCenter = camera.target;
-        _mapZoom = camera.zoom;
         _nearbyRadiusMeters = radiusMeters;
         _lastNearbyFetchKey = fetchKey;
         _mapError = null;
@@ -322,7 +336,22 @@ class _HomeScreenState extends State<HomeScreen> {
     setState(() {
       _metric = metric;
     });
-    _fetchDeals();
+    _fetchTopDeals();
+  }
+
+  String? _brandSlugForPlace(NearbyPlace place) {
+    final nearbySlug = place.brandSlug?.trim();
+    if (nearbySlug != null && nearbySlug.isNotEmpty) {
+      return nearbySlug;
+    }
+
+    final brandName = place.brand.trim();
+    for (final brand in _trackedBrands) {
+      if (brand.name.toLowerCase() == brandName.toLowerCase()) {
+        return brand.slug;
+      }
+    }
+    return null;
   }
 
   Future<void> _onMarkerSelected(NearbyPlace place) async {
@@ -339,7 +368,10 @@ class _HomeScreenState extends State<HomeScreen> {
     }
 
     final brandOrName = place.brand.isNotEmpty ? place.brand : place.name;
-    await _fetchDeals(brand: brandOrName, foodOverride: brandOrName);
+    await _fetchTopDeals(
+      brandSlug: _brandSlugForPlace(place),
+      foodOverride: brandOrName,
+    );
   }
 
   void _clearSelectedPlace() {
@@ -349,10 +381,10 @@ class _HomeScreenState extends State<HomeScreen> {
     setState(() {
       _selectedPlace = null;
     });
-    _fetchDeals();
+    _fetchTopDeals();
   }
 
-  String? _platformForDeal(DealResult deal) {
+  String? _platformForDeal(DealSummary deal) {
     final platformSlug = (deal.platformSlug ?? '').toLowerCase();
     if (platformSlug.contains('doordash')) {
       return 'doordash';
@@ -379,7 +411,7 @@ class _HomeScreenState extends State<HomeScreen> {
         .replaceAll(RegExp(r'\s+'), '-');
   }
 
-  Future<void> _openDealFromFeed(DealResult deal) async {
+  Future<void> _openDealFromFeed(DealSummary deal) async {
     final platform = _platformForDeal(deal);
     if (platform == null) {
       if (!mounted) {
@@ -392,6 +424,7 @@ class _HomeScreenState extends State<HomeScreen> {
             deal: deal,
             accessToken: widget.accessToken,
             metric: _metric,
+            apiService: _apiService,
           ),
         ),
       );
@@ -429,13 +462,14 @@ class _HomeScreenState extends State<HomeScreen> {
             deal: deal,
             accessToken: widget.accessToken,
             metric: _metric,
+            apiService: _apiService,
           ),
         ),
       );
     }
   }
 
-  List<DealResult> _mapDeals() {
+  List<DealSummary> _mapDeals() {
     if (_selectedPlace != null) {
       return _deals;
     }
@@ -558,7 +592,7 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget _buildDealCard(DealResult deal, {VoidCallback? onTap}) {
+  Widget _buildDealCard(DealSummary deal, {VoidCallback? onTap}) {
     final calorieText = deal.calories != null
         ? deal.calories!.toStringAsFixed(0)
         : '--';
@@ -969,58 +1003,69 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget _buildMapListPage() {
     final topInset = MediaQuery.of(context).padding.top;
 
-    final markers = <Marker>{
+    final markers = <Marker>[
       Marker(
-        markerId: const MarkerId('current-location'),
-        position: _mapCenter,
-        infoWindow: const InfoWindow(title: 'You are here'),
-        icon: BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueAzure),
+        point: _mapCenter,
+        width: 36,
+        height: 36,
+        child: Container(
+          decoration: BoxDecoration(
+            color: Colors.lightBlueAccent,
+            shape: BoxShape.circle,
+            border: Border.all(color: white, width: 2),
+          ),
+          child: const Icon(Icons.my_location, color: white, size: 18),
+        ),
       ),
       ..._nearbyRestaurants.map((place) {
-        final id = 'nearby-${place.latitude}-${place.longitude}';
         final isSelected =
             _selectedPlace != null &&
             _selectedPlace!.latitude == place.latitude &&
             _selectedPlace!.longitude == place.longitude;
         return Marker(
-          markerId: MarkerId(id),
-          position: LatLng(place.latitude, place.longitude),
-          infoWindow: InfoWindow(title: place.name),
-          icon: BitmapDescriptor.defaultMarkerWithHue(
-            isSelected ? BitmapDescriptor.hueOrange : BitmapDescriptor.hueRed,
+          point: LatLng(place.latitude, place.longitude),
+          width: 44,
+          height: 44,
+          child: GestureDetector(
+            onTap: () => _onMarkerSelected(place),
+            child: Icon(
+              Icons.location_on,
+              size: 40,
+              color: isSelected ? Colors.deepOrange : Colors.redAccent,
+            ),
           ),
-          onTap: () => _onMarkerSelected(place),
         );
       }),
-    };
+    ];
 
     return Stack(
       children: [
         Positioned.fill(
-          child: GoogleMap(
-            initialCameraPosition: CameraPosition(
-              target: _mapCenter,
-              zoom: 13.2,
+          child: FlutterMap(
+            mapController: _mapController,
+            options: MapOptions(
+              initialCenter: _mapCenter,
+              initialZoom: 13.2,
+              onPositionChanged: (camera, hasGesture) {
+                final nextCenter = camera.center;
+                final nextZoom = camera.zoom;
+                if (nextCenter == _mapCenter && nextZoom == _mapZoom) {
+                  return;
+                }
+                _mapCenter = nextCenter;
+                _mapZoom = nextZoom;
+                if (hasGesture) {
+                  _refreshNearbyForCamera();
+                }
+              },
             ),
-            markers: markers,
-            myLocationEnabled: true,
-            myLocationButtonEnabled: false,
-            zoomControlsEnabled: false,
-            mapToolbarEnabled: false,
-            onMapCreated: (controller) {
-              _googleMapController = controller;
-              _lastCameraPosition = CameraPosition(
-                target: _mapCenter,
-                zoom: _mapZoom,
-              );
-            },
-            onCameraMove: (position) {
-              _lastCameraPosition = position;
-              _mapZoom = position.zoom;
-            },
-            onCameraIdle: () {
-              _refreshNearbyForCamera();
-            },
+            children: [
+              TileLayer(
+                urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                userAgentPackageName: 'com.aadit.foodeals',
+              ),
+              MarkerLayer(markers: markers),
+            ],
           ),
         ),
         Positioned(
@@ -1161,7 +1206,9 @@ class _HomeScreenState extends State<HomeScreen> {
                                         ),
                                         subtitle: Text(
                                           (place.address != null &&
-                                                  place.address!.trim().isNotEmpty)
+                                                  place.address!
+                                                      .trim()
+                                                      .isNotEmpty)
                                               ? place.address!
                                               : '${place.latitude.toStringAsFixed(4)}, ${place.longitude.toStringAsFixed(4)}',
                                           style: body.copyWith(
@@ -1229,7 +1276,9 @@ class _HomeScreenState extends State<HomeScreen> {
         index: _selectedTab,
         children: [
           _buildSearchHomePage(),
-          _buildMapListPage(),
+          widget.enableMap
+              ? _buildMapListPage()
+              : const Center(child: Text('Map disabled for tests')),
           const Center(child: Text('Saved (placeholder)')),
           const Center(child: Text('More (placeholder)')),
         ],
