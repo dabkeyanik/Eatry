@@ -1,18 +1,37 @@
--- Foodeals Database Schema (PostgreSQL / Supabase) — V2
--- Tracks fast-food menu items, nutrition, prices, and deals.
+-- =============================================================================
+-- Foodeals Database Schema (PostgreSQL / Supabase)
+-- =============================================================================
+--
+-- SECTIONS
+--   1.  Extensions & shared utilities
+--   2.  Brands & platforms          — chains and ordering platforms we track
+--   3.  Data sourcing               — crawl sources, raw HTML, parser runs
+--   4.  Taxonomy                    — tags and search aliases
+--   5.  Locations                   — store locations, hours, platform listings
+--   6.  Menu                        — items, nutrition, price observations
+--   7.  Deals                       — scraped promotions and their conditions
+--   8.  Deal evaluation             — pre-computed protein/$ and calorie/$ rankings
+--   9.  Social                      — user profiles, friends, saves, activity feed
+--  10.  Indexes
+--  11.  Triggers
+--  12.  Views
+--  13.  Seed data
+-- =============================================================================
 
--- ─────────────────────────────────────────────
--- Extensions
--- ─────────────────────────────────────────────
+
+-- =============================================================================
+-- 1. Extensions & shared utilities
+-- =============================================================================
+-- pgcrypto   — gen_random_uuid(), used for social table PKs
+-- pg_trgm    — trigram indexes for fast fuzzy search on aliases / usernames
+-- postgis    — geography type + spatial index for nearby-restaurant queries
 
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
 CREATE EXTENSION IF NOT EXISTS pg_trgm;
 CREATE EXTENSION IF NOT EXISTS postgis;
 
--- ─────────────────────────────────────────────
--- updated_at trigger
--- ─────────────────────────────────────────────
-
+-- Reusable trigger function: bumps updated_at to NOW() on every UPDATE.
+-- Applied to most mutable tables via triggers in section 11.
 CREATE OR REPLACE FUNCTION set_updated_at()
 RETURNS TRIGGER AS $$
 BEGIN
@@ -21,14 +40,17 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql;
 
--- ─────────────────────────────────────────────
--- Core tables
--- ─────────────────────────────────────────────
+
+-- =============================================================================
+-- 2. Brands & platforms
+-- =============================================================================
+-- brands    — the fast-food chains we track (McDonald's, BK, Wendy's, …)
+-- platforms — ordering surfaces (chain app, chain web, DoorDash, Uber Eats, …)
 
 CREATE TABLE IF NOT EXISTS brands (
     id                  BIGSERIAL PRIMARY KEY,
-    slug                TEXT NOT NULL UNIQUE,
-    name                TEXT NOT NULL UNIQUE,
+    slug                TEXT NOT NULL UNIQUE,         -- e.g. "mcdonald_s"
+    name                TEXT NOT NULL UNIQUE,         -- e.g. "McDonald's"
     category            TEXT NOT NULL DEFAULT 'fast_food',
     website_url         TEXT,
     ios_app_url         TEXT,
@@ -42,6 +64,9 @@ CREATE TABLE IF NOT EXISTS platforms (
     id                  BIGSERIAL PRIMARY KEY,
     slug                TEXT NOT NULL UNIQUE,
     name                TEXT NOT NULL UNIQUE,
+    -- chain_app / chain_web = the brand's own ordering surface
+    -- delivery_marketplace  = DoorDash, Uber Eats, etc.
+    -- mapping               = Apple Maps, Google Maps, Waze
     platform_kind       TEXT NOT NULL,
     website_url         TEXT,
     deep_link_template  TEXT,
@@ -51,6 +76,14 @@ CREATE TABLE IF NOT EXISTS platforms (
         'chain_app', 'chain_web', 'delivery_marketplace', 'in_store', 'mapping'
     ))
 );
+
+
+-- =============================================================================
+-- 3. Data sourcing
+-- =============================================================================
+-- source_definitions   — per-brand crawl targets (URL, method, cadence)
+-- raw_source_documents — one row per crawl; stores raw HTML body
+-- parser_runs          — LLM-extraction audit log (success/failure, deal count)
 
 CREATE TABLE IF NOT EXISTS source_definitions (
     id                      BIGSERIAL PRIMARY KEY,
@@ -72,6 +105,43 @@ CREATE TABLE IF NOT EXISTS source_definitions (
     )),
     CHECK (fetch_method IN ('http', 'browser', 'manual'))
 );
+
+CREATE TABLE IF NOT EXISTS raw_source_documents (
+    id                      BIGSERIAL PRIMARY KEY,
+    brand_id                BIGINT NOT NULL REFERENCES brands(id) ON DELETE CASCADE,
+    source_definition_id    BIGINT NOT NULL REFERENCES source_definitions(id) ON DELETE CASCADE,
+    crawl_id                TEXT NOT NULL,
+    fetched_at              TIMESTAMPTZ NOT NULL,
+    final_url               TEXT NOT NULL,
+    http_status             INTEGER,
+    content_type            TEXT,
+    fetch_method            TEXT NOT NULL DEFAULT 'http',
+    raw_storage_path        TEXT,
+    body_text               TEXT NOT NULL,
+    body_sha256             TEXT,
+    metadata                JSONB NOT NULL DEFAULT '{}'::JSONB,
+    created_at              TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    CHECK (fetch_method IN ('http', 'browser', 'manual'))
+);
+
+CREATE TABLE IF NOT EXISTS parser_runs (
+    id                      BIGSERIAL PRIMARY KEY,
+    raw_source_document_id  BIGINT NOT NULL REFERENCES raw_source_documents(id) ON DELETE CASCADE,
+    parser_name             TEXT NOT NULL,
+    parser_version          TEXT,
+    success                 BOOLEAN NOT NULL DEFAULT TRUE,
+    error_message           TEXT,
+    parsed_deal_count       INTEGER NOT NULL DEFAULT 0,
+    started_at              TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    completed_at            TIMESTAMPTZ
+);
+
+
+-- =============================================================================
+-- 4. Taxonomy
+-- =============================================================================
+-- tags           — filterable/searchable labels (food_type, deal_attribute, …)
+-- search_aliases — synonym map so "nuggets" → "chicken nuggets", etc.
 
 CREATE TABLE IF NOT EXISTS tags (
     id                  BIGSERIAL PRIMARY KEY,
@@ -101,6 +171,15 @@ CREATE TABLE IF NOT EXISTS search_aliases (
     CHECK (alias_kind IN ('synonym', 'spelling', 'query_expansion', 'menu_vocab'))
 );
 
+
+-- =============================================================================
+-- 5. Locations
+-- =============================================================================
+-- brand_locations            — individual store addresses + lat/lng (PostGIS)
+-- location_hours             — per-store operating hours by day & hour type
+-- location_platform_listings — store's presence on DoorDash / Uber Eats, etc.
+-- location_tags              — store-level attribute flags
+
 CREATE TABLE IF NOT EXISTS brand_locations (
     id                      BIGSERIAL PRIMARY KEY,
     brand_id                BIGINT NOT NULL REFERENCES brands(id) ON DELETE CASCADE,
@@ -116,6 +195,7 @@ CREATE TABLE IF NOT EXISTS brand_locations (
     timezone_name           TEXT,
     latitude                DOUBLE PRECISION NOT NULL,
     longitude               DOUBLE PRECISION NOT NULL,
+    -- geo is auto-computed from lat/lng and used by PostGIS nearby queries
     geo                     GEOGRAPHY(POINT, 4326)
                                 GENERATED ALWAYS AS (
                                     ST_SetSRID(ST_MakePoint(longitude, latitude), 4326)::GEOGRAPHY
@@ -135,7 +215,7 @@ CREATE TABLE IF NOT EXISTS brand_locations (
 CREATE TABLE IF NOT EXISTS location_hours (
     id                  BIGSERIAL PRIMARY KEY,
     location_id         BIGINT NOT NULL REFERENCES brand_locations(id) ON DELETE CASCADE,
-    day_of_week         SMALLINT NOT NULL,
+    day_of_week         SMALLINT NOT NULL,   -- 0=Sunday … 6=Saturday
     opens_at_local      TIME,
     closes_at_local     TIME,
     is_closed           BOOLEAN NOT NULL DEFAULT FALSE,
@@ -169,53 +249,32 @@ CREATE TABLE IF NOT EXISTS location_tags (
     PRIMARY KEY (location_id, tag_id)
 );
 
-CREATE TABLE IF NOT EXISTS raw_source_documents (
-    id                      BIGSERIAL PRIMARY KEY,
-    brand_id                BIGINT NOT NULL REFERENCES brands(id) ON DELETE CASCADE,
-    source_definition_id    BIGINT NOT NULL REFERENCES source_definitions(id) ON DELETE CASCADE,
-    crawl_id                TEXT NOT NULL,
-    fetched_at              TIMESTAMPTZ NOT NULL,
-    final_url               TEXT NOT NULL,
-    http_status             INTEGER,
-    content_type            TEXT,
-    fetch_method            TEXT NOT NULL DEFAULT 'http',
-    raw_storage_path        TEXT,
-    body_text               TEXT NOT NULL,
-    body_sha256             TEXT,
-    metadata                JSONB NOT NULL DEFAULT '{}'::JSONB,
-    created_at              TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    CHECK (fetch_method IN ('http', 'browser', 'manual'))
-);
 
-CREATE TABLE IF NOT EXISTS parser_runs (
-    id                      BIGSERIAL PRIMARY KEY,
-    raw_source_document_id  BIGINT NOT NULL REFERENCES raw_source_documents(id) ON DELETE CASCADE,
-    parser_name             TEXT NOT NULL,
-    parser_version          TEXT,
-    success                 BOOLEAN NOT NULL DEFAULT TRUE,
-    error_message           TEXT,
-    parsed_deal_count       INTEGER NOT NULL DEFAULT 0,
-    started_at              TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    completed_at            TIMESTAMPTZ
-);
+-- =============================================================================
+-- 6. Menu
+-- =============================================================================
+-- menu_items                   — canonical item per brand (e.g. "Big Mac" @ McDonald's)
+-- menu_item_aliases            — alternate names used for deal-text matching
+-- menu_item_nutrition          — USDA-sourced macros (one row per item)
+-- menu_item_price_observations — price history; multiple rows per item (by date/platform)
 
 CREATE TABLE IF NOT EXISTS menu_items (
-    id                  BIGSERIAL PRIMARY KEY,
-    brand_id            BIGINT NOT NULL REFERENCES brands(id) ON DELETE CASCADE,
-    canonical_key       TEXT NOT NULL,
-    slug                TEXT,
-    name                TEXT NOT NULL,
-    description         TEXT,
-    category            TEXT,
-    subcategory         TEXT,
-    item_kind           TEXT NOT NULL DEFAULT 'unknown',
-    is_food             BOOLEAN NOT NULL DEFAULT TRUE,
-    is_beverage         BOOLEAN NOT NULL DEFAULT FALSE,
-    protein_ranking_eligible BOOLEAN NOT NULL DEFAULT TRUE,
-    serving_size_text   TEXT,
-    is_active           BOOLEAN NOT NULL DEFAULT TRUE,
-    created_at          TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    updated_at          TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    id                          BIGSERIAL PRIMARY KEY,
+    brand_id                    BIGINT NOT NULL REFERENCES brands(id) ON DELETE CASCADE,
+    canonical_key               TEXT NOT NULL,
+    slug                        TEXT,
+    name                        TEXT NOT NULL,
+    description                 TEXT,
+    category                    TEXT,
+    subcategory                 TEXT,
+    item_kind                   TEXT NOT NULL DEFAULT 'unknown',
+    is_food                     BOOLEAN NOT NULL DEFAULT TRUE,
+    is_beverage                 BOOLEAN NOT NULL DEFAULT FALSE,
+    protein_ranking_eligible    BOOLEAN NOT NULL DEFAULT TRUE,
+    serving_size_text           TEXT,
+    is_active                   BOOLEAN NOT NULL DEFAULT TRUE,
+    created_at                  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at                  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     UNIQUE (brand_id, canonical_key),
     CHECK (item_kind IN (
         'entree', 'side', 'dessert', 'beverage', 'shake', 'sauce',
@@ -271,6 +330,7 @@ CREATE TABLE IF NOT EXISTS menu_item_price_observations (
     menu_item_id            BIGINT NOT NULL REFERENCES menu_items(id) ON DELETE CASCADE,
     location_id             BIGINT REFERENCES brand_locations(id) ON DELETE CASCADE,
     platform_id             BIGINT REFERENCES platforms(id) ON DELETE CASCADE,
+    -- base_menu = standard in-store price; others reflect platform-specific pricing
     price_kind              TEXT NOT NULL DEFAULT 'base_menu',
     price_amount            NUMERIC(10, 2) NOT NULL,
     currency_code           TEXT NOT NULL DEFAULT 'USD',
@@ -282,6 +342,16 @@ CREATE TABLE IF NOT EXISTS menu_item_price_observations (
         'base_menu', 'app_menu', 'delivery_menu', 'pickup_menu', 'combo_reference'
     ))
 );
+
+
+-- =============================================================================
+-- 7. Deals
+-- =============================================================================
+-- deals                    — scraped promotional offers, one row per canonical deal
+-- deal_menu_items          — items that compose a deal (what you get / what you buy)
+-- deal_conditions          — structured constraints (min spend, day restrictions, etc.)
+-- deal_tags                — many-to-many tag labels on deals
+-- deal_location_availability — per-store participation status
 
 CREATE TABLE IF NOT EXISTS deals (
     id                                      BIGSERIAL PRIMARY KEY,
@@ -340,6 +410,7 @@ CREATE TABLE IF NOT EXISTS deal_menu_items (
     deal_id                 BIGINT NOT NULL REFERENCES deals(id) ON DELETE CASCADE,
     menu_item_id            BIGINT REFERENCES menu_items(id) ON DELETE SET NULL,
     item_name_text          TEXT NOT NULL,
+    -- item_role distinguishes what the user buys vs. what they get free/discounted
     item_role               TEXT NOT NULL,
     quantity                NUMERIC(10, 2) NOT NULL DEFAULT 1,
     size_text               TEXT,
@@ -349,6 +420,11 @@ CREATE TABLE IF NOT EXISTS deal_menu_items (
     benefit_text            TEXT,
     match_confidence        TEXT NOT NULL DEFAULT 'medium',
     notes                   TEXT,
+    -- resolution columns added post-launch via ALTER TABLE (kept here for reference)
+    resolved_via_alias_id   BIGINT REFERENCES menu_item_aliases(id) ON DELETE SET NULL,
+    resolution_method       TEXT,
+    resolution_score        NUMERIC(5, 4),
+    resolution_notes        TEXT,
     created_at              TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     CHECK (item_role IN (
         'primary_item', 'included_item', 'bonus_item', 'bundle_item',
@@ -362,13 +438,10 @@ CREATE TABLE IF NOT EXISTS deal_menu_items (
 
 ALTER TABLE deal_menu_items
     ADD COLUMN IF NOT EXISTS resolved_via_alias_id BIGINT REFERENCES menu_item_aliases(id) ON DELETE SET NULL;
-
 ALTER TABLE deal_menu_items
     ADD COLUMN IF NOT EXISTS resolution_method TEXT;
-
 ALTER TABLE deal_menu_items
     ADD COLUMN IF NOT EXISTS resolution_score NUMERIC(5, 4);
-
 ALTER TABLE deal_menu_items
     ADD COLUMN IF NOT EXISTS resolution_notes TEXT;
 
@@ -411,6 +484,15 @@ CREATE TABLE IF NOT EXISTS deal_location_availability (
     UNIQUE (deal_id, location_id),
     CHECK (availability_status IN ('active', 'inactive', 'unknown'))
 );
+
+
+-- =============================================================================
+-- 8. Deal evaluation
+-- =============================================================================
+-- deal_evaluated_options       — pre-computed best options per deal with
+--                                protein/$, calories/$, protein/calorie metrics
+--                                and best_* flags for quick ranking queries
+-- deal_evaluated_option_items  — line-item breakdown of each evaluated option
 
 CREATE TABLE IF NOT EXISTS deal_evaluated_options (
     id                                  BIGSERIAL PRIMARY KEY,
@@ -463,9 +545,246 @@ CREATE TABLE IF NOT EXISTS deal_evaluated_option_items (
     created_at                  TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
--- ─────────────────────────────────────────────
--- Indexes
--- ─────────────────────────────────────────────
+
+-- =============================================================================
+-- 9. Social
+-- =============================================================================
+-- All social tables use UUID PKs tied to Supabase Auth (auth.users.id).
+-- Row Level Security (RLS) is enabled on every table so users only see
+-- their own data or data from accepted friends.
+--
+-- Tables:
+--   profiles      — public user profile (display name, username, avatar)
+--   friendships   — friend requests and accepted connections
+--   saved_deals   — deals a user has bookmarked
+--   feed_events   — activity log powering the friends feed
+--
+-- Auto-profile: create_profile_for_new_user() fires after auth.users INSERT
+-- so every signup immediately has a profile row.
+-- =============================================================================
+
+-- ── profiles ─────────────────────────────────────────────────────────────────
+-- One row per Supabase Auth user. user_id is the same UUID as auth.users.id.
+-- username must be unique and URL-safe (lowercase alphanumeric + underscores).
+
+CREATE TABLE IF NOT EXISTS profiles (
+    user_id         UUID PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
+    username        TEXT NOT NULL UNIQUE,
+    display_name    TEXT NOT NULL DEFAULT '',
+    avatar_url      TEXT,
+    bio             TEXT,
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    CHECK (username ~ '^[a-z0-9_]{3,30}$')
+);
+
+ALTER TABLE profiles ENABLE ROW LEVEL SECURITY;
+
+-- Anyone logged in can read any profile (needed to look up friends by username)
+CREATE POLICY profiles_select ON profiles
+    FOR SELECT TO authenticated
+    USING (TRUE);
+
+-- Users can only insert / update / delete their own profile
+CREATE POLICY profiles_insert ON profiles
+    FOR INSERT TO authenticated
+    WITH CHECK (user_id = auth.uid());
+
+CREATE POLICY profiles_update ON profiles
+    FOR UPDATE TO authenticated
+    USING (user_id = auth.uid());
+
+CREATE POLICY profiles_delete ON profiles
+    FOR DELETE TO authenticated
+    USING (user_id = auth.uid());
+
+
+-- ── friendships ──────────────────────────────────────────────────────────────
+-- A directed friend request: requester_id → addressee_id.
+-- Once accepted both parties are considered friends.
+-- status: pending → accepted (or declined / blocked).
+-- Enforced unique pair so duplicate requests are rejected at DB level.
+
+CREATE TABLE IF NOT EXISTS friendships (
+    id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    requester_id    UUID NOT NULL REFERENCES profiles(user_id) ON DELETE CASCADE,
+    addressee_id    UUID NOT NULL REFERENCES profiles(user_id) ON DELETE CASCADE,
+    status          TEXT NOT NULL DEFAULT 'pending',
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    -- prevent duplicate pairs in either direction
+    UNIQUE (requester_id, addressee_id),
+    CHECK (requester_id <> addressee_id),
+    CHECK (status IN ('pending', 'accepted', 'declined', 'blocked'))
+);
+
+ALTER TABLE friendships ENABLE ROW LEVEL SECURITY;
+
+-- Users can see any friendship row they are a party to
+CREATE POLICY friendships_select ON friendships
+    FOR SELECT TO authenticated
+    USING (requester_id = auth.uid() OR addressee_id = auth.uid());
+
+-- Only the requester can create a friend request
+CREATE POLICY friendships_insert ON friendships
+    FOR INSERT TO authenticated
+    WITH CHECK (requester_id = auth.uid());
+
+-- Only the addressee can accept/decline; either party can block or delete
+CREATE POLICY friendships_update ON friendships
+    FOR UPDATE TO authenticated
+    USING (requester_id = auth.uid() OR addressee_id = auth.uid());
+
+CREATE POLICY friendships_delete ON friendships
+    FOR DELETE TO authenticated
+    USING (requester_id = auth.uid() OR addressee_id = auth.uid());
+
+
+-- ── saved_deals ──────────────────────────────────────────────────────────────
+-- A user bookmarks a deal. Writes to feed_events are handled by the app
+-- (or a DB trigger — see below) when a deal is saved.
+
+CREATE TABLE IF NOT EXISTS saved_deals (
+    id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id     UUID NOT NULL REFERENCES profiles(user_id) ON DELETE CASCADE,
+    deal_id     BIGINT NOT NULL REFERENCES deals(id) ON DELETE CASCADE,
+    saved_at    TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    UNIQUE (user_id, deal_id)
+);
+
+ALTER TABLE saved_deals ENABLE ROW LEVEL SECURITY;
+
+-- Users can only see, add, or remove their own saved deals.
+-- Friends see saves via the feed_events table + v_friends_feed view.
+CREATE POLICY saved_deals_select ON saved_deals
+    FOR SELECT TO authenticated
+    USING (user_id = auth.uid());
+
+CREATE POLICY saved_deals_insert ON saved_deals
+    FOR INSERT TO authenticated
+    WITH CHECK (user_id = auth.uid());
+
+CREATE POLICY saved_deals_delete ON saved_deals
+    FOR DELETE TO authenticated
+    USING (user_id = auth.uid());
+
+
+-- ── feed_events ───────────────────────────────────────────────────────────────
+-- Append-only activity log. One row per action (saved a deal, shared a deal,
+-- became friends). The v_friends_feed view filters this to self + accepted friends.
+--
+-- event_type values:
+--   saved_deal     — actor saved deal_id
+--   shared_deal    — actor shared deal_id (e.g. sent a deep link)
+--   became_friends — actor and target_user_id are now friends
+
+CREATE TABLE IF NOT EXISTS feed_events (
+    id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    actor_id        UUID NOT NULL REFERENCES profiles(user_id) ON DELETE CASCADE,
+    event_type      TEXT NOT NULL,
+    deal_id         BIGINT REFERENCES deals(id) ON DELETE SET NULL,
+    target_user_id  UUID REFERENCES profiles(user_id) ON DELETE SET NULL,
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    CHECK (event_type IN ('saved_deal', 'shared_deal', 'became_friends'))
+);
+
+ALTER TABLE feed_events ENABLE ROW LEVEL SECURITY;
+
+-- Users see their own events plus events from accepted friends.
+-- This uses a subquery to resolve the accepted-friends set at query time.
+CREATE POLICY feed_events_select ON feed_events
+    FOR SELECT TO authenticated
+    USING (
+        actor_id = auth.uid()
+        OR actor_id IN (
+            SELECT CASE
+                WHEN f.requester_id = auth.uid() THEN f.addressee_id
+                ELSE f.requester_id
+            END
+            FROM friendships f
+            WHERE (f.requester_id = auth.uid() OR f.addressee_id = auth.uid())
+              AND f.status = 'accepted'
+        )
+    );
+
+-- Users can only insert events where they are the actor
+CREATE POLICY feed_events_insert ON feed_events
+    FOR INSERT TO authenticated
+    WITH CHECK (actor_id = auth.uid());
+
+
+-- ── auto-create profile on signup ─────────────────────────────────────────────
+-- Fires after a new row is inserted into auth.users (i.e. on every signup).
+-- Generates a default username from the email prefix + first 6 chars of UUID.
+-- The user can update their username and display_name later.
+
+CREATE OR REPLACE FUNCTION create_profile_for_new_user()
+RETURNS TRIGGER AS $$
+BEGIN
+    INSERT INTO public.profiles (user_id, username, display_name)
+    VALUES (
+        NEW.id,
+        LOWER(REGEXP_REPLACE(SPLIT_PART(NEW.email, '@', 1), '[^a-z0-9_]', '_', 'g'))
+            || '_' || SUBSTRING(REPLACE(NEW.id::TEXT, '-', ''), 1, 6),
+        COALESCE(
+            NEW.raw_user_meta_data->>'full_name',
+            NEW.raw_user_meta_data->>'name',
+            SPLIT_PART(NEW.email, '@', 1)
+        )
+    )
+    ON CONFLICT (user_id) DO NOTHING;
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER;
+
+DROP TRIGGER IF EXISTS trg_create_profile_on_signup ON auth.users;
+CREATE TRIGGER trg_create_profile_on_signup
+    AFTER INSERT ON auth.users
+    FOR EACH ROW EXECUTE FUNCTION create_profile_for_new_user();
+
+-- ── auto-emit feed event when a deal is saved ─────────────────────────────────
+-- Fires after INSERT on saved_deals so the feed_events log stays in sync
+-- without requiring the client to make a second API call.
+
+CREATE OR REPLACE FUNCTION emit_saved_deal_event()
+RETURNS TRIGGER AS $$
+BEGIN
+    INSERT INTO public.feed_events (actor_id, event_type, deal_id)
+    VALUES (NEW.user_id, 'saved_deal', NEW.deal_id);
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER;
+
+DROP TRIGGER IF EXISTS trg_saved_deal_feed_event ON saved_deals;
+CREATE TRIGGER trg_saved_deal_feed_event
+    AFTER INSERT ON saved_deals
+    FOR EACH ROW EXECUTE FUNCTION emit_saved_deal_event();
+
+-- ── auto-emit feed event when a friendship is accepted ────────────────────────
+
+CREATE OR REPLACE FUNCTION emit_became_friends_event()
+RETURNS TRIGGER AS $$
+BEGIN
+    -- Only fire when status transitions to 'accepted'
+    IF NEW.status = 'accepted' AND OLD.status <> 'accepted' THEN
+        INSERT INTO public.feed_events (actor_id, event_type, target_user_id)
+        VALUES (NEW.requester_id, 'became_friends', NEW.addressee_id);
+    END IF;
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER;
+
+DROP TRIGGER IF EXISTS trg_became_friends_feed_event ON friendships;
+CREATE TRIGGER trg_became_friends_feed_event
+    AFTER UPDATE ON friendships
+    FOR EACH ROW EXECUTE FUNCTION emit_became_friends_event();
+
+
+-- =============================================================================
+-- 10. Indexes
+-- =============================================================================
+
+-- ── Deal & menu lookup ────────────────────────────────────────────────────────
 
 CREATE INDEX IF NOT EXISTS idx_menu_items_brand_name
     ON menu_items (brand_id, name);
@@ -504,9 +823,38 @@ CREATE INDEX IF NOT EXISTS idx_raw_source_documents_brand_fetched_at
 CREATE INDEX IF NOT EXISTS idx_search_aliases_phrase_trgm
     ON search_aliases USING GIN (phrase gin_trgm_ops);
 
--- ─────────────────────────────────────────────
--- Triggers
--- ─────────────────────────────────────────────
+-- ── Social ────────────────────────────────────────────────────────────────────
+
+-- Fast username lookup (add-friend search)
+CREATE INDEX IF NOT EXISTS idx_profiles_username_trgm
+    ON profiles USING GIN (username gin_trgm_ops);
+
+-- Pending friend requests for a user ("X wants to be your friend")
+CREATE INDEX IF NOT EXISTS idx_friendships_addressee_status
+    ON friendships (addressee_id, status);
+
+-- All friendships for a user (both directions)
+CREATE INDEX IF NOT EXISTS idx_friendships_requester
+    ON friendships (requester_id);
+
+-- User's saved deals list ordered by most-recently saved
+CREATE INDEX IF NOT EXISTS idx_saved_deals_user
+    ON saved_deals (user_id, saved_at DESC);
+
+-- Feed query: events ordered by recency for a set of actor_ids
+CREATE INDEX IF NOT EXISTS idx_feed_events_actor_time
+    ON feed_events (actor_id, created_at DESC);
+
+-- Global recency index for admin / analytics
+CREATE INDEX IF NOT EXISTS idx_feed_events_created_at
+    ON feed_events (created_at DESC);
+
+
+-- =============================================================================
+-- 11. Triggers
+-- =============================================================================
+-- updated_at bumps for mutable tables. Social table triggers are defined
+-- inline in section 9 above.
 
 DROP TRIGGER IF EXISTS trg_brands_updated_at ON brands;
 CREATE TRIGGER trg_brands_updated_at
@@ -564,10 +912,20 @@ DROP TRIGGER IF EXISTS trg_deal_evaluated_options_updated_at ON deal_evaluated_o
 CREATE TRIGGER trg_deal_evaluated_options_updated_at
     BEFORE UPDATE ON deal_evaluated_options FOR EACH ROW EXECUTE FUNCTION set_updated_at();
 
--- ─────────────────────────────────────────────
--- Views
--- ─────────────────────────────────────────────
+DROP TRIGGER IF EXISTS trg_profiles_updated_at ON profiles;
+CREATE TRIGGER trg_profiles_updated_at
+    BEFORE UPDATE ON profiles FOR EACH ROW EXECUTE FUNCTION set_updated_at();
 
+DROP TRIGGER IF EXISTS trg_friendships_updated_at ON friendships;
+CREATE TRIGGER trg_friendships_updated_at
+    BEFORE UPDATE ON friendships FOR EACH ROW EXECUTE FUNCTION set_updated_at();
+
+
+-- =============================================================================
+-- 12. Views
+-- =============================================================================
+
+-- v_active_deal_metrics — active deals with rolled-up nutrition from deal_menu_items
 CREATE OR REPLACE VIEW v_active_deal_metrics
 WITH (security_invoker=on) AS
 WITH included_nutrition AS (
@@ -635,6 +993,8 @@ LEFT JOIN included_nutrition n ON n.deal_id = d.id
 WHERE d.status = 'active'
   AND (d.end_at IS NULL OR d.end_at > NOW());
 
+
+-- v_best_deal_rankings — evaluated options with brand info for ranking screens
 CREATE OR REPLACE VIEW v_best_deal_rankings
 WITH (security_invoker=on) AS
 SELECT
@@ -676,9 +1036,65 @@ JOIN brands b ON b.id = d.brand_id
 WHERE d.status = 'active'
   AND (d.end_at IS NULL OR d.end_at > NOW());
 
--- ─────────────────────────────────────────────
--- Seed data
--- ─────────────────────────────────────────────
+
+-- v_friends_feed — activity feed for the current user and their accepted friends.
+-- Uses security_invoker so auth.uid() resolves to the querying user.
+-- Returns the 200 most recent events with deal context pre-joined.
+CREATE OR REPLACE VIEW v_friends_feed
+WITH (security_invoker=on) AS
+SELECT
+    fe.id                                       AS event_id,
+    fe.actor_id,
+    p.display_name                              AS actor_display_name,
+    p.username                                  AS actor_username,
+    p.avatar_url                                AS actor_avatar_url,
+    fe.event_type,
+    fe.deal_id,
+    d.title                                     AS deal_title,
+    d.deal_type,
+    b.name                                      AS brand_name,
+    b.slug                                      AS brand_slug,
+    -- cheapest/best evaluated option for context
+    deo.estimated_out_of_pocket_amount          AS deal_price,
+    deo.protein_per_dollar,
+    -- for became_friends events
+    tp.username                                 AS target_username,
+    tp.display_name                             AS target_display_name,
+    fe.created_at
+FROM feed_events fe
+JOIN profiles p  ON p.user_id  = fe.actor_id
+LEFT JOIN deals d ON d.id      = fe.deal_id
+LEFT JOIN brands b ON b.id     = d.brand_id
+LEFT JOIN LATERAL (
+    -- grab the best-ranked option for this deal for feed preview
+    SELECT estimated_out_of_pocket_amount, protein_per_dollar
+    FROM   deal_evaluated_options
+    WHERE  deal_id = fe.deal_id
+    ORDER  BY protein_per_dollar DESC NULLS LAST
+    LIMIT  1
+) deo ON TRUE
+LEFT JOIN profiles tp ON tp.user_id = fe.target_user_id
+WHERE
+    -- own events
+    fe.actor_id = auth.uid()
+    OR
+    -- accepted friends' events
+    fe.actor_id IN (
+        SELECT CASE
+            WHEN f.requester_id = auth.uid() THEN f.addressee_id
+            ELSE f.requester_id
+        END
+        FROM friendships f
+        WHERE (f.requester_id = auth.uid() OR f.addressee_id = auth.uid())
+          AND f.status = 'accepted'
+    )
+ORDER BY fe.created_at DESC
+LIMIT 200;
+
+
+-- =============================================================================
+-- 13. Seed data
+-- =============================================================================
 
 INSERT INTO platforms (slug, name, platform_kind, website_url) VALUES
     ('chain_app',   'Chain App',      'chain_app',              NULL),

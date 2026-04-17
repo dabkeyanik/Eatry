@@ -28,6 +28,7 @@ from apiv2 import (
     _to_deal_summary as to_evaluated_deal_summary,
     _to_deal_option as to_evaluated_deal_option,
 )
+from social import router as social_router
 
 log = get_logger("foodeals.api")
 
@@ -46,6 +47,9 @@ async def lifespan(app: FastAPI):
 app = FastAPI(title="Foodeals API", version="1.0.0", lifespan=lifespan)
 app.state.limiter = limiter
 app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
+
+# ── social routes ─────────────────────────────────────────────────────────────
+app.include_router(social_router)
 
 
 # ── middleware ────────────────────────────────────────────────────────────────
