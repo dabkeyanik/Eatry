@@ -491,7 +491,7 @@ def get_deal_detail(
             if not option_rows:
                 raise HTTPException(404, detail="No evaluated options for this deal")
 
-            option_ids = [str(r["option_id"]) for r in option_rows]
+            option_ids = [r["option_id"] for r in option_rows]  # keep as int — bigint column
             cur.execute(items_sql, {"option_ids": option_ids})
             item_rows = [dict(r) for r in cur.fetchall()]
 
@@ -575,67 +575,6 @@ def get_brand_deals(
         offset=offset,
         results=[_to_deal_summary(r) for r in rows],
     )
-
-#-- auth --
-
-# ── request / response models ─────────────────────────────────────────────────
-
-class AuthRequest(BaseModel):
-    email: str
-    password: str
-
-
-class RefreshRequest(BaseModel):
-    refresh_token: str
-
-# ── auth endpoints (public) ───────────────────────────────────────────────────
-
-@app.post("/auth/signup", status_code=201)
-@limiter.limit("5/minute")
-def signup(request: Request, body: AuthRequest):
-    """Create a new user account."""
-    return auth.supabase_signup(body.email, body.password)
-
-
-@app.post("/auth/login")
-@limiter.limit("10/minute")
-def login(request: Request, body: AuthRequest):
-    """Login and receive a JWT access token and refresh token."""
-    data = auth.supabase_login(body.email, body.password)
-    return {
-        "access_token":  data["access_token"],
-        "refresh_token": data["refresh_token"],
-        "token_type":    "bearer",
-        "expires_in":    data.get("expires_in"),
-    }
-
-
-@app.post("/auth/refresh")
-@limiter.limit("20/minute")
-def refresh(request: Request, body: RefreshRequest):
-    """Exchange a refresh token for a new access token."""
-    data = auth.supabase_refresh(body.refresh_token)
-    return {
-        "access_token":  data["access_token"],
-        "refresh_token": data["refresh_token"],
-        "token_type":    "bearer",
-        "expires_in":    data.get("expires_in"),
-    }
-
-
-@app.post("/auth/logout", status_code=204)
-def logout(credentials: auth.HTTPAuthorizationCredentials = Security(auth.security)):
-    """Invalidate the current session."""
-    auth.supabase_logout(credentials.credentials)
-    return None
-
-
-# ── health check (public) ─────────────────────────────────────────────────────
-
-@app.get("/health")
-def health():
-    """Returns 200 if the server is running."""
-    return {"status": "ok"}
 
 
 if __name__ == "__main__":

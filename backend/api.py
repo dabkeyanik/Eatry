@@ -661,7 +661,7 @@ def get_deal_detail_v2(
             if not option_rows:
                 raise HTTPException(404, detail="No evaluated options for this deal")
 
-            option_ids = [str(r["option_id"]) for r in option_rows]
+            option_ids = [r["option_id"] for r in option_rows]  # keep as int — bigint column
             cur.execute(items_sql, {"option_ids": option_ids})
             item_rows = [dict(r) for r in cur.fetchall()]
 
