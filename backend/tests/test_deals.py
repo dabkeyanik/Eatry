@@ -19,10 +19,26 @@ def test_deals_requires_auth(client):
 
 # ── input validation ──────────────────────────────────────────────────────────
 
-def test_deals_missing_food_param(authed_client):
-    """food is required — FastAPI should return 422 Unprocessable Entity."""
-    resp = authed_client.get("/deals")
-    assert resp.status_code == 422
+def test_deals_no_food_param_returns_all(authed_client):
+    """Omitting food should return deals across all items, not a 422."""
+    with mock.patch("api.query_deals", return_value=[FAKE_ROW]) as mock_qd:
+        resp = authed_client.get("/deals")
+    assert resp.status_code == 200
+    assert mock_qd.call_args[0][0] is None  # food passed as None
+
+
+def test_deals_no_food_empty_food_query_in_response(authed_client):
+    """food_query in response should be empty string when food is omitted."""
+    with mock.patch("api.query_deals", return_value=[FAKE_ROW]):
+        resp = authed_client.get("/deals")
+    assert resp.json()["food_query"] == ""
+
+
+def test_deals_no_food_404_when_no_results(authed_client):
+    with mock.patch("api.query_deals", return_value=[]):
+        resp = authed_client.get("/deals")
+    assert resp.status_code == 404
+    assert resp.json()["detail"] == "No deals found"
 
 
 def test_deals_invalid_metric(authed_client):
@@ -138,3 +154,33 @@ def test_deals_brand_filter_forwarded(authed_client):
 
     assert resp.status_code == 200
     assert query_mock.call_args.kwargs["brand"] == "Wendy's"
+
+
+def test_deals_brand_filter_without_food(authed_client):
+    """Brand filter should work even when food is omitted."""
+    with mock.patch("api.query_deals", return_value=[FAKE_ROW]) as query_mock:
+        resp = authed_client.get("/deals", params={"brand": "McDonald's"})
+
+    assert resp.status_code == 200
+    call_args = query_mock.call_args
+    assert call_args[0][0] is None           # food is None
+    assert call_args.kwargs["brand"] == "McDonald's"
+
+
+def test_deals_brand_filter_narrows_results(authed_client):
+    """Results should only contain items from the requested brand."""
+    mcdonalds_row = {**FAKE_ROW, "brand": "McDonald's"}
+    with mock.patch("api.query_deals", return_value=[mcdonalds_row]):
+        resp = authed_client.get("/deals", params={"food": "burger", "brand": "McDonald's"})
+
+    assert resp.status_code == 200
+    for result in resp.json()["results"]:
+        assert result["brand"] == "McDonald's"
+
+
+def test_deals_brand_filter_no_match_returns_404(authed_client):
+    """A brand that matches nothing should return 404, not an empty list."""
+    with mock.patch("api.query_deals", return_value=[]):
+        resp = authed_client.get("/deals", params={"food": "burger", "brand": "UnknownBrand"})
+
+    assert resp.status_code == 404

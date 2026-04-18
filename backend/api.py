@@ -75,8 +75,10 @@ def get_db():
         db.release_connection(con)
 
 
-def sanitize_food(food: str) -> str:
-    """Strip non-alphanumeric characters and cap length."""
+def sanitize_food(food: str | None) -> str | None:
+    """Strip non-alphanumeric characters and cap length. Returns None if no query provided."""
+    if food is None:
+        return None
     food = re.sub(r"[^\w\s]", "", food).strip()
     if not food:
         raise HTTPException(status_code=400, detail="Invalid food search term")
@@ -317,20 +319,30 @@ out center {max(limit * 2, 30)};
 
 
 def query_deals(
-    food: str,
+    food: str | None,
     metric: str,
     top_n: int,
     offset: int,
     brand: str | None = None,
 ) -> list[dict]:
     value_col = METRICS[metric]
-    brand_clause = ""
     params: dict[str, str | int] = {
-        "q": f"%{food}%",
         "top_n": top_n,
         "offset": offset,
     }
 
+    food_clause = ""
+    if food:
+        food_clause = """
+              AND (
+                mi.name        ILIKE %(q)s
+                OR b.name      ILIKE %(q)s
+                OR mi.category ILIKE %(q)s
+                OR mi.description ILIKE %(q)s
+              )"""
+        params["q"] = f"%{food}%"
+
+    brand_clause = ""
     if brand:
         brand_clause = " AND b.name ILIKE %(brand_q)s"
         params["brand_q"] = f"%{brand}%"
@@ -363,13 +375,11 @@ def query_deals(
                 ON lpl.location_id = po.location_id
                AND lpl.platform_id = po.platform_id
             WHERE po.price_amount > 0
-              AND (
-                mi.name        ILIKE %(q)s
-                OR b.name      ILIKE %(q)s
-                OR mi.category ILIKE %(q)s
-                OR mi.description ILIKE %(q)s
-              )
-                            {brand_clause}
+              AND n.calories > 0
+              AND mi.is_food = TRUE
+              AND mi.item_kind NOT IN ('sauce', 'beverage', 'shake')
+              {food_clause}
+              {brand_clause}
             ORDER BY mi.id, po.observed_at DESC
         ) deduped
         ORDER BY value_score DESC
@@ -492,7 +502,7 @@ def health():
 @limiter.limit("30/minute")
 def get_deals(
     request: Request,
-    food: str = Query(..., description="Food to search for (e.g. 'chicken', 'burger')"),
+    food: str | None = Query(None, description="Food to search for (e.g. 'chicken', 'burger'). Omit to browse all deals."),
     metric: str = Query("protein", description="Ranking metric: 'protein', 'calories', or 'lean_protein'"),
     top_n: int = Query(3, ge=1, le=20, description="Number of results to return"),
     offset: int = Query(0, ge=0, description="Number of results to skip"),
@@ -516,8 +526,9 @@ def get_deals(
     rows = query_deals(food, metric, top_n, offset, brand=brand)
 
     if not rows:
-        log.info(f"No results for: {food!r}")
-        raise HTTPException(status_code=404, detail=f"No items found matching '{food}'")
+        detail = f"No items found matching '{food}'" if food else "No deals found"
+        log.info("No results for: food=%r brand=%r", food, brand)
+        raise HTTPException(status_code=404, detail=detail)
 
     metric_label = METRIC_LABELS[metric]
 
@@ -526,7 +537,7 @@ def get_deals(
         for i, row in enumerate(rows)
     ]
 
-    return DealsResponse(food_query=food, metric=metric_label, offset=offset, results=results)
+    return DealsResponse(food_query=food or "", metric=metric_label, offset=offset, results=results)
 
 
 @app.get("/brands")
