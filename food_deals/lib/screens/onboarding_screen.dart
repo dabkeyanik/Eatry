@@ -86,7 +86,7 @@ class OnboardingScreen extends StatelessWidget {
                   children: [
                     const SizedBox(height: 32),
                     Image.asset(
-                      "assets/food.jpg",
+                      "assets/food.png",
                       height: heroHeight,
                       width: 360,
                       fit: BoxFit.cover,

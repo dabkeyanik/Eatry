@@ -37,6 +37,7 @@ class _HomeScreenState extends State<HomeScreen> {
   int _selectedTab = 0;
   bool _isDealsLoading = false;
   bool _isLocationLoading = false;
+  bool _hasLocationPermission = false;
   String? _searchError;
   String? _mapError;
   String _foodQuery = 'burger';
@@ -104,6 +105,7 @@ class _HomeScreenState extends State<HomeScreen> {
     setState(() {
       _isLocationLoading = true;
       _mapError = null;
+      _hasLocationPermission = false;
     });
 
     try {
@@ -121,6 +123,10 @@ class _HomeScreenState extends State<HomeScreen> {
           permission == LocationPermission.deniedForever) {
         throw Exception('Location permission denied.');
       }
+
+      final hasPermission =
+          permission == LocationPermission.whileInUse ||
+          permission == LocationPermission.always;
 
       final position = await Geolocator.getCurrentPosition(
         locationSettings: const LocationSettings(
@@ -150,6 +156,7 @@ class _HomeScreenState extends State<HomeScreen> {
       }
 
       setState(() {
+        _hasLocationPermission = hasPermission;
         _mapCenter = center;
         _nearbyRadiusMeters = radiusMeters;
         _lastNearbyFetchKey = _nearbyFetchKey(center, radiusMeters);
@@ -272,7 +279,27 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   String _nearbyFetchKey(LatLng center, int radiusMeters) {
-    return '${center.latitude.toStringAsFixed(3)}|${center.longitude.toStringAsFixed(3)}|$radiusMeters|${_foodQuery.toLowerCase()}';
+    return '${center.latitude.toStringAsFixed(4)}|${center.longitude.toStringAsFixed(4)}|$radiusMeters|${_foodQuery.toLowerCase()}';
+  }
+
+  LatLng _boundsCenter(LatLngBounds bounds) {
+    final ne = bounds.northeast;
+    final sw = bounds.southwest;
+    return LatLng(
+      (ne.latitude + sw.latitude) / 2,
+      (ne.longitude + sw.longitude) / 2,
+    );
+  }
+
+  int _radiusFromBounds(LatLng center, LatLngBounds bounds) {
+    final ne = bounds.northeast;
+    final meters = Geolocator.distanceBetween(
+      center.latitude,
+      center.longitude,
+      ne.latitude,
+      ne.longitude,
+    );
+    return meters.round().clamp(4000, 20000);
   }
 
   Future<void> _refreshNearbyForCamera({bool force = false}) async {
@@ -280,11 +307,23 @@ class _HomeScreenState extends State<HomeScreen> {
       return;
     }
 
-    final radiusMeters = _radiusFromZoom(
+    var center = _mapCenter;
+    var radiusMeters = _radiusFromZoom(
       zoom: _mapZoom,
       latitude: _mapCenter.latitude,
     );
-    final fetchKey = _nearbyFetchKey(_mapCenter, radiusMeters);
+
+    if (_mapController != null) {
+      try {
+        final bounds = await _mapController!.getVisibleRegion();
+        center = _boundsCenter(bounds);
+        radiusMeters = _radiusFromBounds(center, bounds);
+      } catch (_) {
+        // Fall back to camera target math if visible region lookup fails.
+      }
+    }
+
+    final fetchKey = _nearbyFetchKey(center, radiusMeters);
     if (!force && fetchKey == _lastNearbyFetchKey) {
       return;
     }
@@ -292,8 +331,8 @@ class _HomeScreenState extends State<HomeScreen> {
     _isNearbyRefreshInFlight = true;
     try {
       final places = await _apiService.getNearbyRestaurants(
-        latitude: _mapCenter.latitude,
-        longitude: _mapCenter.longitude,
+        latitude: center.latitude,
+        longitude: center.longitude,
         accessToken: widget.accessToken,
         radiusMeters: radiusMeters,
         keyword: _foodQuery,
@@ -305,6 +344,7 @@ class _HomeScreenState extends State<HomeScreen> {
       }
 
       setState(() {
+        _mapCenter = center;
         _nearbyRadiusMeters = radiusMeters;
         _lastNearbyFetchKey = fetchKey;
         _mapError = null;
@@ -1007,11 +1047,6 @@ class _HomeScreenState extends State<HomeScreen> {
     final topInset = MediaQuery.of(context).padding.top;
 
     final markers = <Marker>{
-      Marker(
-        markerId: const MarkerId('user-location'),
-        position: LatLng(_mapCenter.latitude, _mapCenter.longitude),
-        infoWindow: const InfoWindow(title: 'Your Location'),
-      ),
       ..._nearbyRestaurants.map((place) {
         final markerId = 'place-${place.latitude}-${place.longitude}';
         return Marker(
@@ -1040,6 +1075,8 @@ class _HomeScreenState extends State<HomeScreen> {
               zoom: 11.5,
             ),
             markers: markers,
+            myLocationEnabled: _hasLocationPermission,
+            myLocationButtonEnabled: _hasLocationPermission,
             onCameraMove: (position) {
               final nextCenter = LatLng(
                 position.target.latitude,
@@ -1057,8 +1094,6 @@ class _HomeScreenState extends State<HomeScreen> {
               _refreshNearbyForCamera();
             },
             mapType: MapType.normal,
-            myLocationEnabled: false,
-            myLocationButtonEnabled: false,
           ),
         ),
         Positioned(

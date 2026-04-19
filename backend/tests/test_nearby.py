@@ -33,7 +33,7 @@ def test_nearby_returns_restaurants(authed_client):
         },
     ]
 
-    with mock.patch("api._fetch_nearby_restaurants_from_overpass", return_value=sample):
+    with mock.patch("api._fetch_nearby_restaurants_from_postpass", return_value=sample):
         resp = authed_client.get(
             "/nearby-restaurants",
             params={"latitude": 40.74, "longitude": -73.98, "radius_m": 3000, "limit": 10},
@@ -58,7 +58,7 @@ def test_nearby_rejects_invalid_lat_lng(authed_client):
 
 def test_nearby_forwards_brand_filter(authed_client):
     with mock.patch(
-        "api._fetch_nearby_restaurants_from_overpass",
+        "api._fetch_nearby_restaurants_from_postpass",
         return_value=[],
     ) as nearby_mock:
         resp = authed_client.get(
@@ -76,7 +76,7 @@ def test_nearby_forwards_brand_filter(authed_client):
 
 def test_nearby_forwards_keyword_filter(authed_client):
     with mock.patch(
-        "api._fetch_nearby_restaurants_from_overpass",
+        "api._fetch_nearby_restaurants_from_postpass",
         return_value=[],
     ) as nearby_mock:
         resp = authed_client.get(

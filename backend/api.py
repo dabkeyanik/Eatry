@@ -3,6 +3,7 @@ api.py — Foodeals REST API
 Run with: uvicorn api:app --reload
 """
 
+import math
 import re
 import time
 from contextlib import contextmanager, asynccontextmanager
@@ -164,40 +165,49 @@ def _keyword_score(keyword: str | None, place_name: str, brand_name: str) -> int
     return 0
 
 
-def _overpass_urls() -> list[str]:
-    urls: list[str] = []
-    for url in [config.OVERPASS_API_URL, *config.OVERPASS_API_FALLBACK_URLS]:
-        cleaned = url.strip()
-        if cleaned and cleaned not in urls:
-            urls.append(cleaned)
-    return urls
-
-
-def _post_overpass(query: str) -> httpx.Response:
-    last_error = "unknown error"
-    for url in _overpass_urls():
-        try:
-            resp = httpx.post(
-                url,
-                headers={"Content-Type": "text/plain; charset=utf-8"},
-                content=query,
-                timeout=20.0,
-            )
-        except httpx.HTTPError as exc:
-            last_error = f"{url}: {exc.__class__.__name__}"
-            continue
-
-        if resp.status_code == 200:
-            return resp
-        last_error = f"{url}: HTTP {resp.status_code}"
-
-    raise HTTPException(
-        status_code=502,
-        detail=f"Nearby lookup provider error ({last_error})",
+def _bbox_from_radius(latitude: float, longitude: float, radius_m: int) -> tuple[float, float, float, float]:
+    lat_delta = radius_m / 111320.0
+    lon_divisor = max(111320.0 * math.cos(math.radians(latitude)), 1e-6)
+    lon_delta = radius_m / lon_divisor
+    return (
+        longitude - lon_delta,
+        latitude - lat_delta,
+        longitude + lon_delta,
+        latitude + lat_delta,
     )
 
 
-def _fetch_nearby_restaurants_from_overpass(
+def _postpass_query(min_lon: float, min_lat: float, max_lon: float, max_lat: float) -> str:
+    return f"""
+SELECT osm_id, osm_type, tags, st_centroid(geom)
+FROM postpass_pointpolygon
+WHERE tags->>'amenity' IN ('restaurant', 'fast_food')
+  AND geom && st_makeenvelope({min_lon}, {min_lat}, {max_lon}, {max_lat}, 4326)
+""".strip()
+
+
+def _post_postpass(sql: str) -> dict:
+    try:
+        resp = httpx.get(
+            config.POSTPASS_API_URL,
+            params={"data": sql, "options[pretty]": "false"},
+            timeout=20.0,
+        )
+    except httpx.HTTPError as exc:
+        raise HTTPException(
+            status_code=502,
+            detail=f"Nearby lookup provider error ({exc.__class__.__name__})",
+        ) from exc
+
+    if resp.status_code != 200:
+        raise HTTPException(
+            status_code=502,
+            detail=f"Nearby lookup provider error (HTTP {resp.status_code})",
+        )
+    return resp.json()
+
+
+def _fetch_nearby_restaurants_from_postpass(
     latitude: float,
     longitude: float,
     radius_m: int,
@@ -230,37 +240,24 @@ def _fetch_nearby_restaurants_from_overpass(
     if cached and cached[0] > now:
         return cached[1]
 
-    query = f"""
-[out:json][timeout:25];
-(
-  node["amenity"~"restaurant|fast_food"]["name"](around:{radius_m},{latitude},{longitude});
-  way["amenity"~"restaurant|fast_food"]["name"](around:{radius_m},{latitude},{longitude});
-  relation["amenity"~"restaurant|fast_food"]["name"](around:{radius_m},{latitude},{longitude});
-);
-out center {max(limit * 2, 30)};
-"""
-
-    resp = _post_overpass(query)
-
-    payload = resp.json()
-    elements = payload.get("elements", [])
+    min_lon, min_lat, max_lon, max_lat = _bbox_from_radius(latitude, longitude, radius_m)
+    payload = _post_postpass(_postpass_query(min_lon, min_lat, max_lon, max_lat))
+    features = payload.get("features", [])
     out: list[dict] = []
     matched_deals_count = 0
     seen: set[tuple[str, int, int]] = set()
 
-    for element in elements:
-        tags = element.get("tags") or {}
+    for feature in features:
+        props = feature.get("properties") or {}
+        tags = props.get("tags") or {}
         name = str(tags.get("name") or "").strip()
         if not name:
             continue
 
-        lat = element.get("lat")
-        lon = element.get("lon")
-        center = element.get("center") or {}
-        if lat is None:
-            lat = center.get("lat")
-        if lon is None:
-            lon = center.get("lon")
+        geometry = feature.get("geometry") or {}
+        coords = geometry.get("coordinates") or []
+        lon = coords[0] if len(coords) >= 2 else None
+        lat = coords[1] if len(coords) >= 2 else None
         if lat is None or lon is None:
             continue
 
@@ -795,7 +792,7 @@ def nearby_restaurants(
             raise HTTPException(status_code=400, detail="brands_csv was provided but empty")
         target_brands = parsed
 
-    restaurants = _fetch_nearby_restaurants_from_overpass(
+    restaurants = _fetch_nearby_restaurants_from_postpass(
         latitude=latitude,
         longitude=longitude,
         radius_m=radius_m,
