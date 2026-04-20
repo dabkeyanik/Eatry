@@ -3,6 +3,8 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:food_deals/screens/home_screen.dart';
 import 'package:food_deals/screens/onboarding_screen.dart';
+import 'package:food_deals/screens/profile_setup_screen.dart';
+import 'package:food_deals/services/api_service.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 String _ts() => DateTime.now().toIso8601String();
@@ -52,23 +54,51 @@ Future<void> main() async {
   runApp(const MyApp());
 }
 
-Widget _resolveInitialScreen() {
+/// Resolves the initial screen based on session + profile state.
+///
+/// Priority:
+///   1. No session              → OnboardingScreen
+///   2. Session + profile       → HomeScreen
+///   3. Session + no profile    → ProfileSetupScreen (e.g. pre-migration users)
+Future<Widget> _resolveInitialScreen() async {
   try {
     final session = Supabase.instance.client.auth.currentSession;
-    if (session != null) {
+    if (session == null) {
+      debugPrint('[${_ts()}] [LaunchRouting] no session → OnboardingScreen');
+      return const OnboardingScreen();
+    }
+
+    debugPrint(
+      '[${_ts()}] [LaunchRouting] session found user=${session.user.id}, '
+      'checking profile…',
+    );
+
+    final apiService = ApiService();
+    final profile = await apiService
+        .getMyProfile(accessToken: session.accessToken)
+        .timeout(const Duration(seconds: 5));
+
+    if (profile != null) {
       debugPrint(
-        '[${_ts()}] [LaunchRouting] session found, routing to HomeScreen user=${session.user.id}',
+        '[${_ts()}] [LaunchRouting] profile found username=${profile.username} → HomeScreen',
       );
       return HomeScreen(accessToken: session.accessToken);
     }
-  } catch (_) {
-    // Supabase may not be initialized when env vars are absent.
-  }
 
-  debugPrint(
-    '[${_ts()}] [LaunchRouting] no session, routing to OnboardingScreen',
-  );
-  return const OnboardingScreen();
+    // Session exists but no profile yet — send to onboarding setup
+    debugPrint(
+      '[${_ts()}] [LaunchRouting] no profile → ProfileSetupScreen',
+    );
+    return ProfileSetupScreen(
+      accessToken: session.accessToken,
+      apiService: apiService,
+    );
+  } catch (e) {
+    // Supabase may not be initialized (missing env vars) or network failure.
+    // Fall back to onboarding rather than crashing.
+    debugPrint('[${_ts()}] [LaunchRouting] error resolving screen: $e');
+    return const OnboardingScreen();
+  }
 }
 
 class MyApp extends StatelessWidget {
@@ -76,6 +106,22 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(home: _resolveInitialScreen());
+    return MaterialApp(
+      home: FutureBuilder<Widget>(
+        future: _resolveInitialScreen(),
+        builder: (context, snapshot) {
+          if (snapshot.connectionState != ConnectionState.done) {
+            // Splash while we check session + profile
+            return const Scaffold(
+              backgroundColor: Colors.white,
+              body: Center(
+                child: CircularProgressIndicator(strokeWidth: 2),
+              ),
+            );
+          }
+          return snapshot.data ?? const OnboardingScreen();
+        },
+      ),
+    );
   }
 }

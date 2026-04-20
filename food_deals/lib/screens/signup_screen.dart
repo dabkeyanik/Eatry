@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:food_deals/constants.dart';
-import 'package:food_deals/screens/home_screen.dart';
+import 'package:food_deals/screens/profile_setup_screen.dart';
 import 'package:food_deals/services/api_service.dart';
 
 class SignupScreen extends StatefulWidget {
@@ -35,6 +35,21 @@ class _SignupScreenState extends State<SignupScreen> {
     super.dispose();
   }
 
+  void _goToProfileSetup(String token) {
+    if (!mounted) return;
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(
+        builder: (_) => ProfileSetupScreen(
+          accessToken: token,
+          apiService: _apiService,
+          enableLocationLookup: widget.enableLocationLookup,
+          enableMap: widget.enableMap,
+        ),
+      ),
+    );
+  }
+
   Future<void> _signup() async {
     final email = _emailController.text.trim();
     final password = _passwordController.text;
@@ -56,17 +71,7 @@ class _SignupScreenState extends State<SignupScreen> {
         return;
       }
 
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(
-          builder: (context) => HomeScreen(
-            accessToken: token,
-            apiService: _apiService,
-            enableLocationLookup: widget.enableLocationLookup,
-            enableMap: widget.enableMap,
-          ),
-        ),
-      );
+      _goToProfileSetup(token);
     } catch (e) {
       _showMessage(e.toString().replaceFirst('Exception: ', ''));
     } finally {
@@ -97,18 +102,8 @@ class _SignupScreenState extends State<SignupScreen> {
         return;
       }
 
-      debugPrint('[${_ts()}] [SignupScreen] Navigating to HomeScreen');
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(
-          builder: (context) => HomeScreen(
-            accessToken: token,
-            apiService: _apiService,
-            enableLocationLookup: widget.enableLocationLookup,
-            enableMap: widget.enableMap,
-          ),
-        ),
-      );
+      debugPrint('[${_ts()}] [SignupScreen] Navigating to ProfileSetupScreen');
+      _goToProfileSetup(token);
     } catch (e) {
       debugPrint('[${_ts()}] [SignupScreen] Google flow failed: $e');
       _showMessage(e.toString().replaceFirst('Exception: ', ''));

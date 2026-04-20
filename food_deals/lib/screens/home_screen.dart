@@ -17,6 +17,7 @@ class HomeScreen extends StatefulWidget {
     this.enableLocationLookup = true,
     this.initialTabIndex = 0,
     this.enableMap = true,
+    this.initialMetric,
     super.key,
   });
 
@@ -25,6 +26,8 @@ class HomeScreen extends StatefulWidget {
   final bool enableLocationLookup;
   final int initialTabIndex;
   final bool enableMap;
+  /// Override the default sort metric (e.g. from profile setup goal selection).
+  final String? initialMetric;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -41,7 +44,7 @@ class _HomeScreenState extends State<HomeScreen> {
   String? _searchError;
   String? _mapError;
   String _foodQuery = 'burger';
-  String _metric = 'lean_protein';
+  late String _metric = widget.initialMetric ?? 'lean_protein';
   double _mapZoom = 13.2;
   int _nearbyRadiusMeters = 4000;
   String _lastNearbyFetchKey = '';

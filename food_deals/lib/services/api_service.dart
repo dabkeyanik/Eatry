@@ -323,6 +323,42 @@ class NearbyPlace {
   final double longitude;
 }
 
+class UserProfile {
+  UserProfile({
+    required this.userId,
+    required this.username,
+    required this.displayName,
+    this.avatarUrl,
+    this.bio,
+    this.foodPreferences = const [],
+    this.goal,
+  });
+
+  final String userId;
+  final String username;
+  final String displayName;
+  final String? avatarUrl;
+  final String? bio;
+  /// Food tag IDs selected during onboarding (e.g. ['burger', 'chicken']).
+  final List<String> foodPreferences;
+  /// Goal ID selected during onboarding (e.g. 'high_protein').
+  final String? goal;
+
+  factory UserProfile.fromJson(Map<String, dynamic> json) {
+    return UserProfile(
+      userId: (json['user_id'] ?? '').toString(),
+      username: (json['username'] ?? '').toString(),
+      displayName: (json['display_name'] ?? '').toString(),
+      avatarUrl: json['avatar_url'] as String?,
+      bio: json['bio'] as String?,
+      foodPreferences: (json['food_preferences'] as List<dynamic>? ?? [])
+          .map((e) => e.toString())
+          .toList(),
+      goal: json['goal'] as String?,
+    );
+  }
+}
+
 class ApiService {
   ApiService({String? baseUrl})
     : _baseUrl = _normalizeBaseUrl(baseUrl ?? _defaultBaseUrl);
@@ -615,6 +651,91 @@ class ApiService {
         longitude: (element['longitude'] as num?)?.toDouble() ?? longitude,
       );
     }).toList();
+  }
+
+  // ── Social / Profile ────────────────────────────────────────────────────────
+
+  /// Create a profile for a newly signed-up user.
+  /// Idempotent — returns the existing profile if one already exists.
+  Future<UserProfile> createProfile({
+    required String accessToken,
+    required String username,
+    required String displayName,
+    List<String> foodPreferences = const [],
+    String? goal,
+  }) async {
+    final uri = Uri.parse('$_baseUrl/v2/social/me/profile');
+    final response = await http.post(
+      uri,
+      headers: {
+        'Authorization': 'Bearer $accessToken',
+        'Content-Type': 'application/json',
+      },
+      body: jsonEncode({
+        'username': username.trim().toLowerCase(),
+        'display_name': displayName.trim(),
+        'food_preferences': foodPreferences,
+        if (goal != null) 'goal': goal,
+      }),
+    );
+
+    // 201 = created, 200 = already exists (idempotent)
+    if (response.statusCode != 201 && response.statusCode != 200) {
+      throw Exception(_extractError(response));
+    }
+
+    return UserProfile.fromJson(
+      jsonDecode(response.body) as Map<String, dynamic>,
+    );
+  }
+
+  /// Fetch the current user's profile (returns null if not yet created).
+  Future<UserProfile?> getMyProfile({required String accessToken}) async {
+    final uri = Uri.parse('$_baseUrl/v2/social/me/profile');
+    final response = await http.get(
+      uri,
+      headers: {'Authorization': 'Bearer $accessToken'},
+    );
+
+    if (response.statusCode == 404) return null;
+    if (response.statusCode != 200) throw Exception(_extractError(response));
+
+    return UserProfile.fromJson(
+      jsonDecode(response.body) as Map<String, dynamic>,
+    );
+  }
+
+  /// Update one or more profile fields.
+  Future<UserProfile> updateProfile({
+    required String accessToken,
+    String? username,
+    String? displayName,
+    String? bio,
+    List<String>? foodPreferences,
+    String? goal,
+  }) async {
+    final uri = Uri.parse('$_baseUrl/v2/social/me/profile');
+    final body = <String, dynamic>{};
+    if (username != null) body['username'] = username.trim().toLowerCase();
+    if (displayName != null) body['display_name'] = displayName.trim();
+    if (bio != null) body['bio'] = bio.trim();
+    if (foodPreferences != null) body['food_preferences'] = foodPreferences;
+    if (goal != null) body['goal'] = goal;
+
+    final response = await http.put(
+      uri,
+      headers: {
+        'Authorization': 'Bearer $accessToken',
+        'Content-Type': 'application/json',
+      },
+      body: jsonEncode(body),
+    );
+
+    if (response.statusCode != 200) throw Exception(_extractError(response));
+
+    return UserProfile.fromJson(
+      jsonDecode(response.body) as Map<String, dynamic>,
+    );
   }
 
   String _extractError(http.Response response) {

@@ -568,13 +568,16 @@ CREATE TABLE IF NOT EXISTS deal_evaluated_option_items (
 -- username must be unique and URL-safe (lowercase alphanumeric + underscores).
 
 CREATE TABLE IF NOT EXISTS profiles (
-    user_id         UUID PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
-    username        TEXT NOT NULL UNIQUE,
-    display_name    TEXT NOT NULL DEFAULT '',
-    avatar_url      TEXT,
-    bio             TEXT,
-    created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    updated_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    user_id             UUID PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
+    username            TEXT NOT NULL UNIQUE,
+    display_name        TEXT NOT NULL DEFAULT '',
+    avatar_url          TEXT,
+    bio                 TEXT,
+    -- Onboarding preferences (set during profile setup, editable later)
+    food_preferences    TEXT[] NOT NULL DEFAULT '{}',  -- e.g. {burger,chicken,pizza}
+    goal                TEXT,                          -- save_money | high_protein | lean_gains | big_portions | best_value
+    created_at          TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at          TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     CHECK (username ~ '^[a-z0-9_]{3,30}$')
 );
 

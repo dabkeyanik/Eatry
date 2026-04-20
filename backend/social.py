@@ -86,17 +86,26 @@ def _resolve_username_to_uid(cur, username: str) -> str:
 
 # ── Pydantic models ───────────────────────────────────────────────────────────
 
+_VALID_GOALS = {
+    "save_money", "high_protein", "lean_gains", "big_portions", "best_value"
+}
+
+
 class ProfileOut(BaseModel):
     user_id: str
     username: str
     display_name: str
     avatar_url: Optional[str]
     bio: Optional[str]
+    food_preferences: list[str] = []
+    goal: Optional[str] = None
 
 
 class ProfileCreate(BaseModel):
     username: str
     display_name: str = ""
+    food_preferences: list[str] = []
+    goal: Optional[str] = None
 
     @field_validator("username")
     @classmethod
@@ -106,17 +115,33 @@ class ProfileCreate(BaseModel):
             raise ValueError("username must be 3-30 chars: lowercase letters, digits, underscores")
         return v
 
+    @field_validator("goal")
+    @classmethod
+    def validate_goal(cls, v: str | None) -> str | None:
+        if v is not None and v not in _VALID_GOALS:
+            raise ValueError(f"goal must be one of: {', '.join(sorted(_VALID_GOALS))}")
+        return v
+
 
 class ProfileUpdate(BaseModel):
     username: Optional[str] = None
     display_name: Optional[str] = None
     bio: Optional[str] = None
+    food_preferences: Optional[list[str]] = None
+    goal: Optional[str] = None
 
     @field_validator("username")
     @classmethod
     def validate_username(cls, v: str | None) -> str | None:
         if v is not None and not USERNAME_RE.match(v):
             raise ValueError("username must be 3-30 chars: lowercase letters, digits, underscores")
+        return v
+
+    @field_validator("goal")
+    @classmethod
+    def validate_goal(cls, v: str | None) -> str | None:
+        if v is not None and v not in _VALID_GOALS:
+            raise ValueError(f"goal must be one of: {', '.join(sorted(_VALID_GOALS))}")
         return v
 
 
@@ -157,6 +182,21 @@ class FeedEventOut(BaseModel):
     created_at: str
 
 
+# ── Profile helpers ───────────────────────────────────────────────────────────
+
+def _row_to_profile(row: dict) -> ProfileOut:
+    """Convert a profiles DB row to a ProfileOut response model."""
+    return ProfileOut(
+        user_id=str(row["user_id"]),
+        username=row["username"],
+        display_name=row["display_name"],
+        avatar_url=row.get("avatar_url"),
+        bio=row.get("bio"),
+        food_preferences=list(row.get("food_preferences") or []),
+        goal=row.get("goal"),
+    )
+
+
 # ── Profile endpoints ─────────────────────────────────────────────────────────
 
 @router.get("/me/profile", response_model=ProfileOut)
@@ -166,13 +206,7 @@ def get_own_profile(user: dict = Depends(auth.get_current_user)):
     with _db() as con:
         with con.cursor() as cur:
             row = _require_profile(cur, uid)
-    return ProfileOut(
-        user_id=str(row["user_id"]),
-        username=row["username"],
-        display_name=row["display_name"],
-        avatar_url=row.get("avatar_url"),
-        bio=row.get("bio"),
-    )
+    return _row_to_profile(row)
 
 
 @router.post("/me/profile", response_model=ProfileOut, status_code=201)
@@ -180,29 +214,29 @@ def create_profile(
     body: ProfileCreate,
     user: dict = Depends(auth.get_current_user),
 ):
-    """Create a profile for an existing auth user (one-time setup)."""
+    """Create a profile for an existing auth user (one-time setup). Idempotent."""
     uid = _uid(user)
     with _db() as con:
         with con.cursor() as cur:
-            # Check if already exists
             cur.execute("SELECT * FROM profiles WHERE user_id = %s", (uid,))
             existing = cur.fetchone()
             if existing:
-                return ProfileOut(
-                    user_id=str(existing["user_id"]),
-                    username=existing["username"],
-                    display_name=existing["display_name"],
-                    avatar_url=existing.get("avatar_url"),
-                    bio=existing.get("bio"),
-                )
+                return _row_to_profile(existing)
             try:
                 cur.execute(
                     """
-                    INSERT INTO profiles (user_id, username, display_name)
-                    VALUES (%s, %s, %s)
+                    INSERT INTO profiles
+                        (user_id, username, display_name, food_preferences, goal)
+                    VALUES (%s, %s, %s, %s, %s)
                     RETURNING *
                     """,
-                    (uid, body.username, body.display_name.strip()),
+                    (
+                        uid,
+                        body.username,
+                        body.display_name.strip() or body.username,
+                        body.food_preferences,
+                        body.goal,
+                    ),
                 )
                 row = cur.fetchone()
                 con.commit()
@@ -212,13 +246,7 @@ def create_profile(
                     raise HTTPException(status_code=409, detail="Username already taken")
                 raise HTTPException(status_code=500, detail=f"Could not create profile: {exc}")
 
-    return ProfileOut(
-        user_id=str(row["user_id"]),
-        username=row["username"],
-        display_name=row["display_name"],
-        avatar_url=row.get("avatar_url"),
-        bio=row.get("bio"),
-    )
+    return _row_to_profile(row)
 
 
 @router.put("/me/profile", response_model=ProfileOut)
@@ -227,13 +255,11 @@ def update_own_profile(
     user: dict = Depends(auth.get_current_user),
 ):
     """
-    Upsert the caller's profile. Creates the row if it doesn't exist yet
+    Upsert the caller's profile — creates the row if it doesn't exist yet
     (covers users who signed up before the auto-create trigger was added),
     then applies any provided field updates.
     """
     uid = _uid(user)
-
-    # Build a default username from the uid if we need to insert
     default_username = "user_" + uid.replace("-", "")[:12]
 
     updates: dict = {}
@@ -243,11 +269,14 @@ def update_own_profile(
         updates["display_name"] = body.display_name.strip()
     if body.bio is not None:
         updates["bio"] = body.bio.strip() or None
+    if body.food_preferences is not None:
+        updates["food_preferences"] = body.food_preferences
+    if body.goal is not None:
+        updates["goal"] = body.goal
 
     with _db() as con:
         with con.cursor() as cur:
             try:
-                # Ensure a profile row exists for this user
                 cur.execute(
                     """
                     INSERT INTO profiles (user_id, username, display_name)
@@ -256,8 +285,6 @@ def update_own_profile(
                     """,
                     (uid, default_username),
                 )
-
-                # Apply updates if any fields were provided
                 if updates:
                     set_clause = ", ".join(f"{k} = %s" for k in updates)
                     values = list(updates.values()) + [uid]
@@ -269,7 +296,6 @@ def update_own_profile(
                 else:
                     cur.execute("SELECT * FROM profiles WHERE user_id = %s", (uid,))
                     row = cur.fetchone()
-
             except Exception as exc:
                 con.rollback()
                 if "profiles_username_key" in str(exc):
@@ -280,13 +306,7 @@ def update_own_profile(
     if not row:
         raise HTTPException(status_code=500, detail="Profile row missing after upsert")
 
-    return ProfileOut(
-        user_id=str(row["user_id"]),
-        username=row["username"],
-        display_name=row["display_name"],
-        avatar_url=row.get("avatar_url"),
-        bio=row.get("bio"),
-    )
+    return _row_to_profile(row)
 
 
 @router.get("/profiles/{username}", response_model=ProfileOut)
@@ -306,13 +326,7 @@ def get_profile_by_username(
     if not row:
         raise HTTPException(status_code=404, detail=f"User '{username}' not found")
 
-    return ProfileOut(
-        user_id=str(row["user_id"]),
-        username=row["username"],
-        display_name=row["display_name"],
-        avatar_url=row.get("avatar_url"),
-        bio=row.get("bio"),
-    )
+    return _row_to_profile(row)
 
 
 # ── Friends endpoints ─────────────────────────────────────────────────────────
