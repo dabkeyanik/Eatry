@@ -50,7 +50,7 @@ def build_parser() -> argparse.ArgumentParser:
     menu_parser.add_argument(
         "--chain",
         required=True,
-        choices=["all", "mcdonalds", "burger_king", "wendys", "jack_in_the_box", "whataburger", "sonic", "carls_jr", "hardees", "dominos", "chick_fil_a", "taco_bell", "popeyes", "kfc"],
+        choices=["all", "mcdonalds", "burger_king", "wendys", "jack_in_the_box", "whataburger", "sonic", "carls_jr", "hardees", "dominos", "chick_fil_a", "taco_bell", "popeyes", "kfc", "panera", "panda_express", "raising_canes"],
         help="Chain to scrape, or 'all'",
     )
     menu_parser.add_argument(
@@ -122,6 +122,9 @@ def run_menu(args: argparse.Namespace) -> int:
     from .scrapers.franchises.menu_scrapers.taco_bell_menu import TacoBellMenuScraper
     from .scrapers.franchises.menu_scrapers.popeyes_menu import PopeyesMenuScraper
     from .scrapers.franchises.menu_scrapers.kfc_menu import KFCMenuScraper
+    from .scrapers.franchises.menu_scrapers.panera_menu import PaneraMenuScraper
+    from .scrapers.franchises.menu_scrapers.panda_express_menu import PandaExpressMenuScraper
+    from .scrapers.franchises.menu_scrapers.raising_canes_menu import RaisingCanesMenuScraper
 
     MENU_SCRAPERS = {
         "mcdonalds": McDonaldsMenuScraper,
@@ -137,6 +140,9 @@ def run_menu(args: argparse.Namespace) -> int:
         "taco_bell": TacoBellMenuScraper,
         "popeyes": PopeyesMenuScraper,
         "kfc": KFCMenuScraper,
+        "panera": PaneraMenuScraper,
+        "panda_express": PandaExpressMenuScraper,
+        "raising_canes": RaisingCanesMenuScraper,
     }
 
     chains = list(MENU_SCRAPERS.keys()) if args.chain == "all" else [args.chain]
