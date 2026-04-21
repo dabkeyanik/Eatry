@@ -99,6 +99,7 @@ class ProfileOut(BaseModel):
     bio: Optional[str]
     food_preferences: list[str] = []
     goal: Optional[str] = None
+    share_claimed_meals: bool = True
 
 
 class ProfileCreate(BaseModel):
@@ -106,6 +107,7 @@ class ProfileCreate(BaseModel):
     display_name: str = ""
     food_preferences: list[str] = []
     goal: Optional[str] = None
+    share_claimed_meals: bool = True
 
     @field_validator("username")
     @classmethod
@@ -129,6 +131,7 @@ class ProfileUpdate(BaseModel):
     bio: Optional[str] = None
     food_preferences: Optional[list[str]] = None
     goal: Optional[str] = None
+    share_claimed_meals: Optional[bool] = None
 
     @field_validator("username")
     @classmethod
@@ -164,6 +167,41 @@ class SavedDealOut(BaseModel):
     saved_at: str
 
 
+class DealClaimCreate(BaseModel):
+    rating: Optional[int] = None
+    archive: bool = False
+    shared_with_friends: Optional[bool] = None
+
+    @field_validator("rating")
+    @classmethod
+    def validate_rating(cls, v: int | None) -> int | None:
+        if v is not None and not (1 <= v <= 5):
+            raise ValueError("rating must be between 1 and 5")
+        return v
+
+
+class DealClaimOut(BaseModel):
+    id: str
+    deal_id: int
+    deal_title: str
+    brand_name: str
+    brand_slug: str
+    rating: Optional[int]
+    shared_with_friends: bool
+    claimed_at: str
+    archived_at: Optional[str] = None
+
+
+class ArchivedDealOut(BaseModel):
+    id: str
+    deal_id: int
+    deal_title: str
+    brand_name: str
+    brand_slug: str
+    reason: str
+    archived_at: str
+
+
 class FeedEventOut(BaseModel):
     event_id: str
     actor_id: str
@@ -177,6 +215,7 @@ class FeedEventOut(BaseModel):
     brand_slug: Optional[str]
     deal_price: Optional[float]
     protein_per_dollar: Optional[float]
+    deal_rating: Optional[int]
     target_username: Optional[str]
     target_display_name: Optional[str]
     created_at: str
@@ -194,6 +233,7 @@ def _row_to_profile(row: dict) -> ProfileOut:
         bio=row.get("bio"),
         food_preferences=list(row.get("food_preferences") or []),
         goal=row.get("goal"),
+        share_claimed_meals=bool(row.get("share_claimed_meals", True)),
     )
 
 
@@ -226,8 +266,8 @@ def create_profile(
                 cur.execute(
                     """
                     INSERT INTO profiles
-                        (user_id, username, display_name, food_preferences, goal)
-                    VALUES (%s, %s, %s, %s, %s)
+                        (user_id, username, display_name, food_preferences, goal, share_claimed_meals)
+                    VALUES (%s, %s, %s, %s, %s, %s)
                     RETURNING *
                     """,
                     (
@@ -236,6 +276,7 @@ def create_profile(
                         body.display_name.strip() or body.username,
                         body.food_preferences,
                         body.goal,
+                        body.share_claimed_meals,
                     ),
                 )
                 row = cur.fetchone()
@@ -273,6 +314,8 @@ def update_own_profile(
         updates["food_preferences"] = body.food_preferences
     if body.goal is not None:
         updates["goal"] = body.goal
+    if body.share_claimed_meals is not None:
+        updates["share_claimed_meals"] = body.share_claimed_meals
 
     with _db() as con:
         with con.cursor() as cur:
@@ -634,6 +677,264 @@ def unsave_deal(
     return {"detail": "Deal removed from saved", "deal_id": deal_id}
 
 
+# ── Claimed deals endpoints ──────────────────────────────────────────────────
+
+@router.get("/me/claimed-deals", response_model=list[DealClaimOut])
+def list_claimed_deals(
+    limit: int = Query(50, ge=1, le=200),
+    user: dict = Depends(auth.get_current_user),
+):
+    """Return the caller's claimed deals, most recent first."""
+    uid = _uid(user)
+    with _db() as con:
+        with con.cursor() as cur:
+            cur.execute(
+                """
+                SELECT
+                    cd.id,
+                    cd.deal_id,
+                    cd.rating,
+                    cd.shared_with_friends,
+                    cd.claimed_at,
+                    cd.archived_at,
+                    d.title AS deal_title,
+                    b.name  AS brand_name,
+                    b.slug  AS brand_slug
+                FROM claimed_deals cd
+                JOIN deals d  ON d.id = cd.deal_id
+                JOIN brands b ON b.id = d.brand_id
+                WHERE cd.user_id = %s
+                ORDER BY cd.claimed_at DESC
+                LIMIT %s
+                """,
+                (uid, limit),
+            )
+            rows = cur.fetchall()
+
+    return [
+        DealClaimOut(
+            id=str(r["id"]),
+            deal_id=r["deal_id"],
+            deal_title=r["deal_title"],
+            brand_name=r["brand_name"],
+            brand_slug=r["brand_slug"],
+            rating=r.get("rating"),
+            shared_with_friends=bool(r["shared_with_friends"]),
+            claimed_at=r["claimed_at"].isoformat() if hasattr(r["claimed_at"], "isoformat") else str(r["claimed_at"]),
+            archived_at=r["archived_at"].isoformat() if r.get("archived_at") is not None and hasattr(r["archived_at"], "isoformat") else (str(r["archived_at"]) if r.get("archived_at") is not None else None),
+        )
+        for r in rows
+    ]
+
+
+@router.post("/me/claimed-deals/{deal_id}", response_model=DealClaimOut, status_code=201)
+def claim_deal(
+    body: DealClaimCreate,
+    deal_id: int = Path(..., ge=1),
+    user: dict = Depends(auth.get_current_user),
+):
+    """
+    Record that the caller claimed / ate a deal.
+    If the deal is one-time-use or the caller explicitly requested archive,
+    the deal is also added to archived_deals and removed from saved_deals.
+    """
+    uid = _uid(user)
+    with _db() as con:
+        with con.cursor() as cur:
+            profile = _require_profile(cur, uid)
+            cur.execute(
+                """
+                SELECT d.id, d.title, d.one_time_use, b.name AS brand_name, b.slug AS brand_slug
+                FROM deals d
+                JOIN brands b ON b.id = d.brand_id
+                WHERE d.id = %s
+                """,
+                (deal_id,),
+            )
+            deal = cur.fetchone()
+            if not deal:
+                raise HTTPException(status_code=404, detail="Deal not found")
+
+            should_share = (
+                body.shared_with_friends
+                if body.shared_with_friends is not None
+                else bool(profile.get("share_claimed_meals", True))
+            )
+            should_archive = body.archive or bool(deal.get("one_time_use"))
+
+            try:
+                if should_archive:
+                    cur.execute(
+                        """
+                        INSERT INTO archived_deals (user_id, deal_id, reason)
+                        VALUES (%s, %s, %s)
+                        ON CONFLICT (user_id, deal_id) DO NOTHING
+                        """,
+                        (uid, deal_id, "claimed_one_time" if deal.get("one_time_use") else "claimed"),
+                    )
+                    cur.execute(
+                        "DELETE FROM saved_deals WHERE user_id = %s AND deal_id = %s",
+                        (uid, deal_id),
+                    )
+
+                if should_archive:
+                    cur.execute(
+                        """
+                        INSERT INTO claimed_deals
+                            (user_id, deal_id, rating, shared_with_friends, archived_at)
+                        VALUES
+                            (%s, %s, %s, %s, NOW())
+                        RETURNING id, claimed_at, archived_at, rating, shared_with_friends
+                        """,
+                        (uid, deal_id, body.rating, should_share),
+                    )
+                else:
+                    cur.execute(
+                        """
+                        INSERT INTO claimed_deals
+                            (user_id, deal_id, rating, shared_with_friends, archived_at)
+                        VALUES
+                            (%s, %s, %s, %s, %s)
+                        RETURNING id, claimed_at, archived_at, rating, shared_with_friends
+                        """,
+                        (uid, deal_id, body.rating, should_share, None),
+                    )
+                row = cur.fetchone()
+                con.commit()
+            except Exception as exc:
+                con.rollback()
+                raise HTTPException(status_code=500, detail=f"Could not claim deal: {exc}")
+
+    return DealClaimOut(
+        id=str(row["id"]),
+        deal_id=deal_id,
+        deal_title=deal["title"],
+        brand_name=deal["brand_name"],
+        brand_slug=deal["brand_slug"],
+        rating=row.get("rating"),
+        shared_with_friends=bool(row["shared_with_friends"]),
+        claimed_at=row["claimed_at"].isoformat() if hasattr(row["claimed_at"], "isoformat") else str(row["claimed_at"]),
+        archived_at=row["archived_at"].isoformat() if row.get("archived_at") is not None and hasattr(row["archived_at"], "isoformat") else (str(row["archived_at"]) if row.get("archived_at") is not None else None),
+    )
+
+
+# ── Archived deals endpoints ─────────────────────────────────────────────────
+
+@router.get("/me/archived-deals", response_model=list[ArchivedDealOut])
+def list_archived_deals(
+    limit: int = Query(50, ge=1, le=200),
+    user: dict = Depends(auth.get_current_user),
+):
+    """Return user-hidden deals, most recently archived first."""
+    uid = _uid(user)
+    with _db() as con:
+        with con.cursor() as cur:
+            cur.execute(
+                """
+                SELECT
+                    ad.id,
+                    ad.deal_id,
+                    ad.reason,
+                    ad.created_at,
+                    d.title AS deal_title,
+                    b.name  AS brand_name,
+                    b.slug  AS brand_slug
+                FROM archived_deals ad
+                JOIN deals d  ON d.id = ad.deal_id
+                JOIN brands b ON b.id = d.brand_id
+                WHERE ad.user_id = %s
+                ORDER BY ad.created_at DESC
+                LIMIT %s
+                """,
+                (uid, limit),
+            )
+            rows = cur.fetchall()
+
+    return [
+        ArchivedDealOut(
+            id=str(r["id"]),
+            deal_id=r["deal_id"],
+            deal_title=r["deal_title"],
+            brand_name=r["brand_name"],
+            brand_slug=r["brand_slug"],
+            reason=r["reason"],
+            archived_at=r["created_at"].isoformat() if hasattr(r["created_at"], "isoformat") else str(r["created_at"]),
+        )
+        for r in rows
+    ]
+
+
+@router.post("/me/archived-deals/{deal_id}", response_model=ArchivedDealOut, status_code=201)
+def archive_deal(
+    deal_id: int = Path(..., ge=1),
+    user: dict = Depends(auth.get_current_user),
+):
+    """Manually hide/archive a deal for the caller."""
+    uid = _uid(user)
+    with _db() as con:
+        with con.cursor() as cur:
+            cur.execute(
+                """
+                SELECT d.title AS deal_title, b.name AS brand_name, b.slug AS brand_slug
+                FROM deals d
+                JOIN brands b ON b.id = d.brand_id
+                WHERE d.id = %s
+                """,
+                (deal_id,),
+            )
+            deal = cur.fetchone()
+            if not deal:
+                raise HTTPException(status_code=404, detail="Deal not found")
+
+            try:
+                cur.execute(
+                    """
+                    INSERT INTO archived_deals (user_id, deal_id, reason)
+                    VALUES (%s, %s, 'manual')
+                    ON CONFLICT (user_id, deal_id)
+                    DO UPDATE SET reason = EXCLUDED.reason
+                    RETURNING id, created_at, reason
+                    """,
+                    (uid, deal_id),
+                )
+                row = cur.fetchone()
+                con.commit()
+            except Exception as exc:
+                con.rollback()
+                raise HTTPException(status_code=500, detail=f"Could not archive deal: {exc}")
+
+    return ArchivedDealOut(
+        id=str(row["id"]),
+        deal_id=deal_id,
+        deal_title=deal["deal_title"],
+        brand_name=deal["brand_name"],
+        brand_slug=deal["brand_slug"],
+        reason=row["reason"],
+        archived_at=row["created_at"].isoformat() if hasattr(row["created_at"], "isoformat") else str(row["created_at"]),
+    )
+
+
+@router.delete("/me/archived-deals/{deal_id}")
+def unarchive_deal(
+    deal_id: int = Path(..., ge=1),
+    user: dict = Depends(auth.get_current_user),
+):
+    """Remove a deal from the caller's archived/hidden list."""
+    uid = _uid(user)
+    with _db() as con:
+        with con.cursor() as cur:
+            cur.execute(
+                "DELETE FROM archived_deals WHERE user_id = %s AND deal_id = %s RETURNING id",
+                (uid, deal_id),
+            )
+            row = cur.fetchone()
+            if not row:
+                raise HTTPException(status_code=404, detail="Deal was not archived")
+            con.commit()
+
+    return {"detail": "Deal restored from archive", "deal_id": deal_id}
+
+
 # ── Feed endpoint ─────────────────────────────────────────────────────────────
 
 @router.get("/feed", response_model=list[FeedEventOut])
@@ -678,6 +979,7 @@ def get_feed(
             brand_slug=r.get("brand_slug"),
             deal_price=float(r["deal_price"]) if r.get("deal_price") is not None else None,
             protein_per_dollar=float(r["protein_per_dollar"]) if r.get("protein_per_dollar") is not None else None,
+            deal_rating=r.get("deal_rating"),
             target_username=r.get("target_username"),
             target_display_name=r.get("target_display_name"),
             created_at=_ts(r["created_at"]),

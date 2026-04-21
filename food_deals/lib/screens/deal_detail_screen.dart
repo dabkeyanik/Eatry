@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:food_deals/constants.dart';
 import 'package:food_deals/services/api_service.dart';
 import 'package:food_deals/services/delivery_app_linker.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 class DealDetailScreen extends StatefulWidget {
   const DealDetailScreen({
@@ -24,6 +25,9 @@ class DealDetailScreen extends StatefulWidget {
 class _DealDetailScreenState extends State<DealDetailScreen> {
   late final ApiService _apiService = widget.apiService ?? ApiService();
   late Future<DealDetailResult> _detailFuture;
+  bool _isSaved = false;
+  bool _isActionLoading = false;
+  bool _shareEatsEnabled = true;
 
   @override
   void initState() {
@@ -33,6 +37,36 @@ class _DealDetailScreenState extends State<DealDetailScreen> {
       dealId: widget.deal.dealId,
       metric: widget.metric,
     );
+    _loadActionState();
+  }
+
+  Future<void> _loadActionState() async {
+    final dealId = int.tryParse(widget.deal.dealId);
+    try {
+      final results = await Future.wait([
+        if (dealId != null)
+          _apiService.getSavedDeals(accessToken: widget.accessToken)
+        else
+          Future.value(const <SavedDeal>[]),
+        _apiService.getMyProfile(accessToken: widget.accessToken),
+      ]);
+
+      if (!mounted) return;
+
+      final savedDeals = results[0] as List<SavedDeal>;
+      final profile = results[1] as UserProfile?;
+      setState(() {
+        _shareEatsEnabled = profile?.shareClaimedMeals ?? true;
+        _isSaved = dealId != null
+            ? savedDeals.any((deal) => deal.dealId == dealId)
+            : false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _shareEatsEnabled = true;
+      });
+    }
   }
 
   String _slugifyStoreName(String name) {
@@ -69,6 +103,80 @@ class _DealDetailScreenState extends State<DealDetailScreen> {
 
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text('Could not open $title for this deal yet.')),
+    );
+  }
+
+  bool _isCouponImageDeal(DealDetailResult detail) {
+    return widget.deal.dealType == 'coupon_image' ||
+        detail.dealType == 'coupon_image';
+  }
+
+  String? _couponCode(DealDetailResult detail) {
+    final match = RegExp(
+      r'\b([A-Z]{2}\d{2,})\b',
+    ).firstMatch('${widget.deal.title} ${detail.title} ${detail.rawTitle}');
+    return match?.group(1);
+  }
+
+  Uri? _couponLandingUriFromSummary() {
+    final exactClaim = widget.deal.couponLinks?.claimUrl?.trim();
+    if (exactClaim != null && exactClaim.isNotEmpty) {
+      return Uri.tryParse(exactClaim);
+    }
+    final imageUrl = widget.deal.couponLinks?.imageUrl?.trim();
+    if (imageUrl != null && imageUrl.isNotEmpty) {
+      return Uri.tryParse(imageUrl);
+    }
+    final galleryUrl = widget.deal.couponLinks?.galleryUrl?.trim();
+    if (galleryUrl != null && galleryUrl.isNotEmpty) {
+      return Uri.tryParse(galleryUrl);
+    }
+    if (widget.deal.dealType != 'coupon_image' ||
+        !widget.deal.restaurant.toLowerCase().contains('burger king')) {
+      return null;
+    }
+    final code = RegExp(
+      r'\b([A-Z]{2}\d{2,})\b',
+    ).firstMatch(widget.deal.title)?.group(1);
+    final suffix = code == null ? '' : '#$code';
+    return Uri.parse('https://www.burgerking.com.my/offer/coupon$suffix');
+  }
+
+  Uri? _couponLandingUri(DealDetailResult detail) {
+    final exactClaim = detail.couponLinks?.claimUrl?.trim();
+    if (exactClaim != null && exactClaim.isNotEmpty) {
+      return Uri.tryParse(exactClaim);
+    }
+    final imageUrl = detail.couponLinks?.imageUrl?.trim();
+    if (imageUrl != null && imageUrl.isNotEmpty) {
+      return Uri.tryParse(imageUrl);
+    }
+    final galleryUrl = detail.couponLinks?.galleryUrl?.trim();
+    if (galleryUrl != null && galleryUrl.isNotEmpty) {
+      return Uri.tryParse(galleryUrl);
+    }
+    final restaurantHaystack = '${widget.deal.restaurant} ${detail.brandName}'
+        .toLowerCase();
+    if (!_isCouponImageDeal(detail) ||
+        !restaurantHaystack.contains('burger king')) {
+      return null;
+    }
+    final code = _couponCode(detail);
+    final suffix = code == null ? '' : '#$code';
+    return Uri.parse('https://www.burgerking.com.my/offer/coupon$suffix');
+  }
+
+  Future<void> _openCouponPage(DealDetailResult detail) async {
+    final uri = _couponLandingUri(detail);
+    if (uri == null) {
+      return;
+    }
+    final launched = await launchUrl(uri, mode: LaunchMode.externalApplication);
+    if (!mounted || launched) {
+      return;
+    }
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Could not open the coupon page.')),
     );
   }
 
@@ -159,6 +267,265 @@ class _DealDetailScreenState extends State<DealDetailScreen> {
     );
   }
 
+  String _dealShareLink() {
+    final couponUri = _couponLandingUriFromSummary();
+    if (couponUri != null) {
+      return couponUri.toString();
+    }
+    final listingUrl = widget.deal.listingUrl?.trim();
+    if (listingUrl != null && listingUrl.isNotEmpty) {
+      return listingUrl;
+    }
+    return 'https://foodeals.app/deals/${widget.deal.dealId}';
+  }
+
+  bool _isOneTimeDeal(DealDetailResult detail) {
+    final haystack = [
+      widget.deal.title,
+      detail.title,
+      detail.rawTitle,
+      detail.summary ?? '',
+    ].join(' ').toLowerCase();
+
+    return haystack.contains('one-time') ||
+        haystack.contains('one time') ||
+        haystack.contains('single use') ||
+        haystack.contains('new user') ||
+        haystack.contains('new app user') ||
+        haystack.contains('first order') ||
+        haystack.contains('first purchase');
+  }
+
+  Future<void> _toggleSaved() async {
+    final dealId = int.tryParse(widget.deal.dealId);
+    if (dealId == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('This deal cannot be saved yet.')),
+      );
+      return;
+    }
+
+    setState(() => _isActionLoading = true);
+    try {
+      if (_isSaved) {
+        await _apiService.unsaveDeal(
+          accessToken: widget.accessToken,
+          dealId: dealId,
+        );
+      } else {
+        await _apiService.saveDeal(
+          accessToken: widget.accessToken,
+          dealId: dealId,
+        );
+      }
+      if (!mounted) return;
+      setState(() => _isSaved = !_isSaved);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            _isSaved ? 'Deal saved for later' : 'Removed from saved deals',
+          ),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.toString().replaceFirst('Exception: ', ''))),
+      );
+    } finally {
+      if (mounted) setState(() => _isActionLoading = false);
+    }
+  }
+
+  Future<void> _shareDealViaMessages() async {
+    try {
+      final friends = await _apiService.getFriends(
+        accessToken: widget.accessToken,
+      );
+      if (!mounted) return;
+
+      final selectedFriend = await showModalBottomSheet<Friendship?>(
+        context: context,
+        showDragHandle: true,
+        builder: (context) {
+          return SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.all(20),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Share via Messages',
+                    style: h2.copyWith(fontSize: 24, color: Colors.black87),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    'Pick a friend to personalize the message. We will open Messages with a deal link.',
+                    style: body.copyWith(color: Colors.black54),
+                  ),
+                  const SizedBox(height: 14),
+                  if (friends.isEmpty)
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text('Open generic message'),
+                      subtitle: const Text('No friends added yet'),
+                      onTap: () => Navigator.pop(context, null),
+                    )
+                  else
+                    ...friends.map(
+                      (friend) => ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        leading: CircleAvatar(
+                          backgroundColor: primary.withValues(alpha: 0.15),
+                          child: const Icon(Icons.person, color: primary),
+                        ),
+                        title: Text(friend.otherDisplayName),
+                        subtitle: Text('@${friend.otherUsername}'),
+                        onTap: () => Navigator.pop(context, friend),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          );
+        },
+      );
+
+      if (!mounted) return;
+
+      final targetName = selectedFriend?.otherDisplayName;
+      final smsBody =
+          '${targetName != null ? "Hey $targetName, " : ""}check out this FoodDeals find: ${widget.deal.title} at ${widget.deal.restaurant}. ${_dealShareLink()}';
+      final uri = Uri.parse('sms:&body=${Uri.encodeComponent(smsBody)}');
+      final launched = await launchUrl(uri);
+      if (!mounted || launched) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Could not open Messages for this share.'),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.toString().replaceFirst('Exception: ', ''))),
+      );
+    }
+  }
+
+  Future<void> _claimDeal(DealDetailResult detail) async {
+    double rating = 4;
+    final selectedRating = await showModalBottomSheet<double?>(
+      context: context,
+      showDragHandle: true,
+      builder: (context) {
+        return StatefulBuilder(
+          builder: (context, setModalState) {
+            return SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'How was the deal?',
+                      style: h2.copyWith(fontSize: 24, color: Colors.black87),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      'Rate it from 1 to 5 after claiming. You can also skip this step.',
+                      style: body.copyWith(color: Colors.black54),
+                    ),
+                    const SizedBox(height: 16),
+                    Text(
+                      '${rating.toStringAsFixed(0)}/5',
+                      style: h2.copyWith(fontSize: 30, color: primary),
+                    ),
+                    Slider(
+                      value: rating,
+                      min: 1,
+                      max: 5,
+                      divisions: 4,
+                      label: rating.toStringAsFixed(0),
+                      activeColor: primary,
+                      onChanged: (value) => setModalState(() => rating = value),
+                    ),
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: OutlinedButton(
+                            onPressed: () => Navigator.pop(context, null),
+                            child: const Text('Skip'),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: ElevatedButton(
+                            onPressed: () => Navigator.pop(context, rating),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: primary,
+                              foregroundColor: white,
+                            ),
+                            child: const Text('Save Rating'),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+
+    final dealId = int.tryParse(widget.deal.dealId);
+    if (dealId == null) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('This deal cannot be claimed yet.')),
+      );
+      return;
+    }
+
+    setState(() => _isActionLoading = true);
+    try {
+      final shouldArchive = _isOneTimeDeal(detail);
+      await _apiService.claimDeal(
+        accessToken: widget.accessToken,
+        dealId: dealId,
+        rating: selectedRating?.round(),
+        archive: shouldArchive,
+        sharedWithFriends: _shareEatsEnabled,
+      );
+
+      if (_isSaved && shouldArchive) {
+        setState(() => _isSaved = false);
+      }
+
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            shouldArchive
+                ? 'Deal claimed and archived from future lists'
+                : 'Deal claimed${selectedRating != null ? " with a ${selectedRating.toStringAsFixed(0)}/5 rating" : ""}',
+          ),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.toString().replaceFirst('Exception: ', ''))),
+      );
+    } finally {
+      if (mounted) setState(() => _isActionLoading = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -202,6 +569,10 @@ class _DealDetailScreenState extends State<DealDetailScreen> {
           final topOption = detail.options.isNotEmpty
               ? detail.options.first
               : null;
+          final couponCode = detail.couponLinks?.code?.trim().isNotEmpty == true
+              ? detail.couponLinks!.code!.trim()
+              : _couponCode(detail);
+          final couponLandingUri = _couponLandingUri(detail);
           final calories = topOption?.calories != null
               ? topOption!.calories!.toStringAsFixed(0)
               : '--';
@@ -234,6 +605,7 @@ class _DealDetailScreenState extends State<DealDetailScreen> {
                   _badge(detail.dealType.replaceAll('_', ' ')),
                   if (detail.requiresApp) _badge('App required'),
                   if (detail.requiresLoyalty) _badge('Rewards'),
+                  if (_isCouponImageDeal(detail)) _badge('Coupon required'),
                   if (detail.minPurchaseAmount != null)
                     _badge(
                       'Min \$${detail.minPurchaseAmount!.toStringAsFixed(0)}',
@@ -286,28 +658,112 @@ class _DealDetailScreenState extends State<DealDetailScreen> {
                 ),
               ),
               const SizedBox(height: 18),
-              Text(
-                'Open in delivery app',
-                style: body.copyWith(fontWeight: FontWeight.w700, fontSize: 15),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: _isActionLoading ? null : _toggleSaved,
+                      icon: Icon(
+                        _isSaved ? Icons.bookmark : Icons.bookmark_border,
+                      ),
+                      label: Text(_isSaved ? 'Saved' : 'Save'),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: _shareDealViaMessages,
+                      icon: const Icon(Icons.sms_outlined),
+                      label: const Text('Share'),
+                    ),
+                  ),
+                ],
               ),
               const SizedBox(height: 10),
-              _providerOpenTile(
-                context: context,
-                provider: 'ubereats',
-                title: 'Uber Eats',
-                detail: detail,
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton.icon(
+                  onPressed: _isActionLoading ? null : () => _claimDeal(detail),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: primary,
+                    foregroundColor: white,
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                  ),
+                  icon: const Icon(Icons.check_circle_outline),
+                  label: const Text('Claim Deal'),
+                ),
               ),
-              _providerOpenTile(
-                context: context,
-                provider: 'doordash',
-                title: 'DoorDash',
-                detail: detail,
-              ),
+              if (couponLandingUri != null) ...[
+                const SizedBox(height: 14),
+                Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFFF7ED),
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: const Color(0xFFFED7AA)),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        couponCode == null
+                            ? 'This deal needs the official coupon page'
+                            : 'Use coupon code $couponCode',
+                        style: body.copyWith(
+                          fontWeight: FontWeight.w700,
+                          color: Colors.black87,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        'We will open Burger King Malaysia’s official coupon gallery so you can show the coupon when redeeming.',
+                        style: body.copyWith(color: Colors.black54),
+                      ),
+                      const SizedBox(height: 10),
+                      SizedBox(
+                        width: double.infinity,
+                        child: OutlinedButton.icon(
+                          onPressed: () => _openCouponPage(detail),
+                          icon: const Icon(Icons.local_offer_outlined),
+                          label: Text(
+                            couponCode == null
+                                ? 'Open coupon page'
+                                : 'Open coupon page for $couponCode',
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
               const SizedBox(height: 18),
-              Text(
-                'If the app is not installed, we automatically open provider web.',
-                style: body.copyWith(color: Colors.black54),
-              ),
+              if (!_isCouponImageDeal(detail)) ...[
+                Text(
+                  'Open in delivery app',
+                  style: body.copyWith(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 15,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                _providerOpenTile(
+                  context: context,
+                  provider: 'ubereats',
+                  title: 'Uber Eats',
+                  detail: detail,
+                ),
+                _providerOpenTile(
+                  context: context,
+                  provider: 'doordash',
+                  title: 'DoorDash',
+                  detail: detail,
+                ),
+                const SizedBox(height: 18),
+                Text(
+                  'If the app is not installed, we automatically open provider web.',
+                  style: body.copyWith(color: Colors.black54),
+                ),
+              ],
               const SizedBox(height: 18),
               Text(
                 'Evaluated options',

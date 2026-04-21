@@ -787,6 +787,8 @@ class DBWriter:
             tags.add("app_required")
         if deal.requires_loyalty:
             tags.add("loyalty_required")
+        if deal.requires_promo_code:
+            tags.add("coupon_required")
         if deal.requires_new_user:
             tags.add("new_user_only")
         if deal.one_time_use:

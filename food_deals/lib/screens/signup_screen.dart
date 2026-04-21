@@ -25,6 +25,7 @@ class _SignupScreenState extends State<SignupScreen> {
   late final ApiService _apiService = widget.apiService ?? ApiService();
 
   bool _isLoading = false;
+  String _loadingMessage = 'Creating account...';
 
   String _ts() => DateTime.now().toIso8601String();
 
@@ -61,11 +62,23 @@ class _SignupScreenState extends State<SignupScreen> {
 
     setState(() {
       _isLoading = true;
+      _loadingMessage = 'Creating account...';
     });
 
     try {
-      await _apiService.signup(email: email, password: password);
-      final token = await _apiService.login(email: email, password: password);
+      final signupToken = await _apiService.signup(
+        email: email,
+        password: password,
+      );
+      var token = signupToken;
+      if (token == null || token.isEmpty) {
+        if (mounted) {
+          setState(() {
+            _loadingMessage = 'Signing you in...';
+          });
+        }
+        token = await _apiService.login(email: email, password: password);
+      }
 
       if (!mounted) {
         return;
@@ -87,6 +100,7 @@ class _SignupScreenState extends State<SignupScreen> {
     debugPrint('[${_ts()}] [SignupScreen] Google button tapped');
     setState(() {
       _isLoading = true;
+      _loadingMessage = 'Connecting to Google...';
     });
 
     try {
@@ -194,29 +208,57 @@ class _SignupScreenState extends State<SignupScreen> {
                   ),
                   const SizedBox(height: 30),
                   SizedBox(
-                    height: 60,
                     width: 250,
-                    child: ElevatedButton(
-                      onPressed: _isLoading ? null : _signup,
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: primary,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(30),
-                        ),
-                      ),
-                      child: _isLoading
-                          ? const SizedBox(
-                              height: 20,
-                              width: 20,
-                              child: CircularProgressIndicator(
-                                color: white,
-                                strokeWidth: 2,
+                    child: Column(
+                      children: [
+                        SizedBox(
+                          height: 60,
+                          width: double.infinity,
+                          child: ElevatedButton(
+                            onPressed: _isLoading ? null : _signup,
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: primary,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(30),
                               ),
-                            )
-                          : Text(
-                              'Sign Up',
-                              style: h2.copyWith(color: white, fontSize: 15),
                             ),
+                            child: _isLoading
+                                ? const SizedBox(
+                                    height: 20,
+                                    width: 20,
+                                    child: CircularProgressIndicator(
+                                      color: white,
+                                      strokeWidth: 2,
+                                    ),
+                                  )
+                                : Text(
+                                    'Sign Up',
+                                    style: h2.copyWith(
+                                      color: white,
+                                      fontSize: 15,
+                                    ),
+                                  ),
+                          ),
+                        ),
+                        AnimatedSwitcher(
+                          duration: const Duration(milliseconds: 180),
+                          child: _isLoading
+                              ? Padding(
+                                  padding: const EdgeInsets.only(top: 8),
+                                  child: Text(
+                                    _loadingMessage,
+                                    key: ValueKey(_loadingMessage),
+                                    style: body.copyWith(
+                                      fontSize: 12,
+                                      color: Colors.black54,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                    textAlign: TextAlign.center,
+                                  ),
+                                )
+                              : const SizedBox.shrink(),
+                        ),
+                      ],
                     ),
                   ),
                   const SizedBox(height: 14),

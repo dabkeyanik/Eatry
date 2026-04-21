@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+import json
 import re
+from urllib.parse import urljoin
 
 from foodeals.models import DealRecord, RawSourceDocument
 
@@ -22,13 +24,13 @@ class BurgerKingParser(BaseChainParser):
     _FREE_ITEM_RE = re.compile(r"free\s+(.+?)(?:\s+with|\s+on\s+purchase|$)", re.I)
     _MIN_PURCHASE_RE = re.compile(r"purchase\s+of?\s+\$?(\d+(?:\.\d{1,2})?)", re.I)
     _QTY_ITEM_RE = re.compile(r"(\d+)\s+([A-Z][a-zA-Z\s'.]+?)(?=\s+(?:and|&|\+)\s+\d|\s*$)")
+    _BK_MENU_PRODUCTS_RE = re.compile(r"BK_MENU_PRODUCTS\s*=\s*(\{.*?\});", re.S)
 
     def parse_document(self, document: RawSourceDocument) -> list[DealRecord]:
         if document.source_name == "ffmp_coupons":
             return self._parse_ffmp_coupons(document)
-
-        if "royal_perks" in document.source_name:
-            deals = self._parse_royal_perks(document)
+        if document.source_name == "my_coupon_gallery":
+            deals = self._parse_malaysia_coupon_gallery(document)
             if deals:
                 return deals
 
@@ -36,8 +38,9 @@ class BurgerKingParser(BaseChainParser):
         deals: list[DealRecord] = []
         seen_titles: set[str] = set()
 
-        # The current Royal Perks page is mostly program copy rather than discrete active coupons.
-        # We only emit records if we find concrete offer cards with specific value language.
+        # BK's public web surfaces are often client-rendered or loyalty-program copy.
+        # We only emit records from concrete offer cards with explicit value language,
+        # not evergreen Royal Perks rules/FAQ content.
         for card in soup.select(".benefits-container .benefits-content-block, .offer-card"):
             title = self.normalize_text(card.select_one("h1, h2, h3, h4").get_text(" ", strip=True)) if card.select_one("h1, h2, h3, h4") else ""
             summary = self.normalize_text(card.get_text(" ", strip=True))
@@ -58,6 +61,65 @@ class BurgerKingParser(BaseChainParser):
                     confidence="medium",
                     redemption_channels=["app", "web"],
                     raw_attributes={"selector": ".benefits-container .benefits-content-block, .offer-card"},
+                )
+            )
+
+        return deals
+
+    def _parse_malaysia_coupon_gallery(self, document: RawSourceDocument) -> list[DealRecord]:
+        match = self._BK_MENU_PRODUCTS_RE.search(document.body)
+        if not match:
+            return []
+
+        try:
+            payload = json.loads(match.group(1))
+        except json.JSONDecodeError:
+            return []
+
+        deals: list[DealRecord] = []
+        for product_id, item in payload.items():
+            if not isinstance(item, dict):
+                continue
+
+            coupon_code = self.normalize_text(str(item.get("title") or product_id))
+            if not coupon_code:
+                continue
+
+            image_url = urljoin(document.source_url, str(item.get("image") or ""))
+            detail_url_candidate = urljoin(
+                document.source_url,
+                str(item.get("url") or ""),
+            )
+            pdf_url = self._extract_coupon_pdf_url(
+                str(item.get("description") or ""),
+                document.source_url,
+            )
+
+            deals.append(
+                self.build_structured_deal(
+                    document=document,
+                    title=f"Coupon {coupon_code}",
+                    summary=(
+                        f"Show coupon {coupon_code} from Burger King Malaysia to redeem. "
+                        "Coupon image required."
+                    ),
+                    price_text="",
+                    offer_text=coupon_code,
+                    confidence="confirmed",
+                    redemption_channels=["web", "in_store"],
+                    deal_type="coupon_image",
+                    requires_promo_code=True,
+                    raw_attributes={
+                        "selector": "BK_MENU_PRODUCTS",
+                        "coupon_required": True,
+                        "coupon_code": coupon_code,
+                        "coupon_image_url": image_url,
+                        "claim_url": image_url,
+                        "coupon_gallery_url": document.source_url,
+                        "coupon_detail_url_candidate": detail_url_candidate,
+                        "coupon_pdf_url": pdf_url,
+                        "product_id": str(item.get("id") or product_id),
+                    },
                 )
             )
 
@@ -161,6 +223,16 @@ class BurgerKingParser(BaseChainParser):
             if name.endswith(plural):
                 return name[: -len(plural)] + singular
         return name
+
+    def _extract_coupon_pdf_url(self, description_html: str, base_url: str) -> str | None:
+        if not description_html:
+            return None
+        soup = self.make_soup(description_html)
+        for anchor in soup.select("a[href]"):
+            href = anchor.get("href", "")
+            if href.lower().endswith(".pdf"):
+                return urljoin(base_url, href)
+        return None
 
     def _parse_royal_perks(self, document: RawSourceDocument) -> list[DealRecord]:
         deals: list[DealRecord] = []

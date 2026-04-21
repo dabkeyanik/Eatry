@@ -6,6 +6,35 @@ import 'package:http/http.dart' as http;
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+class CouponLinks {
+  CouponLinks({
+    required this.code,
+    required this.imageUrl,
+    required this.pdfUrl,
+    required this.galleryUrl,
+    required this.claimUrl,
+    required this.detailUrlCandidate,
+  });
+
+  final String? code;
+  final String? imageUrl;
+  final String? pdfUrl;
+  final String? galleryUrl;
+  final String? claimUrl;
+  final String? detailUrlCandidate;
+
+  factory CouponLinks.fromJson(Map<String, dynamic> json) {
+    return CouponLinks(
+      code: json['code']?.toString().trim(),
+      imageUrl: json['image_url']?.toString().trim(),
+      pdfUrl: json['pdf_url']?.toString().trim(),
+      galleryUrl: json['gallery_url']?.toString().trim(),
+      claimUrl: json['claim_url']?.toString().trim(),
+      detailUrlCandidate: json['detail_url_candidate']?.toString().trim(),
+    );
+  }
+}
+
 class DealSummary {
   DealSummary({
     required this.dealId,
@@ -32,6 +61,7 @@ class DealSummary {
     required this.overallRank,
     required this.brandRank,
     required this.optionLabel,
+    required this.couponLinks,
   });
 
   final String dealId;
@@ -58,6 +88,7 @@ class DealSummary {
   final int overallRank;
   final int brandRank;
   final String? optionLabel;
+  final CouponLinks? couponLinks;
 
   String get subtitle =>
       optionLabel?.trim().isNotEmpty == true ? optionLabel! : title;
@@ -94,6 +125,9 @@ class DealSummary {
     final listingUrl = (json['listing_url'] ?? json['listingUrl'])
         ?.toString()
         .trim();
+    final couponLinks = json['coupon_links'] is Map<String, dynamic>
+        ? CouponLinks.fromJson(json['coupon_links'] as Map<String, dynamic>)
+        : null;
 
     final price =
         (json['price'] as num?)?.toDouble() ??
@@ -153,6 +187,7 @@ class DealSummary {
           (json['brand_rank'] as num?)?.toInt() ??
           0,
       optionLabel: (json['option_label'] as String?)?.trim(),
+      couponLinks: couponLinks,
     );
   }
 }
@@ -253,6 +288,7 @@ class DealDetailResult {
     required this.requiresLoyalty,
     required this.minPurchaseAmount,
     required this.summary,
+    required this.couponLinks,
     required this.options,
   });
 
@@ -266,6 +302,7 @@ class DealDetailResult {
   final bool requiresLoyalty;
   final double? minPurchaseAmount;
   final String? summary;
+  final CouponLinks? couponLinks;
   final List<DealOptionResult> options;
 
   factory DealDetailResult.fromJson(Map<String, dynamic> json) {
@@ -281,6 +318,9 @@ class DealDetailResult {
       requiresLoyalty: json['requires_loyalty'] == true,
       minPurchaseAmount: (json['min_purchase_amount'] as num?)?.toDouble(),
       summary: json['summary']?.toString(),
+      couponLinks: json['coupon_links'] is Map<String, dynamic>
+          ? CouponLinks.fromJson(json['coupon_links'] as Map<String, dynamic>)
+          : null,
       options: (json['options'] as List<dynamic>? ?? [])
           .whereType<Map<String, dynamic>>()
           .map(DealOptionResult.fromJson)
@@ -332,6 +372,7 @@ class UserProfile {
     this.bio,
     this.foodPreferences = const [],
     this.goal,
+    this.shareClaimedMeals = true,
   });
 
   final String userId;
@@ -339,10 +380,13 @@ class UserProfile {
   final String displayName;
   final String? avatarUrl;
   final String? bio;
+
   /// Food tag IDs selected during onboarding (e.g. ['burger', 'chicken']).
   final List<String> foodPreferences;
+
   /// Goal ID selected during onboarding (e.g. 'high_protein').
   final String? goal;
+  final bool shareClaimedMeals;
 
   factory UserProfile.fromJson(Map<String, dynamic> json) {
     return UserProfile(
@@ -355,6 +399,197 @@ class UserProfile {
           .map((e) => e.toString())
           .toList(),
       goal: json['goal'] as String?,
+      shareClaimedMeals: json['share_claimed_meals'] != false,
+    );
+  }
+}
+
+class ClaimedDeal {
+  ClaimedDeal({
+    required this.id,
+    required this.dealId,
+    required this.dealTitle,
+    required this.brandName,
+    required this.brandSlug,
+    required this.rating,
+    required this.sharedWithFriends,
+    required this.claimedAt,
+    required this.archivedAt,
+  });
+
+  final String id;
+  final int dealId;
+  final String dealTitle;
+  final String brandName;
+  final String brandSlug;
+  final int? rating;
+  final bool sharedWithFriends;
+  final DateTime? claimedAt;
+  final DateTime? archivedAt;
+
+  factory ClaimedDeal.fromJson(Map<String, dynamic> json) {
+    return ClaimedDeal(
+      id: (json['id'] ?? '').toString(),
+      dealId: (json['deal_id'] as num?)?.toInt() ?? 0,
+      dealTitle: (json['deal_title'] ?? '').toString(),
+      brandName: (json['brand_name'] ?? '').toString(),
+      brandSlug: (json['brand_slug'] ?? '').toString(),
+      rating: (json['rating'] as num?)?.toInt(),
+      sharedWithFriends: json['shared_with_friends'] != false,
+      claimedAt: DateTime.tryParse((json['claimed_at'] ?? '').toString()),
+      archivedAt: DateTime.tryParse((json['archived_at'] ?? '').toString()),
+    );
+  }
+}
+
+class ArchivedDeal {
+  ArchivedDeal({
+    required this.id,
+    required this.dealId,
+    required this.dealTitle,
+    required this.brandName,
+    required this.brandSlug,
+    required this.reason,
+    required this.archivedAt,
+  });
+
+  final String id;
+  final int dealId;
+  final String dealTitle;
+  final String brandName;
+  final String brandSlug;
+  final String reason;
+  final DateTime? archivedAt;
+
+  factory ArchivedDeal.fromJson(Map<String, dynamic> json) {
+    return ArchivedDeal(
+      id: (json['id'] ?? '').toString(),
+      dealId: (json['deal_id'] as num?)?.toInt() ?? 0,
+      dealTitle: (json['deal_title'] ?? '').toString(),
+      brandName: (json['brand_name'] ?? '').toString(),
+      brandSlug: (json['brand_slug'] ?? '').toString(),
+      reason: (json['reason'] ?? '').toString(),
+      archivedAt: DateTime.tryParse((json['archived_at'] ?? '').toString()),
+    );
+  }
+}
+
+class Friendship {
+  Friendship({
+    required this.id,
+    required this.otherUserId,
+    required this.otherUsername,
+    required this.otherDisplayName,
+    required this.otherAvatarUrl,
+    required this.status,
+    required this.createdAt,
+  });
+
+  final String id;
+  final String otherUserId;
+  final String otherUsername;
+  final String otherDisplayName;
+  final String? otherAvatarUrl;
+  final String status;
+  final DateTime? createdAt;
+
+  factory Friendship.fromJson(Map<String, dynamic> json) {
+    return Friendship(
+      id: (json['id'] ?? '').toString(),
+      otherUserId: (json['other_user_id'] ?? '').toString(),
+      otherUsername: (json['other_username'] ?? '').toString(),
+      otherDisplayName: (json['other_display_name'] ?? '').toString(),
+      otherAvatarUrl: json['other_avatar_url'] as String?,
+      status: (json['status'] ?? '').toString(),
+      createdAt: DateTime.tryParse((json['created_at'] ?? '').toString()),
+    );
+  }
+}
+
+class SavedDeal {
+  SavedDeal({
+    required this.id,
+    required this.dealId,
+    required this.dealTitle,
+    required this.brandName,
+    required this.brandSlug,
+    required this.savedAt,
+  });
+
+  final String id;
+  final int dealId;
+  final String dealTitle;
+  final String brandName;
+  final String brandSlug;
+  final DateTime? savedAt;
+
+  factory SavedDeal.fromJson(Map<String, dynamic> json) {
+    return SavedDeal(
+      id: (json['id'] ?? '').toString(),
+      dealId: (json['deal_id'] as num?)?.toInt() ?? 0,
+      dealTitle: (json['deal_title'] ?? '').toString(),
+      brandName: (json['brand_name'] ?? '').toString(),
+      brandSlug: (json['brand_slug'] ?? '').toString(),
+      savedAt: DateTime.tryParse((json['saved_at'] ?? '').toString()),
+    );
+  }
+}
+
+class FeedEvent {
+  FeedEvent({
+    required this.eventId,
+    required this.actorId,
+    required this.actorUsername,
+    required this.actorDisplayName,
+    required this.actorAvatarUrl,
+    required this.eventType,
+    required this.dealId,
+    required this.dealTitle,
+    required this.brandName,
+    required this.brandSlug,
+    required this.dealPrice,
+    required this.proteinPerDollar,
+    required this.dealRating,
+    required this.targetUsername,
+    required this.targetDisplayName,
+    required this.createdAt,
+  });
+
+  final String eventId;
+  final String actorId;
+  final String actorUsername;
+  final String actorDisplayName;
+  final String? actorAvatarUrl;
+  final String eventType;
+  final int? dealId;
+  final String? dealTitle;
+  final String? brandName;
+  final String? brandSlug;
+  final double? dealPrice;
+  final double? proteinPerDollar;
+  final int? dealRating;
+  final String? targetUsername;
+  final String? targetDisplayName;
+  final DateTime? createdAt;
+
+  factory FeedEvent.fromJson(Map<String, dynamic> json) {
+    return FeedEvent(
+      eventId: (json['event_id'] ?? '').toString(),
+      actorId: (json['actor_id'] ?? '').toString(),
+      actorUsername: (json['actor_username'] ?? '').toString(),
+      actorDisplayName: (json['actor_display_name'] ?? '').toString(),
+      actorAvatarUrl: json['actor_avatar_url'] as String?,
+      eventType: (json['event_type'] ?? '').toString(),
+      dealId: (json['deal_id'] as num?)?.toInt(),
+      dealTitle: json['deal_title']?.toString(),
+      brandName: json['brand_name']?.toString(),
+      brandSlug: json['brand_slug']?.toString(),
+      dealPrice: (json['deal_price'] as num?)?.toDouble(),
+      proteinPerDollar: (json['protein_per_dollar'] as num?)?.toDouble(),
+      dealRating: (json['deal_rating'] as num?)?.toInt(),
+      targetUsername: json['target_username']?.toString(),
+      targetDisplayName: json['target_display_name']?.toString(),
+      createdAt: DateTime.tryParse((json['created_at'] ?? '').toString()),
     );
   }
 }
@@ -387,11 +622,18 @@ class ApiService {
     required String password,
   }) async {
     final uri = Uri.parse('$_baseUrl/auth/login');
-    final response = await http.post(
-      uri,
-      headers: {'Content-Type': 'application/json'},
-      body: jsonEncode({'email': email, 'password': password}),
-    );
+    final response = await http
+        .post(
+          uri,
+          headers: {'Content-Type': 'application/json'},
+          body: jsonEncode({'email': email, 'password': password}),
+        )
+        .timeout(
+          const Duration(seconds: 12),
+          onTimeout: () => throw Exception(
+            'Login timed out. Check your connection and try again.',
+          ),
+        );
 
     if (response.statusCode != 200) {
       throw Exception(_extractError(response));
@@ -406,17 +648,48 @@ class ApiService {
     return token;
   }
 
-  Future<void> signup({required String email, required String password}) async {
+  Future<String?> signup({
+    required String email,
+    required String password,
+  }) async {
     final uri = Uri.parse('$_baseUrl/auth/signup');
-    final response = await http.post(
-      uri,
-      headers: {'Content-Type': 'application/json'},
-      body: jsonEncode({'email': email, 'password': password}),
-    );
+    final response = await http
+        .post(
+          uri,
+          headers: {'Content-Type': 'application/json'},
+          body: jsonEncode({'email': email, 'password': password}),
+        )
+        .timeout(
+          const Duration(seconds: 12),
+          onTimeout: () => throw Exception(
+            'Signup timed out. Check your connection and try again.',
+          ),
+        );
 
     if (response.statusCode != 201 && response.statusCode != 200) {
       throw Exception(_extractError(response));
     }
+
+    final rawBody = response.body.trim();
+    if (rawBody.isEmpty) return null;
+
+    final data = jsonDecode(rawBody);
+    if (data is! Map<String, dynamic>) return null;
+
+    final accessToken = (data['access_token'] as String?)?.trim();
+    if (accessToken != null && accessToken.isNotEmpty) {
+      return accessToken;
+    }
+
+    final session = data['session'];
+    if (session is Map<String, dynamic>) {
+      final nestedAccessToken = (session['access_token'] as String?)?.trim();
+      if (nestedAccessToken != null && nestedAccessToken.isNotEmpty) {
+        return nestedAccessToken;
+      }
+    }
+
+    return null;
   }
 
   Future<String> signInWithGoogle() async {
@@ -663,6 +936,7 @@ class ApiService {
     required String displayName,
     List<String> foodPreferences = const [],
     String? goal,
+    bool shareClaimedMeals = true,
   }) async {
     final uri = Uri.parse('$_baseUrl/v2/social/me/profile');
     final response = await http.post(
@@ -676,6 +950,7 @@ class ApiService {
         'display_name': displayName.trim(),
         'food_preferences': foodPreferences,
         if (goal != null) 'goal': goal,
+        'share_claimed_meals': shareClaimedMeals,
       }),
     );
 
@@ -713,6 +988,7 @@ class ApiService {
     String? bio,
     List<String>? foodPreferences,
     String? goal,
+    bool? shareClaimedMeals,
   }) async {
     final uri = Uri.parse('$_baseUrl/v2/social/me/profile');
     final body = <String, dynamic>{};
@@ -721,6 +997,9 @@ class ApiService {
     if (bio != null) body['bio'] = bio.trim();
     if (foodPreferences != null) body['food_preferences'] = foodPreferences;
     if (goal != null) body['goal'] = goal;
+    if (shareClaimedMeals != null) {
+      body['share_claimed_meals'] = shareClaimedMeals;
+    }
 
     final response = await http.put(
       uri,
@@ -736,6 +1015,274 @@ class ApiService {
     return UserProfile.fromJson(
       jsonDecode(response.body) as Map<String, dynamic>,
     );
+  }
+
+  Future<List<Friendship>> getFriends({required String accessToken}) async {
+    final uri = Uri.parse('$_baseUrl/v2/social/friends');
+    final response = await http.get(
+      uri,
+      headers: {'Authorization': 'Bearer $accessToken'},
+    );
+    if (response.statusCode != 200) {
+      throw Exception(_extractError(response));
+    }
+    return (jsonDecode(response.body) as List<dynamic>)
+        .whereType<Map<String, dynamic>>()
+        .map(Friendship.fromJson)
+        .toList();
+  }
+
+  Future<List<Friendship>> getFriendRequests({
+    required String accessToken,
+  }) async {
+    final uri = Uri.parse('$_baseUrl/v2/social/friends/requests');
+    final response = await http.get(
+      uri,
+      headers: {'Authorization': 'Bearer $accessToken'},
+    );
+    if (response.statusCode != 200) {
+      throw Exception(_extractError(response));
+    }
+    return (jsonDecode(response.body) as List<dynamic>)
+        .whereType<Map<String, dynamic>>()
+        .map(Friendship.fromJson)
+        .toList();
+  }
+
+  Future<void> sendFriendRequest({
+    required String accessToken,
+    required String username,
+  }) async {
+    final uri = Uri.parse(
+      '$_baseUrl/v2/social/friends/${Uri.encodeComponent(username.trim().toLowerCase())}',
+    );
+    final response = await http.post(
+      uri,
+      headers: {'Authorization': 'Bearer $accessToken'},
+    );
+    if (response.statusCode != 201 && response.statusCode != 200) {
+      throw Exception(_extractError(response));
+    }
+  }
+
+  Future<void> acceptFriendRequest({
+    required String accessToken,
+    required String username,
+  }) async {
+    final uri = Uri.parse(
+      '$_baseUrl/v2/social/friends/${Uri.encodeComponent(username.trim().toLowerCase())}/accept',
+    );
+    final response = await http.post(
+      uri,
+      headers: {'Authorization': 'Bearer $accessToken'},
+    );
+    if (response.statusCode != 200) {
+      throw Exception(_extractError(response));
+    }
+  }
+
+  Future<void> declineFriendRequest({
+    required String accessToken,
+    required String username,
+  }) async {
+    final uri = Uri.parse(
+      '$_baseUrl/v2/social/friends/${Uri.encodeComponent(username.trim().toLowerCase())}/decline',
+    );
+    final response = await http.post(
+      uri,
+      headers: {'Authorization': 'Bearer $accessToken'},
+    );
+    if (response.statusCode != 200) {
+      throw Exception(_extractError(response));
+    }
+  }
+
+  Future<void> removeFriend({
+    required String accessToken,
+    required String username,
+  }) async {
+    final uri = Uri.parse(
+      '$_baseUrl/v2/social/friends/${Uri.encodeComponent(username.trim().toLowerCase())}',
+    );
+    final response = await http.delete(
+      uri,
+      headers: {'Authorization': 'Bearer $accessToken'},
+    );
+    if (response.statusCode != 200) {
+      throw Exception(_extractError(response));
+    }
+  }
+
+  Future<List<SavedDeal>> getSavedDeals({
+    required String accessToken,
+    int limit = 50,
+  }) async {
+    final uri = Uri.parse(
+      '$_baseUrl/v2/social/me/saved-deals',
+    ).replace(queryParameters: {'limit': '$limit'});
+    final response = await http.get(
+      uri,
+      headers: {'Authorization': 'Bearer $accessToken'},
+    );
+    if (response.statusCode != 200) {
+      throw Exception(_extractError(response));
+    }
+    return (jsonDecode(response.body) as List<dynamic>)
+        .whereType<Map<String, dynamic>>()
+        .map(SavedDeal.fromJson)
+        .toList();
+  }
+
+  Future<void> saveDeal({
+    required String accessToken,
+    required int dealId,
+  }) async {
+    final uri = Uri.parse('$_baseUrl/v2/social/me/saved-deals/$dealId');
+    final response = await http.post(
+      uri,
+      headers: {'Authorization': 'Bearer $accessToken'},
+    );
+    if (response.statusCode != 201 && response.statusCode != 200) {
+      throw Exception(_extractError(response));
+    }
+  }
+
+  Future<void> unsaveDeal({
+    required String accessToken,
+    required int dealId,
+  }) async {
+    final uri = Uri.parse('$_baseUrl/v2/social/me/saved-deals/$dealId');
+    final response = await http.delete(
+      uri,
+      headers: {'Authorization': 'Bearer $accessToken'},
+    );
+    if (response.statusCode != 200 && response.statusCode != 204) {
+      throw Exception(_extractError(response));
+    }
+  }
+
+  Future<List<FeedEvent>> getSocialFeed({
+    required String accessToken,
+    int limit = 50,
+  }) async {
+    final uri = Uri.parse(
+      '$_baseUrl/v2/social/feed',
+    ).replace(queryParameters: {'limit': '$limit'});
+    final response = await http.get(
+      uri,
+      headers: {'Authorization': 'Bearer $accessToken'},
+    );
+    if (response.statusCode != 200) {
+      throw Exception(_extractError(response));
+    }
+    return (jsonDecode(response.body) as List<dynamic>)
+        .whereType<Map<String, dynamic>>()
+        .map(FeedEvent.fromJson)
+        .toList();
+  }
+
+  Future<List<ClaimedDeal>> getClaimedDeals({
+    required String accessToken,
+    int limit = 50,
+  }) async {
+    final uri = Uri.parse(
+      '$_baseUrl/v2/social/me/claimed-deals',
+    ).replace(queryParameters: {'limit': '$limit'});
+    final response = await http.get(
+      uri,
+      headers: {'Authorization': 'Bearer $accessToken'},
+    );
+    if (response.statusCode != 200) {
+      throw Exception(_extractError(response));
+    }
+    return (jsonDecode(response.body) as List<dynamic>)
+        .whereType<Map<String, dynamic>>()
+        .map(ClaimedDeal.fromJson)
+        .toList();
+  }
+
+  Future<ClaimedDeal> claimDeal({
+    required String accessToken,
+    required int dealId,
+    int? rating,
+    bool archive = false,
+    bool? sharedWithFriends,
+  }) async {
+    final uri = Uri.parse('$_baseUrl/v2/social/me/claimed-deals/$dealId');
+    final response = await http.post(
+      uri,
+      headers: {
+        'Authorization': 'Bearer $accessToken',
+        'Content-Type': 'application/json',
+      },
+      body: jsonEncode({
+        if (rating != null) 'rating': rating,
+        'archive': archive,
+        if (sharedWithFriends != null) 'shared_with_friends': sharedWithFriends,
+      }),
+    );
+    if (response.statusCode != 201 && response.statusCode != 200) {
+      throw Exception(_extractError(response));
+    }
+    return ClaimedDeal.fromJson(
+      jsonDecode(response.body) as Map<String, dynamic>,
+    );
+  }
+
+  Future<List<ArchivedDeal>> getArchivedDeals({
+    required String accessToken,
+    int limit = 200,
+  }) async {
+    final uri = Uri.parse(
+      '$_baseUrl/v2/social/me/archived-deals',
+    ).replace(queryParameters: {'limit': '$limit'});
+    final response = await http.get(
+      uri,
+      headers: {'Authorization': 'Bearer $accessToken'},
+    );
+    if (response.statusCode != 200) {
+      throw Exception(_extractError(response));
+    }
+    return (jsonDecode(response.body) as List<dynamic>)
+        .whereType<Map<String, dynamic>>()
+        .map(ArchivedDeal.fromJson)
+        .toList();
+  }
+
+  Future<ArchivedDeal> archiveDeal({
+    required String accessToken,
+    required int dealId,
+    String reason = 'claimed',
+  }) async {
+    final uri = Uri.parse('$_baseUrl/v2/social/me/archived-deals/$dealId');
+    final response = await http.post(
+      uri,
+      headers: {
+        'Authorization': 'Bearer $accessToken',
+        'Content-Type': 'application/json',
+      },
+      body: jsonEncode({'reason': reason}),
+    );
+    if (response.statusCode != 201 && response.statusCode != 200) {
+      throw Exception(_extractError(response));
+    }
+    return ArchivedDeal.fromJson(
+      jsonDecode(response.body) as Map<String, dynamic>,
+    );
+  }
+
+  Future<void> unarchiveDeal({
+    required String accessToken,
+    required int dealId,
+  }) async {
+    final uri = Uri.parse('$_baseUrl/v2/social/me/archived-deals/$dealId');
+    final response = await http.delete(
+      uri,
+      headers: {'Authorization': 'Bearer $accessToken'},
+    );
+    if (response.statusCode != 200 && response.statusCode != 204) {
+      throw Exception(_extractError(response));
+    }
   }
 
   String _extractError(http.Response response) {

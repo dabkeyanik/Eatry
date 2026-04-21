@@ -576,27 +576,35 @@ CREATE TABLE IF NOT EXISTS profiles (
     -- Onboarding preferences (set during profile setup, editable later)
     food_preferences    TEXT[] NOT NULL DEFAULT '{}',  -- e.g. {burger,chicken,pizza}
     goal                TEXT,                          -- save_money | high_protein | lean_gains | big_portions | best_value
+    share_claimed_meals BOOLEAN NOT NULL DEFAULT TRUE,
     created_at          TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at          TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     CHECK (username ~ '^[a-z0-9_]{3,30}$')
 );
 
+ALTER TABLE profiles
+    ADD COLUMN IF NOT EXISTS share_claimed_meals BOOLEAN NOT NULL DEFAULT TRUE;
+
 ALTER TABLE profiles ENABLE ROW LEVEL SECURITY;
 
 -- Anyone logged in can read any profile (needed to look up friends by username)
+DROP POLICY IF EXISTS profiles_select ON profiles;
 CREATE POLICY profiles_select ON profiles
     FOR SELECT TO authenticated
     USING (TRUE);
 
 -- Users can only insert / update / delete their own profile
+DROP POLICY IF EXISTS profiles_insert ON profiles;
 CREATE POLICY profiles_insert ON profiles
     FOR INSERT TO authenticated
     WITH CHECK (user_id = auth.uid());
 
+DROP POLICY IF EXISTS profiles_update ON profiles;
 CREATE POLICY profiles_update ON profiles
     FOR UPDATE TO authenticated
     USING (user_id = auth.uid());
 
+DROP POLICY IF EXISTS profiles_delete ON profiles;
 CREATE POLICY profiles_delete ON profiles
     FOR DELETE TO authenticated
     USING (user_id = auth.uid());
@@ -624,20 +632,24 @@ CREATE TABLE IF NOT EXISTS friendships (
 ALTER TABLE friendships ENABLE ROW LEVEL SECURITY;
 
 -- Users can see any friendship row they are a party to
+DROP POLICY IF EXISTS friendships_select ON friendships;
 CREATE POLICY friendships_select ON friendships
     FOR SELECT TO authenticated
     USING (requester_id = auth.uid() OR addressee_id = auth.uid());
 
 -- Only the requester can create a friend request
+DROP POLICY IF EXISTS friendships_insert ON friendships;
 CREATE POLICY friendships_insert ON friendships
     FOR INSERT TO authenticated
     WITH CHECK (requester_id = auth.uid());
 
 -- Only the addressee can accept/decline; either party can block or delete
+DROP POLICY IF EXISTS friendships_update ON friendships;
 CREATE POLICY friendships_update ON friendships
     FOR UPDATE TO authenticated
     USING (requester_id = auth.uid() OR addressee_id = auth.uid());
 
+DROP POLICY IF EXISTS friendships_delete ON friendships;
 CREATE POLICY friendships_delete ON friendships
     FOR DELETE TO authenticated
     USING (requester_id = auth.uid() OR addressee_id = auth.uid());
@@ -659,15 +671,87 @@ ALTER TABLE saved_deals ENABLE ROW LEVEL SECURITY;
 
 -- Users can only see, add, or remove their own saved deals.
 -- Friends see saves via the feed_events table + v_friends_feed view.
+DROP POLICY IF EXISTS saved_deals_select ON saved_deals;
 CREATE POLICY saved_deals_select ON saved_deals
     FOR SELECT TO authenticated
     USING (user_id = auth.uid());
 
+DROP POLICY IF EXISTS saved_deals_insert ON saved_deals;
 CREATE POLICY saved_deals_insert ON saved_deals
     FOR INSERT TO authenticated
     WITH CHECK (user_id = auth.uid());
 
+DROP POLICY IF EXISTS saved_deals_delete ON saved_deals;
 CREATE POLICY saved_deals_delete ON saved_deals
+    FOR DELETE TO authenticated
+    USING (user_id = auth.uid());
+
+
+-- ── claimed_deals ────────────────────────────────────────────────────────────
+-- One row per claimed / eaten deal instance, optionally rated.
+-- shared_with_friends snapshots the profile privacy setting at claim time.
+
+CREATE TABLE IF NOT EXISTS claimed_deals (
+    id                  UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id             UUID NOT NULL REFERENCES profiles(user_id) ON DELETE CASCADE,
+    deal_id             BIGINT NOT NULL REFERENCES deals(id) ON DELETE CASCADE,
+    rating              SMALLINT,
+    shared_with_friends BOOLEAN NOT NULL DEFAULT TRUE,
+    claimed_at          TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    archived_at         TIMESTAMPTZ,
+    updated_at          TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    CHECK (rating IS NULL OR rating BETWEEN 1 AND 5)
+);
+
+ALTER TABLE claimed_deals ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS claimed_deals_select ON claimed_deals;
+CREATE POLICY claimed_deals_select ON claimed_deals
+    FOR SELECT TO authenticated
+    USING (user_id = auth.uid());
+
+DROP POLICY IF EXISTS claimed_deals_insert ON claimed_deals;
+CREATE POLICY claimed_deals_insert ON claimed_deals
+    FOR INSERT TO authenticated
+    WITH CHECK (user_id = auth.uid());
+
+DROP POLICY IF EXISTS claimed_deals_update ON claimed_deals;
+CREATE POLICY claimed_deals_update ON claimed_deals
+    FOR UPDATE TO authenticated
+    USING (user_id = auth.uid());
+
+DROP POLICY IF EXISTS claimed_deals_delete ON claimed_deals;
+CREATE POLICY claimed_deals_delete ON claimed_deals
+    FOR DELETE TO authenticated
+    USING (user_id = auth.uid());
+
+
+-- ── archived_deals ───────────────────────────────────────────────────────────
+-- User-specific hidden deals, typically for one-time offers that were claimed.
+
+CREATE TABLE IF NOT EXISTS archived_deals (
+    id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id     UUID NOT NULL REFERENCES profiles(user_id) ON DELETE CASCADE,
+    deal_id     BIGINT NOT NULL REFERENCES deals(id) ON DELETE CASCADE,
+    reason      TEXT NOT NULL DEFAULT 'manual',
+    created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    UNIQUE (user_id, deal_id)
+);
+
+ALTER TABLE archived_deals ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS archived_deals_select ON archived_deals;
+CREATE POLICY archived_deals_select ON archived_deals
+    FOR SELECT TO authenticated
+    USING (user_id = auth.uid());
+
+DROP POLICY IF EXISTS archived_deals_insert ON archived_deals;
+CREATE POLICY archived_deals_insert ON archived_deals
+    FOR INSERT TO authenticated
+    WITH CHECK (user_id = auth.uid());
+
+DROP POLICY IF EXISTS archived_deals_delete ON archived_deals;
+CREATE POLICY archived_deals_delete ON archived_deals
     FOR DELETE TO authenticated
     USING (user_id = auth.uid());
 
@@ -679,6 +763,7 @@ CREATE POLICY saved_deals_delete ON saved_deals
 -- event_type values:
 --   saved_deal     — actor saved deal_id
 --   shared_deal    — actor shared deal_id (e.g. sent a deep link)
+--   claimed_deal   — actor claimed / ate deal_id
 --   became_friends — actor and target_user_id are now friends
 
 CREATE TABLE IF NOT EXISTS feed_events (
@@ -686,15 +771,21 @@ CREATE TABLE IF NOT EXISTS feed_events (
     actor_id        UUID NOT NULL REFERENCES profiles(user_id) ON DELETE CASCADE,
     event_type      TEXT NOT NULL,
     deal_id         BIGINT REFERENCES deals(id) ON DELETE SET NULL,
+    deal_rating     SMALLINT,
     target_user_id  UUID REFERENCES profiles(user_id) ON DELETE SET NULL,
     created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    CHECK (event_type IN ('saved_deal', 'shared_deal', 'became_friends'))
+    CHECK (event_type IN ('saved_deal', 'shared_deal', 'claimed_deal', 'became_friends')),
+    CHECK (deal_rating IS NULL OR deal_rating BETWEEN 1 AND 5)
 );
+
+ALTER TABLE feed_events
+    ADD COLUMN IF NOT EXISTS deal_rating SMALLINT;
 
 ALTER TABLE feed_events ENABLE ROW LEVEL SECURITY;
 
 -- Users see their own events plus events from accepted friends.
 -- This uses a subquery to resolve the accepted-friends set at query time.
+DROP POLICY IF EXISTS feed_events_select ON feed_events;
 CREATE POLICY feed_events_select ON feed_events
     FOR SELECT TO authenticated
     USING (
@@ -711,6 +802,7 @@ CREATE POLICY feed_events_select ON feed_events
     );
 
 -- Users can only insert events where they are the actor
+DROP POLICY IF EXISTS feed_events_insert ON feed_events;
 CREATE POLICY feed_events_insert ON feed_events
     FOR INSERT TO authenticated
     WITH CHECK (actor_id = auth.uid());
@@ -762,6 +854,24 @@ DROP TRIGGER IF EXISTS trg_saved_deal_feed_event ON saved_deals;
 CREATE TRIGGER trg_saved_deal_feed_event
     AFTER INSERT ON saved_deals
     FOR EACH ROW EXECUTE FUNCTION emit_saved_deal_event();
+
+-- ── auto-emit feed event when a deal is claimed and shareable ───────────────
+
+CREATE OR REPLACE FUNCTION emit_claimed_deal_event()
+RETURNS TRIGGER AS $$
+BEGIN
+    IF NEW.shared_with_friends THEN
+        INSERT INTO public.feed_events (actor_id, event_type, deal_id, deal_rating)
+        VALUES (NEW.user_id, 'claimed_deal', NEW.deal_id, NEW.rating);
+    END IF;
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER;
+
+DROP TRIGGER IF EXISTS trg_claimed_deal_feed_event ON claimed_deals;
+CREATE TRIGGER trg_claimed_deal_feed_event
+    AFTER INSERT ON claimed_deals
+    FOR EACH ROW EXECUTE FUNCTION emit_claimed_deal_event();
 
 -- ── auto-emit feed event when a friendship is accepted ────────────────────────
 
@@ -844,6 +954,12 @@ CREATE INDEX IF NOT EXISTS idx_friendships_requester
 CREATE INDEX IF NOT EXISTS idx_saved_deals_user
     ON saved_deals (user_id, saved_at DESC);
 
+CREATE INDEX IF NOT EXISTS idx_claimed_deals_user
+    ON claimed_deals (user_id, claimed_at DESC);
+
+CREATE INDEX IF NOT EXISTS idx_archived_deals_user
+    ON archived_deals (user_id, created_at DESC);
+
 -- Feed query: events ordered by recency for a set of actor_ids
 CREATE INDEX IF NOT EXISTS idx_feed_events_actor_time
     ON feed_events (actor_id, created_at DESC);
@@ -922,6 +1038,10 @@ CREATE TRIGGER trg_profiles_updated_at
 DROP TRIGGER IF EXISTS trg_friendships_updated_at ON friendships;
 CREATE TRIGGER trg_friendships_updated_at
     BEFORE UPDATE ON friendships FOR EACH ROW EXECUTE FUNCTION set_updated_at();
+
+DROP TRIGGER IF EXISTS trg_claimed_deals_updated_at ON claimed_deals;
+CREATE TRIGGER trg_claimed_deals_updated_at
+    BEFORE UPDATE ON claimed_deals FOR EACH ROW EXECUTE FUNCTION set_updated_at();
 
 
 -- =============================================================================
@@ -1063,7 +1183,8 @@ SELECT
     -- for became_friends events
     tp.username                                 AS target_username,
     tp.display_name                             AS target_display_name,
-    fe.created_at
+    fe.created_at,
+    fe.deal_rating
 FROM feed_events fe
 JOIN profiles p  ON p.user_id  = fe.actor_id
 LEFT JOIN deals d ON d.id      = fe.deal_id
@@ -1123,6 +1244,7 @@ INSERT INTO tags (slug, label, tag_group, description) VALUES
     ('vegetarian',      'Vegetarian',       'dietary',          'Vegetarian-friendly items'),
     ('spicy',           'Spicy',            'dietary',          'Items or deals marketed as spicy'),
     ('app_required',    'App Required',     'deal_attribute',   'Requires the official app to redeem'),
+    ('coupon_required', 'Coupon Required',  'deal_attribute',   'Requires showing or scanning a coupon image/code to redeem'),
     ('loyalty_required','Loyalty Required', 'deal_attribute',   'Requires a rewards account'),
     ('new_user_only',   'New User Only',    'deal_attribute',   'Only valid for first-time users'),
     ('one_time_use',    'One Time Use',     'deal_attribute',   'Only valid once per user or account'),

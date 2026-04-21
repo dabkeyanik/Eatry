@@ -32,8 +32,8 @@ class BurgerKingScraper(BaseFranchiseScraper):
             notes="Burger King rewards and offers landing page.",
         ),
         SourceDefinition(
-            name="ffmp_coupons",
-            url="https://fastfoodmenuprices.com/burger-king-coupons/",
-            notes="Third-party aggregator; carries current BK app deal list as static HTML. Used as fallback since bk.com/offers is client-rendered.",
+            name="my_coupon_gallery",
+            url="https://www.burgerking.com.my/offer/coupon",
+            notes="Official Burger King Malaysia coupon gallery with coupon image assets and embedded product metadata.",
         ),
     )

@@ -125,6 +125,15 @@ class DealRanks(BaseModel):
     brand:   int  # rank within the same brand by chosen metric
 
 
+class CouponLinks(BaseModel):
+    code: str | None
+    image_url: str | None
+    pdf_url: str | None
+    gallery_url: str | None
+    claim_url: str | None
+    detail_url_candidate: str | None
+
+
 class DealSummary(BaseModel):
     """One row in a ranked deals list — best evaluated option per deal."""
     deal_id:            str
@@ -145,6 +154,7 @@ class DealSummary(BaseModel):
     ranks:              DealRanks
     confidence_score:   float | None
     completeness_score: float | None
+    coupon_links:       CouponLinks | None = None
 
 
 class DealItem(BaseModel):
@@ -180,6 +190,7 @@ class DealDetail(BaseModel):
     requires_loyalty:     bool
     min_purchase_amount:  float | None
     summary:              str | None
+    coupon_links:         CouponLinks | None = None
     options:              list[DealOption]
 
 
@@ -215,6 +226,7 @@ def _top_deals_sql(metric_col: str) -> str:
                 d.deal_type,
                 d.requires_app,
                 d.requires_loyalty,
+                d.raw_attributes,
                 b.slug                              AS brand_slug,
                 b.name                              AS brand_name,
                 deo.id                              AS option_id,
@@ -304,6 +316,7 @@ def _detail_options_sql(metric_col: str) -> str:
 # ── row → model helpers ───────────────────────────────────────────────────────
 
 def _to_deal_summary(row: dict) -> DealSummary:
+    raw_attributes = row.get("raw_attributes") or {}
     return DealSummary(
         deal_id=str(row["deal_id"]),
         option_id=str(row["option_id"]),
@@ -330,6 +343,7 @@ def _to_deal_summary(row: dict) -> DealSummary:
         ),
         confidence_score=row.get("confidence_score"),
         completeness_score=row.get("completeness_score"),
+        coupon_links=_coupon_links_from_raw_attributes(raw_attributes),
     )
 
 
@@ -352,6 +366,34 @@ def _to_deal_option(row: dict, items: list[DealItem]) -> DealOption:
             brand=int(row["rank_brand"]),
         ),
         items=items,
+    )
+
+
+def _coupon_links_from_raw_attributes(raw_attributes: dict | None) -> CouponLinks | None:
+    attrs = raw_attributes or {}
+    if not attrs:
+        return None
+
+    code = attrs.get("coupon_code")
+    image_url = attrs.get("coupon_image_url")
+    pdf_url = attrs.get("coupon_pdf_url")
+    gallery_url = attrs.get("coupon_gallery_url")
+    claim_url = attrs.get("claim_url")
+    detail_url_candidate = attrs.get("coupon_detail_url_candidate")
+
+    if not any(
+        value
+        for value in [code, image_url, pdf_url, gallery_url, claim_url, detail_url_candidate]
+    ):
+        return None
+
+    return CouponLinks(
+        code=str(code) if code else None,
+        image_url=str(image_url) if image_url else None,
+        pdf_url=str(pdf_url) if pdf_url else None,
+        gallery_url=str(gallery_url) if gallery_url else None,
+        claim_url=str(claim_url) if claim_url else None,
+        detail_url_candidate=str(detail_url_candidate) if detail_url_candidate else None,
     )
 
 
@@ -455,7 +497,7 @@ def get_deal_detail(
 
     deal_sql = """
         SELECT d.id, d.title, d.deal_type, d.requires_app, d.requires_loyalty,
-               d.min_purchase_amount, d.summary,
+               d.min_purchase_amount, d.summary, d.raw_attributes,
                b.slug AS brand_slug, b.name AS brand_name
         FROM deals d
         JOIN brands b ON b.id = d.brand_id
@@ -525,6 +567,9 @@ def get_deal_detail(
         requires_loyalty=bool(deal_row.get("requires_loyalty", False)),
         min_purchase_amount=deal_row.get("min_purchase_amount"),
         summary=deal_row.get("summary"),
+        coupon_links=_coupon_links_from_raw_attributes(
+            deal_row.get("raw_attributes"),
+        ),
         options=options,
     )
 
