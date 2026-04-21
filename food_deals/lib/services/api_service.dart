@@ -609,12 +609,10 @@ class ApiService {
 
   static String get _defaultBaseUrl {
     const fromEnv = String.fromEnvironment('API_BASE_URL');
-    if (fromEnv.isEmpty) {
-      throw StateError(
-        'API_BASE_URL is not set. Pass it with --dart-define-from-file=.env.',
-      );
-    }
-    return fromEnv;
+    // Falls back to empty string — callers will get a clear network error
+    // rather than a crash. Production builds should always pass API_BASE_URL
+    // via --dart-define-from-file=dart-defines.production.json.
+    return fromEnv.isNotEmpty ? fromEnv : '';
   }
 
   Future<String> login({
