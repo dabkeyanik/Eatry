@@ -31,6 +31,7 @@ DealSummary _sampleDeal() {
     overallRank: 1,
     brandRank: 1,
     optionLabel: '1x Ranch Snack Wrap',
+    couponLinks: null,
   );
 }
 

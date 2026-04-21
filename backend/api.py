@@ -22,8 +22,11 @@ from logger import get_logger, log_requests
 from apiv2 import (
     DEFAULT_METRIC as EVALUATED_DEALS_DEFAULT_METRIC,
     METRIC_COLS as EVALUATED_DEALS_METRIC_COLS,
+    BrandInfo as EvaluatedBrandInfo,
+    DealItem as EvaluatedDealItem,
     TopDealsResponse,
     DealDetail as EvaluatedDealDetail,
+    _coupon_links_from_raw_attributes as evaluated_coupon_links_from_raw_attributes,
     _top_deals_sql as evaluated_deals_top_sql,
     _detail_options_sql as evaluated_deal_options_sql,
     _to_deal_summary as to_evaluated_deal_summary,
@@ -635,7 +638,7 @@ def get_deal_detail_v2(
 
     deal_sql = """
         SELECT d.id, d.title, d.deal_type, d.requires_app, d.requires_loyalty,
-               d.min_purchase_amount, d.summary,
+               d.min_purchase_amount, d.summary, d.raw_attributes,
                b.slug AS brand_slug, b.name AS brand_name
         FROM deals d
         JOIN brands b ON b.id = d.brand_id
@@ -691,13 +694,11 @@ def get_deal_detail_v2(
             }
         )
 
-    from apiv2 import DealItem  # imported lazily to keep module initialization simpler
-
     options = [
         to_evaluated_deal_option(
             row,
             [
-                DealItem(
+                EvaluatedDealItem(
                     name=item["name"],
                     role=item["role"],
                     quantity=item["quantity"],
@@ -711,18 +712,22 @@ def get_deal_detail_v2(
         for row in option_rows
     ]
 
-    from apiv2 import BrandInfo
-
     return EvaluatedDealDetail(
         deal_id=str(deal_row["id"]),
         title=deal_row["title"],
         raw_title=deal_row["title"],
-        brand=BrandInfo(slug=deal_row["brand_slug"], name=deal_row["brand_name"]),
+        brand=EvaluatedBrandInfo(
+            slug=deal_row["brand_slug"],
+            name=deal_row["brand_name"],
+        ),
         deal_type=deal_row["deal_type"],
         requires_app=bool(deal_row["requires_app"]),
         requires_loyalty=bool(deal_row.get("requires_loyalty", False)),
         min_purchase_amount=deal_row.get("min_purchase_amount"),
         summary=deal_row.get("summary"),
+        coupon_links=evaluated_coupon_links_from_raw_attributes(
+            deal_row.get("raw_attributes"),
+        ),
         options=options,
     )
 

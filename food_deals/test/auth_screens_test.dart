@@ -62,7 +62,7 @@ void main() {
       expect(find.text('Please enter email and password.'), findsOneWidget);
     });
 
-    testWidgets('signup success routes into home screen', (tester) async {
+    testWidgets('signup success routes into profile setup', (tester) async {
       await tester.pumpWidget(
         buildTestApp(
           SignupScreen(
@@ -79,8 +79,8 @@ void main() {
       await tester.pump();
       await tester.pumpAndSettle();
 
-      expect(find.text('top deals'), findsOneWidget);
-      expect(find.text('Search'), findsOneWidget);
+      expect(find.text('Pick a username'), findsOneWidget);
+      expect(find.text('Continue'), findsOneWidget);
     });
   });
 }

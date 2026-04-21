@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:food_deals/screens/home_screen.dart';
 
@@ -7,7 +6,7 @@ import '../app_feature_tests/support/test_app.dart';
 
 void main() {
   group('home screen', () {
-    testWidgets('loads feed with fake evaluated deals', (tester) async {
+    testWidgets('renders the search landing experience', (tester) async {
       await tester.pumpWidget(
         buildTestApp(
           HomeScreen(
@@ -22,14 +21,9 @@ void main() {
       await tester.pump();
       await tester.pumpAndSettle();
 
-      expect(find.text('top deals'), findsOneWidget);
-      expect(
-        find.text(
-          'Social feed placeholder is ready. Deals will connect to feed interactions later.',
-        ),
-        findsNothing,
-      );
-      expect(find.text('Go to Deal'), findsOneWidget);
+      expect(find.text('Search nearby deals'), findsOneWidget);
+      expect(find.text('Ranking mode'), findsOneWidget);
+      expect(find.text('Quick searches'), findsOneWidget);
     });
 
     testWidgets('bottom navigation switches tabs', (tester) async {
@@ -49,7 +43,11 @@ void main() {
       await tester.tap(find.text('More'));
       await tester.pumpAndSettle();
 
-      expect(find.text('More (placeholder)'), findsOneWidget);
+      expect(find.text('More'), findsWidgets);
+      expect(
+        find.text('Profile, friends, invites, and your app preferences.'),
+        findsOneWidget,
+      );
     });
   });
 }

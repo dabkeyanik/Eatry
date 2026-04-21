@@ -9,12 +9,13 @@ server startup and closed on shutdown via api.py lifecycle events.
 import psycopg2
 import psycopg2.pool
 import psycopg2.extras
+from typing import Optional
 import config
 from logger import get_logger
 
 log = get_logger("foodeals.db")
 
-_pool: psycopg2.pool.ThreadedConnectionPool | None = None
+_pool: Optional[psycopg2.pool.ThreadedConnectionPool] = None
 
 
 def init_pool():

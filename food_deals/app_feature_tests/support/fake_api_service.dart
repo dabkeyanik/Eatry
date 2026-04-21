@@ -37,10 +37,14 @@ class FakeApiService extends ApiService {
   }
 
   @override
-  Future<void> signup({required String email, required String password}) async {
+  Future<String?> signup({
+    required String email,
+    required String password,
+  }) async {
     if (failSignup) {
       throw Exception('Signup failed');
     }
+    return null;
   }
 
   @override
@@ -141,5 +145,53 @@ class FakeApiService extends ApiService {
           ),
         )
         .toList();
+  }
+
+  @override
+  Future<UserProfile?> getMyProfile({required String accessToken}) async {
+    return UserProfile(
+      userId: 'user-1',
+      username: 'aadit',
+      displayName: 'Aadit',
+      foodPreferences: const ['burger', 'chicken'],
+      goal: 'high_protein',
+      shareClaimedMeals: true,
+    );
+  }
+
+  @override
+  Future<List<Friendship>> getFriends({required String accessToken}) async {
+    return const [];
+  }
+
+  @override
+  Future<List<Friendship>> getFriendRequests({
+    required String accessToken,
+  }) async {
+    return const [];
+  }
+
+  @override
+  Future<List<SavedDeal>> getSavedDeals({
+    required String accessToken,
+    int limit = 50,
+  }) async {
+    return const [];
+  }
+
+  @override
+  Future<List<FeedEvent>> getSocialFeed({
+    required String accessToken,
+    int limit = 50,
+  }) async {
+    return const [];
+  }
+
+  @override
+  Future<List<ArchivedDeal>> getArchivedDeals({
+    required String accessToken,
+    int limit = 200,
+  }) async {
+    return const [];
   }
 }
