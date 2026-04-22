@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
-import 'package:http/http.dart' as http;
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -336,10 +335,8 @@ class DealDetailResult {
       title: (json['title'] ?? json['raw_title'] ?? '').toString(),
       rawTitle: (json['raw_title'] ?? '').toString(),
       // Handles both nested brand.name and flat brand_name
-      brandName:
-          (brand['name'] ?? json['brand_name'] ?? '').toString(),
-      brandSlug:
-          (brand['slug'] ?? json['brand_slug'] ?? '').toString(),
+      brandName: (brand['name'] ?? json['brand_name'] ?? '').toString(),
+      brandSlug: (brand['slug'] ?? json['brand_slug'] ?? '').toString(),
       dealType: (json['deal_type'] ?? '').toString(),
       requiresApp: json['requires_app'] == true,
       requiresLoyalty: json['requires_loyalty'] == true,
@@ -625,21 +622,28 @@ class FeedEvent {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// ApiService — all calls go through the Supabase client.
-// No separate backend server is required; this works in TestFlight out of the
-// box as long as SUPABASE_URL and SUPABASE_ANON_KEY are baked in via
-//   --dart-define-from-file=dart-defines.production.json
+// ApiService uses Supabase for auth/profile data plus RPC-backed deal and
+// nearby lookup surfaces. The app should not call Overpass/Postpass directly.
 // ─────────────────────────────────────────────────────────────────────────────
 
 class ApiService {
-  // [baseUrl] kept for call-site compatibility but is no longer used.
+  // [baseUrl] is kept for test/fake service compatibility.
   ApiService({String? baseUrl});
 
   static const _googleCallbackUrl = 'com.foodeals.app://login-callback/';
 
   static String _ts() => DateTime.now().toIso8601String();
 
-  SupabaseClient get _sb => Supabase.instance.client;
+  SupabaseClient get _sb {
+    try {
+      return Supabase.instance.client;
+    } catch (_) {
+      throw Exception(
+        'Supabase is not initialized.\n'
+        'Run with: flutter run --dart-define-from-file=dart-defines.local.json',
+      );
+    }
+  }
 
   // ── Auth ──────────────────────────────────────────────────────────────────
 
@@ -760,10 +764,7 @@ class ApiService {
 
   Future<List<BrandReference>> getBrands({required String accessToken}) async {
     try {
-      final data = await _sb
-          .from('brands')
-          .select('slug, name')
-          .order('name');
+      final data = await _sb.from('brands').select('slug, name').order('name');
       return (data as List<dynamic>)
           .whereType<Map<String, dynamic>>()
           .map(BrandReference.fromJson)
@@ -823,41 +824,31 @@ class ApiService {
     required String metric,
   }) async {
     try {
-      final rawData = await _sb.rpc('get_deal_detail', params: {
-        'p_deal_id': int.tryParse(dealId) ?? 0,
-        'p_metric': _mapMetric(metric),
-      });
+      final rawData = await _sb.rpc(
+        'get_deal_detail',
+        params: {
+          'p_deal_id': int.tryParse(dealId) ?? 0,
+          'p_metric': _mapMetric(metric),
+        },
+      );
 
-      // RETURNS JSONB — unwrap various forms the client might give us
-      Map<String, dynamic> json;
       if (rawData is Map<String, dynamic>) {
-        json = rawData;
-      } else if (rawData is List && rawData.isNotEmpty) {
-        final first = rawData.first;
-        if (first is Map<String, dynamic>) {
-          // PostgREST wraps scalar RPC as [{fn_name: value}]
-          final inner = first.values.first;
-          json = inner is Map<String, dynamic>
-              ? inner
-              : jsonDecode(inner.toString()) as Map<String, dynamic>;
-        } else {
-          throw Exception('Unexpected RPC response type: ${first.runtimeType}');
-        }
-      } else if (rawData is String) {
-        json = jsonDecode(rawData) as Map<String, dynamic>;
-      } else {
-        throw Exception(
-          'Unexpected get_deal_detail response: ${rawData.runtimeType}',
+        return DealDetailResult.fromJson(rawData);
+      }
+      if (rawData is String) {
+        return DealDetailResult.fromJson(
+          jsonDecode(rawData) as Map<String, dynamic>,
         );
       }
-      return DealDetailResult.fromJson(json);
+      throw Exception(
+        'Unexpected deal detail response: ${rawData.runtimeType}',
+      );
     } on PostgrestException catch (e) {
       throw Exception(e.message);
     }
   }
 
   // ── Nearby Restaurants ────────────────────────────────────────────────────
-  // Queries the public Overpass API directly — no backend required.
 
   Future<List<NearbyPlace>> getNearbyRestaurants({
     required double latitude,
@@ -868,123 +859,40 @@ class ApiService {
     String? keyword,
     List<String> brands = const [],
   }) async {
-    // Fetch more than needed from Overpass; we filter/trim after matching.
-    final fetchN = (limit * 4).clamp(25, 200);
-    final query = '[out:json][timeout:25];\n'
-        '(\n'
-        '  node["amenity"~"fast_food|restaurant"]'
-        '(around:$radiusMeters,$latitude,$longitude);\n'
-        '  way["amenity"~"fast_food|restaurant"]'
-        '(around:$radiusMeters,$latitude,$longitude);\n'
-        ');\n'
-        'out center $fetchN;';
+    final params = <String, dynamic>{
+      'p_latitude': latitude,
+      'p_longitude': longitude,
+      'p_radius_m': radiusMeters,
+      'p_limit': limit,
+    };
 
-    final response = await http
-        .post(
-          Uri.parse('https://overpass-api.de/api/interpreter'),
-          headers: {'Content-Type': 'application/x-www-form-urlencoded'},
-          body: 'data=${Uri.encodeComponent(query)}',
-        )
-        .timeout(
-          const Duration(seconds: 30),
-          onTimeout: () =>
-              throw Exception('Nearby restaurants request timed out.'),
-        );
-
-    if (response.statusCode != 200) {
-      throw Exception('Overpass API error: ${response.statusCode}');
+    final searchKeyword = keyword?.trim();
+    if (searchKeyword != null && searchKeyword.isNotEmpty) {
+      params['p_keyword'] = searchKeyword;
     }
 
-    final data = jsonDecode(response.body) as Map<String, dynamic>;
-    final elements = (data['elements'] as List<dynamic>? ?? [])
-        .whereType<Map<String, dynamic>>()
+    final compactBrands = brands
+        .map((brand) => brand.trim())
+        .where((brand) => brand.isNotEmpty)
         .toList();
+    if (compactBrands.isNotEmpty) {
+      params['p_brand_slugs'] = compactBrands;
+    }
 
-    // Load known brands for slug matching (best-effort — skip if it fails).
-    List<BrandReference> knownBrands = [];
     try {
-      knownBrands = await getBrands(accessToken: accessToken);
-    } catch (_) {}
+      final data = await _sb.rpc('get_nearby_restaurants', params: params);
+      final elements = (data as List<dynamic>)
+          .whereType<Map<String, dynamic>>()
+          .toList();
 
-    final nameToSlug = <String, String>{};
-    final slugToRef = <String, BrandReference>{};
-    for (final b in knownBrands) {
-      nameToSlug[b.name.toLowerCase()] = b.slug;
-      slugToRef[b.slug] = b;
+      return _nearbyPlacesFromJson(
+        elements,
+        fallbackLatitude: latitude,
+        fallbackLongitude: longitude,
+      );
+    } on PostgrestException catch (e) {
+      throw Exception(e.message);
     }
-
-    final kw = keyword?.trim().toLowerCase();
-    final places = <NearbyPlace>[];
-
-    for (final el in elements) {
-      if (places.length >= limit) break;
-
-      final tags = (el['tags'] as Map<String, dynamic>? ?? const {});
-      final name = (tags['name'] as String?)?.trim() ?? '';
-      if (name.isEmpty) continue;
-
-      // Coordinates: nodes have lat/lon directly; ways have a center object.
-      final center = el['center'] as Map<String, dynamic>?;
-      final lat =
-          (el['lat'] as num?)?.toDouble() ??
-          (center?['lat'] as num?)?.toDouble() ??
-          0.0;
-      final lon =
-          (el['lon'] as num?)?.toDouble() ??
-          (center?['lon'] as num?)?.toDouble() ??
-          0.0;
-
-      // Match against known brand names (exact then partial).
-      String? brandSlug;
-      String brandName = name;
-      final lowerName = name.toLowerCase();
-
-      if (nameToSlug.containsKey(lowerName)) {
-        brandSlug = nameToSlug[lowerName];
-        brandName = slugToRef[brandSlug]?.name ?? name;
-      } else {
-        for (final entry in nameToSlug.entries) {
-          if (lowerName.contains(entry.key) || entry.key.contains(lowerName)) {
-            brandSlug = entry.value;
-            brandName = slugToRef[brandSlug]?.name ?? name;
-            break;
-          }
-        }
-      }
-
-      // Keyword filter
-      if (kw != null && kw.isNotEmpty && !lowerName.contains(kw)) continue;
-
-      // Brand filter (only include if specific brands were requested)
-      if (brands.isNotEmpty) {
-        if (brandSlug == null || !brands.contains(brandSlug)) continue;
-      }
-
-      // Build a human-readable address from OSM tags when available.
-      final street = tags['addr:street'] as String?;
-      final houseNo = tags['addr:housenumber'] as String?;
-      final city = tags['addr:city'] as String?;
-      String? address;
-      if (street != null) {
-        address = [
-          if (houseNo != null) houseNo,
-          street,
-          if (city != null) city,
-        ].join(', ');
-      }
-
-      places.add(NearbyPlace(
-        name: name,
-        brand: brandName,
-        brandSlug: brandSlug,
-        hasDeals: brandSlug != null,
-        latitude: lat,
-        longitude: lon,
-        address: address,
-      ));
-    }
-
-    return places;
   }
 
   // ── Profile ───────────────────────────────────────────────────────────────
@@ -1004,17 +912,14 @@ class ApiService {
     try {
       final data = await _sb
           .from('profiles')
-          .upsert(
-            {
-              'user_id': uid,
-              'username': username.trim().toLowerCase(),
-              'display_name': displayName.trim(),
-              'food_preferences': foodPreferences,
-              if (goal != null) 'goal': goal,
-              'share_claimed_meals': shareClaimedMeals,
-            },
-            onConflict: 'user_id',
-          )
+          .upsert({
+            'user_id': uid,
+            'username': username.trim().toLowerCase(),
+            'display_name': displayName.trim(),
+            'food_preferences': foodPreferences,
+            if (goal != null) 'goal': goal,
+            'share_claimed_meals': shareClaimedMeals,
+          }, onConflict: 'user_id')
           .select()
           .single();
       return UserProfile.fromJson(data);
@@ -1060,7 +965,9 @@ class ApiService {
     if (bio != null) body['bio'] = bio.trim();
     if (foodPreferences != null) body['food_preferences'] = foodPreferences;
     if (goal != null) body['goal'] = goal;
-    if (shareClaimedMeals != null) body['share_claimed_meals'] = shareClaimedMeals;
+    if (shareClaimedMeals != null) {
+      body['share_claimed_meals'] = shareClaimedMeals;
+    }
 
     try {
       final data = await _sb
@@ -1119,11 +1026,14 @@ class ApiService {
     if (rows.isEmpty) return [];
 
     final cast = rows.cast<Map<String, dynamic>>();
-    final otherIds = cast.map((r) {
-      return (r['requester_id'] as String) == uid
-          ? r['addressee_id'] as String
-          : r['requester_id'] as String;
-    }).toSet().toList();
+    final otherIds = cast
+        .map((r) {
+          return (r['requester_id'] as String) == uid
+              ? r['addressee_id'] as String
+              : r['requester_id'] as String;
+        })
+        .toSet()
+        .toList();
 
     final profileRows = await _sb
         .from('profiles')
@@ -1131,7 +1041,8 @@ class ApiService {
         .inFilter('user_id', otherIds);
 
     final profileMap = <String, Map<String, dynamic>>{
-      for (final p in (profileRows as List<dynamic>).cast<Map<String, dynamic>>())
+      for (final p
+          in (profileRows as List<dynamic>).cast<Map<String, dynamic>>())
         p['user_id'] as String: p,
     };
 
@@ -1248,10 +1159,13 @@ class ApiService {
     final otherId = target.first['user_id'] as String;
 
     try {
-      await _sb.from('friendships').delete().or(
-        'and(requester_id.eq.$uid,addressee_id.eq.$otherId),'
-        'and(requester_id.eq.$otherId,addressee_id.eq.$uid)',
-      );
+      await _sb
+          .from('friendships')
+          .delete()
+          .or(
+            'and(requester_id.eq.$uid,addressee_id.eq.$otherId),'
+            'and(requester_id.eq.$otherId,addressee_id.eq.$uid)',
+          );
     } on PostgrestException catch (e) {
       throw Exception(e.message);
     }
@@ -1306,10 +1220,10 @@ class ApiService {
     if (uid == null) throw Exception('Not authenticated');
 
     try {
-      await _sb.from('saved_deals').upsert(
-        {'user_id': uid, 'deal_id': dealId},
-        onConflict: 'user_id,deal_id',
-      );
+      await _sb.from('saved_deals').upsert({
+        'user_id': uid,
+        'deal_id': dealId,
+      }, onConflict: 'user_id,deal_id');
     } on PostgrestException catch (e) {
       throw Exception(e.message);
     }
@@ -1340,10 +1254,7 @@ class ApiService {
     int limit = 50,
   }) async {
     try {
-      final data = await _sb
-          .from('v_friends_feed')
-          .select()
-          .limit(limit);
+      final data = await _sb.from('v_friends_feed').select().limit(limit);
       return (data as List<dynamic>)
           .whereType<Map<String, dynamic>>()
           .map(FeedEvent.fromJson)
@@ -1425,10 +1336,11 @@ class ApiService {
 
       // For one-time / new-user deals, also archive so they stop showing up
       if (archive) {
-        await _sb.from('archived_deals').upsert(
-          {'user_id': uid, 'deal_id': dealId, 'reason': 'claimed'},
-          onConflict: 'user_id,deal_id',
-        );
+        await _sb.from('archived_deals').upsert({
+          'user_id': uid,
+          'deal_id': dealId,
+          'reason': 'claimed',
+        }, onConflict: 'user_id,deal_id');
       }
 
       return _claimedDealFromRow(data);
@@ -1490,10 +1402,11 @@ class ApiService {
     try {
       final data = await _sb
           .from('archived_deals')
-          .upsert(
-            {'user_id': uid, 'deal_id': dealId, 'reason': reason},
-            onConflict: 'user_id,deal_id',
-          )
+          .upsert({
+            'user_id': uid,
+            'deal_id': dealId,
+            'reason': reason,
+          }, onConflict: 'user_id,deal_id')
           .select(
             'id, deal_id, reason, created_at, '
             'deal:deals!deal_id(title, brand:brands!brand_id(slug, name))',
@@ -1536,5 +1449,24 @@ class ApiService {
       default:
         return 'protein_per_dollar';
     }
+  }
+
+  List<NearbyPlace> _nearbyPlacesFromJson(
+    List<Map<String, dynamic>> elements, {
+    required double fallbackLatitude,
+    required double fallbackLongitude,
+  }) {
+    return elements.map((element) {
+      return NearbyPlace(
+        name: (element['name'] ?? '').toString(),
+        brand: (element['brand'] ?? '').toString(),
+        brandSlug: (element['brand_slug'] as String?)?.trim(),
+        hasDeals: element['has_deals'] == true,
+        latitude: (element['latitude'] as num?)?.toDouble() ?? fallbackLatitude,
+        longitude:
+            (element['longitude'] as num?)?.toDouble() ?? fallbackLongitude,
+        address: (element['address'] as String?)?.trim(),
+      );
+    }).toList();
   }
 }
