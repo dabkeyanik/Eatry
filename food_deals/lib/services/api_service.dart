@@ -111,8 +111,14 @@ class DealSummary {
     final title = (json['title'] ?? json['raw_title'] ?? json['item'] ?? '')
         .toString();
     final brandSlug = (brand['slug'] ?? json['brand_slug'] ?? '').toString();
+    // Handles both nested brand.name (old HTTP API) and flat brand_name (RPC)
     final restaurant =
-        (brand['name'] ?? json['restaurant'] ?? json['brand'] ?? '').toString();
+        (brand['name'] ??
+                json['brand_name'] ??
+                json['restaurant'] ??
+                json['brand'] ??
+                '')
+            .toString();
     final dealType = (json['deal_type'] ?? '').toString();
     final app = (json['app'] ?? '').toString();
     final platformSlug = (json['platform_slug'] ?? json['platformSlug'])
@@ -177,14 +183,17 @@ class DealSummary {
       caloriesPerDollar:
           (metrics['calories_per_dollar'] as num?)?.toDouble() ??
           (json['calories_per_dollar'] as num?)?.toDouble(),
+      // Handles both nested ranks.overall (old) and flat rank_overall (RPC)
       overallRank:
           (ranks['overall'] as num?)?.toInt() ??
           (json['overall_rank'] as num?)?.toInt() ??
+          (json['rank_overall'] as num?)?.toInt() ??
           (json['rank'] as num?)?.toInt() ??
           0,
       brandRank:
           (ranks['brand'] as num?)?.toInt() ??
           (json['brand_rank'] as num?)?.toInt() ??
+          (json['rank_brand'] as num?)?.toInt() ??
           0,
       optionLabel: (json['option_label'] as String?)?.trim(),
       couponLinks: couponLinks,
@@ -234,11 +243,26 @@ class DealOptionResult {
       savings: (json['savings'] as num?)?.toDouble(),
       calories: (json['total_calories'] as num?)?.toDouble(),
       proteinG: (json['total_protein_g'] as num?)?.toDouble(),
-      proteinPerDollar: (metrics['protein_per_dollar'] as num?)?.toDouble(),
-      proteinPerCalorie: (metrics['protein_per_calorie'] as num?)?.toDouble(),
-      caloriesPerDollar: (metrics['calories_per_dollar'] as num?)?.toDouble(),
-      overallRank: (ranks['overall'] as num?)?.toInt() ?? 0,
-      brandRank: (ranks['brand'] as num?)?.toInt() ?? 0,
+      // Flat fallbacks for when metrics are not nested
+      proteinPerDollar:
+          (metrics['protein_per_dollar'] as num?)?.toDouble() ??
+          (json['protein_per_dollar'] as num?)?.toDouble(),
+      proteinPerCalorie:
+          (metrics['protein_per_calorie'] as num?)?.toDouble() ??
+          (json['protein_per_calorie'] as num?)?.toDouble(),
+      caloriesPerDollar:
+          (metrics['calories_per_dollar'] as num?)?.toDouble() ??
+          (json['calories_per_dollar'] as num?)?.toDouble(),
+      overallRank:
+          (ranks['overall'] as num?)?.toInt() ??
+          (json['overall_rank'] as num?)?.toInt() ??
+          (json['rank_overall'] as num?)?.toInt() ??
+          0,
+      brandRank:
+          (ranks['brand'] as num?)?.toInt() ??
+          (json['brand_rank'] as num?)?.toInt() ??
+          (json['rank_brand'] as num?)?.toInt() ??
+          0,
       items: (json['items'] as List<dynamic>? ?? [])
           .whereType<Map<String, dynamic>>()
           .map(DealOptionItem.fromJson)
@@ -309,10 +333,13 @@ class DealDetailResult {
     final brand = (json['brand'] as Map<String, dynamic>? ?? const {});
     return DealDetailResult(
       dealId: (json['deal_id'] ?? '').toString(),
-      title: (json['title'] ?? '').toString(),
+      title: (json['title'] ?? json['raw_title'] ?? '').toString(),
       rawTitle: (json['raw_title'] ?? '').toString(),
-      brandName: (brand['name'] ?? '').toString(),
-      brandSlug: (brand['slug'] ?? '').toString(),
+      // Handles both nested brand.name and flat brand_name
+      brandName:
+          (brand['name'] ?? json['brand_name'] ?? '').toString(),
+      brandSlug:
+          (brand['slug'] ?? json['brand_slug'] ?? '').toString(),
       dealType: (json['deal_type'] ?? '').toString(),
       requiresApp: json['requires_app'] == true,
       requiresLoyalty: json['requires_loyalty'] == true,
@@ -469,7 +496,10 @@ class ArchivedDeal {
       brandName: (json['brand_name'] ?? '').toString(),
       brandSlug: (json['brand_slug'] ?? '').toString(),
       reason: (json['reason'] ?? '').toString(),
-      archivedAt: DateTime.tryParse((json['archived_at'] ?? '').toString()),
+      // DB column is created_at; archived_at used for display compat
+      archivedAt: DateTime.tryParse(
+        (json['archived_at'] ?? json['created_at'] ?? '').toString(),
+      ),
     );
   }
 }
@@ -594,100 +624,54 @@ class FeedEvent {
   }
 }
 
-class ApiService {
-  ApiService({String? baseUrl})
-    : _baseUrl = _normalizeBaseUrl(baseUrl ?? _defaultBaseUrl);
+// ─────────────────────────────────────────────────────────────────────────────
+// ApiService — all calls go through the Supabase client.
+// No separate backend server is required; this works in TestFlight out of the
+// box as long as SUPABASE_URL and SUPABASE_ANON_KEY are baked in via
+//   --dart-define-from-file=dart-defines.production.json
+// ─────────────────────────────────────────────────────────────────────────────
 
-  final String _baseUrl;
+class ApiService {
+  // [baseUrl] kept for call-site compatibility but is no longer used.
+  ApiService({String? baseUrl});
+
   static const _googleCallbackUrl = 'com.foodeals.app://login-callback/';
 
   static String _ts() => DateTime.now().toIso8601String();
 
-  static String _normalizeBaseUrl(String value) {
-    return value.endsWith('/') ? value.substring(0, value.length - 1) : value;
-  }
+  SupabaseClient get _sb => Supabase.instance.client;
 
-  static String get _defaultBaseUrl {
-    const fromEnv = String.fromEnvironment('API_BASE_URL');
-    // Falls back to empty string — callers will get a clear network error
-    // rather than a crash. Production builds should always pass API_BASE_URL
-    // via --dart-define-from-file=dart-defines.production.json.
-    return fromEnv.isNotEmpty ? fromEnv : '';
-  }
+  // ── Auth ──────────────────────────────────────────────────────────────────
 
   Future<String> login({
     required String email,
     required String password,
   }) async {
-    final uri = Uri.parse('$_baseUrl/auth/login');
-    final response = await http
-        .post(
-          uri,
-          headers: {'Content-Type': 'application/json'},
-          body: jsonEncode({'email': email, 'password': password}),
-        )
-        .timeout(
-          const Duration(seconds: 12),
-          onTimeout: () => throw Exception(
-            'Login timed out. Check your connection and try again.',
-          ),
-        );
-
-    if (response.statusCode != 200) {
-      throw Exception(_extractError(response));
+    try {
+      final res = await _sb.auth.signInWithPassword(
+        email: email,
+        password: password,
+      );
+      final token = res.session?.accessToken;
+      if (token == null || token.isEmpty) {
+        throw Exception('Login succeeded but no access token was returned.');
+      }
+      return token;
+    } on AuthException catch (e) {
+      throw Exception(e.message);
     }
-
-    final data = jsonDecode(response.body) as Map<String, dynamic>;
-    final token = data['access_token'] as String?;
-    if (token == null || token.isEmpty) {
-      throw Exception('Login succeeded but no access token was returned.');
-    }
-
-    return token;
   }
 
   Future<String?> signup({
     required String email,
     required String password,
   }) async {
-    final uri = Uri.parse('$_baseUrl/auth/signup');
-    final response = await http
-        .post(
-          uri,
-          headers: {'Content-Type': 'application/json'},
-          body: jsonEncode({'email': email, 'password': password}),
-        )
-        .timeout(
-          const Duration(seconds: 12),
-          onTimeout: () => throw Exception(
-            'Signup timed out. Check your connection and try again.',
-          ),
-        );
-
-    if (response.statusCode != 201 && response.statusCode != 200) {
-      throw Exception(_extractError(response));
+    try {
+      final res = await _sb.auth.signUp(email: email, password: password);
+      return res.session?.accessToken;
+    } on AuthException catch (e) {
+      throw Exception(e.message);
     }
-
-    final rawBody = response.body.trim();
-    if (rawBody.isEmpty) return null;
-
-    final data = jsonDecode(rawBody);
-    if (data is! Map<String, dynamic>) return null;
-
-    final accessToken = (data['access_token'] as String?)?.trim();
-    if (accessToken != null && accessToken.isNotEmpty) {
-      return accessToken;
-    }
-
-    final session = data['session'];
-    if (session is Map<String, dynamic>) {
-      final nestedAccessToken = (session['access_token'] as String?)?.trim();
-      if (nestedAccessToken != null && nestedAccessToken.isNotEmpty) {
-        return nestedAccessToken;
-      }
-    }
-
-    return null;
   }
 
   Future<String> signInWithGoogle() async {
@@ -695,7 +679,7 @@ class ApiService {
 
     final GoTrueClient auth;
     try {
-      auth = Supabase.instance.client.auth;
+      auth = _sb.auth;
     } catch (_) {
       debugPrint('[${_ts()}] [GoogleOAuth] Supabase auth client not available');
       throw Exception(
@@ -706,7 +690,7 @@ class ApiService {
     final existingSession = auth.currentSession;
     if (existingSession != null) {
       debugPrint(
-        '[${_ts()}] [GoogleOAuth] existing session found before launch user=${existingSession.user.id}',
+        '[${_ts()}] [GoogleOAuth] existing session found user=${existingSession.user.id}',
       );
       return existingSession.accessToken;
     }
@@ -772,24 +756,25 @@ class ApiService {
     }
   }
 
+  // ── Brands ────────────────────────────────────────────────────────────────
+
   Future<List<BrandReference>> getBrands({required String accessToken}) async {
-    final uri = Uri.parse('$_baseUrl/v2/brands');
-    final response = await http.get(
-      uri,
-      headers: {'Authorization': 'Bearer $accessToken'},
-    );
-
-    if (response.statusCode != 200) {
-      throw Exception(_extractError(response));
+    try {
+      final data = await _sb
+          .from('brands')
+          .select('slug, name')
+          .order('name');
+      return (data as List<dynamic>)
+          .whereType<Map<String, dynamic>>()
+          .map(BrandReference.fromJson)
+          .where((b) => b.name.isNotEmpty && b.slug.isNotEmpty)
+          .toList();
+    } on PostgrestException catch (e) {
+      throw Exception(e.message);
     }
-
-    final data = jsonDecode(response.body) as List<dynamic>;
-    return data
-        .whereType<Map<String, dynamic>>()
-        .map(BrandReference.fromJson)
-        .where((brand) => brand.name.isNotEmpty && brand.slug.isNotEmpty)
-        .toList();
   }
+
+  // ── Deals ─────────────────────────────────────────────────────────────────
 
   Future<List<DealSummary>> getTopDeals({
     required String accessToken,
@@ -799,48 +784,37 @@ class ApiService {
     required int offset,
     String? brandSlug,
   }) async {
-    final params = <String, String>{
-      'metric': _mapMetric(metric),
-      'top_n': '$topN',
-      'offset': '$offset',
+    final params = <String, dynamic>{
+      'p_metric': _mapMetric(metric),
+      'p_top_n': topN,
+      'p_offset': offset,
     };
     if (brandSlug != null && brandSlug.trim().isNotEmpty) {
-      params['brand_slugs'] = brandSlug.trim();
+      params['p_brand_slugs'] = [brandSlug.trim()];
     }
 
-    final uri = Uri.parse(
-      '$_baseUrl/v2/deals/top',
-    ).replace(queryParameters: params);
+    try {
+      final data = await _sb.rpc('get_top_deals', params: params);
+      final results = (data as List<dynamic>)
+          .whereType<Map<String, dynamic>>()
+          .map(DealSummary.fromJson)
+          .toList();
 
-    final response = await http.get(
-      uri,
-      headers: {'Authorization': 'Bearer $accessToken'},
-    );
+      final loweredFood = food.trim().toLowerCase();
+      if (loweredFood.isEmpty) return results;
 
-    if (response.statusCode != 200) {
-      throw Exception(_extractError(response));
+      return results.where((deal) {
+        final haystack = [
+          deal.title,
+          deal.subtitle,
+          deal.restaurant,
+          deal.dealType,
+        ].join(' ').toLowerCase();
+        return haystack.contains(loweredFood);
+      }).toList();
+    } on PostgrestException catch (e) {
+      throw Exception(e.message);
     }
-
-    final data = jsonDecode(response.body) as Map<String, dynamic>;
-    final results = (data['results'] as List<dynamic>? ?? [])
-        .whereType<Map<String, dynamic>>()
-        .map(DealSummary.fromJson)
-        .toList();
-
-    final loweredFood = food.trim().toLowerCase();
-    if (loweredFood.isEmpty) {
-      return results;
-    }
-
-    return results.where((deal) {
-      final haystack = [
-        deal.title,
-        deal.subtitle,
-        deal.restaurant,
-        deal.dealType,
-      ].join(' ').toLowerCase();
-      return haystack.contains(loweredFood);
-    }).toList();
   }
 
   Future<DealDetailResult> getDealDetail({
@@ -848,22 +822,42 @@ class ApiService {
     required String dealId,
     required String metric,
   }) async {
-    final uri = Uri.parse(
-      '$_baseUrl/v2/deals/$dealId',
-    ).replace(queryParameters: {'metric': _mapMetric(metric)});
+    try {
+      final rawData = await _sb.rpc('get_deal_detail', params: {
+        'p_deal_id': int.tryParse(dealId) ?? 0,
+        'p_metric': _mapMetric(metric),
+      });
 
-    final response = await http.get(
-      uri,
-      headers: {'Authorization': 'Bearer $accessToken'},
-    );
-
-    if (response.statusCode != 200) {
-      throw Exception(_extractError(response));
+      // RETURNS JSONB — unwrap various forms the client might give us
+      Map<String, dynamic> json;
+      if (rawData is Map<String, dynamic>) {
+        json = rawData;
+      } else if (rawData is List && rawData.isNotEmpty) {
+        final first = rawData.first;
+        if (first is Map<String, dynamic>) {
+          // PostgREST wraps scalar RPC as [{fn_name: value}]
+          final inner = first.values.first;
+          json = inner is Map<String, dynamic>
+              ? inner
+              : jsonDecode(inner.toString()) as Map<String, dynamic>;
+        } else {
+          throw Exception('Unexpected RPC response type: ${first.runtimeType}');
+        }
+      } else if (rawData is String) {
+        json = jsonDecode(rawData) as Map<String, dynamic>;
+      } else {
+        throw Exception(
+          'Unexpected get_deal_detail response: ${rawData.runtimeType}',
+        );
+      }
+      return DealDetailResult.fromJson(json);
+    } on PostgrestException catch (e) {
+      throw Exception(e.message);
     }
-
-    final data = jsonDecode(response.body) as Map<String, dynamic>;
-    return DealDetailResult.fromJson(data);
   }
+
+  // ── Nearby Restaurants ────────────────────────────────────────────────────
+  // Queries the public Overpass API directly — no backend required.
 
   Future<List<NearbyPlace>> getNearbyRestaurants({
     required double latitude,
@@ -874,60 +868,128 @@ class ApiService {
     String? keyword,
     List<String> brands = const [],
   }) async {
-    final params = <String, String>{
-      'latitude': '$latitude',
-      'longitude': '$longitude',
-      'radius_m': '$radiusMeters',
-      'limit': '$limit',
-    };
+    // Fetch more than needed from Overpass; we filter/trim after matching.
+    final fetchN = (limit * 4).clamp(25, 200);
+    final query = '[out:json][timeout:25];\n'
+        '(\n'
+        '  node["amenity"~"fast_food|restaurant"]'
+        '(around:$radiusMeters,$latitude,$longitude);\n'
+        '  way["amenity"~"fast_food|restaurant"]'
+        '(around:$radiusMeters,$latitude,$longitude);\n'
+        ');\n'
+        'out center $fetchN;';
 
-    final searchKeyword = keyword?.trim();
-    if (searchKeyword != null && searchKeyword.isNotEmpty) {
-      params['keyword'] = searchKeyword;
-    }
-
-    final compactBrands = brands
-        .map((b) => b.trim())
-        .where((b) => b.isNotEmpty);
-    if (compactBrands.isNotEmpty) {
-      params['brands_csv'] = compactBrands.join(',');
-    }
-
-    final uri = Uri.parse(
-      '$_baseUrl/nearby-restaurants',
-    ).replace(queryParameters: params);
-
-    final response = await http.get(
-      uri,
-      headers: {'Authorization': 'Bearer $accessToken'},
-    );
+    final response = await http
+        .post(
+          Uri.parse('https://overpass-api.de/api/interpreter'),
+          headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+          body: 'data=${Uri.encodeComponent(query)}',
+        )
+        .timeout(
+          const Duration(seconds: 30),
+          onTimeout: () =>
+              throw Exception('Nearby restaurants request timed out.'),
+        );
 
     if (response.statusCode != 200) {
-      throw Exception(_extractError(response));
+      throw Exception('Overpass API error: ${response.statusCode}');
     }
 
     final data = jsonDecode(response.body) as Map<String, dynamic>;
-    final elements = (data['restaurants'] as List<dynamic>? ?? [])
+    final elements = (data['elements'] as List<dynamic>? ?? [])
         .whereType<Map<String, dynamic>>()
         .toList();
 
-    return elements.map((element) {
-      return NearbyPlace(
-        name: (element['name'] ?? '').toString(),
-        brand: (element['brand'] ?? '').toString(),
-        brandSlug: (element['brand_slug'] as String?)?.trim(),
-        hasDeals: element['has_deals'] == true,
-        address: (element['address'] as String?)?.trim(),
-        latitude: (element['latitude'] as num?)?.toDouble() ?? latitude,
-        longitude: (element['longitude'] as num?)?.toDouble() ?? longitude,
-      );
-    }).toList();
+    // Load known brands for slug matching (best-effort — skip if it fails).
+    List<BrandReference> knownBrands = [];
+    try {
+      knownBrands = await getBrands(accessToken: accessToken);
+    } catch (_) {}
+
+    final nameToSlug = <String, String>{};
+    final slugToRef = <String, BrandReference>{};
+    for (final b in knownBrands) {
+      nameToSlug[b.name.toLowerCase()] = b.slug;
+      slugToRef[b.slug] = b;
+    }
+
+    final kw = keyword?.trim().toLowerCase();
+    final places = <NearbyPlace>[];
+
+    for (final el in elements) {
+      if (places.length >= limit) break;
+
+      final tags = (el['tags'] as Map<String, dynamic>? ?? const {});
+      final name = (tags['name'] as String?)?.trim() ?? '';
+      if (name.isEmpty) continue;
+
+      // Coordinates: nodes have lat/lon directly; ways have a center object.
+      final center = el['center'] as Map<String, dynamic>?;
+      final lat =
+          (el['lat'] as num?)?.toDouble() ??
+          (center?['lat'] as num?)?.toDouble() ??
+          0.0;
+      final lon =
+          (el['lon'] as num?)?.toDouble() ??
+          (center?['lon'] as num?)?.toDouble() ??
+          0.0;
+
+      // Match against known brand names (exact then partial).
+      String? brandSlug;
+      String brandName = name;
+      final lowerName = name.toLowerCase();
+
+      if (nameToSlug.containsKey(lowerName)) {
+        brandSlug = nameToSlug[lowerName];
+        brandName = slugToRef[brandSlug]?.name ?? name;
+      } else {
+        for (final entry in nameToSlug.entries) {
+          if (lowerName.contains(entry.key) || entry.key.contains(lowerName)) {
+            brandSlug = entry.value;
+            brandName = slugToRef[brandSlug]?.name ?? name;
+            break;
+          }
+        }
+      }
+
+      // Keyword filter
+      if (kw != null && kw.isNotEmpty && !lowerName.contains(kw)) continue;
+
+      // Brand filter (only include if specific brands were requested)
+      if (brands.isNotEmpty) {
+        if (brandSlug == null || !brands.contains(brandSlug)) continue;
+      }
+
+      // Build a human-readable address from OSM tags when available.
+      final street = tags['addr:street'] as String?;
+      final houseNo = tags['addr:housenumber'] as String?;
+      final city = tags['addr:city'] as String?;
+      String? address;
+      if (street != null) {
+        address = [
+          if (houseNo != null) houseNo,
+          street,
+          if (city != null) city,
+        ].join(', ');
+      }
+
+      places.add(NearbyPlace(
+        name: name,
+        brand: brandName,
+        brandSlug: brandSlug,
+        hasDeals: brandSlug != null,
+        latitude: lat,
+        longitude: lon,
+        address: address,
+      ));
+    }
+
+    return places;
   }
 
-  // ── Social / Profile ────────────────────────────────────────────────────────
+  // ── Profile ───────────────────────────────────────────────────────────────
 
-  /// Create a profile for a newly signed-up user.
-  /// Idempotent — returns the existing profile if one already exists.
+  /// Create (or upsert) a profile for a newly signed-up user.
   Future<UserProfile> createProfile({
     required String accessToken,
     required String username,
@@ -936,46 +998,47 @@ class ApiService {
     String? goal,
     bool shareClaimedMeals = true,
   }) async {
-    final uri = Uri.parse('$_baseUrl/v2/social/me/profile');
-    final response = await http.post(
-      uri,
-      headers: {
-        'Authorization': 'Bearer $accessToken',
-        'Content-Type': 'application/json',
-      },
-      body: jsonEncode({
-        'username': username.trim().toLowerCase(),
-        'display_name': displayName.trim(),
-        'food_preferences': foodPreferences,
-        if (goal != null) 'goal': goal,
-        'share_claimed_meals': shareClaimedMeals,
-      }),
-    );
+    final uid = _sb.auth.currentUser?.id;
+    if (uid == null) throw Exception('Not authenticated');
 
-    // 201 = created, 200 = already exists (idempotent)
-    if (response.statusCode != 201 && response.statusCode != 200) {
-      throw Exception(_extractError(response));
+    try {
+      final data = await _sb
+          .from('profiles')
+          .upsert(
+            {
+              'user_id': uid,
+              'username': username.trim().toLowerCase(),
+              'display_name': displayName.trim(),
+              'food_preferences': foodPreferences,
+              if (goal != null) 'goal': goal,
+              'share_claimed_meals': shareClaimedMeals,
+            },
+            onConflict: 'user_id',
+          )
+          .select()
+          .single();
+      return UserProfile.fromJson(data);
+    } on PostgrestException catch (e) {
+      throw Exception(e.message);
     }
-
-    return UserProfile.fromJson(
-      jsonDecode(response.body) as Map<String, dynamic>,
-    );
   }
 
-  /// Fetch the current user's profile (returns null if not yet created).
+  /// Fetch the current user's profile. Returns null if not yet created.
   Future<UserProfile?> getMyProfile({required String accessToken}) async {
-    final uri = Uri.parse('$_baseUrl/v2/social/me/profile');
-    final response = await http.get(
-      uri,
-      headers: {'Authorization': 'Bearer $accessToken'},
-    );
+    final uid = _sb.auth.currentUser?.id;
+    if (uid == null) return null;
 
-    if (response.statusCode == 404) return null;
-    if (response.statusCode != 200) throw Exception(_extractError(response));
-
-    return UserProfile.fromJson(
-      jsonDecode(response.body) as Map<String, dynamic>,
-    );
+    try {
+      final data = await _sb
+          .from('profiles')
+          .select()
+          .eq('user_id', uid)
+          .single();
+      return UserProfile.fromJson(data);
+    } on PostgrestException catch (e) {
+      if (e.code == 'PGRST116') return null; // No rows found
+      throw Exception(e.message);
+    }
   }
 
   /// Update one or more profile fields.
@@ -988,78 +1051,130 @@ class ApiService {
     String? goal,
     bool? shareClaimedMeals,
   }) async {
-    final uri = Uri.parse('$_baseUrl/v2/social/me/profile');
+    final uid = _sb.auth.currentUser?.id;
+    if (uid == null) throw Exception('Not authenticated');
+
     final body = <String, dynamic>{};
     if (username != null) body['username'] = username.trim().toLowerCase();
     if (displayName != null) body['display_name'] = displayName.trim();
     if (bio != null) body['bio'] = bio.trim();
     if (foodPreferences != null) body['food_preferences'] = foodPreferences;
     if (goal != null) body['goal'] = goal;
-    if (shareClaimedMeals != null) {
-      body['share_claimed_meals'] = shareClaimedMeals;
+    if (shareClaimedMeals != null) body['share_claimed_meals'] = shareClaimedMeals;
+
+    try {
+      final data = await _sb
+          .from('profiles')
+          .update(body)
+          .eq('user_id', uid)
+          .select()
+          .single();
+      return UserProfile.fromJson(data);
+    } on PostgrestException catch (e) {
+      throw Exception(e.message);
     }
-
-    final response = await http.put(
-      uri,
-      headers: {
-        'Authorization': 'Bearer $accessToken',
-        'Content-Type': 'application/json',
-      },
-      body: jsonEncode(body),
-    );
-
-    if (response.statusCode != 200) throw Exception(_extractError(response));
-
-    return UserProfile.fromJson(
-      jsonDecode(response.body) as Map<String, dynamic>,
-    );
   }
 
+  // ── Friends ───────────────────────────────────────────────────────────────
+
   Future<List<Friendship>> getFriends({required String accessToken}) async {
-    final uri = Uri.parse('$_baseUrl/v2/social/friends');
-    final response = await http.get(
-      uri,
-      headers: {'Authorization': 'Bearer $accessToken'},
-    );
-    if (response.statusCode != 200) {
-      throw Exception(_extractError(response));
+    final uid = _sb.auth.currentUser?.id;
+    if (uid == null) return [];
+
+    try {
+      final rows = await _sb
+          .from('friendships')
+          .select('id, requester_id, addressee_id, status, created_at')
+          .or('requester_id.eq.$uid,addressee_id.eq.$uid')
+          .eq('status', 'accepted');
+      return _enrichFriendships(uid, rows as List<dynamic>);
+    } on PostgrestException catch (e) {
+      throw Exception(e.message);
     }
-    return (jsonDecode(response.body) as List<dynamic>)
-        .whereType<Map<String, dynamic>>()
-        .map(Friendship.fromJson)
-        .toList();
   }
 
   Future<List<Friendship>> getFriendRequests({
     required String accessToken,
   }) async {
-    final uri = Uri.parse('$_baseUrl/v2/social/friends/requests');
-    final response = await http.get(
-      uri,
-      headers: {'Authorization': 'Bearer $accessToken'},
-    );
-    if (response.statusCode != 200) {
-      throw Exception(_extractError(response));
+    final uid = _sb.auth.currentUser?.id;
+    if (uid == null) return [];
+
+    try {
+      final rows = await _sb
+          .from('friendships')
+          .select('id, requester_id, addressee_id, status, created_at')
+          .eq('addressee_id', uid)
+          .eq('status', 'pending');
+      return _enrichFriendships(uid, rows as List<dynamic>);
+    } on PostgrestException catch (e) {
+      throw Exception(e.message);
     }
-    return (jsonDecode(response.body) as List<dynamic>)
-        .whereType<Map<String, dynamic>>()
-        .map(Friendship.fromJson)
-        .toList();
+  }
+
+  /// Joins friendship rows with profile data to produce [Friendship] objects.
+  Future<List<Friendship>> _enrichFriendships(
+    String uid,
+    List<dynamic> rows,
+  ) async {
+    if (rows.isEmpty) return [];
+
+    final cast = rows.cast<Map<String, dynamic>>();
+    final otherIds = cast.map((r) {
+      return (r['requester_id'] as String) == uid
+          ? r['addressee_id'] as String
+          : r['requester_id'] as String;
+    }).toSet().toList();
+
+    final profileRows = await _sb
+        .from('profiles')
+        .select('user_id, username, display_name, avatar_url')
+        .inFilter('user_id', otherIds);
+
+    final profileMap = <String, Map<String, dynamic>>{
+      for (final p in (profileRows as List<dynamic>).cast<Map<String, dynamic>>())
+        p['user_id'] as String: p,
+    };
+
+    return cast.map((row) {
+      final otherId = (row['requester_id'] as String) == uid
+          ? row['addressee_id'] as String
+          : row['requester_id'] as String;
+      final profile = profileMap[otherId] ?? {};
+      return Friendship.fromJson({
+        'id': row['id'],
+        'other_user_id': otherId,
+        'other_username': profile['username'] ?? '',
+        'other_display_name': profile['display_name'] ?? '',
+        'other_avatar_url': profile['avatar_url'],
+        'status': row['status'],
+        'created_at': row['created_at'],
+      });
+    }).toList();
   }
 
   Future<void> sendFriendRequest({
     required String accessToken,
     required String username,
   }) async {
-    final uri = Uri.parse(
-      '$_baseUrl/v2/social/friends/${Uri.encodeComponent(username.trim().toLowerCase())}',
-    );
-    final response = await http.post(
-      uri,
-      headers: {'Authorization': 'Bearer $accessToken'},
-    );
-    if (response.statusCode != 201 && response.statusCode != 200) {
-      throw Exception(_extractError(response));
+    final uid = _sb.auth.currentUser?.id;
+    if (uid == null) throw Exception('Not authenticated');
+
+    final target = await _sb
+        .from('profiles')
+        .select('user_id')
+        .eq('username', username.trim().toLowerCase())
+        .limit(1);
+    if ((target as List).isEmpty) throw Exception('User not found: $username');
+    final targetId = target.first['user_id'] as String;
+
+    try {
+      await _sb.from('friendships').insert({
+        'requester_id': uid,
+        'addressee_id': targetId,
+        'status': 'pending',
+      });
+    } on PostgrestException catch (e) {
+      throw Exception(e.message);
     }
   }
 
@@ -1067,15 +1182,26 @@ class ApiService {
     required String accessToken,
     required String username,
   }) async {
-    final uri = Uri.parse(
-      '$_baseUrl/v2/social/friends/${Uri.encodeComponent(username.trim().toLowerCase())}/accept',
-    );
-    final response = await http.post(
-      uri,
-      headers: {'Authorization': 'Bearer $accessToken'},
-    );
-    if (response.statusCode != 200) {
-      throw Exception(_extractError(response));
+    final uid = _sb.auth.currentUser?.id;
+    if (uid == null) throw Exception('Not authenticated');
+
+    final target = await _sb
+        .from('profiles')
+        .select('user_id')
+        .eq('username', username.trim().toLowerCase())
+        .limit(1);
+    if ((target as List).isEmpty) throw Exception('User not found: $username');
+    final requesterId = target.first['user_id'] as String;
+
+    try {
+      await _sb
+          .from('friendships')
+          .update({'status': 'accepted'})
+          .eq('requester_id', requesterId)
+          .eq('addressee_id', uid)
+          .eq('status', 'pending');
+    } on PostgrestException catch (e) {
+      throw Exception(e.message);
     }
   }
 
@@ -1083,15 +1209,26 @@ class ApiService {
     required String accessToken,
     required String username,
   }) async {
-    final uri = Uri.parse(
-      '$_baseUrl/v2/social/friends/${Uri.encodeComponent(username.trim().toLowerCase())}/decline',
-    );
-    final response = await http.post(
-      uri,
-      headers: {'Authorization': 'Bearer $accessToken'},
-    );
-    if (response.statusCode != 200) {
-      throw Exception(_extractError(response));
+    final uid = _sb.auth.currentUser?.id;
+    if (uid == null) throw Exception('Not authenticated');
+
+    final target = await _sb
+        .from('profiles')
+        .select('user_id')
+        .eq('username', username.trim().toLowerCase())
+        .limit(1);
+    if ((target as List).isEmpty) return;
+    final requesterId = target.first['user_id'] as String;
+
+    try {
+      await _sb
+          .from('friendships')
+          .delete()
+          .eq('requester_id', requesterId)
+          .eq('addressee_id', uid)
+          .eq('status', 'pending');
+    } on PostgrestException catch (e) {
+      throw Exception(e.message);
     }
   }
 
@@ -1099,49 +1236,82 @@ class ApiService {
     required String accessToken,
     required String username,
   }) async {
-    final uri = Uri.parse(
-      '$_baseUrl/v2/social/friends/${Uri.encodeComponent(username.trim().toLowerCase())}',
-    );
-    final response = await http.delete(
-      uri,
-      headers: {'Authorization': 'Bearer $accessToken'},
-    );
-    if (response.statusCode != 200) {
-      throw Exception(_extractError(response));
+    final uid = _sb.auth.currentUser?.id;
+    if (uid == null) throw Exception('Not authenticated');
+
+    final target = await _sb
+        .from('profiles')
+        .select('user_id')
+        .eq('username', username.trim().toLowerCase())
+        .limit(1);
+    if ((target as List).isEmpty) return;
+    final otherId = target.first['user_id'] as String;
+
+    try {
+      await _sb.from('friendships').delete().or(
+        'and(requester_id.eq.$uid,addressee_id.eq.$otherId),'
+        'and(requester_id.eq.$otherId,addressee_id.eq.$uid)',
+      );
+    } on PostgrestException catch (e) {
+      throw Exception(e.message);
     }
   }
+
+  // ── Saved Deals ───────────────────────────────────────────────────────────
 
   Future<List<SavedDeal>> getSavedDeals({
     required String accessToken,
     int limit = 50,
   }) async {
-    final uri = Uri.parse(
-      '$_baseUrl/v2/social/me/saved-deals',
-    ).replace(queryParameters: {'limit': '$limit'});
-    final response = await http.get(
-      uri,
-      headers: {'Authorization': 'Bearer $accessToken'},
-    );
-    if (response.statusCode != 200) {
-      throw Exception(_extractError(response));
+    final uid = _sb.auth.currentUser?.id;
+    if (uid == null) return [];
+
+    try {
+      final data = await _sb
+          .from('saved_deals')
+          .select(
+            'id, deal_id, saved_at, '
+            'deal:deals!deal_id(title, brand:brands!brand_id(slug, name))',
+          )
+          .eq('user_id', uid)
+          .order('saved_at', ascending: false)
+          .limit(limit);
+      return (data as List<dynamic>)
+          .whereType<Map<String, dynamic>>()
+          .map(_savedDealFromRow)
+          .toList();
+    } on PostgrestException catch (e) {
+      throw Exception(e.message);
     }
-    return (jsonDecode(response.body) as List<dynamic>)
-        .whereType<Map<String, dynamic>>()
-        .map(SavedDeal.fromJson)
-        .toList();
+  }
+
+  static SavedDeal _savedDealFromRow(Map<String, dynamic> row) {
+    final deal = row['deal'] as Map<String, dynamic>? ?? {};
+    final brand = deal['brand'] as Map<String, dynamic>? ?? {};
+    return SavedDeal.fromJson({
+      'id': row['id'],
+      'deal_id': row['deal_id'],
+      'deal_title': deal['title'] ?? '',
+      'brand_name': brand['name'] ?? '',
+      'brand_slug': brand['slug'] ?? '',
+      'saved_at': row['saved_at'],
+    });
   }
 
   Future<void> saveDeal({
     required String accessToken,
     required int dealId,
   }) async {
-    final uri = Uri.parse('$_baseUrl/v2/social/me/saved-deals/$dealId');
-    final response = await http.post(
-      uri,
-      headers: {'Authorization': 'Bearer $accessToken'},
-    );
-    if (response.statusCode != 201 && response.statusCode != 200) {
-      throw Exception(_extractError(response));
+    final uid = _sb.auth.currentUser?.id;
+    if (uid == null) throw Exception('Not authenticated');
+
+    try {
+      await _sb.from('saved_deals').upsert(
+        {'user_id': uid, 'deal_id': dealId},
+        onConflict: 'user_id,deal_id',
+      );
+    } on PostgrestException catch (e) {
+      throw Exception(e.message);
     }
   }
 
@@ -1149,54 +1319,82 @@ class ApiService {
     required String accessToken,
     required int dealId,
   }) async {
-    final uri = Uri.parse('$_baseUrl/v2/social/me/saved-deals/$dealId');
-    final response = await http.delete(
-      uri,
-      headers: {'Authorization': 'Bearer $accessToken'},
-    );
-    if (response.statusCode != 200 && response.statusCode != 204) {
-      throw Exception(_extractError(response));
+    final uid = _sb.auth.currentUser?.id;
+    if (uid == null) throw Exception('Not authenticated');
+
+    try {
+      await _sb
+          .from('saved_deals')
+          .delete()
+          .eq('user_id', uid)
+          .eq('deal_id', dealId);
+    } on PostgrestException catch (e) {
+      throw Exception(e.message);
     }
   }
+
+  // ── Social Feed ───────────────────────────────────────────────────────────
 
   Future<List<FeedEvent>> getSocialFeed({
     required String accessToken,
     int limit = 50,
   }) async {
-    final uri = Uri.parse(
-      '$_baseUrl/v2/social/feed',
-    ).replace(queryParameters: {'limit': '$limit'});
-    final response = await http.get(
-      uri,
-      headers: {'Authorization': 'Bearer $accessToken'},
-    );
-    if (response.statusCode != 200) {
-      throw Exception(_extractError(response));
+    try {
+      final data = await _sb
+          .from('v_friends_feed')
+          .select()
+          .limit(limit);
+      return (data as List<dynamic>)
+          .whereType<Map<String, dynamic>>()
+          .map(FeedEvent.fromJson)
+          .toList();
+    } on PostgrestException catch (e) {
+      throw Exception(e.message);
     }
-    return (jsonDecode(response.body) as List<dynamic>)
-        .whereType<Map<String, dynamic>>()
-        .map(FeedEvent.fromJson)
-        .toList();
   }
+
+  // ── Claimed Deals ─────────────────────────────────────────────────────────
 
   Future<List<ClaimedDeal>> getClaimedDeals({
     required String accessToken,
     int limit = 50,
   }) async {
-    final uri = Uri.parse(
-      '$_baseUrl/v2/social/me/claimed-deals',
-    ).replace(queryParameters: {'limit': '$limit'});
-    final response = await http.get(
-      uri,
-      headers: {'Authorization': 'Bearer $accessToken'},
-    );
-    if (response.statusCode != 200) {
-      throw Exception(_extractError(response));
+    final uid = _sb.auth.currentUser?.id;
+    if (uid == null) return [];
+
+    try {
+      final data = await _sb
+          .from('claimed_deals')
+          .select(
+            'id, deal_id, rating, shared_with_friends, claimed_at, archived_at, '
+            'deal:deals!deal_id(title, brand:brands!brand_id(slug, name))',
+          )
+          .eq('user_id', uid)
+          .order('claimed_at', ascending: false)
+          .limit(limit);
+      return (data as List<dynamic>)
+          .whereType<Map<String, dynamic>>()
+          .map(_claimedDealFromRow)
+          .toList();
+    } on PostgrestException catch (e) {
+      throw Exception(e.message);
     }
-    return (jsonDecode(response.body) as List<dynamic>)
-        .whereType<Map<String, dynamic>>()
-        .map(ClaimedDeal.fromJson)
-        .toList();
+  }
+
+  static ClaimedDeal _claimedDealFromRow(Map<String, dynamic> row) {
+    final deal = row['deal'] as Map<String, dynamic>? ?? {};
+    final brand = deal['brand'] as Map<String, dynamic>? ?? {};
+    return ClaimedDeal.fromJson({
+      'id': row['id'],
+      'deal_id': row['deal_id'],
+      'deal_title': deal['title'] ?? '',
+      'brand_name': brand['name'] ?? '',
+      'brand_slug': brand['slug'] ?? '',
+      'rating': row['rating'],
+      'shared_with_friends': row['shared_with_friends'],
+      'claimed_at': row['claimed_at'],
+      'archived_at': row['archived_at'],
+    });
   }
 
   Future<ClaimedDeal> claimDeal({
@@ -1206,45 +1404,79 @@ class ApiService {
     bool archive = false,
     bool? sharedWithFriends,
   }) async {
-    final uri = Uri.parse('$_baseUrl/v2/social/me/claimed-deals/$dealId');
-    final response = await http.post(
-      uri,
-      headers: {
-        'Authorization': 'Bearer $accessToken',
-        'Content-Type': 'application/json',
-      },
-      body: jsonEncode({
-        if (rating != null) 'rating': rating,
-        'archive': archive,
-        if (sharedWithFriends != null) 'shared_with_friends': sharedWithFriends,
-      }),
-    );
-    if (response.statusCode != 201 && response.statusCode != 200) {
-      throw Exception(_extractError(response));
+    final uid = _sb.auth.currentUser?.id;
+    if (uid == null) throw Exception('Not authenticated');
+
+    try {
+      // Record the claim
+      final data = await _sb
+          .from('claimed_deals')
+          .insert({
+            'user_id': uid,
+            'deal_id': dealId,
+            if (rating != null) 'rating': rating,
+            'shared_with_friends': sharedWithFriends ?? false,
+          })
+          .select(
+            'id, deal_id, rating, shared_with_friends, claimed_at, archived_at, '
+            'deal:deals!deal_id(title, brand:brands!brand_id(slug, name))',
+          )
+          .single();
+
+      // For one-time / new-user deals, also archive so they stop showing up
+      if (archive) {
+        await _sb.from('archived_deals').upsert(
+          {'user_id': uid, 'deal_id': dealId, 'reason': 'claimed'},
+          onConflict: 'user_id,deal_id',
+        );
+      }
+
+      return _claimedDealFromRow(data);
+    } on PostgrestException catch (e) {
+      throw Exception(e.message);
     }
-    return ClaimedDeal.fromJson(
-      jsonDecode(response.body) as Map<String, dynamic>,
-    );
   }
+
+  // ── Archived Deals ────────────────────────────────────────────────────────
 
   Future<List<ArchivedDeal>> getArchivedDeals({
     required String accessToken,
     int limit = 200,
   }) async {
-    final uri = Uri.parse(
-      '$_baseUrl/v2/social/me/archived-deals',
-    ).replace(queryParameters: {'limit': '$limit'});
-    final response = await http.get(
-      uri,
-      headers: {'Authorization': 'Bearer $accessToken'},
-    );
-    if (response.statusCode != 200) {
-      throw Exception(_extractError(response));
+    final uid = _sb.auth.currentUser?.id;
+    if (uid == null) return [];
+
+    try {
+      final data = await _sb
+          .from('archived_deals')
+          .select(
+            'id, deal_id, reason, created_at, '
+            'deal:deals!deal_id(title, brand:brands!brand_id(slug, name))',
+          )
+          .eq('user_id', uid)
+          .order('created_at', ascending: false)
+          .limit(limit);
+      return (data as List<dynamic>)
+          .whereType<Map<String, dynamic>>()
+          .map(_archivedDealFromRow)
+          .toList();
+    } on PostgrestException catch (e) {
+      throw Exception(e.message);
     }
-    return (jsonDecode(response.body) as List<dynamic>)
-        .whereType<Map<String, dynamic>>()
-        .map(ArchivedDeal.fromJson)
-        .toList();
+  }
+
+  static ArchivedDeal _archivedDealFromRow(Map<String, dynamic> row) {
+    final deal = row['deal'] as Map<String, dynamic>? ?? {};
+    final brand = deal['brand'] as Map<String, dynamic>? ?? {};
+    return ArchivedDeal.fromJson({
+      'id': row['id'],
+      'deal_id': row['deal_id'],
+      'deal_title': deal['title'] ?? '',
+      'brand_name': brand['name'] ?? '',
+      'brand_slug': brand['slug'] ?? '',
+      'reason': row['reason'],
+      'archived_at': row['created_at'], // table uses created_at
+    });
   }
 
   Future<ArchivedDeal> archiveDeal({
@@ -1252,52 +1484,46 @@ class ApiService {
     required int dealId,
     String reason = 'claimed',
   }) async {
-    final uri = Uri.parse('$_baseUrl/v2/social/me/archived-deals/$dealId');
-    final response = await http.post(
-      uri,
-      headers: {
-        'Authorization': 'Bearer $accessToken',
-        'Content-Type': 'application/json',
-      },
-      body: jsonEncode({'reason': reason}),
-    );
-    if (response.statusCode != 201 && response.statusCode != 200) {
-      throw Exception(_extractError(response));
+    final uid = _sb.auth.currentUser?.id;
+    if (uid == null) throw Exception('Not authenticated');
+
+    try {
+      final data = await _sb
+          .from('archived_deals')
+          .upsert(
+            {'user_id': uid, 'deal_id': dealId, 'reason': reason},
+            onConflict: 'user_id,deal_id',
+          )
+          .select(
+            'id, deal_id, reason, created_at, '
+            'deal:deals!deal_id(title, brand:brands!brand_id(slug, name))',
+          )
+          .single();
+      return _archivedDealFromRow(data);
+    } on PostgrestException catch (e) {
+      throw Exception(e.message);
     }
-    return ArchivedDeal.fromJson(
-      jsonDecode(response.body) as Map<String, dynamic>,
-    );
   }
 
   Future<void> unarchiveDeal({
     required String accessToken,
     required int dealId,
   }) async {
-    final uri = Uri.parse('$_baseUrl/v2/social/me/archived-deals/$dealId');
-    final response = await http.delete(
-      uri,
-      headers: {'Authorization': 'Bearer $accessToken'},
-    );
-    if (response.statusCode != 200 && response.statusCode != 204) {
-      throw Exception(_extractError(response));
-    }
-  }
+    final uid = _sb.auth.currentUser?.id;
+    if (uid == null) throw Exception('Not authenticated');
 
-  String _extractError(http.Response response) {
     try {
-      final decoded = jsonDecode(response.body);
-      if (decoded is Map<String, dynamic>) {
-        final detail = decoded['detail'] ?? decoded['msg'] ?? decoded['error'];
-        if (detail != null) {
-          return detail.toString();
-        }
-      }
-    } catch (_) {
-      // Fallback to generic message when response is not JSON.
+      await _sb
+          .from('archived_deals')
+          .delete()
+          .eq('user_id', uid)
+          .eq('deal_id', dealId);
+    } on PostgrestException catch (e) {
+      throw Exception(e.message);
     }
-
-    return 'Request failed with status ${response.statusCode}';
   }
+
+  // ── Helpers ───────────────────────────────────────────────────────────────
 
   String _mapMetric(String metric) {
     switch (metric) {
