@@ -39,10 +39,17 @@ def close_pool():
 
 
 def get_connection():
-    """Borrow a connection from the pool. Caller must call release_connection() when done."""
+    """Borrow a connection from the pool, replacing it if the server closed it."""
     if _pool is None:
         raise RuntimeError("DB pool is not initialized. Was init_pool() called?")
-    return _pool.getconn()
+    con = _pool.getconn()
+    try:
+        con.cursor().execute("SELECT 1")
+    except Exception:
+        # Connection is dead — discard it and open a fresh one.
+        _pool.putconn(con, close=True)
+        con = _pool.getconn()
+    return con
 
 
 def release_connection(con):
