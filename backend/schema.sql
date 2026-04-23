@@ -1217,7 +1217,332 @@ LIMIT 200;
 
 
 -- =============================================================================
--- 13. Seed data
+-- 13. Supabase RPC API
+-- =============================================================================
+
+-- These functions are the mobile API layer for a Supabase-only client.
+-- They intentionally return JSON shaped like the former FastAPI /v2 payloads so
+-- Flutter can move between backend strategies without rewriting screens.
+
+DROP FUNCTION IF EXISTS get_top_deals(TEXT, INTEGER, INTEGER, TEXT[], TEXT[], BOOLEAN);
+DROP FUNCTION IF EXISTS get_deal_detail(BIGINT, TEXT);
+DROP FUNCTION IF EXISTS get_nearby_restaurants(DOUBLE PRECISION, DOUBLE PRECISION, INTEGER, INTEGER, TEXT, TEXT[]);
+
+CREATE OR REPLACE FUNCTION get_top_deals(
+    p_metric TEXT DEFAULT 'protein_per_dollar',
+    p_top_n INTEGER DEFAULT 10,
+    p_offset INTEGER DEFAULT 0,
+    p_brand_slugs TEXT[] DEFAULT NULL,
+    p_deal_types TEXT[] DEFAULT NULL,
+    p_requires_app BOOLEAN DEFAULT NULL
+)
+RETURNS SETOF JSONB
+LANGUAGE SQL
+STABLE
+AS $$
+WITH all_options AS (
+    SELECT
+        d.id                                AS deal_id,
+        d.title                             AS raw_title,
+        d.deal_type,
+        d.requires_app,
+        d.requires_loyalty,
+        d.raw_attributes,
+        b.slug                              AS brand_slug,
+        b.name                              AS brand_name,
+        deo.id                              AS option_id,
+        deo.option_label,
+        deo.estimated_out_of_pocket_amount  AS out_of_pocket,
+        deo.regular_menu_total_amount       AS regular_price,
+        deo.estimated_savings_amount        AS savings,
+        deo.total_calories,
+        deo.total_protein_g,
+        deo.protein_per_dollar,
+        deo.calories_per_dollar,
+        deo.protein_per_calorie,
+        CASE p_metric
+            WHEN 'calories_per_dollar' THEN deo.calories_per_dollar
+            WHEN 'protein_per_calorie' THEN deo.protein_per_calorie
+            ELSE deo.protein_per_dollar
+        END                                 AS metric_value
+    FROM deal_evaluated_options deo
+    JOIN deals  d ON d.id = deo.deal_id
+    JOIN brands b ON b.id = d.brand_id
+    WHERE d.status = 'active'
+      AND (d.end_at IS NULL OR d.end_at > NOW())
+),
+best_options AS (
+    SELECT DISTINCT ON (deal_id) *
+    FROM all_options
+    WHERE metric_value IS NOT NULL
+    ORDER BY deal_id, metric_value DESC NULLS LAST
+),
+ranked AS (
+    SELECT *,
+        RANK() OVER (ORDER BY metric_value DESC NULLS LAST) AS rank_overall,
+        RANK() OVER (
+            PARTITION BY brand_slug
+            ORDER BY metric_value DESC NULLS LAST
+        ) AS rank_brand
+    FROM best_options
+),
+filtered AS (
+    SELECT *
+    FROM ranked
+    WHERE (p_brand_slugs IS NULL OR brand_slug = ANY(p_brand_slugs))
+      AND (p_deal_types IS NULL OR deal_type = ANY(p_deal_types))
+      AND (p_requires_app IS NULL OR requires_app = p_requires_app)
+    ORDER BY rank_overall
+    LIMIT GREATEST(1, LEAST(COALESCE(p_top_n, 10), 50))
+    OFFSET GREATEST(0, COALESCE(p_offset, 0))
+)
+SELECT jsonb_build_object(
+    'deal_id', deal_id::TEXT,
+    'option_id', option_id::TEXT,
+    'title', COALESCE(raw_title, ''),
+    'raw_title', COALESCE(raw_title, ''),
+    'option_label', option_label,
+    'brand', jsonb_build_object('slug', brand_slug, 'name', brand_name),
+    'brand_slug', brand_slug,
+    'brand_name', brand_name,
+    'deal_type', deal_type,
+    'requires_app', requires_app,
+    'requires_loyalty', requires_loyalty,
+    'out_of_pocket', out_of_pocket,
+    'regular_price', regular_price,
+    'savings', savings,
+    'total_calories', total_calories,
+    'total_protein_g', total_protein_g,
+    'metrics', jsonb_build_object(
+        'protein_per_dollar', protein_per_dollar,
+        'calories_per_dollar', calories_per_dollar,
+        'protein_per_calorie', protein_per_calorie
+    ),
+    'ranks', jsonb_build_object(
+        'overall', rank_overall,
+        'brand', rank_brand
+    ),
+    'coupon_links', CASE
+        WHEN raw_attributes ? 'coupon_links' THEN raw_attributes->'coupon_links'
+        ELSE jsonb_build_object(
+            'code', raw_attributes->>'coupon_code',
+            'image_url', raw_attributes->>'coupon_image_url',
+            'pdf_url', raw_attributes->>'coupon_pdf_url',
+            'gallery_url', raw_attributes->>'coupon_gallery_url',
+            'claim_url', raw_attributes->>'coupon_claim_url',
+            'detail_url_candidate', raw_attributes->>'detail_url_candidate'
+        )
+    END
+)
+FROM filtered;
+$$;
+
+
+CREATE OR REPLACE FUNCTION get_deal_detail(
+    p_deal_id BIGINT,
+    p_metric TEXT DEFAULT 'protein_per_dollar'
+)
+RETURNS JSONB
+LANGUAGE SQL
+STABLE
+AS $$
+WITH deal_row AS (
+    SELECT
+        d.id,
+        d.title,
+        d.deal_type,
+        d.requires_app,
+        d.requires_loyalty,
+        d.min_purchase_amount,
+        d.summary,
+        d.raw_attributes,
+        b.slug AS brand_slug,
+        b.name AS brand_name
+    FROM deals d
+    JOIN brands b ON b.id = d.brand_id
+    WHERE d.id = p_deal_id
+      AND d.status = 'active'
+      AND (d.end_at IS NULL OR d.end_at > NOW())
+),
+global_ranks AS (
+    SELECT
+        deo.id AS option_id,
+        deo.deal_id,
+        RANK() OVER (
+            ORDER BY CASE p_metric
+                WHEN 'calories_per_dollar' THEN deo.calories_per_dollar
+                WHEN 'protein_per_calorie' THEN deo.protein_per_calorie
+                ELSE deo.protein_per_dollar
+            END DESC NULLS LAST
+        ) AS rank_overall,
+        RANK() OVER (
+            PARTITION BY d.brand_id
+            ORDER BY CASE p_metric
+                WHEN 'calories_per_dollar' THEN deo.calories_per_dollar
+                WHEN 'protein_per_calorie' THEN deo.protein_per_calorie
+                ELSE deo.protein_per_dollar
+            END DESC NULLS LAST
+        ) AS rank_brand
+    FROM deal_evaluated_options deo
+    JOIN deals d ON d.id = deo.deal_id
+    WHERE d.status = 'active'
+      AND (d.end_at IS NULL OR d.end_at > NOW())
+),
+option_rows AS (
+    SELECT
+        gr.option_id,
+        gr.rank_overall,
+        gr.rank_brand,
+        deo.option_label,
+        deo.estimated_out_of_pocket_amount AS out_of_pocket,
+        deo.regular_menu_total_amount AS regular_price,
+        deo.estimated_savings_amount AS savings,
+        deo.total_calories,
+        deo.total_protein_g,
+        deo.protein_per_dollar,
+        deo.calories_per_dollar,
+        deo.protein_per_calorie
+    FROM global_ranks gr
+    JOIN deal_evaluated_options deo ON deo.id = gr.option_id
+    WHERE gr.deal_id = p_deal_id
+),
+option_json AS (
+    SELECT jsonb_agg(
+        jsonb_build_object(
+            'option_id', option_id::TEXT,
+            'option_label', option_label,
+            'out_of_pocket', out_of_pocket,
+            'regular_price', regular_price,
+            'savings', savings,
+            'total_calories', total_calories,
+            'total_protein_g', total_protein_g,
+            'metrics', jsonb_build_object(
+                'protein_per_dollar', protein_per_dollar,
+                'calories_per_dollar', calories_per_dollar,
+                'protein_per_calorie', protein_per_calorie
+            ),
+            'ranks', jsonb_build_object(
+                'overall', rank_overall,
+                'brand', rank_brand
+            ),
+            'items', COALESCE(items.items, '[]'::JSONB)
+        )
+        ORDER BY rank_overall
+    ) AS options
+    FROM option_rows opt
+    LEFT JOIN LATERAL (
+        SELECT jsonb_agg(
+            jsonb_build_object(
+                'name', COALESCE(mi.name, deoi.item_name_text, ''),
+                'role', COALESCE(deoi.item_role, ''),
+                'quantity', COALESCE(deoi.quantity, 1),
+                'unit_price', deoi.unit_price_amount,
+                'calories', deoi.calories,
+                'protein_g', deoi.protein_g
+            )
+            ORDER BY deoi.id
+        ) AS items
+        FROM deal_evaluated_option_items deoi
+        LEFT JOIN menu_items mi ON mi.id = deoi.menu_item_id
+        WHERE deoi.deal_evaluated_option_id = opt.option_id
+    ) items ON TRUE
+)
+SELECT jsonb_build_object(
+    'deal_id', deal_row.id::TEXT,
+    'title', COALESCE(deal_row.title, ''),
+    'raw_title', COALESCE(deal_row.title, ''),
+    'brand', jsonb_build_object('slug', deal_row.brand_slug, 'name', deal_row.brand_name),
+    'brand_slug', deal_row.brand_slug,
+    'brand_name', deal_row.brand_name,
+    'deal_type', deal_row.deal_type,
+    'requires_app', deal_row.requires_app,
+    'requires_loyalty', deal_row.requires_loyalty,
+    'min_purchase_amount', deal_row.min_purchase_amount,
+    'summary', deal_row.summary,
+    'coupon_links', CASE
+        WHEN deal_row.raw_attributes ? 'coupon_links' THEN deal_row.raw_attributes->'coupon_links'
+        ELSE jsonb_build_object(
+            'code', deal_row.raw_attributes->>'coupon_code',
+            'image_url', deal_row.raw_attributes->>'coupon_image_url',
+            'pdf_url', deal_row.raw_attributes->>'coupon_pdf_url',
+            'gallery_url', deal_row.raw_attributes->>'coupon_gallery_url',
+            'claim_url', deal_row.raw_attributes->>'coupon_claim_url',
+            'detail_url_candidate', deal_row.raw_attributes->>'detail_url_candidate'
+        )
+    END,
+    'options', COALESCE(option_json.options, '[]'::JSONB)
+)
+FROM deal_row
+CROSS JOIN option_json;
+$$;
+
+
+CREATE OR REPLACE FUNCTION get_nearby_restaurants(
+    p_latitude DOUBLE PRECISION,
+    p_longitude DOUBLE PRECISION,
+    p_radius_m INTEGER DEFAULT 4000,
+    p_limit INTEGER DEFAULT 25,
+    p_keyword TEXT DEFAULT NULL,
+    p_brand_slugs TEXT[] DEFAULT NULL
+)
+RETURNS SETOF JSONB
+LANGUAGE SQL
+STABLE
+AS $$
+WITH origin AS (
+    SELECT ST_SetSRID(ST_MakePoint(p_longitude, p_latitude), 4326)::GEOGRAPHY AS geo
+),
+matches AS (
+    SELECT
+        bl.id,
+        COALESCE(NULLIF(bl.store_name, ''), b.name) AS name,
+        b.name AS brand,
+        b.slug AS brand_slug,
+        TRUE AS has_deals,
+        CONCAT_WS(', ',
+            NULLIF(bl.address_line_1, ''),
+            NULLIF(bl.city, ''),
+            NULLIF(bl.state_code, ''),
+            NULLIF(bl.postal_code, '')
+        ) AS address,
+        bl.latitude,
+        bl.longitude,
+        ST_Distance(bl.geo, origin.geo) AS distance_m
+    FROM brand_locations bl
+    JOIN brands b ON b.id = bl.brand_id
+    CROSS JOIN origin
+    WHERE bl.location_status = 'active'
+      AND ST_DWithin(bl.geo, origin.geo, GREATEST(250, LEAST(COALESCE(p_radius_m, 4000), 20000)))
+      AND (p_brand_slugs IS NULL OR b.slug = ANY(p_brand_slugs))
+      AND (
+          NULLIF(TRIM(COALESCE(p_keyword, '')), '') IS NULL
+          OR bl.store_name ILIKE ('%' || TRIM(p_keyword) || '%')
+          OR b.name ILIKE ('%' || TRIM(p_keyword) || '%')
+          OR bl.address_line_1 ILIKE ('%' || TRIM(p_keyword) || '%')
+      )
+    ORDER BY distance_m
+    LIMIT GREATEST(1, LEAST(COALESCE(p_limit, 25), 100))
+)
+SELECT jsonb_build_object(
+    'name', name,
+    'brand', brand,
+    'brand_slug', brand_slug,
+    'has_deals', has_deals,
+    'address', address,
+    'latitude', latitude,
+    'longitude', longitude,
+    'distance_m', distance_m
+)
+FROM matches;
+$$;
+
+GRANT EXECUTE ON FUNCTION get_top_deals(TEXT, INTEGER, INTEGER, TEXT[], TEXT[], BOOLEAN) TO authenticated;
+GRANT EXECUTE ON FUNCTION get_deal_detail(BIGINT, TEXT) TO authenticated;
+GRANT EXECUTE ON FUNCTION get_nearby_restaurants(DOUBLE PRECISION, DOUBLE PRECISION, INTEGER, INTEGER, TEXT, TEXT[]) TO authenticated;
+
+
+-- =============================================================================
+-- 14. Seed data
 -- =============================================================================
 
 INSERT INTO platforms (slug, name, platform_kind, website_url) VALUES

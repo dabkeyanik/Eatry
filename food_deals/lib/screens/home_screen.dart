@@ -191,7 +191,7 @@ class _HomeScreenState extends State<HomeScreen> {
         accessToken: widget.accessToken,
         radiusMeters: radiusMeters,
         keyword: _foodQuery,
-        brands: _trackedBrands.map((brand) => brand.name).toList(),
+        brands: _trackedBrands.map((brand) => brand.slug).toList(),
       );
 
       if (!mounted) {
@@ -399,7 +399,7 @@ class _HomeScreenState extends State<HomeScreen> {
         accessToken: widget.accessToken,
         radiusMeters: radiusMeters,
         keyword: _foodQuery,
-        brands: _trackedBrands.map((brand) => brand.name).toList(),
+        brands: _trackedBrands.map((brand) => brand.slug).toList(),
       );
 
       if (!mounted) {
