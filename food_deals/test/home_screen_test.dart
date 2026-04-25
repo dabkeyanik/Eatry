@@ -24,6 +24,8 @@ void main() {
       expect(find.text('Search nearby deals'), findsOneWidget);
       expect(find.text('Ranking mode'), findsOneWidget);
       expect(find.text('Quick searches'), findsOneWidget);
+      expect(find.text(r'Protein/$'), findsOneWidget);
+      expect(find.text('Lean protein'), findsOneWidget);
     });
 
     testWidgets('bottom navigation switches tabs', (tester) async {

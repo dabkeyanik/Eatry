@@ -764,6 +764,7 @@ CREATE POLICY archived_deals_delete ON archived_deals
 --   saved_deal     — actor saved deal_id
 --   shared_deal    — actor shared deal_id (e.g. sent a deep link)
 --   claimed_deal   — actor claimed / ate deal_id
+--   ate_deal       — legacy alias kept for backward compatibility
 --   became_friends — actor and target_user_id are now friends
 
 CREATE TABLE IF NOT EXISTS feed_events (
@@ -774,12 +775,44 @@ CREATE TABLE IF NOT EXISTS feed_events (
     deal_rating     SMALLINT,
     target_user_id  UUID REFERENCES profiles(user_id) ON DELETE SET NULL,
     created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    CHECK (event_type IN ('saved_deal', 'shared_deal', 'claimed_deal', 'became_friends')),
+    CHECK (event_type IN ('saved_deal', 'shared_deal', 'claimed_deal', 'ate_deal', 'became_friends')),
     CHECK (deal_rating IS NULL OR deal_rating BETWEEN 1 AND 5)
 );
 
 ALTER TABLE feed_events
     ADD COLUMN IF NOT EXISTS deal_rating SMALLINT;
+
+-- Older databases may already have a stricter or differently named event_type
+-- check constraint. Replace any event_type-related check so rerunning
+-- schema.sql actually repairs the live table instead of leaving stale checks.
+DO $$
+DECLARE
+    feed_event_check_name TEXT;
+BEGIN
+    FOR feed_event_check_name IN
+        SELECT c.conname
+        FROM pg_constraint c
+        WHERE c.conrelid = 'public.feed_events'::regclass
+          AND c.contype = 'c'
+          AND pg_get_constraintdef(c.oid) ILIKE '%event_type%'
+    LOOP
+        EXECUTE format(
+            'ALTER TABLE public.feed_events DROP CONSTRAINT IF EXISTS %I',
+            feed_event_check_name
+        );
+    END LOOP;
+END;
+$$;
+
+ALTER TABLE public.feed_events
+    ADD CONSTRAINT feed_events_event_type_check
+    CHECK (event_type IN (
+        'saved_deal',
+        'shared_deal',
+        'claimed_deal',
+        'ate_deal',
+        'became_friends'
+    )) NOT VALID;
 
 ALTER TABLE feed_events ENABLE ROW LEVEL SECURITY;
 
@@ -1239,6 +1272,8 @@ CREATE OR REPLACE FUNCTION get_top_deals(
 RETURNS SETOF JSONB
 LANGUAGE SQL
 STABLE
+SECURITY DEFINER
+SET search_path = public, extensions
 AS $$
 WITH all_options AS (
     SELECT
@@ -1345,6 +1380,8 @@ CREATE OR REPLACE FUNCTION get_deal_detail(
 RETURNS JSONB
 LANGUAGE SQL
 STABLE
+SECURITY DEFINER
+SET search_path = public, extensions
 AS $$
 WITH deal_row AS (
     SELECT
@@ -1488,9 +1525,18 @@ CREATE OR REPLACE FUNCTION get_nearby_restaurants(
 RETURNS SETOF JSONB
 LANGUAGE SQL
 STABLE
+SECURITY DEFINER
+SET search_path = public, extensions
 AS $$
 WITH origin AS (
     SELECT ST_SetSRID(ST_MakePoint(p_longitude, p_latitude), 4326)::GEOGRAPHY AS geo
+),
+active_brand_deals AS (
+    SELECT DISTINCT d.brand_id
+    FROM deals d
+    JOIN deal_evaluated_options deo ON deo.deal_id = d.id
+    WHERE d.status = 'active'
+      AND (d.end_at IS NULL OR d.end_at > NOW())
 ),
 matches AS (
     SELECT
@@ -1510,6 +1556,7 @@ matches AS (
         ST_Distance(bl.geo, origin.geo) AS distance_m
     FROM brand_locations bl
     JOIN brands b ON b.id = bl.brand_id
+    JOIN active_brand_deals abd ON abd.brand_id = bl.brand_id
     CROSS JOIN origin
     WHERE bl.location_status = 'active'
       AND ST_DWithin(bl.geo, origin.geo, GREATEST(250, LEAST(COALESCE(p_radius_m, 4000), 20000)))
@@ -1536,9 +1583,9 @@ SELECT jsonb_build_object(
 FROM matches;
 $$;
 
-GRANT EXECUTE ON FUNCTION get_top_deals(TEXT, INTEGER, INTEGER, TEXT[], TEXT[], BOOLEAN) TO authenticated;
-GRANT EXECUTE ON FUNCTION get_deal_detail(BIGINT, TEXT) TO authenticated;
-GRANT EXECUTE ON FUNCTION get_nearby_restaurants(DOUBLE PRECISION, DOUBLE PRECISION, INTEGER, INTEGER, TEXT, TEXT[]) TO authenticated;
+GRANT EXECUTE ON FUNCTION get_top_deals(TEXT, INTEGER, INTEGER, TEXT[], TEXT[], BOOLEAN) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION get_deal_detail(BIGINT, TEXT) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION get_nearby_restaurants(DOUBLE PRECISION, DOUBLE PRECISION, INTEGER, INTEGER, TEXT, TEXT[]) TO anon, authenticated;
 
 
 -- =============================================================================

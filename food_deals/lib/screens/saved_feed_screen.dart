@@ -117,11 +117,209 @@ class _SavedFeedScreenState extends State<SavedFeedScreen> {
     }
   }
 
+  String _compactDate(DateTime? dateTime) {
+    if (dateTime == null) {
+      return 'Recently';
+    }
+    final local = dateTime.toLocal();
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final date = DateTime(local.year, local.month, local.day);
+    final diff = today.difference(date).inDays;
+    if (diff == 0) {
+      return 'Today';
+    }
+    if (diff == 1) {
+      return 'Yesterday';
+    }
+
+    const months = [
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
+    ];
+    return '${months[local.month - 1]} ${local.day}';
+  }
+
+  Widget _summaryCard({
+    required IconData icon,
+    required String label,
+    required int value,
+    required Color tint,
+  }) {
+    return Expanded(
+      child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: white,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: textfieldColor, width: 1.2),
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 42,
+              height: 42,
+              decoration: BoxDecoration(
+                color: tint.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(14),
+              ),
+              alignment: Alignment.center,
+              child: Icon(icon, color: tint),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '$value',
+                    style: h2.copyWith(fontSize: 22, color: Colors.black87),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(label, style: body.copyWith(color: Colors.black54)),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  String _initialsForName(String name) {
+    final parts = name
+        .trim()
+        .split(RegExp(r'\s+'))
+        .where((part) => part.isNotEmpty)
+        .toList();
+    if (parts.isEmpty) {
+      return '?';
+    }
+    if (parts.length == 1) {
+      return parts.first.substring(0, 1).toUpperCase();
+    }
+    return '${parts.first.substring(0, 1)}${parts.last.substring(0, 1)}'
+        .toUpperCase();
+  }
+
+  IconData _eventIcon(String eventType) {
+    switch (eventType) {
+      case 'saved_deal':
+        return Icons.bookmark_rounded;
+      case 'shared_deal':
+        return Icons.send_rounded;
+      case 'claimed_deal':
+      case 'ate_deal':
+        return Icons.restaurant_rounded;
+      case 'became_friends':
+        return Icons.people_alt_rounded;
+      default:
+        return Icons.notifications_none_rounded;
+    }
+  }
+
+  Color _eventTint(String eventType) {
+    switch (eventType) {
+      case 'saved_deal':
+        return primary;
+      case 'shared_deal':
+        return const Color(0xFF2563EB);
+      case 'claimed_deal':
+      case 'ate_deal':
+        return Colors.green;
+      case 'became_friends':
+        return const Color(0xFF7C3AED);
+      default:
+        return Colors.black54;
+    }
+  }
+
+  Widget _metaPill({
+    required String label,
+    required Color tint,
+    IconData? icon,
+  }) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: tint.withValues(alpha: 0.10),
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (icon != null) ...[
+            Icon(icon, size: 14, color: tint),
+            const SizedBox(width: 6),
+          ],
+          Text(
+            label,
+            style: body.copyWith(
+              color: tint,
+              fontWeight: FontWeight.w700,
+              fontSize: 13,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _activityPulseCard() {
+    final sharedClaims = _claimedDeals
+        .where((claim) => claim.sharedWithFriends)
+        .length;
+    return Container(
+      margin: const EdgeInsets.only(bottom: 16),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: textfieldColor, width: 1.2),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              'Your activity is looking solid. ${_claimedDeals.length} claimed meals, $sharedClaims shared to the feed, and ${_feedEvents.length} friend updates.',
+              style: body.copyWith(
+                color: Colors.black87,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Container(
+            width: 42,
+            height: 42,
+            decoration: BoxDecoration(
+              color: primary.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(14),
+            ),
+            alignment: Alignment.center,
+            child: const Icon(Icons.insights_rounded, color: primary),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final visibleSavedDeals = _savedDeals
         .where((deal) => !_archivedDealIds.contains(deal.dealId.toString()))
         .toList();
+    final hiddenArchivedCount = _savedDeals.length - visibleSavedDeals.length;
 
     return Scaffold(
       backgroundColor: const Color(0xFFF7F3FB),
@@ -138,20 +336,67 @@ class _SavedFeedScreenState extends State<SavedFeedScreen> {
               ),
               const SizedBox(height: 6),
               Text(
-                'Keep deals for later and keep an eye on your social activity.',
+                'Keep deals for later and track what you and your friends have been eating.',
                 style: body.copyWith(color: Colors.black54, fontSize: 15),
               ),
+              const SizedBox(height: 16),
+              Row(
+                children: [
+                  _summaryCard(
+                    icon: Icons.bookmark_rounded,
+                    label: 'Saved now',
+                    value: visibleSavedDeals.length,
+                    tint: primary,
+                  ),
+                  const SizedBox(width: 12),
+                  _summaryCard(
+                    icon: Icons.restaurant_rounded,
+                    label: 'Claimed meals',
+                    value: _claimedDeals.length,
+                    tint: Colors.green,
+                  ),
+                ],
+              ),
+              if (hiddenArchivedCount > 0) ...[
+                const SizedBox(height: 12),
+                Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFFF7ED),
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: const Color(0xFFFED7AA)),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(
+                        Icons.archive_outlined,
+                        color: Color(0xFFEA580C),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          '$hiddenArchivedCount claimed one-time ${hiddenArchivedCount == 1 ? 'deal is' : 'deals are'} hidden from Saved.',
+                          style: body.copyWith(
+                            color: Colors.black87,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
               const SizedBox(height: 16),
               SegmentedButton<int>(
                 segments: const [
                   ButtonSegment<int>(
                     value: 0,
-                    label: Text('Saved Deals'),
+                    label: Text('Saved'),
                     icon: Icon(Icons.bookmark_border),
                   ),
                   ButtonSegment<int>(
                     value: 1,
-                    label: Text('Feed'),
+                    label: Text('Activity'),
                     icon: Icon(Icons.dynamic_feed_outlined),
                   ),
                 ],
@@ -180,24 +425,32 @@ class _SavedFeedScreenState extends State<SavedFeedScreen> {
                   child: Text(_error!, style: body.copyWith(color: Colors.red)),
                 ),
               if (_selectedSegment == 0) ...[
+                _sectionLabel(
+                  visibleSavedDeals.isEmpty
+                      ? 'Saved for later'
+                      : 'Saved for later · ${visibleSavedDeals.length}',
+                ),
                 if (visibleSavedDeals.isEmpty)
                   _emptyCard(
                     'No saved deals yet',
                     'Tap Save on a deal and it will show up here.',
+                    icon: Icons.bookmark_border,
                   )
                 else
                   ...visibleSavedDeals.map((deal) => _savedDealCard(deal)),
               ] else ...[
+                _activityPulseCard(),
                 if (_claimedDeals.isNotEmpty) ...[
-                  _sectionLabel('Recently claimed'),
+                  _sectionLabel('Recently claimed · ${_claimedDeals.length}'),
                   ..._claimedDeals.map(_claimedDealCard),
                   const SizedBox(height: 12),
                 ],
-                _sectionLabel('Friends activity'),
+                _sectionLabel('Friends activity · ${_feedEvents.length}'),
                 if (_feedEvents.isEmpty)
                   _emptyCard(
                     'No social activity yet',
                     'Saved deals and future claimed meals will show here.',
+                    icon: Icons.dynamic_feed_outlined,
                   )
                 else
                   ..._feedEvents.map(_feedEventCard),
@@ -219,7 +472,7 @@ class _SavedFeedScreenState extends State<SavedFeedScreen> {
     );
   }
 
-  Widget _emptyCard(String title, String subtitle) {
+  Widget _emptyCard(String title, String subtitle, {required IconData icon}) {
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
@@ -230,6 +483,17 @@ class _SavedFeedScreenState extends State<SavedFeedScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          Container(
+            width: 42,
+            height: 42,
+            decoration: BoxDecoration(
+              color: primary.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(14),
+            ),
+            alignment: Alignment.center,
+            child: Icon(icon, color: primary),
+          ),
+          const SizedBox(height: 12),
           Text(title, style: body.copyWith(fontWeight: FontWeight.w800)),
           const SizedBox(height: 6),
           Text(subtitle, style: body.copyWith(color: Colors.black54)),
@@ -275,6 +539,11 @@ class _SavedFeedScreenState extends State<SavedFeedScreen> {
                   deal.dealTitle,
                   style: h2.copyWith(fontSize: 18, color: Colors.black87),
                 ),
+                const SizedBox(height: 4),
+                Text(
+                  'Saved ${_compactDate(deal.savedAt)}',
+                  style: body.copyWith(color: Colors.black54),
+                ),
               ],
             ),
           ),
@@ -314,12 +583,22 @@ class _SavedFeedScreenState extends State<SavedFeedScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  claim.brandName,
-                  style: body.copyWith(
-                    color: Colors.black54,
-                    fontWeight: FontWeight.w700,
-                  ),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        claim.brandName,
+                        style: body.copyWith(
+                          color: Colors.black54,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                    Text(
+                      _compactDate(claim.claimedAt),
+                      style: body.copyWith(color: Colors.black45, fontSize: 13),
+                    ),
+                  ],
                 ),
                 const SizedBox(height: 4),
                 Text(
@@ -329,10 +608,34 @@ class _SavedFeedScreenState extends State<SavedFeedScreen> {
                     fontWeight: FontWeight.w800,
                   ),
                 ),
-                const SizedBox(height: 4),
-                Text(
-                  '$ratingText • ${claim.sharedWithFriends ? 'Shared to feed' : 'Private'}',
-                  style: body.copyWith(color: Colors.black54),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    _metaPill(
+                      label: ratingText,
+                      tint: const Color(0xFFF59E0B),
+                      icon: Icons.star_rounded,
+                    ),
+                    _metaPill(
+                      label: claim.sharedWithFriends
+                          ? 'Shared to feed'
+                          : 'Private',
+                      tint: claim.sharedWithFriends
+                          ? const Color(0xFF2563EB)
+                          : Colors.black54,
+                      icon: claim.sharedWithFriends
+                          ? Icons.people_alt_rounded
+                          : Icons.lock_outline,
+                    ),
+                    if (claim.archivedAt != null)
+                      _metaPill(
+                        label: 'Archived',
+                        tint: const Color(0xFFEA580C),
+                        icon: Icons.archive_outlined,
+                      ),
+                  ],
                 ),
               ],
             ),
@@ -343,6 +646,7 @@ class _SavedFeedScreenState extends State<SavedFeedScreen> {
   }
 
   Widget _feedEventCard(FeedEvent event) {
+    final tint = _eventTint(event.eventType);
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(16),
@@ -354,39 +658,104 @@ class _SavedFeedScreenState extends State<SavedFeedScreen> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          CircleAvatar(
-            radius: 22,
-            backgroundColor: primary.withValues(alpha: 0.15),
-            child: const Icon(Icons.person, color: primary),
+          Container(
+            width: 46,
+            height: 46,
+            decoration: BoxDecoration(
+              color: tint.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(14),
+            ),
+            alignment: Alignment.center,
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                Text(
+                  _initialsForName(event.actorDisplayName),
+                  style: body.copyWith(
+                    color: tint,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                Positioned(
+                  right: 2,
+                  bottom: 2,
+                  child: Container(
+                    width: 18,
+                    height: 18,
+                    decoration: BoxDecoration(
+                      color: white,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: textfieldColor, width: 1),
+                    ),
+                    alignment: Alignment.center,
+                    child: Icon(
+                      _eventIcon(event.eventType),
+                      size: 11,
+                      color: tint,
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  '${event.actorDisplayName} ${_feedMessage(event)}',
-                  style: body.copyWith(
-                    color: Colors.black87,
-                    fontWeight: FontWeight.w700,
-                  ),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Text(
+                        '${event.actorDisplayName} ${_feedMessage(event)}',
+                        style: body.copyWith(
+                          color: Colors.black87,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Text(
+                      _compactDate(event.createdAt),
+                      style: body.copyWith(color: Colors.black45, fontSize: 13),
+                    ),
+                  ],
                 ),
-                if ((event.brandName ?? '').isNotEmpty ||
-                    (event.dealPrice != null ||
-                        event.proteinPerDollar != null ||
-                        event.dealRating != null))
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    if ((event.brandName ?? '').isNotEmpty)
+                      _metaPill(label: event.brandName!, tint: tint),
+                    if (event.dealPrice != null)
+                      _metaPill(
+                        label: '\$${event.dealPrice!.toStringAsFixed(2)}',
+                        tint: const Color(0xFFEA580C),
+                        icon: Icons.attach_money_rounded,
+                      ),
+                    if (event.proteinPerDollar != null)
+                      _metaPill(
+                        label:
+                            '${event.proteinPerDollar!.toStringAsFixed(1)} protein/\$',
+                        tint: Colors.green,
+                        icon: Icons.fitness_center_rounded,
+                      ),
+                    if (event.dealRating != null)
+                      _metaPill(
+                        label: '${event.dealRating}/5',
+                        tint: const Color(0xFFF59E0B),
+                        icon: Icons.star_rounded,
+                      ),
+                  ],
+                ),
+                if (event.targetDisplayName != null &&
+                    event.targetDisplayName!.trim().isNotEmpty)
                   Padding(
-                    padding: const EdgeInsets.only(top: 6),
+                    padding: const EdgeInsets.only(top: 8),
                     child: Text(
-                      [
-                        if ((event.brandName ?? '').isNotEmpty)
-                          event.brandName!,
-                        if (event.dealPrice != null)
-                          '\$${event.dealPrice!.toStringAsFixed(2)}',
-                        if (event.proteinPerDollar != null)
-                          '${event.proteinPerDollar!.toStringAsFixed(1)} protein/\$',
-                        if (event.dealRating != null) '${event.dealRating}/5',
-                      ].join(' • '),
+                      'With ${event.targetDisplayName}',
                       style: body.copyWith(color: Colors.black54),
                     ),
                   ),

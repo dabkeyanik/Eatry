@@ -1,5 +1,6 @@
 from contextlib import contextmanager
 from datetime import datetime, timezone
+from pathlib import Path
 from unittest import mock
 
 import social
@@ -176,3 +177,14 @@ def test_feed_includes_claim_rating(authed_client):
     assert len(body) == 1
     assert body[0]["event_type"] == "claimed_deal"
     assert body[0]["deal_rating"] == 5
+
+
+def test_schema_repairs_and_allows_legacy_claim_feed_event_types():
+    schema = Path(social.__file__).with_name("schema.sql").read_text(
+        encoding="utf-8",
+    )
+
+    assert "DROP CONSTRAINT IF EXISTS %I" in schema
+    assert "'claimed_deal'" in schema
+    assert "'ate_deal'" in schema
+    assert "feed_events_event_type_check" in schema

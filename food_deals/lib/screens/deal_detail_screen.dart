@@ -198,6 +198,51 @@ class _DealDetailScreenState extends State<DealDetailScreen> {
     );
   }
 
+  void _showMessage(String message) {
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  Widget _actionHintRow({
+    required IconData icon,
+    required String title,
+    required String subtitle,
+  }) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          width: 34,
+          height: 34,
+          decoration: BoxDecoration(
+            color: primary.withValues(alpha: 0.12),
+            borderRadius: BorderRadius.circular(12),
+          ),
+          alignment: Alignment.center,
+          child: Icon(icon, color: primary, size: 18),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: body.copyWith(
+                  fontWeight: FontWeight.w700,
+                  color: Colors.black87,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(subtitle, style: body.copyWith(color: Colors.black54)),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
   Widget _optionTile(DealOptionResult option) {
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
@@ -217,7 +262,8 @@ class _DealDetailScreenState extends State<DealDetailScreen> {
           const SizedBox(height: 4),
           Text(
             'Out of pocket: ${option.price != null ? '\$${option.price!.toStringAsFixed(2)}' : '--'}'
-            ' • Protein/\$: ${option.proteinPerDollar?.toStringAsFixed(2) ?? '--'}',
+            ' • Protein/\$: ${option.proteinPerDollar?.toStringAsFixed(2) ?? '--'}'
+            ' • Lean protein: ${option.proteinPerCalorie?.toStringAsFixed(3) ?? '--'}',
             style: body,
           ),
           const SizedBox(height: 8),
@@ -299,9 +345,7 @@ class _DealDetailScreenState extends State<DealDetailScreen> {
   Future<void> _toggleSaved() async {
     final dealId = int.tryParse(widget.deal.dealId);
     if (dealId == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('This deal cannot be saved yet.')),
-      );
+      _showMessage('This deal cannot be saved yet.');
       return;
     }
 
@@ -320,18 +364,14 @@ class _DealDetailScreenState extends State<DealDetailScreen> {
       }
       if (!mounted) return;
       setState(() => _isSaved = !_isSaved);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            _isSaved ? 'Deal saved for later' : 'Removed from saved deals',
-          ),
-        ),
+      _showMessage(
+        _isSaved
+            ? 'Saved to your deals for later.'
+            : 'Removed from saved deals.',
       );
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(e.toString().replaceFirst('Exception: ', ''))),
-      );
+      _showMessage(e.toString().replaceFirst('Exception: ', ''));
     } finally {
       if (mounted) setState(() => _isActionLoading = false);
     }
@@ -400,20 +440,22 @@ class _DealDetailScreenState extends State<DealDetailScreen> {
       final uri = Uri.parse('sms:&body=${Uri.encodeComponent(smsBody)}');
       final launched = await launchUrl(uri);
       if (!mounted || launched) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Could not open Messages for this share.'),
-        ),
-      );
+      _showMessage('Could not open Messages for this share.');
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(e.toString().replaceFirst('Exception: ', ''))),
-      );
+      _showMessage(e.toString().replaceFirst('Exception: ', ''));
     }
   }
 
   Future<void> _claimDeal(DealDetailResult detail) async {
+    final dealId = int.tryParse(widget.deal.dealId);
+    if (dealId == null) {
+      if (!mounted) return;
+      _showMessage('This deal cannot be claimed yet.');
+      return;
+    }
+
+    final shouldArchive = _isOneTimeDeal(detail);
     double rating = 4;
     final selectedRating = await showModalBottomSheet<double?>(
       context: context,
@@ -429,13 +471,34 @@ class _DealDetailScreenState extends State<DealDetailScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'How was the deal?',
+                      'Claim this deal',
                       style: h2.copyWith(fontSize: 24, color: Colors.black87),
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      'Rate it from 1 to 5 after claiming. You can also skip this step.',
+                      'Add an optional 1 to 5 rating now, or skip and just mark it claimed.',
                       style: body.copyWith(color: Colors.black54),
+                    ),
+                    const SizedBox(height: 14),
+                    if (shouldArchive) ...[
+                      _actionHintRow(
+                        icon: Icons.archive_outlined,
+                        title: 'One-time offer',
+                        subtitle:
+                            'We will archive this deal after you claim it so it stops showing up in future lists.',
+                      ),
+                      const SizedBox(height: 12),
+                    ],
+                    _actionHintRow(
+                      icon: _shareEatsEnabled
+                          ? Icons.people_alt_outlined
+                          : Icons.lock_outline,
+                      title: _shareEatsEnabled
+                          ? 'Friends feed is on'
+                          : 'This claim stays private',
+                      subtitle: _shareEatsEnabled
+                          ? 'Your friends can see this meal activity in their feed.'
+                          : 'You can change meal sharing later in Settings.',
                     ),
                     const SizedBox(height: 16),
                     Text(
@@ -482,18 +545,8 @@ class _DealDetailScreenState extends State<DealDetailScreen> {
       },
     );
 
-    final dealId = int.tryParse(widget.deal.dealId);
-    if (dealId == null) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('This deal cannot be claimed yet.')),
-      );
-      return;
-    }
-
     setState(() => _isActionLoading = true);
     try {
-      final shouldArchive = _isOneTimeDeal(detail);
       await _apiService.claimDeal(
         accessToken: widget.accessToken,
         dealId: dealId,
@@ -507,20 +560,16 @@ class _DealDetailScreenState extends State<DealDetailScreen> {
       }
 
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            shouldArchive
-                ? 'Deal claimed and archived from future lists'
-                : 'Deal claimed${selectedRating != null ? " with a ${selectedRating.toStringAsFixed(0)}/5 rating" : ""}',
-          ),
-        ),
-      );
+      final claimedMessage = <String>[
+        'Deal claimed',
+        if (selectedRating != null)
+          'rated ${selectedRating.toStringAsFixed(0)}/5',
+        if (shouldArchive) 'archived from future lists',
+      ].join(' • ');
+      _showMessage(claimedMessage);
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(e.toString().replaceFirst('Exception: ', ''))),
-      );
+      _showMessage(e.toString().replaceFirst('Exception: ', ''));
     } finally {
       if (mounted) setState(() => _isActionLoading = false);
     }
@@ -582,8 +631,12 @@ class _DealDetailScreenState extends State<DealDetailScreen> {
           final proteinPerDollar = topOption?.proteinPerDollar != null
               ? topOption!.proteinPerDollar!.toStringAsFixed(2)
               : '--';
+          final leanProtein = topOption?.proteinPerCalorie != null
+              ? topOption!.proteinPerCalorie!.toStringAsFixed(3)
+              : '--';
           final regularPrice =
               topOption?.regularPrice ?? widget.deal.regularPrice;
+          final shouldArchive = _isOneTimeDeal(detail);
 
           return ListView(
             padding: const EdgeInsets.all(16),
@@ -647,13 +700,65 @@ class _DealDetailScreenState extends State<DealDetailScreen> {
                       ),
                     const SizedBox(height: 10),
                     Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        _stat('Calories', calories),
-                        _stat('Protein', protein),
-                        _stat('Protein/\$', proteinPerDollar),
+                        Expanded(child: _stat('Calories', calories)),
+                        Expanded(child: _stat('Protein', protein)),
                       ],
                     ),
+                    const SizedBox(height: 12),
+                    Row(
+                      children: [
+                        Expanded(child: _stat(r'Protein/$', proteinPerDollar)),
+                        Expanded(child: _stat('Lean protein', leanProtein)),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 18),
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: white,
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(color: textfieldColor),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Before you claim',
+                      style: h2.copyWith(fontSize: 18, color: Colors.black87),
+                    ),
+                    const SizedBox(height: 12),
+                    _actionHintRow(
+                      icon: _isSaved ? Icons.bookmark : Icons.bookmark_border,
+                      title: _isSaved ? 'Already saved' : 'Not saved yet',
+                      subtitle: _isSaved
+                          ? 'This deal is in your saved list already.'
+                          : 'Save it first if you want to come back later.',
+                    ),
+                    const SizedBox(height: 12),
+                    _actionHintRow(
+                      icon: _shareEatsEnabled
+                          ? Icons.people_alt_outlined
+                          : Icons.lock_outline,
+                      title: _shareEatsEnabled
+                          ? 'Friends can see claimed meals'
+                          : 'Claims stay private',
+                      subtitle: _shareEatsEnabled
+                          ? 'Your current settings allow claimed meals to appear in the social feed.'
+                          : 'Meal sharing is off in Settings right now.',
+                    ),
+                    if (shouldArchive) ...[
+                      const SizedBox(height: 12),
+                      _actionHintRow(
+                        icon: Icons.archive_outlined,
+                        title: 'Auto-archives after claim',
+                        subtitle:
+                            'This looks like a one-time or first-use offer, so we will hide it after you claim it.',
+                      ),
+                    ],
                   ],
                 ),
               ),
@@ -666,15 +771,19 @@ class _DealDetailScreenState extends State<DealDetailScreen> {
                       icon: Icon(
                         _isSaved ? Icons.bookmark : Icons.bookmark_border,
                       ),
-                      label: Text(_isSaved ? 'Saved' : 'Save'),
+                      label: Text(
+                        _isSaved ? 'Saved for later' : 'Save for later',
+                      ),
                     ),
                   ),
                   const SizedBox(width: 10),
                   Expanded(
                     child: OutlinedButton.icon(
-                      onPressed: _shareDealViaMessages,
+                      onPressed: _isActionLoading
+                          ? null
+                          : _shareDealViaMessages,
                       icon: const Icon(Icons.sms_outlined),
-                      label: const Text('Share'),
+                      label: const Text('Share link'),
                     ),
                   ),
                 ],
@@ -690,7 +799,7 @@ class _DealDetailScreenState extends State<DealDetailScreen> {
                     padding: const EdgeInsets.symmetric(vertical: 14),
                   ),
                   icon: const Icon(Icons.check_circle_outline),
-                  label: const Text('Claim Deal'),
+                  label: Text(shouldArchive ? 'Claim & archive' : 'Claim deal'),
                 ),
               ),
               if (couponLandingUri != null) ...[

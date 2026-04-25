@@ -1,9 +1,300 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
+
+Map<String, dynamic> normalizeRpcJsonRow(
+  Map<String, dynamic> row, {
+  String? expectedKey,
+}) {
+  if (expectedKey != null) {
+    final nested = row[expectedKey];
+    if (nested is Map<String, dynamic>) {
+      return nested;
+    }
+  }
+
+  if (row.length == 1) {
+    final nested = row.values.first;
+    if (nested is Map<String, dynamic>) {
+      return nested;
+    }
+  }
+
+  return row;
+}
+
+const Set<String> _searchStopWords = {
+  'a',
+  'an',
+  'and',
+  'best',
+  'deal',
+  'deals',
+  'find',
+  'for',
+  'food',
+  'get',
+  'i',
+  'in',
+  'me',
+  'my',
+  'near',
+  'nearby',
+  'please',
+  'show',
+  'the',
+  'to',
+  'want',
+  'with',
+};
+
+const Map<String, List<String>> _searchConceptAliases = {
+  'burger': [
+    'burger',
+    'burgers',
+    'whopper',
+    'whoppers',
+    'cheeseburger',
+    'cheeseburgers',
+    'hamburger',
+    'hamburgers',
+    'big mac',
+    'mcdouble',
+    'double stack',
+  ],
+  'chicken': [
+    'chicken',
+    'nugget',
+    'nuggets',
+    'tender',
+    'tenders',
+    'crispy',
+    'wrap',
+    'wraps',
+    'snack wrap',
+    'royal crispy',
+    'original chicken',
+    'mcchicken',
+  ],
+  'fries': ['fries', 'fry', 'hash brown', 'hash browns'],
+  'breakfast': [
+    'breakfast',
+    'biscuit',
+    'biscuits',
+    'mcgriddle',
+    'mcgriddles',
+    'croissant',
+    'croissants',
+    'breakfast burrito',
+  ],
+  'dessert': ['dessert', 'shake', 'shakes', 'frosty', 'soft serve', 'cone'],
+  'drink': ['drink', 'drinks', 'coffee', 'soda', 'soft drink', 'float', 'tea'],
+  'value': ['cheap', 'budget', 'value', 'savings', 'deal', 'deals'],
+  'protein': ['protein', 'high protein'],
+  'lean_protein': ['lean', 'lean protein', 'low calorie', 'low cal'],
+};
+
+const Map<String, List<String>> _brandSearchAliases = {
+  'mcdonald_s': [
+    'mcdonalds',
+    'mcdonald',
+    'big mac',
+    'mcdouble',
+    'mcchicken',
+    'mcgriddle',
+    'snack wrap',
+  ],
+  'burger_king': [
+    'burger king',
+    'bk',
+    'whopper',
+    'impossible whopper',
+    'royal crispy',
+  ],
+  'wendy_s': ['wendys', 'wendy', 'frosty', 'double stack', 'asiago'],
+};
+
+String normalizeSearchText(String value) {
+  return value
+      .toLowerCase()
+      .replaceAll("'", '')
+      .replaceAll('&', ' and ')
+      .replaceAll(RegExp(r'[^a-z0-9]+'), ' ')
+      .replaceAll(RegExp(r'\s+'), ' ')
+      .trim();
+}
+
+List<String> extractSearchTokens(String query) {
+  final normalized = normalizeSearchText(query);
+  if (normalized.isEmpty) {
+    return const [];
+  }
+  return normalized
+      .split(' ')
+      .where((token) => token.isNotEmpty && !_searchStopWords.contains(token))
+      .toSet()
+      .toList();
+}
+
+Set<String> inferBrandSlugsFromQuery(String query) {
+  final normalized = normalizeSearchText(query);
+  if (normalized.isEmpty) {
+    return const {};
+  }
+
+  final matches = <String>{};
+  _brandSearchAliases.forEach((brandSlug, aliases) {
+    if (aliases.any(normalized.contains)) {
+      matches.add(brandSlug);
+    }
+  });
+  return matches;
+}
+
+Set<String> extractSearchConcepts(String query) {
+  final normalized = normalizeSearchText(query);
+  if (normalized.isEmpty) {
+    return const {};
+  }
+
+  final concepts = <String>{};
+  _searchConceptAliases.forEach((concept, aliases) {
+    if (aliases.any(normalized.contains)) {
+      concepts.add(concept);
+    }
+  });
+  return concepts;
+}
+
+double metricValueForDeal(DealSummary deal, String metric) {
+  switch (metric) {
+    case 'lean_protein':
+      return deal.proteinPerCalorie ?? -1;
+    case 'calories':
+      return deal.caloriesPerDollar ?? -1;
+    case 'protein':
+    default:
+      return deal.proteinPerDollar ?? -1;
+  }
+}
+
+double scoreDealForSearch(DealSummary deal, String query) {
+  final normalizedQuery = normalizeSearchText(query);
+  if (normalizedQuery.isEmpty) {
+    return 0;
+  }
+
+  final haystack = normalizeSearchText(
+    [
+      deal.title,
+      deal.subtitle,
+      deal.restaurant,
+      deal.dealType,
+      deal.optionLabel ?? '',
+      deal.app,
+    ].join(' '),
+  );
+  if (haystack.isEmpty) {
+    return 0;
+  }
+
+  final tokens = extractSearchTokens(query);
+  final concepts = extractSearchConcepts(query);
+  var score = 0.0;
+
+  if (haystack.contains(normalizedQuery)) {
+    score += 18;
+  }
+
+  for (final token in tokens) {
+    if (haystack.contains(token)) {
+      score += 4;
+    }
+  }
+
+  for (final concept in concepts) {
+    final aliases = _searchConceptAliases[concept] ?? const [];
+    if (aliases.any(haystack.contains)) {
+      score += 7;
+    }
+  }
+
+  if (concepts.contains('protein')) {
+    score += (deal.proteinPerDollar ?? 0) * 0.4;
+  }
+  if (concepts.contains('lean_protein')) {
+    score += (deal.proteinPerCalorie ?? 0) * 140;
+  }
+  if (concepts.contains('value')) {
+    score += (deal.valueScore ?? 0) * 2;
+    score += (deal.savings ?? 0) * 0.25;
+  }
+  if (tokens.contains('app') && deal.requiresApp) {
+    score += 2;
+  }
+  if ((tokens.contains('reward') || tokens.contains('rewards')) &&
+      deal.requiresLoyalty) {
+    score += 2;
+  }
+
+  final inferredBrands = inferBrandSlugsFromQuery(query);
+  if (inferredBrands.contains(deal.brandSlug)) {
+    score += 10;
+  }
+
+  return score;
+}
+
+class _ScoredSearchDeal {
+  const _ScoredSearchDeal({required this.deal, required this.score});
+
+  final DealSummary deal;
+  final double score;
+}
+
+List<DealSummary> rerankDealsForSearch(
+  List<DealSummary> deals,
+  String query, {
+  String metric = 'protein',
+}) {
+  final normalizedQuery = normalizeSearchText(query);
+  if (normalizedQuery.isEmpty) {
+    return deals;
+  }
+
+  final scoredDeals = deals
+      .map(
+        (deal) => _ScoredSearchDeal(
+          deal: deal,
+          score: scoreDealForSearch(deal, normalizedQuery),
+        ),
+      )
+      .where((scored) => scored.score > 0)
+      .toList();
+
+  scoredDeals.sort((a, b) {
+    final scoreCompare = b.score.compareTo(a.score);
+    if (scoreCompare != 0) {
+      return scoreCompare;
+    }
+
+    final metricCompare = metricValueForDeal(
+      b.deal,
+      metric,
+    ).compareTo(metricValueForDeal(a.deal, metric));
+    if (metricCompare != 0) {
+      return metricCompare;
+    }
+
+    return a.deal.overallRank.compareTo(b.deal.overallRank);
+  });
+
+  return scoredDeals.map((scored) => scored.deal).toList();
+}
 
 class CouponLinks {
   CouponLinks({
@@ -373,6 +664,7 @@ class NearbyPlace {
     required this.brand,
     required this.brandSlug,
     required this.hasDeals,
+    required this.isPlaceholder,
     required this.latitude,
     required this.longitude,
     required this.address,
@@ -382,6 +674,7 @@ class NearbyPlace {
   final String brand;
   final String? brandSlug;
   final bool hasDeals;
+  final bool isPlaceholder;
   final String? address;
   final double latitude;
   final double longitude;
@@ -687,7 +980,7 @@ class ApiService {
     } catch (_) {
       debugPrint('[${_ts()}] [GoogleOAuth] Supabase auth client not available');
       throw Exception(
-        'Google OAuth is not configured. Run with SUPABASE_URL and SUPABASE_ANON_KEY dart-defines.',
+        'Google OAuth is not configured because Supabase is not initialized.',
       );
     }
 
@@ -765,13 +1058,15 @@ class ApiService {
   Future<List<BrandReference>> getBrands({required String accessToken}) async {
     try {
       final data = await _sb.from('brands').select('slug, name').order('name');
-      return (data as List<dynamic>)
+      final brands = (data as List<dynamic>)
           .whereType<Map<String, dynamic>>()
           .map(BrandReference.fromJson)
           .where((b) => b.name.isNotEmpty && b.slug.isNotEmpty)
           .toList();
+      return brands.isNotEmpty ? brands : _fallbackBrands();
     } on PostgrestException catch (e) {
-      throw Exception(e.message);
+      debugPrint('[${_ts()}] [Brands] Supabase fetch failed: ${e.message}');
+      return _fallbackBrands();
     }
   }
 
@@ -785,34 +1080,49 @@ class ApiService {
     required int offset,
     String? brandSlug,
   }) async {
+    final normalizedFood = normalizeSearchText(food);
+    final inferredBrandSlugs = brandSlug == null
+        ? (() {
+            final slugs = inferBrandSlugsFromQuery(normalizedFood).toList();
+            slugs.sort();
+            return slugs;
+          })()
+        : const <String>[];
+    final fetchTopN = normalizedFood.isEmpty
+        ? topN
+        : math.min(math.max(topN * 3, 40), 50);
+    final fetchOffset = normalizedFood.isEmpty ? offset : 0;
     final params = <String, dynamic>{
       'p_metric': _mapMetric(metric),
-      'p_top_n': topN,
-      'p_offset': offset,
+      'p_top_n': fetchTopN,
+      'p_offset': fetchOffset,
     };
     if (brandSlug != null && brandSlug.trim().isNotEmpty) {
       params['p_brand_slugs'] = [brandSlug.trim()];
+    } else if (inferredBrandSlugs.isNotEmpty) {
+      params['p_brand_slugs'] = inferredBrandSlugs;
     }
 
     try {
       final data = await _sb.rpc('get_top_deals', params: params);
       final results = (data as List<dynamic>)
           .whereType<Map<String, dynamic>>()
-          .map(DealSummary.fromJson)
+          .map(
+            (row) => DealSummary.fromJson(
+              normalizeRpcJsonRow(row, expectedKey: 'get_top_deals'),
+            ),
+          )
           .toList();
 
-      final loweredFood = food.trim().toLowerCase();
-      if (loweredFood.isEmpty) return results;
+      if (normalizedFood.isEmpty) {
+        return results.take(topN).toList();
+      }
 
-      return results.where((deal) {
-        final haystack = [
-          deal.title,
-          deal.subtitle,
-          deal.restaurant,
-          deal.dealType,
-        ].join(' ').toLowerCase();
-        return haystack.contains(loweredFood);
-      }).toList();
+      return rerankDealsForSearch(
+        results,
+        normalizedFood,
+        metric: metric,
+      ).skip(offset).take(topN).toList();
     } on PostgrestException catch (e) {
       throw Exception(e.message);
     }
@@ -832,8 +1142,17 @@ class ApiService {
         },
       );
 
+      if (rawData is List) {
+        for (final row in rawData.whereType<Map<String, dynamic>>()) {
+          return DealDetailResult.fromJson(
+            normalizeRpcJsonRow(row, expectedKey: 'get_deal_detail'),
+          );
+        }
+      }
       if (rawData is Map<String, dynamic>) {
-        return DealDetailResult.fromJson(rawData);
+        return DealDetailResult.fromJson(
+          normalizeRpcJsonRow(rawData, expectedKey: 'get_deal_detail'),
+        );
       }
       if (rawData is String) {
         return DealDetailResult.fromJson(
@@ -885,13 +1204,84 @@ class ApiService {
           .whereType<Map<String, dynamic>>()
           .toList();
 
-      return _nearbyPlacesFromJson(
+      final dbPlaces = _nearbyPlacesFromJson(
         elements,
         fallbackLatitude: latitude,
         fallbackLongitude: longitude,
       );
+      if (dbPlaces.isNotEmpty) {
+        return dbPlaces;
+      }
+
+      final seededPlaces = await _seedNearbyRestaurantsViaFunction(
+        latitude: latitude,
+        longitude: longitude,
+        radiusMeters: radiusMeters,
+        limit: limit,
+        keyword: searchKeyword,
+        brands: compactBrands,
+      );
+      if (seededPlaces.isNotEmpty) {
+        return seededPlaces;
+      }
+
+      return _fallbackNearbyPlaces(
+        latitude: latitude,
+        longitude: longitude,
+        brands: compactBrands,
+      );
     } on PostgrestException catch (e) {
       throw Exception(e.message);
+    }
+  }
+
+  Future<List<NearbyPlace>> _seedNearbyRestaurantsViaFunction({
+    required double latitude,
+    required double longitude,
+    required int radiusMeters,
+    required int limit,
+    String? keyword,
+    required List<String> brands,
+  }) async {
+    try {
+      final response = await _sb.functions.invoke(
+        'nearby-restaurants',
+        body: {
+          'latitude': latitude,
+          'longitude': longitude,
+          'radius_m': radiusMeters,
+          'limit': limit,
+          if (keyword != null && keyword.isNotEmpty) 'keyword': keyword,
+          if (brands.isNotEmpty) 'brand_slugs': brands,
+        },
+      );
+
+      final data = response.data;
+      Map<String, dynamic>? payload;
+      if (data is Map<String, dynamic>) {
+        payload = data;
+      } else if (data is String && data.trim().isNotEmpty) {
+        final decoded = jsonDecode(data);
+        if (decoded is Map<String, dynamic>) {
+          payload = decoded;
+        }
+      }
+
+      if (payload == null) {
+        return const [];
+      }
+
+      final restaurants = (payload['restaurants'] as List<dynamic>? ?? const [])
+          .whereType<Map<String, dynamic>>()
+          .toList();
+      return _nearbyPlacesFromJson(
+        restaurants,
+        fallbackLatitude: latitude,
+        fallbackLongitude: longitude,
+      );
+    } catch (e) {
+      debugPrint('[${_ts()}] [NearbySeed] edge function failed: $e');
+      return const [];
     }
   }
 
@@ -1462,11 +1852,52 @@ class ApiService {
         brand: (element['brand'] ?? '').toString(),
         brandSlug: (element['brand_slug'] as String?)?.trim(),
         hasDeals: element['has_deals'] == true,
+        isPlaceholder: false,
         latitude: (element['latitude'] as num?)?.toDouble() ?? fallbackLatitude,
         longitude:
             (element['longitude'] as num?)?.toDouble() ?? fallbackLongitude,
         address: (element['address'] as String?)?.trim(),
       );
     }).toList();
+  }
+
+  List<NearbyPlace> _fallbackNearbyPlaces({
+    required double latitude,
+    required double longitude,
+    required List<String> brands,
+  }) {
+    const fallbackBrands = {
+      'mcdonald_s': "McDonald's",
+      'burger_king': 'Burger King',
+      'wendy_s': "Wendy's",
+    };
+    final slugs = brands.isEmpty ? fallbackBrands.keys : brands;
+    var index = 0;
+    return slugs.where(fallbackBrands.containsKey).map((slug) {
+      final angle = index++ * (math.pi * 2 / 6);
+      final latOffset = math.sin(angle) * 0.012;
+      final lonOffset = math.cos(angle) * 0.012;
+      return NearbyPlace(
+        name: fallbackBrands[slug]!,
+        brand: fallbackBrands[slug]!,
+        brandSlug: slug,
+        hasDeals: true,
+        isPlaceholder: true,
+        latitude: latitude + latOffset,
+        longitude: longitude + lonOffset,
+        address: 'Nearby location lookup pending',
+      );
+    }).toList();
+  }
+
+  List<BrandReference> _fallbackBrands() {
+    return [
+      BrandReference(slug: 'mcdonald_s', name: "McDonald's"),
+      BrandReference(slug: 'burger_king', name: 'Burger King'),
+      BrandReference(slug: 'wendy_s', name: "Wendy's"),
+      BrandReference(slug: 'sonic', name: 'Sonic'),
+      BrandReference(slug: 'jack_in_the_box', name: 'Jack in the Box'),
+      BrandReference(slug: 'whataburger', name: 'Whataburger'),
+    ];
   }
 }

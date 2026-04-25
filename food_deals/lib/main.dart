@@ -23,8 +23,15 @@ Future<void> main() async {
     return false;
   };
 
-  const supabaseUrl = String.fromEnvironment('SUPABASE_URL');
-  const supabaseAnonKey = String.fromEnvironment('SUPABASE_ANON_KEY');
+  const supabaseUrl = String.fromEnvironment(
+    'SUPABASE_URL',
+    defaultValue: 'https://tyaqdgclmkiucqhgwcez.supabase.co',
+  );
+  const supabaseAnonKey = String.fromEnvironment(
+    'SUPABASE_ANON_KEY',
+    defaultValue:
+        'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InR5YXFkZ2NsbWtpdWNxaGd3Y2V6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzU5Njg2OTQsImV4cCI6MjA5MTU0NDY5NH0.PiuVOp7NBjT7wcnbOo1RW-np3hZ6wWwKvPcQHd07iZ8',
+  );
 
   if (supabaseUrl.isNotEmpty && supabaseAnonKey.isNotEmpty) {
     try {
@@ -86,9 +93,7 @@ Future<Widget> _resolveInitialScreen() async {
     }
 
     // Session exists but no profile yet — send to onboarding setup
-    debugPrint(
-      '[${_ts()}] [LaunchRouting] no profile → ProfileSetupScreen',
-    );
+    debugPrint('[${_ts()}] [LaunchRouting] no profile → ProfileSetupScreen');
     return ProfileSetupScreen(
       accessToken: session.accessToken,
       apiService: apiService,
@@ -114,9 +119,7 @@ class MyApp extends StatelessWidget {
             // Splash while we check session + profile
             return const Scaffold(
               backgroundColor: Colors.white,
-              body: Center(
-                child: CircularProgressIndicator(strokeWidth: 2),
-              ),
+              body: Center(child: CircularProgressIndicator(strokeWidth: 2)),
             );
           }
           return snapshot.data ?? const OnboardingScreen();

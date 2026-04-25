@@ -55,12 +55,16 @@ void main() {
       expect(find.text("McDonald's"), findsOneWidget);
       expect(find.text('Free Snack Wrap'), findsOneWidget);
       expect(find.text('App required'), findsOneWidget);
+      expect(find.text('Lean protein'), findsAtLeastNWidgets(1));
+      expect(find.text('Before you claim'), findsOneWidget);
       expect(
         find.text(
           "New users in the McDonald's app can unlock a free Snack Wrap with a minimum purchase.",
         ),
         findsOneWidget,
       );
+      await tester.scrollUntilVisible(find.text('Claim & archive'), 250);
+      expect(find.text('Claim & archive'), findsOneWidget);
     });
 
     testWidgets('shows error state when detail lookup fails', (tester) async {

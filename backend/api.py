@@ -126,7 +126,9 @@ def _match_brand(place_name: str, brands: list[dict]) -> dict | None:
         normalized_brand = _normalize_name(brand["name"])
         if not normalized_brand:
             continue
-        if normalized_brand in normalized_place or normalized_place in normalized_brand:
+        if normalized_brand in normalized_place:
+            return brand
+        if len(normalized_place) >= 5 and normalized_place in normalized_brand:
             return brand
     return None
 

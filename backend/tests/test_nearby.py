@@ -110,3 +110,12 @@ def test_keyword_score_prioritizes_brand_and_name_matches():
 
     assert _keyword_score("wendys", "Wendy's", "Wendy's") >= _keyword_score("wendys", "Dave's Hot Chicken", "Dave's Hot Chicken")
     assert _keyword_score("burger", "Burger King", "Burger King") > _keyword_score("burger", "Wendy's", "Wendy's")
+
+
+def test_match_brand_ignores_tiny_substring_false_positives():
+    from api import _match_brand
+
+    brands = [{"slug": "sonic_drive_in", "name": "Sonic Drive-In"}]
+
+    assert _match_brand("on", brands) is None
+    assert _match_brand("Sonic", brands) == brands[0]

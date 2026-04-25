@@ -139,6 +139,7 @@ class FakeApiService extends ApiService {
             brand: (element['brand'] ?? '').toString(),
             brandSlug: (element['brand_slug'] as String?)?.trim(),
             hasDeals: element['has_deals'] == true,
+            isPlaceholder: false,
             address: (element['address'] as String?)?.trim(),
             latitude: (element['latitude'] as num?)?.toDouble() ?? latitude,
             longitude: (element['longitude'] as num?)?.toDouble() ?? longitude,
