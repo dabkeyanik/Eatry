@@ -51,5 +51,27 @@ void main() {
         findsOneWidget,
       );
     });
+
+    testWidgets('ranking mode stays in sync with map sheet sort labels', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        buildTestApp(
+          HomeScreen(
+            accessToken: 'token',
+            apiService: FakeApiService(),
+            enableLocationLookup: false,
+            enableMap: false,
+          ),
+        ),
+      );
+
+      await tester.pump();
+      await tester.pumpAndSettle();
+
+      expect(find.text('Ranking mode'), findsOneWidget);
+      expect(find.text('Lean protein'), findsAtLeastNWidgets(1));
+      expect(find.text(r'Protein/$'), findsAtLeastNWidgets(1));
+    });
   });
 }

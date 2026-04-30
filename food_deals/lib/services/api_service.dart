@@ -296,6 +296,47 @@ List<DealSummary> rerankDealsForSearch(
   return scoredDeals.map((scored) => scored.deal).toList();
 }
 
+String _titleCaseWords(String raw) {
+  return raw
+      .split(RegExp(r'\s+'))
+      .where((part) => part.isNotEmpty)
+      .map((part) => '${part[0].toUpperCase()}${part.substring(1)}')
+      .join(' ');
+}
+
+String _fallbackBrandName(String brandSlug) {
+  const overrides = {
+    'mcdonald_s': "McDonald's",
+    'wendy_s': "Wendy's",
+    'burger_king': 'Burger King',
+    'jack_in_the_box': 'Jack in the Box',
+    'whataburger': 'Whataburger',
+    'sonic_drive_in': 'Sonic Drive-In',
+  };
+  final compact = brandSlug.trim();
+  if (compact.isEmpty) {
+    return '';
+  }
+  final override = overrides[compact];
+  if (override != null) {
+    return override;
+  }
+  if (compact.endsWith('_s') && compact.length > 2) {
+    return "${_titleCaseWords(compact.substring(0, compact.length - 2).replaceAll('_', ' '))}'s";
+  }
+  return _titleCaseWords(compact.replaceAll('_', ' '));
+}
+
+String _rowString(Map<String, dynamic> row, List<String> keys) {
+  for (final key in keys) {
+    final value = row[key]?.toString().trim();
+    if (value != null && value.isNotEmpty) {
+      return value;
+    }
+  }
+  return '';
+}
+
 class CouponLinks {
   CouponLinks({
     required this.code,
@@ -1592,12 +1633,32 @@ class ApiService {
   static SavedDeal _savedDealFromRow(Map<String, dynamic> row) {
     final deal = row['deal'] as Map<String, dynamic>? ?? {};
     final brand = deal['brand'] as Map<String, dynamic>? ?? {};
+    final dealId = (row['deal_id'] as num?)?.toInt() ?? 0;
+    final brandSlug = _rowString({
+      'brand_slug': brand['slug'],
+      ...row,
+    }, const ['brand_slug']);
+    final brandName = _rowString({
+      'brand_name': brand['name'],
+      ...row,
+    }, const ['brand_name']);
+    final resolvedBrandName = brandName.isNotEmpty
+        ? brandName
+        : _fallbackBrandName(brandSlug);
+    final dealTitle = _rowString({
+      'deal_title': deal['title'],
+      ...row,
+    }, const ['deal_title', 'title']);
     return SavedDeal.fromJson({
       'id': row['id'],
-      'deal_id': row['deal_id'],
-      'deal_title': deal['title'] ?? '',
-      'brand_name': brand['name'] ?? '',
-      'brand_slug': brand['slug'] ?? '',
+      'deal_id': dealId,
+      'deal_title': dealTitle.isNotEmpty
+          ? dealTitle
+          : (resolvedBrandName.isNotEmpty
+                ? '$resolvedBrandName deal'
+                : 'Saved deal #$dealId'),
+      'brand_name': resolvedBrandName,
+      'brand_slug': brandSlug,
       'saved_at': row['saved_at'],
     });
   }
@@ -1685,12 +1746,32 @@ class ApiService {
   static ClaimedDeal _claimedDealFromRow(Map<String, dynamic> row) {
     final deal = row['deal'] as Map<String, dynamic>? ?? {};
     final brand = deal['brand'] as Map<String, dynamic>? ?? {};
+    final dealId = (row['deal_id'] as num?)?.toInt() ?? 0;
+    final brandSlug = _rowString({
+      'brand_slug': brand['slug'],
+      ...row,
+    }, const ['brand_slug']);
+    final brandName = _rowString({
+      'brand_name': brand['name'],
+      ...row,
+    }, const ['brand_name']);
+    final resolvedBrandName = brandName.isNotEmpty
+        ? brandName
+        : _fallbackBrandName(brandSlug);
+    final dealTitle = _rowString({
+      'deal_title': deal['title'],
+      ...row,
+    }, const ['deal_title', 'title']);
     return ClaimedDeal.fromJson({
       'id': row['id'],
-      'deal_id': row['deal_id'],
-      'deal_title': deal['title'] ?? '',
-      'brand_name': brand['name'] ?? '',
-      'brand_slug': brand['slug'] ?? '',
+      'deal_id': dealId,
+      'deal_title': dealTitle.isNotEmpty
+          ? dealTitle
+          : (resolvedBrandName.isNotEmpty
+                ? '$resolvedBrandName deal'
+                : 'Claimed deal #$dealId'),
+      'brand_name': resolvedBrandName,
+      'brand_slug': brandSlug,
       'rating': row['rating'],
       'shared_with_friends': row['shared_with_friends'],
       'claimed_at': row['claimed_at'],

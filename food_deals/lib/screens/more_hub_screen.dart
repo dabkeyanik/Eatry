@@ -1472,8 +1472,36 @@ class _SavedDealTile extends StatelessWidget {
 
   final SavedDeal savedDeal;
 
+  String _brandLabel() {
+    if (savedDeal.brandName.trim().isNotEmpty) {
+      return savedDeal.brandName.trim();
+    }
+    if (savedDeal.brandSlug.trim().isEmpty) {
+      return 'Brand unavailable';
+    }
+    return savedDeal.brandSlug
+        .trim()
+        .replaceAll('_', ' ')
+        .split(' ')
+        .where((part) => part.isNotEmpty)
+        .map((part) => '${part[0].toUpperCase()}${part.substring(1)}')
+        .join(' ');
+  }
+
+  String _titleLabel(String brandLabel) {
+    if (savedDeal.dealTitle.trim().isNotEmpty) {
+      return savedDeal.dealTitle.trim();
+    }
+    if (brandLabel.isNotEmpty && brandLabel != 'Brand unavailable') {
+      return '$brandLabel deal';
+    }
+    return 'Saved deal #${savedDeal.dealId}';
+  }
+
   @override
   Widget build(BuildContext context) {
+    final brandLabel = _brandLabel();
+    final titleLabel = _titleLabel(brandLabel);
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: _FormCard(
@@ -1494,7 +1522,7 @@ class _SavedDealTile extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    savedDeal.dealTitle,
+                    titleLabel,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: body.copyWith(
@@ -1504,7 +1532,7 @@ class _SavedDealTile extends StatelessWidget {
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    savedDeal.brandName,
+                    brandLabel,
                     style: body.copyWith(color: Colors.black54),
                   ),
                 ],

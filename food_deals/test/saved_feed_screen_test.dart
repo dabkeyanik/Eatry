@@ -178,5 +178,55 @@ void main() {
       expect(find.text('Burger King'), findsOneWidget);
       expect(find.text(r'4.8 protein/$'), findsOneWidget);
     });
+
+    testWidgets('renders fallback labels when saved and claimed data is sparse', (
+      tester,
+    ) async {
+      final service = _SavedScreenApiService(
+        savedDeals: [
+          SavedDeal.fromJson({
+            'id': 'saved-2',
+            'deal_id': 99,
+            'deal_title': '',
+            'brand_name': '',
+            'brand_slug': '',
+            'saved_at': '2026-04-27T12:00:00Z',
+          }),
+        ],
+        claimedDeals: [
+          ClaimedDeal.fromJson({
+            'id': 'claim-2',
+            'deal_id': 100,
+            'deal_title': '',
+            'brand_name': '',
+            'brand_slug': '',
+            'shared_with_friends': false,
+            'claimed_at': '2026-04-27T13:00:00Z',
+          }),
+        ],
+      );
+
+      await tester.pumpWidget(
+        buildTestApp(
+          SavedFeedScreen(
+            accessToken: 'token',
+            apiService: service,
+            refreshToken: 0,
+          ),
+        ),
+      );
+
+      await tester.pump();
+      await tester.pumpAndSettle();
+
+      expect(find.text('Deal #99'), findsOneWidget);
+      expect(find.text('Brand unavailable'), findsOneWidget);
+
+      await tester.tap(find.text('Activity'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Deal #100'), findsOneWidget);
+      expect(find.text('Private'), findsOneWidget);
+    });
   });
 }

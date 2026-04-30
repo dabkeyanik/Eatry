@@ -150,6 +150,40 @@ class _SavedFeedScreenState extends State<SavedFeedScreen> {
     return '${months[local.month - 1]} ${local.day}';
   }
 
+  String _fallbackTitle({
+    required String title,
+    required String brandName,
+    required int dealId,
+    required String fallbackPrefix,
+  }) {
+    final trimmedTitle = title.trim();
+    if (trimmedTitle.isNotEmpty) {
+      return trimmedTitle;
+    }
+    final trimmedBrand = brandName.trim();
+    if (trimmedBrand.isNotEmpty && trimmedBrand != 'Brand unavailable') {
+      return '$trimmedBrand $fallbackPrefix';
+    }
+    return 'Deal #$dealId';
+  }
+
+  String _fallbackBrand(String brandName, String brandSlug) {
+    final trimmedBrand = brandName.trim();
+    if (trimmedBrand.isNotEmpty) {
+      return trimmedBrand;
+    }
+    final trimmedSlug = brandSlug.trim();
+    if (trimmedSlug.isEmpty) {
+      return 'Brand unavailable';
+    }
+    return trimmedSlug
+        .replaceAll('_', ' ')
+        .split(' ')
+        .where((part) => part.isNotEmpty)
+        .map((part) => '${part[0].toUpperCase()}${part.substring(1)}')
+        .join(' ');
+  }
+
   Widget _summaryCard({
     required IconData icon,
     required String label,
@@ -503,6 +537,13 @@ class _SavedFeedScreenState extends State<SavedFeedScreen> {
   }
 
   Widget _savedDealCard(SavedDeal deal) {
+    final brandLabel = _fallbackBrand(deal.brandName, deal.brandSlug);
+    final titleLabel = _fallbackTitle(
+      title: deal.dealTitle,
+      brandName: brandLabel,
+      dealId: deal.dealId,
+      fallbackPrefix: 'deal',
+    );
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(16),
@@ -528,7 +569,7 @@ class _SavedFeedScreenState extends State<SavedFeedScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  deal.brandName,
+                  brandLabel,
                   style: body.copyWith(
                     color: Colors.black54,
                     fontWeight: FontWeight.w700,
@@ -536,7 +577,7 @@ class _SavedFeedScreenState extends State<SavedFeedScreen> {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  deal.dealTitle,
+                  titleLabel,
                   style: h2.copyWith(fontSize: 18, color: Colors.black87),
                 ),
                 const SizedBox(height: 4),
@@ -559,6 +600,13 @@ class _SavedFeedScreenState extends State<SavedFeedScreen> {
 
   Widget _claimedDealCard(ClaimedDeal claim) {
     final ratingText = claim.rating == null ? 'No rating' : '${claim.rating}/5';
+    final brandLabel = _fallbackBrand(claim.brandName, claim.brandSlug);
+    final titleLabel = _fallbackTitle(
+      title: claim.dealTitle,
+      brandName: brandLabel,
+      dealId: claim.dealId,
+      fallbackPrefix: 'deal',
+    );
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(16),
@@ -587,7 +635,7 @@ class _SavedFeedScreenState extends State<SavedFeedScreen> {
                   children: [
                     Expanded(
                       child: Text(
-                        claim.brandName,
+                        brandLabel,
                         style: body.copyWith(
                           color: Colors.black54,
                           fontWeight: FontWeight.w700,
@@ -602,7 +650,7 @@ class _SavedFeedScreenState extends State<SavedFeedScreen> {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  claim.dealTitle,
+                  titleLabel,
                   style: body.copyWith(
                     color: Colors.black87,
                     fontWeight: FontWeight.w800,

@@ -220,6 +220,7 @@ class _HomeScreenState extends State<HomeScreen> {
         longitude: position.longitude,
         accessToken: widget.accessToken,
         radiusMeters: radiusMeters,
+        keyword: _foodQuery,
         brands: _trackedBrands.map((brand) => brand.slug).toList(),
       );
 
@@ -386,6 +387,7 @@ class _HomeScreenState extends State<HomeScreen> {
         longitude: center.longitude,
         accessToken: widget.accessToken,
         radiusMeters: radiusMeters,
+        keyword: _foodQuery,
         brands: _trackedBrands.map((brand) => brand.slug).toList(),
       );
 
@@ -423,13 +425,57 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   void _setMetric(String metric) {
-    if (_metric == metric) {
+    final mappedSort = _sheetSortForMetric(metric);
+    if (_metric == metric && (mappedSort == null || _sheetSort == mappedSort)) {
       return;
     }
     setState(() {
       _metric = metric;
+      if (mappedSort != null) {
+        _sheetSort = mappedSort;
+      }
     });
     _fetchTopDeals();
+  }
+
+  String? _sheetSortForMetric(String metric) {
+    switch (metric) {
+      case 'protein':
+        return 'protein_per_dollar';
+      case 'lean_protein':
+        return 'protein_per_calorie';
+      default:
+        return null;
+    }
+  }
+
+  String? _metricForSheetSort(String sort) {
+    switch (sort) {
+      case 'protein_per_dollar':
+        return 'protein';
+      case 'protein_per_calorie':
+        return 'lean_protein';
+      default:
+        return null;
+    }
+  }
+
+  void _setSheetSort(String sort) {
+    final mappedMetric = _metricForSheetSort(sort);
+    final shouldRefreshDeals = mappedMetric != null && mappedMetric != _metric;
+    setState(() {
+      _sheetSort = sort;
+      if (mappedMetric != null) {
+        _metric = mappedMetric;
+      }
+    });
+    if (shouldRefreshDeals) {
+      _fetchTopDeals(
+        brandSlug: _selectedPlace != null
+            ? _brandSlugForPlace(_selectedPlace!)
+            : null,
+      );
+    }
   }
 
   String? _brandSlugForPlace(NearbyPlace place) {
@@ -464,7 +510,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
     await _fetchTopDeals(
       brandSlug: _brandSlugForPlace(place),
-      foodOverride: '',
+      foodOverride: _foodQuery,
     );
 
     if (mounted && _deals.isEmpty) {
@@ -485,7 +531,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   List<DealSummary> _mapDeals() {
     final activeDeals = _deals
-        .where((deal) => !_archivedDealIds.contains(deal.dealId))
+        .where((deal) => !_archivedDealIds.contains(deal.dealId.toString()))
         .toList();
 
     if (_selectedPlace != null) {
@@ -736,6 +782,170 @@ class _HomeScreenState extends State<HomeScreen> {
             .toList()
           ..sort();
     return names;
+  }
+
+  String _sheetSortLabel(String sort) {
+    switch (sort) {
+      case 'protein_per_dollar':
+        return r'Protein/$';
+      case 'protein_per_calorie':
+        return 'Lean protein';
+      case 'value':
+        return 'Value';
+      case 'price':
+        return 'Price';
+      case 'distance':
+      default:
+        return 'Distance';
+    }
+  }
+
+  Widget _activeContextPill({
+    required String label,
+    VoidCallback? onTap,
+    bool highlighted = false,
+  }) {
+    final tint = highlighted ? primary : Colors.black54;
+    return Container(
+      margin: const EdgeInsets.only(right: 8, bottom: 8),
+      child: Material(
+        color: highlighted ? primary.withValues(alpha: 0.12) : white,
+        borderRadius: BorderRadius.circular(999),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(999),
+          onTap: onTap,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(999),
+              border: Border.all(color: textfieldColor, width: 1.1),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  label,
+                  style: body.copyWith(
+                    color: tint,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 13,
+                  ),
+                ),
+                if (onTap != null) ...[
+                  const SizedBox(width: 6),
+                  Icon(Icons.close_rounded, size: 16, color: tint),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _activeMapContextCard({
+    required List<NearbyPlace> displayedPlaces,
+    required List<DealSummary> mapDeals,
+    required bool hasRealNearbyPlaces,
+  }) {
+    final hasTagFilters = _selectedDealTags.isNotEmpty;
+    final hasRestaurantFilter =
+        _restaurantFilter != null && _restaurantFilter!.trim().isNotEmpty;
+    final hasSelectedPlace = _selectedPlace != null;
+    final hasAnyFilters =
+        hasTagFilters || hasRestaurantFilter || hasSelectedPlace;
+    final selectedName =
+        _selectedPlace == null
+            ? null
+            : (_selectedPlace!.brand.isNotEmpty
+                ? _selectedPlace!.brand
+                : _selectedPlace!.name);
+
+    return Container(
+      margin: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: textfieldColor, width: 1.2),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            hasSelectedPlace ? 'Focused results' : 'Active search',
+            style: body.copyWith(
+              color: Colors.black87,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            hasSelectedPlace
+                ? 'Showing $_foodQuery deals for ${selectedName ?? 'the selected restaurant'}.'
+                : hasRealNearbyPlaces
+                ? 'Showing $_foodQuery deals across ${displayedPlaces.length} nearby restaurants.'
+                : 'Showing $_foodQuery deals while live nearby restaurants finish syncing.',
+            style: body.copyWith(color: Colors.black54, fontSize: 14),
+          ),
+          const SizedBox(height: 10),
+          Wrap(
+            children: [
+              _activeContextPill(
+                label: 'Query: $_foodQuery',
+                highlighted: true,
+              ),
+              _activeContextPill(
+                label: 'Sort: ${_sheetSortLabel(_sheetSort)}',
+                highlighted: true,
+              ),
+              if (selectedName != null)
+                _activeContextPill(
+                  label: 'Place: $selectedName',
+                  onTap: _clearSelectedPlace,
+                ),
+              if (hasRestaurantFilter && !hasSelectedPlace)
+                _activeContextPill(
+                  label: 'Restaurant: ${_restaurantFilter!}',
+                  onTap: () => setState(() => _restaurantFilter = null),
+                ),
+              ..._selectedDealTags.map(
+                (tag) => _activeContextPill(
+                  label: 'Tag: $tag',
+                  onTap: () => setState(() => _selectedDealTags.remove(tag)),
+                ),
+              ),
+            ],
+          ),
+          if (hasAnyFilters) ...[
+            const SizedBox(height: 2),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton(
+                onPressed: () {
+                  setState(() {
+                    _selectedPlace = null;
+                    _restaurantFilter = null;
+                    _selectedDealTags.clear();
+                  });
+                  _fetchTopDeals();
+                },
+                child: const Text('Clear filters'),
+              ),
+            ),
+          ],
+          if (mapDeals.isNotEmpty)
+            Text(
+              '${mapDeals.length} matching ${mapDeals.length == 1 ? 'deal' : 'deals'} ready to compare.',
+              style: body.copyWith(
+                color: Colors.black87,
+                fontWeight: FontWeight.w700,
+                fontSize: 13,
+              ),
+            ),
+        ],
+      ),
+    );
   }
 
   Widget _buildTopSearchBar() {
@@ -1607,6 +1817,11 @@ class _HomeScreenState extends State<HomeScreen> {
                               ),
                             ),
                           ),
+                          _activeMapContextCard(
+                            displayedPlaces: displayedPlaces,
+                            mapDeals: mapDeals,
+                            hasRealNearbyPlaces: hasRealNearbyPlaces,
+                          ),
                           Padding(
                             padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
                             child: Align(
@@ -1618,38 +1833,31 @@ class _HomeScreenState extends State<HomeScreen> {
                                     _sheetControlChip(
                                       label: 'Distance',
                                       selected: _sheetSort == 'distance',
-                                      onTap: () => setState(
-                                        () => _sheetSort = 'distance',
-                                      ),
+                                      onTap: () => _setSheetSort('distance'),
                                     ),
                                     _sheetControlChip(
                                       label: r'Protein/$',
                                       selected:
                                           _sheetSort == 'protein_per_dollar',
-                                      onTap: () => setState(
-                                        () => _sheetSort = 'protein_per_dollar',
-                                      ),
+                                      onTap: () =>
+                                          _setSheetSort('protein_per_dollar'),
                                     ),
                                     _sheetControlChip(
                                       label: 'Lean protein',
                                       selected:
                                           _sheetSort == 'protein_per_calorie',
-                                      onTap: () => setState(
-                                        () =>
-                                            _sheetSort = 'protein_per_calorie',
-                                      ),
+                                      onTap: () =>
+                                          _setSheetSort('protein_per_calorie'),
                                     ),
                                     _sheetControlChip(
                                       label: 'Value',
                                       selected: _sheetSort == 'value',
-                                      onTap: () =>
-                                          setState(() => _sheetSort = 'value'),
+                                      onTap: () => _setSheetSort('value'),
                                     ),
                                     _sheetControlChip(
                                       label: 'Price',
                                       selected: _sheetSort == 'price',
-                                      onTap: () =>
-                                          setState(() => _sheetSort = 'price'),
+                                      onTap: () => _setSheetSort('price'),
                                     ),
                                   ],
                                 ),
@@ -1785,7 +1993,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                 Padding(
                                   padding: const EdgeInsets.only(bottom: 8),
                                   child: Text(
-                                    'Selected: ${_selectedPlace!.name}',
+                                    'Selected: ${_selectedPlace!.brand.isNotEmpty ? _selectedPlace!.brand : _selectedPlace!.name} · sorted by ${_sheetSortLabel(_sheetSort).toLowerCase()}',
                                     style: body.copyWith(
                                       fontWeight: FontWeight.w700,
                                       color: Colors.black87,
@@ -1796,7 +2004,9 @@ class _HomeScreenState extends State<HomeScreen> {
                                 Padding(
                                   padding: const EdgeInsets.only(top: 12),
                                   child: Text(
-                                    'No deals found for this restaurant yet.',
+                                    _selectedPlace != null
+                                        ? 'No $_foodQuery deals matched this restaurant with the current filters.'
+                                        : 'No $_foodQuery deals matched your current nearby filters yet.',
                                     style: body.copyWith(color: Colors.black54),
                                   ),
                                 ),
