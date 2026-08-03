@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:food_deals/constants.dart';
 import 'package:food_deals/screens/home_screen.dart';
 import 'package:food_deals/services/api_service.dart';
+import 'package:food_deals/theme/tokens.dart';
+import 'package:food_deals/widgets/controls.dart';
+import 'package:food_deals/widgets/responsive.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Data models for preference options
@@ -152,7 +154,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
     if (!re.hasMatch(v)) {
       setState(
         () => _usernameError =
-            '3–30 chars: lowercase letters, numbers, underscores',
+            '3-30 characters: lowercase letters, numbers, underscores',
       );
       return false;
     }
@@ -212,87 +214,115 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Colors.white,
-      body: SafeArea(
-        child: Column(
-          children: [
-            _StepProgressBar(current: _currentPage, total: _totalPages),
-            Expanded(
-              child: PageView(
-                controller: _pageController,
-                physics: const NeverScrollableScrollPhysics(),
-                onPageChanged: (i) => setState(() => _currentPage = i),
-                children: [
-                  // ── Step 1: Username ─────────────────────────────────────
-                  _PageScaffold(
-                    title: 'Pick a username',
-                    subtitle:
-                        'This is how friends will find and recognise you.',
-                    cta: 'Continue',
-                    onCta: () {
-                      if (_validateUsername()) _animateToPage(1);
-                    },
-                    child: _UsernameField(
-                      controller: _usernameController,
-                      error: _usernameError,
-                      onSubmit: () {
-                        if (_validateUsername()) _animateToPage(1);
-                      },
-                    ),
-                  ),
+    final back = _currentPage == 0
+        ? null
+        : () => _animateToPage(_currentPage - 1);
 
-                  // ── Step 2: Display name ──────────────────────────────────
-                  _PageScaffold(
-                    title: 'What should we\ncall you?',
-                    subtitle:
-                        'This is the name your friends will see — first name is fine.',
-                    cta: 'Continue',
-                    onCta: () => _animateToPage(2),
-                    child: _NameField(
-                      controller: _nameController,
-                      onSubmit: () => _animateToPage(2),
-                    ),
-                  ),
-
-                  // ── Step 3: Food preferences ──────────────────────────────
-                  _PageScaffold(
-                    title: "What food are\nyou into?",
-                    subtitle:
-                        "Pick anything that looks good. We'll surface those deals first.",
-                    cta: _selectedFoods.isEmpty ? 'Skip for now' : 'Continue',
-                    onCta: () => _animateToPage(3),
-                    skipLabel: 'Skip',
-                    onSkip: _finish,
-                    child: _FoodGrid(
-                      selected: _selectedFoods,
-                      onToggle: (id) => setState(
-                        () => _selectedFoods.contains(id)
-                            ? _selectedFoods.remove(id)
-                            : _selectedFoods.add(id),
-                      ),
-                    ),
-                  ),
-
-                  // ── Step 4: Goals ────────────────────────────────────────
-                  _PageScaffold(
-                    title: "What's your\nmain goal?",
-                    subtitle:
-                        "We'll set your default feed to match. Change it anytime.",
-                    cta: "Let's go!",
-                    onCta: _finish,
-                    skipLabel: 'Skip',
-                    onSkip: _finish,
-                    isLoading: _isLoading,
-                    child: _GoalList(
-                      selectedId: _selectedGoalId,
-                      onSelect: (id) => setState(() => _selectedGoalId = id),
-                    ),
-                  ),
-                ],
+    final content = Column(
+      children: [
+        _StepProgressBar(current: _currentPage, total: _totalPages),
+        Expanded(
+          child: PageView(
+            controller: _pageController,
+            physics: const NeverScrollableScrollPhysics(),
+            onPageChanged: (i) => setState(() => _currentPage = i),
+            children: [
+              // ── Step 1: Username ─────────────────────────────────────
+              _StepPage(
+                title: 'Pick a username',
+                subtitle: 'This is how friends will find and recognise you.',
+                cta: 'Continue',
+                onCta: () {
+                  if (_validateUsername()) _animateToPage(1);
+                },
+                child: _UsernameField(
+                  controller: _usernameController,
+                  error: _usernameError,
+                  onSubmit: () {
+                    if (_validateUsername()) _animateToPage(1);
+                  },
+                ),
               ),
+
+              // ── Step 2: Display name ──────────────────────────────────
+              _StepPage(
+                title: 'What should we call you?',
+                subtitle:
+                    'The name your friends will see. A first name is fine.',
+                cta: 'Continue',
+                onCta: () => _animateToPage(2),
+                onBack: back,
+                child: _NameField(
+                  controller: _nameController,
+                  onSubmit: () => _animateToPage(2),
+                ),
+              ),
+
+              // ── Step 3: Food preferences ──────────────────────────────
+              _StepPage(
+                title: 'What food are you into?',
+                subtitle:
+                    "Pick anything that looks good. We'll surface those deals first.",
+                cta: 'Continue',
+                onCta: () => _animateToPage(3),
+                onBack: back,
+                onSkip: _finish,
+                child: _FoodTagGrid(
+                  selected: _selectedFoods,
+                  onToggle: (id) => setState(
+                    () => _selectedFoods.contains(id)
+                        ? _selectedFoods.remove(id)
+                        : _selectedFoods.add(id),
+                  ),
+                ),
+              ),
+
+              // ── Step 4: Goals ────────────────────────────────────────
+              _StepPage(
+                title: "What's your main goal?",
+                subtitle:
+                    'This sets your default ranking mode. Change it anytime.',
+                cta: "Let's go",
+                onCta: _finish,
+                onBack: back,
+                onSkip: _finish,
+                isLoading: _isLoading,
+                child: _GoalList(
+                  selectedId: _selectedGoalId,
+                  onSelect: (id) => setState(() => _selectedGoalId = id),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+
+    if (!isWideLayout(context)) {
+      return Scaffold(
+        backgroundColor: AppColors.surface,
+        body: SafeArea(child: content),
+      );
+    }
+
+    // Desktop: the same wizard in a card, rather than four steps of a phone
+    // form stretched across a monitor.
+    return Scaffold(
+      backgroundColor: AppColors.lilac,
+      body: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 520, maxHeight: 700),
+            child: Container(
+              margin: const EdgeInsets.all(AppSpacing.xl),
+              decoration: BoxDecoration(
+                color: AppColors.surface,
+                borderRadius: AppRadius.cardBorder,
+                boxShadow: AppShadows.raised,
+              ),
+              child: content,
             ),
-          ],
+          ),
         ),
       ),
     );
@@ -311,18 +341,22 @@ class _StepProgressBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(24, 20, 24, 0),
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.xl,
+        AppSpacing.xl,
+        AppSpacing.xl,
+        0,
+      ),
       child: Row(
         children: List.generate(total, (i) {
-          final filled = i <= current;
           return Expanded(
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 300),
-              height: 4,
+              height: 6,
               margin: EdgeInsets.only(right: i < total - 1 ? 6 : 0),
               decoration: BoxDecoration(
-                color: filled ? primary : const Color(0xFFECECEC),
-                borderRadius: BorderRadius.circular(2),
+                color: i <= current ? AppColors.coral : AppColors.chip,
+                borderRadius: AppRadius.pill,
               ),
             ),
           );
@@ -333,17 +367,17 @@ class _StepProgressBar extends StatelessWidget {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Shared page scaffold: title / subtitle / scrollable body / CTA / skip
+// Shared step layout: title / subtitle / scrollable body / CTA / back / skip
 // ─────────────────────────────────────────────────────────────────────────────
 
-class _PageScaffold extends StatelessWidget {
-  const _PageScaffold({
+class _StepPage extends StatelessWidget {
+  const _StepPage({
     required this.title,
     required this.subtitle,
     required this.child,
     required this.cta,
     required this.onCta,
-    this.skipLabel,
+    this.onBack,
     this.onSkip,
     this.isLoading = false,
   });
@@ -353,83 +387,62 @@ class _PageScaffold extends StatelessWidget {
   final Widget child;
   final String cta;
   final VoidCallback onCta;
-  final String? skipLabel;
+
+  /// Null on the first step, which has nothing to go back to.
+  final VoidCallback? onBack;
+
+  /// Only on the steps that are genuinely optional. A username is required
+  /// before a profile can be created, so the first two steps have no skip.
   final VoidCallback? onSkip;
   final bool isLoading;
 
   @override
   Widget build(BuildContext context) {
-    return Stack(
-      children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 28),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const SizedBox(height: 36),
-              Text(title, style: h1.copyWith(fontSize: 28, height: 1.25)),
-              const SizedBox(height: 10),
-              Text(
-                subtitle,
-                style: const TextStyle(
-                  fontSize: 15,
-                  color: Colors.black45,
-                  height: 1.5,
-                ),
-              ),
-              const SizedBox(height: 28),
-              Expanded(child: child),
-              const SizedBox(height: 16),
-              SizedBox(
-                width: double.infinity,
-                height: 56,
-                child: ElevatedButton(
-                  onPressed: isLoading ? null : onCta,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: primary,
-                    disabledBackgroundColor: primary.withValues(alpha: 0.4),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(30),
-                    ),
-                    elevation: 0,
-                  ),
-                  child: isLoading
-                      ? const SizedBox(
-                          height: 22,
-                          width: 22,
-                          child: CircularProgressIndicator(
-                            color: Colors.white,
-                            strokeWidth: 2.5,
-                          ),
-                        )
-                      : Text(
-                          cta,
-                          style: h2.copyWith(color: Colors.white, fontSize: 16),
-                        ),
-                ),
-              ),
-              const SizedBox(height: 32),
-            ],
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const SizedBox(height: AppSpacing.xxl),
+          Text(title, style: AppText.heading),
+          const SizedBox(height: AppSpacing.sm),
+          Text(
+            subtitle,
+            style: AppText.body.copyWith(
+              color: AppColors.inkSecondary,
+              height: 1.5,
+            ),
           ),
-        ),
-        // Skip — only rendered on optional pages
-        if (onSkip != null)
-          Positioned(
-            top: 4,
-            right: 16,
-            child: TextButton(
-              onPressed: onSkip,
+          const SizedBox(height: AppSpacing.xl),
+          Expanded(child: SingleChildScrollView(child: child)),
+          const SizedBox(height: AppSpacing.lg),
+          PillButton(label: cta, loading: isLoading, onPressed: onCta),
+          if (onBack != null)
+            TextButton(
+              onPressed: isLoading ? null : onBack,
               child: Text(
-                skipLabel ?? 'Skip',
-                style: const TextStyle(
-                  fontSize: 14,
-                  color: Colors.black38,
+                'Back',
+                style: AppText.body.copyWith(
+                  color: AppColors.inkTertiary,
                   fontWeight: FontWeight.w600,
                 ),
               ),
             ),
+          if (onSkip != null)
+            TextButton(
+              onPressed: isLoading ? null : onSkip,
+              child: Text(
+                'Skip for now',
+                style: AppText.caption.copyWith(color: AppColors.inkFaint),
+              ),
+            ),
+          SizedBox(
+            height: onBack == null && onSkip == null
+                ? AppSpacing.xxl
+                : AppSpacing.lg,
           ),
-      ],
+        ],
+      ),
     );
   }
 }
@@ -457,31 +470,15 @@ class _UsernameField extends StatelessWidget {
       onSubmitted: (_) => onSubmit(),
       autocorrect: false,
       enableSuggestions: false,
-      style: const TextStyle(fontSize: 16),
+      style: AppText.body.copyWith(fontSize: 15, fontWeight: FontWeight.w500),
       decoration: InputDecoration(
-        filled: true,
-        fillColor: const Color(0xFFF5F5F5),
         hintText: 'e.g. john_doe',
-        hintStyle: const TextStyle(color: Colors.black26),
         prefixText: '@  ',
-        prefixStyle: TextStyle(
-          color: primary,
+        prefixStyle: AppText.bodyStrong.copyWith(
+          color: AppColors.coral,
           fontWeight: FontWeight.w700,
-          fontSize: 16,
-        ),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-          borderSide: BorderSide.none,
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-          borderSide: BorderSide(color: primary, width: 1.5),
         ),
         errorText: error,
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: 16,
-          vertical: 18,
-        ),
       ),
     );
   }
@@ -498,97 +495,80 @@ class _NameField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return TextField(
+    return AppTextField(
+      hint: 'Display name',
       controller: controller,
-      autofocus: true,
-      textInputAction: TextInputAction.done,
       onSubmitted: (_) => onSubmit(),
-      textCapitalization: TextCapitalization.words,
-      style: const TextStyle(fontSize: 16),
-      decoration: InputDecoration(
-        filled: true,
-        fillColor: const Color(0xFFF5F5F5),
-        hintText: 'Your name',
-        hintStyle: const TextStyle(color: Colors.black26),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-          borderSide: BorderSide.none,
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-          borderSide: BorderSide(color: primary, width: 1.5),
-        ),
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: 16,
-          vertical: 18,
-        ),
-      ),
     );
   }
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Step 3 — food preferences grid (Netflix-style tappable cards)
+// Step 3 — food preferences
 // ─────────────────────────────────────────────────────────────────────────────
 
-class _FoodGrid extends StatelessWidget {
-  const _FoodGrid({required this.selected, required this.onToggle});
+/// Emoji-and-label chips that wrap.
+///
+/// Was a three-column grid of square tiles, which forced the longer labels to
+/// a tiny type size to fit their box. Chips size to their own label instead.
+class _FoodTagGrid extends StatelessWidget {
+  const _FoodTagGrid({required this.selected, required this.onToggle});
   final Set<String> selected;
   final ValueChanged<String> onToggle;
 
   @override
   Widget build(BuildContext context) {
-    return GridView.builder(
-      padding: EdgeInsets.zero,
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 3,
-        mainAxisSpacing: 12,
-        crossAxisSpacing: 12,
-        childAspectRatio: 1.0,
-      ),
-      itemCount: _kFoodTags.length,
-      itemBuilder: (_, i) {
-        final tag = _kFoodTags[i];
-        final isOn = selected.contains(tag.id);
-        return GestureDetector(
-          onTap: () => onToggle(tag.id),
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 180),
-            decoration: BoxDecoration(
-              color: isOn
-                  ? primary.withValues(alpha: 0.12)
-                  : const Color(0xFFF5F5F5),
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(
-                color: isOn ? primary : Colors.transparent,
-                width: 2,
-              ),
-            ),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text(tag.emoji, style: const TextStyle(fontSize: 30)),
-                const SizedBox(height: 6),
-                Text(
-                  tag.label,
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: isOn ? primary : Colors.black54,
-                  ),
-                  textAlign: TextAlign.center,
-                ),
-              ],
+    return Wrap(
+      spacing: AppSpacing.sm,
+      runSpacing: AppSpacing.sm,
+      children: [
+        for (final tag in _kFoodTags)
+          _FoodChip(
+            tag: tag,
+            isSelected: selected.contains(tag.id),
+            onTap: () => onToggle(tag.id),
+          ),
+      ],
+    );
+  }
+}
+
+class _FoodChip extends StatelessWidget {
+  const _FoodChip({
+    required this.tag,
+    required this.isSelected,
+    required this.onTap,
+  });
+
+  final _FoodTag tag;
+  final bool isSelected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: isSelected ? AppColors.coral : AppColors.chip,
+      borderRadius: AppRadius.blockBorder,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: AppRadius.blockBorder,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          child: Text(
+            '${tag.emoji} ${tag.label}',
+            style: AppText.body.copyWith(
+              color: isSelected ? Colors.white : AppColors.ink,
+              fontWeight: FontWeight.w600,
             ),
           ),
-        );
-      },
+        ),
+      ),
     );
   }
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Step 4 — goals list
+// Step 4 — goals
 // ─────────────────────────────────────────────────────────────────────────────
 
 class _GoalList extends StatelessWidget {
@@ -598,69 +578,78 @@ class _GoalList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ListView.separated(
-      padding: EdgeInsets.zero,
-      itemCount: _kGoalOptions.length,
-      separatorBuilder: (_, __) => const SizedBox(height: 12),
-      itemBuilder: (_, i) {
-        final goal = _kGoalOptions[i];
-        final isOn = selectedId == goal.id;
-        return GestureDetector(
-          onTap: () => onSelect(goal.id),
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 180),
-            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
-            decoration: BoxDecoration(
-              color: isOn
-                  ? primary.withValues(alpha: 0.10)
-                  : const Color(0xFFF5F5F5),
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(
-                color: isOn ? primary : Colors.transparent,
-                width: 2,
-              ),
-            ),
-            child: Row(
-              children: [
-                Text(goal.emoji, style: const TextStyle(fontSize: 26)),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        goal.label,
-                        style: TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w700,
-                          color: isOn ? primary : Colors.black87,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        goal.sublabel,
-                        style: const TextStyle(
-                          fontSize: 12,
-                          color: Colors.black45,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                AnimatedOpacity(
-                  opacity: isOn ? 1 : 0,
-                  duration: const Duration(milliseconds: 180),
-                  child: Icon(
-                    Icons.check_circle_rounded,
-                    color: primary,
-                    size: 22,
-                  ),
-                ),
-              ],
+    return Column(
+      children: [
+        for (final goal in _kGoalOptions) ...[
+          if (goal != _kGoalOptions.first) const SizedBox(height: AppSpacing.md),
+          _GoalCard(
+            goal: goal,
+            isSelected: selectedId == goal.id,
+            onTap: () => onSelect(goal.id),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+class _GoalCard extends StatelessWidget {
+  const _GoalCard({
+    required this.goal,
+    required this.isSelected,
+    required this.onTap,
+  });
+
+  final _GoalOption goal;
+  final bool isSelected;
+  final VoidCallback onTap;
+
+  /// The coral wash behind a chosen goal.
+  static const _selectedFill = Color(0xFFFFF5F2);
+
+  @override
+  Widget build(BuildContext context) {
+    final fill = isSelected ? _selectedFill : AppColors.surface;
+
+    return Material(
+      color: fill,
+      borderRadius: AppRadius.blockBorder,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: AppRadius.blockBorder,
+        child: Ink(
+          decoration: BoxDecoration(
+            color: fill,
+            borderRadius: AppRadius.blockBorder,
+            border: Border.all(
+              color: isSelected ? AppColors.coral : AppColors.hairline,
+              width: isSelected ? 2 : 1,
             ),
           ),
-        );
-      },
+          padding: const EdgeInsets.all(AppSpacing.lg),
+          child: Row(
+            children: [
+              Text(goal.emoji, style: const TextStyle(fontSize: 24)),
+              const SizedBox(width: AppSpacing.lg),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(goal.label, style: AppText.bodyStrong),
+                    const SizedBox(height: 2),
+                    Text(goal.sublabel, style: AppText.caption),
+                  ],
+                ),
+              ),
+              if (isSelected) ...[
+                const SizedBox(width: AppSpacing.sm),
+                const Icon(Icons.check, size: 18, color: AppColors.coral),
+              ],
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
