@@ -3,52 +3,76 @@ import 'package:flutter/material.dart';
 /// Viewport width at or above which the desktop layouts take over.
 const double kWideBreakpoint = 900;
 
-/// Widest a phone-shaped screen is allowed to get.
-const double kPhoneMaxWidth = 520;
-
-/// Backdrop painted beside constrained content on large screens.
-const Color kPageBackdrop = Color(0xFFF2F2F2);
+/// Horizontal page gutter, which grows with the window so a full-bleed page
+/// does not run its content into the screen edges.
+double pageGutter(double width) {
+  if (width < kWideBreakpoint) return 16;
+  if (width < 1360) return 32;
+  return 48;
+}
 
 /// Whether this viewport should use the desktop layout.
 bool isWideLayout(BuildContext context) =>
     MediaQuery.of(context).size.width >= kWideBreakpoint;
 
-/// Centres a phone-shaped screen in a fixed-width column on large screens.
+/// Widest a single column of running text should get before it is hard to read.
 ///
-/// Used for the screens that are genuinely phone UI — ranked lists, the deal
-/// detail, the tabbed home — where stretching rows across a monitor makes them
-/// unreadable rather than better.
-///
-/// The [MediaQuery] override matters as much as the width. Screens size
-/// themselves off `MediaQuery.size.width`, so without it they would lay out for
-/// the full window while being painted into a narrow column, and overflow.
-class PhoneColumn extends StatelessWidget {
-  const PhoneColumn({required this.child, super.key});
+/// Used to constrain prose and forms *within* a full-width page, rather than to
+/// constrain the page itself.
+const double kReadableMaxWidth = 720;
 
-  final Widget child;
+/// How many columns a card grid should use at [width].
+///
+/// Cards stay near phone width so their internal layout keeps working; the
+/// window gets filled by adding columns rather than by stretching each card
+/// into an unreadable band.
+int gridColumnsFor(double width) {
+  if (width < kWideBreakpoint) return 1;
+  if (width < 1360) return 2;
+  if (width < 1800) return 3;
+  return 4;
+}
+
+/// Lays children out in a responsive grid that fills the width.
+///
+/// A [Wrap] rather than a GridView so rows size to their tallest card and the
+/// whole thing still composes inside a scrolling ListView.
+class CardGrid extends StatelessWidget {
+  const CardGrid({required this.children, this.spacing = 16, super.key});
+
+  final List<Widget> children;
+  final double spacing;
 
   @override
   Widget build(BuildContext context) {
-    final media = MediaQuery.of(context);
-    if (media.size.width <= kPhoneMaxWidth) {
-      return child;
-    }
+    if (children.isEmpty) return const SizedBox.shrink();
 
-    return ColoredBox(
-      color: kPageBackdrop,
-      child: Center(
-        child: ClipRect(
-          child: SizedBox(
-            width: kPhoneMaxWidth,
-            child: MediaQuery(
-              data: media.copyWith(
-                size: Size(kPhoneMaxWidth, media.size.height),
-              ),
-              child: child,
-            ),
-          ),
-        ),
-      ),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final columns = gridColumnsFor(constraints.maxWidth);
+        if (columns == 1) {
+          return Column(
+            children: [
+              for (var i = 0; i < children.length; i++) ...[
+                if (i > 0) SizedBox(height: spacing),
+                children[i],
+              ],
+            ],
+          );
+        }
+
+        final itemWidth =
+            (constraints.maxWidth - spacing * (columns - 1)) / columns;
+
+        return Wrap(
+          spacing: spacing,
+          runSpacing: spacing,
+          children: [
+            for (final child in children)
+              SizedBox(width: itemWidth, child: child),
+          ],
+        );
+      },
     );
   }
 }

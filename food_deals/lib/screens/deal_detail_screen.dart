@@ -602,78 +602,76 @@ class _DealDetailScreenState extends State<DealDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return PhoneColumn(
-      child: Scaffold(
-        backgroundColor: AppColors.lilac,
-        appBar: AppBar(
-          titleSpacing: 0,
-          title: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                widget.deal.restaurant.toUpperCase(),
-                style: AppText.micro,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-              // The deal title, not `subtitle` — that prefers the option
-              // label, which is the right thing on a list card but reads as
-              // the wrong heading once you are on the deal itself.
-              Text(
-                widget.deal.title,
-                style: AppText.subhead,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ],
-          ),
-          actions: [
-            IconButton(
-              onPressed: _isActionLoading ? null : _toggleSaved,
-              tooltip: _isSaved ? 'Saved for later' : 'Save for later',
-              icon: Icon(
-                _isSaved ? Icons.bookmark : Icons.bookmark_border,
-                color: _isSaved ? AppColors.coral : AppColors.ink,
-              ),
+    return Scaffold(
+      backgroundColor: AppColors.lilac,
+      appBar: AppBar(
+        titleSpacing: 0,
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              widget.deal.restaurant.toUpperCase(),
+              style: AppText.micro,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
             ),
-            IconButton(
-              onPressed: _isActionLoading ? null : _shareDealViaMessages,
-              tooltip: 'Share with a friend',
-              icon: const Icon(Icons.share_outlined),
+            // The deal title, not `subtitle` — that prefers the option
+            // label, which is the right thing on a list card but reads as
+            // the wrong heading once you are on the deal itself.
+            Text(
+              widget.deal.title,
+              style: AppText.subhead,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
             ),
-            const SizedBox(width: AppSpacing.xs),
           ],
         ),
-        body: FutureBuilder<DealDetailResult>(
-          future: _detailFuture,
-          builder: (context, snapshot) {
-            if (snapshot.connectionState == ConnectionState.waiting) {
-              return _loadingBody();
-            }
+        actions: [
+          IconButton(
+            onPressed: _isActionLoading ? null : _toggleSaved,
+            tooltip: _isSaved ? 'Saved for later' : 'Save for later',
+            icon: Icon(
+              _isSaved ? Icons.bookmark : Icons.bookmark_border,
+              color: _isSaved ? AppColors.coral : AppColors.ink,
+            ),
+          ),
+          IconButton(
+            onPressed: _isActionLoading ? null : _shareDealViaMessages,
+            tooltip: 'Share with a friend',
+            icon: const Icon(Icons.share_outlined),
+          ),
+          const SizedBox(width: AppSpacing.xs),
+        ],
+      ),
+      body: FutureBuilder<DealDetailResult>(
+        future: _detailFuture,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return _loadingBody();
+          }
 
-            if (snapshot.hasError) {
-              return ErrorState(
-                message: snapshot.error.toString().replaceFirst(
-                  'Exception: ',
-                  '',
-                ),
-                onRetry: _reloadDetail,
-              );
-            }
+          if (snapshot.hasError) {
+            return ErrorState(
+              message: snapshot.error.toString().replaceFirst(
+                'Exception: ',
+                '',
+              ),
+              onRetry: _reloadDetail,
+            );
+          }
 
-            final detail = snapshot.data;
-            if (detail == null) {
-              return const EmptyState(
-                emoji: '🍔',
-                title: 'Nothing to show',
-                subtitle: 'No detail is available for this deal yet.',
-              );
-            }
+          final detail = snapshot.data;
+          if (detail == null) {
+            return const EmptyState(
+              emoji: '🍔',
+              title: 'Nothing to show',
+              subtitle: 'No detail is available for this deal yet.',
+            );
+          }
 
-            return _detailBody(detail);
-          },
-        ),
+          return _detailBody(detail);
+        },
       ),
     );
   }
@@ -729,89 +727,132 @@ class _DealDetailScreenState extends State<DealDetailScreen> {
       topOption?.proteinPerCalorie ?? widget.deal.proteinPerCalorie,
     );
 
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.gutter,
-        AppSpacing.lg,
-        AppSpacing.gutter,
-        AppSpacing.xl,
+    // What the deal is, and what it scored.
+    final facts = <Widget>[
+      _priceHeroCard(
+        detail: detail,
+        price: effectivePrice,
+        regularPrice: regularPrice,
+        savings: savings,
       ),
-      children: [
-        _priceHeroCard(
-          detail: detail,
-          price: effectivePrice,
-          regularPrice: regularPrice,
-          savings: savings,
-        ),
+      const SizedBox(height: AppSpacing.md),
+      _statRow(topOption),
+      if (score != null) ...[
         const SizedBox(height: AppSpacing.md),
-        _statRow(topOption),
-        if (score != null) ...[
-          const SizedBox(height: AppSpacing.md),
-          LeanScoreBar(score: score),
-        ],
-        if (detail.summary != null && detail.summary!.trim().isNotEmpty) ...[
-          const SizedBox(height: AppSpacing.md),
-          Text(
-            detail.summary!.trim(),
-            style: AppText.body.copyWith(color: AppColors.inkSecondary),
+        LeanScoreBar(score: score),
+      ],
+      if (detail.summary != null && detail.summary!.trim().isNotEmpty) ...[
+        const SizedBox(height: AppSpacing.md),
+        Text(
+          detail.summary!.trim(),
+          style: AppText.body.copyWith(color: AppColors.inkSecondary),
+        ),
+      ],
+    ];
+
+    // What to do about it.
+    final actions = <Widget>[
+      _sectionCard(
+        title: 'Before you claim',
+        subtitle: _primaryClaimSubtitle(detail),
+        children: [
+          _actionHintRow(
+            icon: _isSaved ? Icons.bookmark : Icons.bookmark_border,
+            title: _isSaved ? 'Already saved' : 'Not saved yet',
+            subtitle: _isSaved
+                ? 'This deal is in your saved list already.'
+                : 'Save it first if you want to come back later.',
           ),
-        ],
-        const SizedBox(height: AppSpacing.lg),
-        _sectionCard(
-          title: 'Before you claim',
-          subtitle: _primaryClaimSubtitle(detail),
-          children: [
-            _actionHintRow(
-              icon: _isSaved ? Icons.bookmark : Icons.bookmark_border,
-              title: _isSaved ? 'Already saved' : 'Not saved yet',
-              subtitle: _isSaved
-                  ? 'This deal is in your saved list already.'
-                  : 'Save it first if you want to come back later.',
-            ),
+          const SizedBox(height: AppSpacing.md),
+          _actionHintRow(
+            icon: _shareEatsEnabled
+                ? Icons.people_alt_outlined
+                : Icons.lock_outline,
+            title: _shareEatsEnabled
+                ? 'Friends can see claimed meals'
+                : 'Claims stay private',
+            subtitle: _shareEatsEnabled
+                ? 'Your settings allow claimed meals to appear in the social feed.'
+                : 'Meal sharing is off in Settings right now.',
+          ),
+          if (shouldArchive) ...[
             const SizedBox(height: AppSpacing.md),
             _actionHintRow(
-              icon: _shareEatsEnabled
-                  ? Icons.people_alt_outlined
-                  : Icons.lock_outline,
-              title: _shareEatsEnabled
-                  ? 'Friends can see claimed meals'
-                  : 'Claims stay private',
-              subtitle: _shareEatsEnabled
-                  ? 'Your settings allow claimed meals to appear in the social feed.'
-                  : 'Meal sharing is off in Settings right now.',
+              icon: Icons.archive_outlined,
+              title: 'Auto-archives after claim',
+              subtitle:
+                  'This looks like a one-time offer, so we hide it once you claim it.',
             ),
-            if (shouldArchive) ...[
-              const SizedBox(height: AppSpacing.md),
-              _actionHintRow(
-                icon: Icons.archive_outlined,
-                title: 'Auto-archives after claim',
-                subtitle:
-                    'This looks like a one-time offer, so we hide it once you claim it.',
-              ),
-            ],
-            if (_isCouponImageDeal(detail)) ...[
-              const SizedBox(height: AppSpacing.md),
-              _actionHintRow(
-                icon: Icons.local_offer_outlined,
-                title: couponCode == null
-                    ? 'Coupon page required'
-                    : 'Coupon $couponCode required',
-                subtitle:
-                    'Open the official coupon page before heading out so you can show it at checkout.',
-              ),
-            ],
           ],
-        ),
-        if (couponLandingUri != null) ...[
-          const SizedBox(height: AppSpacing.md),
-          _couponCard(detail, couponCode),
+          if (_isCouponImageDeal(detail)) ...[
+            const SizedBox(height: AppSpacing.md),
+            _actionHintRow(
+              icon: Icons.local_offer_outlined,
+              title: couponCode == null
+                  ? 'Coupon page required'
+                  : 'Coupon $couponCode required',
+              subtitle:
+                  'Open the official coupon page before heading out so you can show it at checkout.',
+            ),
+          ],
         ],
-        if (detail.options.isNotEmpty) ...[
-          const SizedBox(height: AppSpacing.lg),
-          _evaluatedOptions(detail),
-        ],
+      ),
+      if (couponLandingUri != null) ...[
+        const SizedBox(height: AppSpacing.md),
+        _couponCard(detail, couponCode),
+      ],
+      if (detail.options.isNotEmpty) ...[
         const SizedBox(height: AppSpacing.lg),
-        _actions(detail),
+        _evaluatedOptions(detail),
+      ],
+      const SizedBox(height: AppSpacing.lg),
+      _actions(detail),
+    ];
+
+    final gutter = pageGutter(MediaQuery.of(context).size.width);
+    final padding = EdgeInsets.fromLTRB(
+      gutter,
+      AppSpacing.lg,
+      gutter,
+      AppSpacing.xl,
+    );
+
+    if (isWideLayout(context)) {
+      // Side by side so the price, macros and score stay visible while reading
+      // the options and reaching for an action, instead of scrolling between.
+      return ListView(
+        padding: padding,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                flex: 3,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: facts,
+                ),
+              ),
+              const SizedBox(width: AppSpacing.xl),
+              Expanded(
+                flex: 2,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: actions,
+                ),
+              ),
+            ],
+          ),
+        ],
+      );
+    }
+
+    return ListView(
+      padding: padding,
+      children: [
+        ...facts,
+        const SizedBox(height: AppSpacing.lg),
+        ...actions,
       ],
     );
   }

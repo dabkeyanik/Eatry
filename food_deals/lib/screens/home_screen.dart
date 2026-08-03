@@ -83,7 +83,12 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   late final ApiService _apiService = widget.apiService ?? ApiService();
-  final _searchController = TextEditingController(text: 'burger');
+  // Empty on purpose. A default query runs every deal through
+  // rerankDealsForSearch, which drops anything scoring zero — so booting with
+  // "burger" showed an empty screen unless the database happened to hold a
+  // burger deal. No query means "rank everything", which is what the screen
+  // says it is showing.
+  final _searchController = TextEditingController();
   final Set<String> _selectedDealTags = {};
 
   // Client-side filters for the ranked list. `get_top_deals` accepts no filter
@@ -98,7 +103,7 @@ class _HomeScreenState extends State<HomeScreen> {
   bool _isLocationLoading = false;
   String? _searchError;
   String? _mapError;
-  String _foodQuery = 'burger';
+  String _foodQuery = '';
   late String _metric = widget.initialMetric ?? 'lean_protein';
   int _nearbyRadiusMeters = 4000;
   String _lastNearbyFetchKey = '';
@@ -1541,13 +1546,14 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Widget _buildSearchHomePage() {
     final visible = _visibleDeals();
+    final gutter = pageGutter(MediaQuery.of(context).size.width);
 
     return SafeArea(
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(
-          AppSpacing.gutter,
+        padding: EdgeInsets.fromLTRB(
+          gutter,
           AppSpacing.lg,
-          AppSpacing.gutter,
+          gutter,
           AppSpacing.xl,
         ),
         children: [
@@ -1741,11 +1747,14 @@ class _HomeScreenState extends State<HomeScreen> {
   List<Widget> _dealResults(List<DealSummary> visible) {
     if (_isDealsLoading && _deals.isEmpty) {
       return const [
-        SkeletonDealCard(),
-        SizedBox(height: AppSpacing.md),
-        SkeletonDealCard(),
-        SizedBox(height: AppSpacing.md),
-        SkeletonDealCard(),
+        CardGrid(
+          children: [
+            SkeletonDealCard(),
+            SkeletonDealCard(),
+            SkeletonDealCard(),
+            SkeletonDealCard(),
+          ],
+        ),
       ];
     }
 
@@ -1785,16 +1794,20 @@ class _HomeScreenState extends State<HomeScreen> {
       ];
     }
 
+    // Columns rather than wider rows: a DealCard stretched across a monitor
+    // puts its rank and its metric an arm's length apart.
     return [
-      for (var i = 0; i < visible.length; i++) ...[
-        if (i > 0) const SizedBox(height: AppSpacing.md),
-        DealCard(
-          deal: visible[i],
-          rank: i + 1,
-          mode: _rankMode,
-          onTap: () => _openDealDetail(visible[i]),
-        ),
-      ],
+      CardGrid(
+        children: [
+          for (var i = 0; i < visible.length; i++)
+            DealCard(
+              deal: visible[i],
+              rank: i + 1,
+              mode: _rankMode,
+              onTap: () => _openDealDetail(visible[i]),
+            ),
+        ],
+      ),
     ];
   }
 
@@ -2124,52 +2137,76 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  static const _destinations = [
+    (icon: Icons.search, label: 'Search'),
+    (icon: Icons.location_on, label: 'Map'),
+    (icon: Icons.bookmark_border, label: 'Saved'),
+    (icon: Icons.menu, label: 'More'),
+  ];
+
   @override
   Widget build(BuildContext context) {
-    // Ranked deal rows are phone UI — stretched across a monitor they become
-    // unreadable bands. PhoneColumn also covers the saved-feed and more-hub
-    // tabs, since those are IndexedStack children rather than routes.
-    return PhoneColumn(
-      child: Scaffold(
-        backgroundColor: const Color(0xFFF7F3FB),
-        body: IndexedStack(
-          index: _selectedTab,
-          children: [
-            _buildSearchHomePage(),
-            widget.enableMap
-                ? _buildMapListPage()
-                : const Center(child: Text('Map disabled for tests')),
-            SavedFeedScreen(
-              accessToken: widget.accessToken,
-              apiService: _apiService,
-              refreshToken: _savedFeedRefreshTick,
-            ),
-            MoreHubScreen(
-              accessToken: widget.accessToken,
-              apiService: _apiService,
-              onLogout: _logout,
-            ),
-          ],
+    final wide = isWideLayout(context);
+
+    final content = IndexedStack(
+      index: _selectedTab,
+      children: [
+        _buildSearchHomePage(),
+        widget.enableMap
+            ? _buildMapListPage()
+            : const Center(child: Text('Map disabled for tests')),
+        SavedFeedScreen(
+          accessToken: widget.accessToken,
+          apiService: _apiService,
+          refreshToken: _savedFeedRefreshTick,
         ),
-        bottomNavigationBar: NavigationBar(
-          selectedIndex: _selectedTab,
-          indicatorColor: primary.withValues(alpha: 0.2),
-          onDestinationSelected: (index) {
-            setState(() {
-              _selectedTab = index;
-            });
-          },
-          destinations: const [
-            NavigationDestination(icon: Icon(Icons.search), label: 'Search'),
-            NavigationDestination(icon: Icon(Icons.location_on), label: 'Map'),
-            NavigationDestination(
-              icon: Icon(Icons.bookmark_border),
-              label: 'Saved',
-            ),
-            NavigationDestination(icon: Icon(Icons.menu), label: 'More'),
-          ],
+        MoreHubScreen(
+          accessToken: widget.accessToken,
+          apiService: _apiService,
+          onLogout: _logout,
         ),
-      ),
+      ],
+    );
+
+    return Scaffold(
+      backgroundColor: AppColors.lilac,
+      // A bottom bar pinned across a monitor reads as a phone app. On desktop
+      // the destinations move to a side rail, which is what a web app does.
+      body: wide
+          ? Row(
+              children: [
+                NavigationRail(
+                  selectedIndex: _selectedTab,
+                  onDestinationSelected: (index) =>
+                      setState(() => _selectedTab = index),
+                  backgroundColor: AppColors.surface,
+                  indicatorColor: AppColors.peach,
+                  labelType: NavigationRailLabelType.all,
+                  destinations: [
+                    for (final d in _destinations)
+                      NavigationRailDestination(
+                        icon: Icon(d.icon),
+                        label: Text(d.label, style: AppText.micro),
+                      ),
+                  ],
+                ),
+                const VerticalDivider(width: 1),
+                Expanded(child: content),
+              ],
+            )
+          : content,
+      bottomNavigationBar: wide
+          ? null
+          : NavigationBar(
+              selectedIndex: _selectedTab,
+              indicatorColor: AppColors.peach,
+              onDestinationSelected: (index) =>
+                  setState(() => _selectedTab = index),
+              destinations: [
+                for (final d in _destinations)
+                  NavigationDestination(icon: Icon(d.icon), label: d.label),
+              ],
+            ),
     );
   }
 }

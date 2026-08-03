@@ -1531,10 +1531,7 @@ class _SavedDealTile extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 2),
-                  Text(
-                    brandLabel,
-                    style: body.copyWith(color: Colors.black54),
-                  ),
+                  Text(brandLabel, style: body.copyWith(color: Colors.black54)),
                 ],
               ),
             ),

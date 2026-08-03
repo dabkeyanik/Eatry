@@ -20,46 +20,61 @@ const _desktop = Size(1440, 900);
 const _phone = Size(390, 844);
 
 void main() {
-  group('PhoneColumn', () {
-    testWidgets('caps width on desktop', (tester) async {
+  group('CardGrid', () {
+    testWidgets('stacks in one column on a phone', (tester) async {
       await _pumpAt(
         tester,
-        _desktop,
-        const PhoneColumn(child: Scaffold(body: Text('content'))),
-      );
-
-      final box = tester.getSize(find.byType(Scaffold));
-      expect(box.width, kPhoneMaxWidth);
-    });
-
-    testWidgets('reports the capped width through MediaQuery', (tester) async {
-      late double seen;
-      await _pumpAt(
-        tester,
-        _desktop,
-        PhoneColumn(
-          child: Builder(
-            builder: (context) {
-              seen = MediaQuery.of(context).size.width;
-              return const SizedBox.shrink();
-            },
+        _phone,
+        const Scaffold(
+          body: CardGrid(
+            children: [
+              SizedBox(height: 40, child: Text('a')),
+              SizedBox(height: 40, child: Text('b')),
+            ],
           ),
         ),
       );
 
-      // Screens lay out off MediaQuery; if this still reported 1440 they would
-      // size for the full window and overflow the 520px column.
-      expect(seen, kPhoneMaxWidth);
+      final a = tester.getRect(find.text('a'));
+      final b = tester.getRect(find.text('b'));
+      expect(b.top, greaterThan(a.top));
+      expect(b.left, a.left);
     });
 
-    testWidgets('leaves phone widths untouched', (tester) async {
+    testWidgets('fills the width with columns on desktop', (tester) async {
       await _pumpAt(
         tester,
-        _phone,
-        const PhoneColumn(child: Scaffold(body: Text('content'))),
+        _desktop,
+        const Scaffold(
+          body: CardGrid(
+            children: [
+              SizedBox(height: 40, child: Text('a')),
+              SizedBox(height: 40, child: Text('b')),
+            ],
+          ),
+        ),
       );
 
-      expect(tester.getSize(find.byType(Scaffold)).width, _phone.width);
+      final a = tester.getRect(find.text('a'));
+      final b = tester.getRect(find.text('b'));
+      // Side by side, not stacked: the window is filled by adding columns
+      // rather than by stretching one card into an unreadable band.
+      expect(b.left, greaterThan(a.left));
+      expect(b.top, a.top);
+    });
+
+    test('column count grows with the viewport', () {
+      expect(gridColumnsFor(390), 1);
+      expect(gridColumnsFor(899), 1);
+      expect(gridColumnsFor(1000), 2);
+      expect(gridColumnsFor(1440), 3);
+      expect(gridColumnsFor(1920), 4);
+    });
+
+    test('page gutter grows with the viewport', () {
+      expect(pageGutter(390), 16);
+      expect(pageGutter(1000), 32);
+      expect(pageGutter(1920), 48);
     });
   });
 

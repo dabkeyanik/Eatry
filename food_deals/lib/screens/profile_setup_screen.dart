@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:food_deals/constants.dart';
 import 'package:food_deals/screens/home_screen.dart';
 import 'package:food_deals/services/api_service.dart';
-import 'package:food_deals/widgets/responsive.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Data models for preference options
@@ -213,89 +212,87 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return PhoneColumn(
-      child: Scaffold(
-        backgroundColor: Colors.white,
-        body: SafeArea(
-          child: Column(
-            children: [
-              _StepProgressBar(current: _currentPage, total: _totalPages),
-              Expanded(
-                child: PageView(
-                  controller: _pageController,
-                  physics: const NeverScrollableScrollPhysics(),
-                  onPageChanged: (i) => setState(() => _currentPage = i),
-                  children: [
-                    // ── Step 1: Username ─────────────────────────────────────
-                    _PageScaffold(
-                      title: 'Pick a username',
-                      subtitle:
-                          'This is how friends will find and recognise you.',
-                      cta: 'Continue',
-                      onCta: () {
+    return Scaffold(
+      backgroundColor: Colors.white,
+      body: SafeArea(
+        child: Column(
+          children: [
+            _StepProgressBar(current: _currentPage, total: _totalPages),
+            Expanded(
+              child: PageView(
+                controller: _pageController,
+                physics: const NeverScrollableScrollPhysics(),
+                onPageChanged: (i) => setState(() => _currentPage = i),
+                children: [
+                  // ── Step 1: Username ─────────────────────────────────────
+                  _PageScaffold(
+                    title: 'Pick a username',
+                    subtitle:
+                        'This is how friends will find and recognise you.',
+                    cta: 'Continue',
+                    onCta: () {
+                      if (_validateUsername()) _animateToPage(1);
+                    },
+                    child: _UsernameField(
+                      controller: _usernameController,
+                      error: _usernameError,
+                      onSubmit: () {
                         if (_validateUsername()) _animateToPage(1);
                       },
-                      child: _UsernameField(
-                        controller: _usernameController,
-                        error: _usernameError,
-                        onSubmit: () {
-                          if (_validateUsername()) _animateToPage(1);
-                        },
-                      ),
                     ),
+                  ),
 
-                    // ── Step 2: Display name ──────────────────────────────────
-                    _PageScaffold(
-                      title: 'What should we\ncall you?',
-                      subtitle:
-                          'This is the name your friends will see — first name is fine.',
-                      cta: 'Continue',
-                      onCta: () => _animateToPage(2),
-                      child: _NameField(
-                        controller: _nameController,
-                        onSubmit: () => _animateToPage(2),
-                      ),
+                  // ── Step 2: Display name ──────────────────────────────────
+                  _PageScaffold(
+                    title: 'What should we\ncall you?',
+                    subtitle:
+                        'This is the name your friends will see — first name is fine.',
+                    cta: 'Continue',
+                    onCta: () => _animateToPage(2),
+                    child: _NameField(
+                      controller: _nameController,
+                      onSubmit: () => _animateToPage(2),
                     ),
+                  ),
 
-                    // ── Step 3: Food preferences ──────────────────────────────
-                    _PageScaffold(
-                      title: "What food are\nyou into?",
-                      subtitle:
-                          "Pick anything that looks good. We'll surface those deals first.",
-                      cta: _selectedFoods.isEmpty ? 'Skip for now' : 'Continue',
-                      onCta: () => _animateToPage(3),
-                      skipLabel: 'Skip',
-                      onSkip: _finish,
-                      child: _FoodGrid(
-                        selected: _selectedFoods,
-                        onToggle: (id) => setState(
-                          () => _selectedFoods.contains(id)
-                              ? _selectedFoods.remove(id)
-                              : _selectedFoods.add(id),
-                        ),
+                  // ── Step 3: Food preferences ──────────────────────────────
+                  _PageScaffold(
+                    title: "What food are\nyou into?",
+                    subtitle:
+                        "Pick anything that looks good. We'll surface those deals first.",
+                    cta: _selectedFoods.isEmpty ? 'Skip for now' : 'Continue',
+                    onCta: () => _animateToPage(3),
+                    skipLabel: 'Skip',
+                    onSkip: _finish,
+                    child: _FoodGrid(
+                      selected: _selectedFoods,
+                      onToggle: (id) => setState(
+                        () => _selectedFoods.contains(id)
+                            ? _selectedFoods.remove(id)
+                            : _selectedFoods.add(id),
                       ),
                     ),
+                  ),
 
-                    // ── Step 4: Goals ────────────────────────────────────────
-                    _PageScaffold(
-                      title: "What's your\nmain goal?",
-                      subtitle:
-                          "We'll set your default feed to match. Change it anytime.",
-                      cta: "Let's go!",
-                      onCta: _finish,
-                      skipLabel: 'Skip',
-                      onSkip: _finish,
-                      isLoading: _isLoading,
-                      child: _GoalList(
-                        selectedId: _selectedGoalId,
-                        onSelect: (id) => setState(() => _selectedGoalId = id),
-                      ),
+                  // ── Step 4: Goals ────────────────────────────────────────
+                  _PageScaffold(
+                    title: "What's your\nmain goal?",
+                    subtitle:
+                        "We'll set your default feed to match. Change it anytime.",
+                    cta: "Let's go!",
+                    onCta: _finish,
+                    skipLabel: 'Skip',
+                    onSkip: _finish,
+                    isLoading: _isLoading,
+                    child: _GoalList(
+                      selectedId: _selectedGoalId,
+                      onSelect: (id) => setState(() => _selectedGoalId = id),
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );

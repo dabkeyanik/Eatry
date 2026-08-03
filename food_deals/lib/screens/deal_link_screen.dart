@@ -3,7 +3,6 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../constants.dart';
 import '../services/api_service.dart';
-import '../widgets/responsive.dart';
 import 'deal_detail_screen.dart';
 import 'onboarding_screen.dart';
 
@@ -80,11 +79,9 @@ class _DealLinkScreenState extends State<DealLinkScreen> {
   @override
   Widget build(BuildContext context) {
     if (_loading) {
-      return const PhoneColumn(
-        child: Scaffold(
-          backgroundColor: white,
-          body: Center(child: CircularProgressIndicator(strokeWidth: 2)),
-        ),
+      return Scaffold(
+        backgroundColor: white,
+        body: Center(child: CircularProgressIndicator(strokeWidth: 2)),
       );
     }
 
@@ -100,31 +97,29 @@ class _DealLinkScreenState extends State<DealLinkScreen> {
     }
 
     if (_error != null) {
-      return PhoneColumn(
-        child: Scaffold(
-          backgroundColor: white,
-          appBar: AppBar(backgroundColor: white, elevation: 0),
-          body: Center(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 32),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Text(
-                    "This deal isn't available",
-                    style: h2,
-                    textAlign: TextAlign.center,
-                  ),
-                  const SizedBox(height: 12),
-                  Text(
-                    'It may have expired or been taken down.',
-                    style: body,
-                    textAlign: TextAlign.center,
-                  ),
-                  const SizedBox(height: 24),
-                  TextButton(onPressed: _load, child: const Text('Try again')),
-                ],
-              ),
+      return Scaffold(
+        backgroundColor: white,
+        appBar: AppBar(backgroundColor: white, elevation: 0),
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 32),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(
+                  "This deal isn't available",
+                  style: h2,
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  'It may have expired or been taken down.',
+                  style: body,
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 24),
+                TextButton(onPressed: _load, child: const Text('Try again')),
+              ],
             ),
           ),
         ),

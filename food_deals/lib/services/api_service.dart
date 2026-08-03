@@ -547,9 +547,8 @@ class DealSummary {
         (detail.options.isEmpty
             ? null
             : detail.options.reduce(
-                (a, b) => b.overallRank > 0 && b.overallRank < a.overallRank
-                    ? b
-                    : a,
+                (a, b) =>
+                    b.overallRank > 0 && b.overallRank < a.overallRank ? b : a,
               ));
 
     final price = best?.price ?? 0;
@@ -1705,21 +1704,21 @@ class ApiService {
     final deal = row['deal'] as Map<String, dynamic>? ?? {};
     final brand = deal['brand'] as Map<String, dynamic>? ?? {};
     final dealId = (row['deal_id'] as num?)?.toInt() ?? 0;
-    final brandSlug = _rowString({
-      'brand_slug': brand['slug'],
-      ...row,
-    }, const ['brand_slug']);
-    final brandName = _rowString({
-      'brand_name': brand['name'],
-      ...row,
-    }, const ['brand_name']);
+    final brandSlug = _rowString(
+      {'brand_slug': brand['slug'], ...row},
+      const ['brand_slug'],
+    );
+    final brandName = _rowString(
+      {'brand_name': brand['name'], ...row},
+      const ['brand_name'],
+    );
     final resolvedBrandName = brandName.isNotEmpty
         ? brandName
         : _fallbackBrandName(brandSlug);
-    final dealTitle = _rowString({
-      'deal_title': deal['title'],
-      ...row,
-    }, const ['deal_title', 'title']);
+    final dealTitle = _rowString(
+      {'deal_title': deal['title'], ...row},
+      const ['deal_title', 'title'],
+    );
     return SavedDeal.fromJson({
       'id': row['id'],
       'deal_id': dealId,
@@ -1818,21 +1817,21 @@ class ApiService {
     final deal = row['deal'] as Map<String, dynamic>? ?? {};
     final brand = deal['brand'] as Map<String, dynamic>? ?? {};
     final dealId = (row['deal_id'] as num?)?.toInt() ?? 0;
-    final brandSlug = _rowString({
-      'brand_slug': brand['slug'],
-      ...row,
-    }, const ['brand_slug']);
-    final brandName = _rowString({
-      'brand_name': brand['name'],
-      ...row,
-    }, const ['brand_name']);
+    final brandSlug = _rowString(
+      {'brand_slug': brand['slug'], ...row},
+      const ['brand_slug'],
+    );
+    final brandName = _rowString(
+      {'brand_name': brand['name'], ...row},
+      const ['brand_name'],
+    );
     final resolvedBrandName = brandName.isNotEmpty
         ? brandName
         : _fallbackBrandName(brandSlug);
-    final dealTitle = _rowString({
-      'deal_title': deal['title'],
-      ...row,
-    }, const ['deal_title', 'title']);
+    final dealTitle = _rowString(
+      {'deal_title': deal['title'], ...row},
+      const ['deal_title', 'title'],
+    );
     return ClaimedDeal.fromJson({
       'id': row['id'],
       'deal_id': dealId,
