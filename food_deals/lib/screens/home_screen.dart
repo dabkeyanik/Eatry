@@ -8,6 +8,7 @@ import 'package:food_deals/screens/more_hub_screen.dart';
 import 'package:food_deals/screens/onboarding_screen.dart';
 import 'package:food_deals/screens/saved_feed_screen.dart';
 import 'package:food_deals/services/api_service.dart';
+import 'package:food_deals/widgets/responsive.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -858,12 +859,11 @@ class _HomeScreenState extends State<HomeScreen> {
     final hasSelectedPlace = _selectedPlace != null;
     final hasAnyFilters =
         hasTagFilters || hasRestaurantFilter || hasSelectedPlace;
-    final selectedName =
-        _selectedPlace == null
-            ? null
-            : (_selectedPlace!.brand.isNotEmpty
-                ? _selectedPlace!.brand
-                : _selectedPlace!.name);
+    final selectedName = _selectedPlace == null
+        ? null
+        : (_selectedPlace!.brand.isNotEmpty
+              ? _selectedPlace!.brand
+              : _selectedPlace!.name);
 
     return Container(
       margin: const EdgeInsets.fromLTRB(16, 0, 16, 10),
@@ -1536,7 +1536,9 @@ class _HomeScreenState extends State<HomeScreen> {
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
         children: [
           Container(
-            height: 238,
+            // A minimum rather than a fixed height: the subtitle wraps to more
+            // lines as the column narrows, and a hard 238 clipped it.
+            constraints: const BoxConstraints(minHeight: 238),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(30),
               image: DecorationImage(
@@ -1558,6 +1560,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
               ),
               child: Column(
+                mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
@@ -1573,7 +1576,10 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
                     ],
                   ),
-                  const Spacer(),
+                  // Was a Spacer, which needs a bounded height. This is the gap
+                  // it resolved to at the old fixed 238, so the card looks the
+                  // same when the text fits on one line.
+                  const SizedBox(height: 90),
                   Text(
                     'Search nearby deals',
                     style: h2.copyWith(fontSize: 38, color: white, height: 1),
@@ -2040,44 +2046,49 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: const Color(0xFFF7F3FB),
-      body: IndexedStack(
-        index: _selectedTab,
-        children: [
-          _buildSearchHomePage(),
-          widget.enableMap
-              ? _buildMapListPage()
-              : const Center(child: Text('Map disabled for tests')),
-          SavedFeedScreen(
-            accessToken: widget.accessToken,
-            apiService: _apiService,
-            refreshToken: _savedFeedRefreshTick,
-          ),
-          MoreHubScreen(
-            accessToken: widget.accessToken,
-            apiService: _apiService,
-            onLogout: _logout,
-          ),
-        ],
-      ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _selectedTab,
-        indicatorColor: primary.withValues(alpha: 0.2),
-        onDestinationSelected: (index) {
-          setState(() {
-            _selectedTab = index;
-          });
-        },
-        destinations: const [
-          NavigationDestination(icon: Icon(Icons.search), label: 'Search'),
-          NavigationDestination(icon: Icon(Icons.location_on), label: 'Map'),
-          NavigationDestination(
-            icon: Icon(Icons.bookmark_border),
-            label: 'Saved',
-          ),
-          NavigationDestination(icon: Icon(Icons.menu), label: 'More'),
-        ],
+    // Ranked deal rows are phone UI — stretched across a monitor they become
+    // unreadable bands. PhoneColumn also covers the saved-feed and more-hub
+    // tabs, since those are IndexedStack children rather than routes.
+    return PhoneColumn(
+      child: Scaffold(
+        backgroundColor: const Color(0xFFF7F3FB),
+        body: IndexedStack(
+          index: _selectedTab,
+          children: [
+            _buildSearchHomePage(),
+            widget.enableMap
+                ? _buildMapListPage()
+                : const Center(child: Text('Map disabled for tests')),
+            SavedFeedScreen(
+              accessToken: widget.accessToken,
+              apiService: _apiService,
+              refreshToken: _savedFeedRefreshTick,
+            ),
+            MoreHubScreen(
+              accessToken: widget.accessToken,
+              apiService: _apiService,
+              onLogout: _logout,
+            ),
+          ],
+        ),
+        bottomNavigationBar: NavigationBar(
+          selectedIndex: _selectedTab,
+          indicatorColor: primary.withValues(alpha: 0.2),
+          onDestinationSelected: (index) {
+            setState(() {
+              _selectedTab = index;
+            });
+          },
+          destinations: const [
+            NavigationDestination(icon: Icon(Icons.search), label: 'Search'),
+            NavigationDestination(icon: Icon(Icons.location_on), label: 'Map'),
+            NavigationDestination(
+              icon: Icon(Icons.bookmark_border),
+              label: 'Saved',
+            ),
+            NavigationDestination(icon: Icon(Icons.menu), label: 'More'),
+          ],
+        ),
       ),
     );
   }

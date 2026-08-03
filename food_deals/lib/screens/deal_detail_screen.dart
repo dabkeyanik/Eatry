@@ -3,6 +3,7 @@ import 'package:food_deals/constants.dart';
 import 'package:food_deals/routing.dart';
 import 'package:food_deals/services/api_service.dart';
 import 'package:food_deals/services/delivery_app_linker.dart';
+import 'package:food_deals/widgets/responsive.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 class DealDetailScreen extends StatefulWidget {
@@ -257,10 +258,7 @@ class _DealDetailScreenState extends State<DealDetailScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            title,
-            style: h2.copyWith(fontSize: 18, color: Colors.black87),
-          ),
+          Text(title, style: h2.copyWith(fontSize: 18, color: Colors.black87)),
           const SizedBox(height: 6),
           Text(
             subtitle,
@@ -672,338 +670,348 @@ class _DealDetailScreenState extends State<DealDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Deal Details'),
-        backgroundColor: primary,
-        foregroundColor: white,
-      ),
-      body: FutureBuilder<DealDetailResult>(
-        future: _detailFuture,
-        builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(
-              child: CircularProgressIndicator(color: primary),
-            );
-          }
+    return PhoneColumn(
+      child: Scaffold(
+        appBar: AppBar(
+          title: const Text('Deal Details'),
+          backgroundColor: primary,
+          foregroundColor: white,
+        ),
+        body: FutureBuilder<DealDetailResult>(
+          future: _detailFuture,
+          builder: (context, snapshot) {
+            if (snapshot.connectionState == ConnectionState.waiting) {
+              return const Center(
+                child: CircularProgressIndicator(color: primary),
+              );
+            }
 
-          if (snapshot.hasError) {
-            return Padding(
-              padding: const EdgeInsets.all(24),
-              child: Center(
+            if (snapshot.hasError) {
+              return Padding(
+                padding: const EdgeInsets.all(24),
+                child: Center(
+                  child: Text(
+                    snapshot.error.toString().replaceFirst('Exception: ', ''),
+                    style: body.copyWith(color: Colors.red),
+                    textAlign: TextAlign.center,
+                  ),
+                ),
+              );
+            }
+
+            final detail = snapshot.data;
+            if (detail == null) {
+              return Center(
                 child: Text(
-                  snapshot.error.toString().replaceFirst('Exception: ', ''),
-                  style: body.copyWith(color: Colors.red),
-                  textAlign: TextAlign.center,
+                  'No detail available for this deal yet.',
+                  style: body.copyWith(color: Colors.black54),
                 ),
-              ),
-            );
-          }
+              );
+            }
 
-          final detail = snapshot.data;
-          if (detail == null) {
-            return Center(
-              child: Text(
-                'No detail available for this deal yet.',
-                style: body.copyWith(color: Colors.black54),
-              ),
-            );
-          }
+            final topOption = detail.options.isNotEmpty
+                ? detail.options.first
+                : null;
+            final couponCode =
+                detail.couponLinks?.code?.trim().isNotEmpty == true
+                ? detail.couponLinks!.code!.trim()
+                : _couponCode(detail);
+            final couponLandingUri = _couponLandingUri(detail);
+            final calories = topOption?.calories != null
+                ? topOption!.calories!.toStringAsFixed(0)
+                : '--';
+            final protein = topOption?.proteinG != null
+                ? '${topOption!.proteinG!.toStringAsFixed(0)}g'
+                : '--';
+            final proteinPerDollar = topOption?.proteinPerDollar != null
+                ? topOption!.proteinPerDollar!.toStringAsFixed(2)
+                : '--';
+            final leanProtein = topOption?.proteinPerCalorie != null
+                ? topOption!.proteinPerCalorie!.toStringAsFixed(3)
+                : '--';
+            final effectivePrice = topOption?.price ?? widget.deal.price;
+            final regularPrice =
+                topOption?.regularPrice ?? widget.deal.regularPrice;
+            final double? savingsValue =
+                (regularPrice != null ? regularPrice - effectivePrice : null) ??
+                widget.deal.savings;
+            final savingsText = (savingsValue != null && savingsValue > 0)
+                ? '\$${savingsValue.toStringAsFixed(2)} off'
+                : 'Priced at ${effectivePrice.toStringAsFixed(2)}';
+            final shouldArchive = _isOneTimeDeal(detail);
 
-          final topOption = detail.options.isNotEmpty
-              ? detail.options.first
-              : null;
-          final couponCode = detail.couponLinks?.code?.trim().isNotEmpty == true
-              ? detail.couponLinks!.code!.trim()
-              : _couponCode(detail);
-          final couponLandingUri = _couponLandingUri(detail);
-          final calories = topOption?.calories != null
-              ? topOption!.calories!.toStringAsFixed(0)
-              : '--';
-          final protein = topOption?.proteinG != null
-              ? '${topOption!.proteinG!.toStringAsFixed(0)}g'
-              : '--';
-          final proteinPerDollar = topOption?.proteinPerDollar != null
-              ? topOption!.proteinPerDollar!.toStringAsFixed(2)
-              : '--';
-          final leanProtein = topOption?.proteinPerCalorie != null
-              ? topOption!.proteinPerCalorie!.toStringAsFixed(3)
-              : '--';
-          final effectivePrice = topOption?.price ?? widget.deal.price;
-          final regularPrice =
-              topOption?.regularPrice ?? widget.deal.regularPrice;
-          final double? savingsValue =
-              (regularPrice != null ? regularPrice - effectivePrice : null) ??
-              widget.deal.savings;
-          final savingsText = (savingsValue != null && savingsValue > 0)
-              ? '\$${savingsValue.toStringAsFixed(2)} off'
-              : 'Priced at ${effectivePrice.toStringAsFixed(2)}';
-          final shouldArchive = _isOneTimeDeal(detail);
-
-          return ListView(
-            padding: const EdgeInsets.all(16),
-            children: [
-              Text(
-                detail.brandName,
-                style: h2.copyWith(fontSize: 30, color: Colors.black87),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                detail.title,
-                style: h2.copyWith(fontSize: 22, color: Colors.black87),
-              ),
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  _badge(detail.dealType.replaceAll('_', ' ')),
-                  if (detail.requiresApp) _badge('App required'),
-                  if (detail.requiresLoyalty) _badge('Rewards'),
-                  if (_isCouponImageDeal(detail)) _badge('Coupon required'),
-                  if (detail.minPurchaseAmount != null)
-                    _badge(
-                      'Min \$${detail.minPurchaseAmount!.toStringAsFixed(0)}',
-                    ),
-                ],
-              ),
-              if (detail.summary != null &&
-                  detail.summary!.trim().isNotEmpty) ...[
-                const SizedBox(height: 14),
+            return ListView(
+              padding: const EdgeInsets.all(16),
+              children: [
                 Text(
-                  detail.summary!,
-                  style: body.copyWith(fontSize: 16, color: Colors.black54),
+                  detail.brandName,
+                  style: h2.copyWith(fontSize: 30, color: Colors.black87),
                 ),
-              ],
-              const SizedBox(height: 16),
-              Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFF7F7F7),
-                  borderRadius: BorderRadius.circular(18),
-                  border: Border.all(color: const Color(0xFFE1E1E1)),
+                const SizedBox(height: 8),
+                Text(
+                  detail.title,
+                  style: h2.copyWith(fontSize: 22, color: Colors.black87),
                 ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
                   children: [
-                    Text(
-                      '\$${effectivePrice.toStringAsFixed(2)}',
-                      style: h2.copyWith(fontSize: 30),
-                    ),
-                    if (regularPrice != null)
-                      Text(
-                        '\$${regularPrice.toStringAsFixed(2)} regular',
-                        style: body.copyWith(
-                          color: Colors.black45,
-                          decoration: TextDecoration.lineThrough,
-                        ),
+                    _badge(detail.dealType.replaceAll('_', ' ')),
+                    if (detail.requiresApp) _badge('App required'),
+                    if (detail.requiresLoyalty) _badge('Rewards'),
+                    if (_isCouponImageDeal(detail)) _badge('Coupon required'),
+                    if (detail.minPurchaseAmount != null)
+                      _badge(
+                        'Min \$${detail.minPurchaseAmount!.toStringAsFixed(0)}',
                       ),
-                    const SizedBox(height: 10),
-                    Row(
-                      children: [
-                        Expanded(child: _stat('Calories', calories)),
-                        Expanded(child: _stat('Protein', protein)),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                    Row(
-                      children: [
-                        Expanded(child: _stat(r'Protein/$', proteinPerDollar)),
-                        Expanded(child: _stat('Lean protein', leanProtein)),
-                      ],
-                    ),
-                    const SizedBox(height: 14),
-                    Row(
-                      children: [
-                        _summaryPill(
-                          icon: Icons.savings_outlined,
-                          label: 'Value snapshot',
-                          value: savingsText,
-                          tint: primary,
-                        ),
-                        const SizedBox(width: 10),
-                        _summaryPill(
-                          icon: Icons.restaurant_menu_outlined,
-                          label: 'Best option',
-                          value: topOption?.optionLabel ?? 'Top ranked combo',
-                          tint: const Color(0xFF16A34A),
-                        ),
-                      ],
-                    ),
                   ],
                 ),
-              ),
-              const SizedBox(height: 18),
-              _sectionCard(
-                title: 'Before you claim',
-                subtitle: _primaryClaimSubtitle(detail),
-                children: [
-                  _actionHintRow(
-                    icon: _isSaved ? Icons.bookmark : Icons.bookmark_border,
-                    title: _isSaved ? 'Already saved' : 'Not saved yet',
-                    subtitle: _isSaved
-                        ? 'This deal is in your saved list already.'
-                        : 'Save it first if you want to come back later.',
-                  ),
-                  const SizedBox(height: 12),
-                  _actionHintRow(
-                    icon: _shareEatsEnabled
-                        ? Icons.people_alt_outlined
-                        : Icons.lock_outline,
-                    title: _shareEatsEnabled
-                        ? 'Friends can see claimed meals'
-                        : 'Claims stay private',
-                    subtitle: _shareEatsEnabled
-                        ? 'Your current settings allow claimed meals to appear in the social feed.'
-                        : 'Meal sharing is off in Settings right now.',
-                  ),
-                  if (shouldArchive) ...[
-                    const SizedBox(height: 12),
-                    _actionHintRow(
-                      icon: Icons.archive_outlined,
-                      title: 'Auto-archives after claim',
-                      subtitle:
-                          'This looks like a one-time or first-use offer, so we will hide it after you claim it.',
-                    ),
-                  ],
-                  if (_isCouponImageDeal(detail)) ...[
-                    const SizedBox(height: 12),
-                    _actionHintRow(
-                      icon: Icons.local_offer_outlined,
-                      title: couponCode == null
-                          ? 'Coupon page required'
-                          : 'Coupon $couponCode required',
-                      subtitle:
-                          'Open the official coupon page before heading out so you can show the offer at checkout.',
-                    ),
-                  ],
-                ],
-              ),
-              const SizedBox(height: 18),
-              Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      onPressed: _isActionLoading ? null : _toggleSaved,
-                      icon: Icon(
-                        _isSaved ? Icons.bookmark : Icons.bookmark_border,
-                      ),
-                      label: Text(
-                        _isSaved ? 'Saved for later' : 'Save for later',
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      onPressed: _isActionLoading
-                          ? null
-                          : _shareDealViaMessages,
-                      icon: const Icon(Icons.sms_outlined),
-                      label: const Text('Share link'),
-                    ),
+                if (detail.summary != null &&
+                    detail.summary!.trim().isNotEmpty) ...[
+                  const SizedBox(height: 14),
+                  Text(
+                    detail.summary!,
+                    style: body.copyWith(fontSize: 16, color: Colors.black54),
                   ),
                 ],
-              ),
-              const SizedBox(height: 10),
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton.icon(
-                  onPressed: _isActionLoading ? null : () => _claimDeal(detail),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: primary,
-                    foregroundColor: white,
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                  ),
-                  icon: const Icon(Icons.check_circle_outline),
-                  label: Text(_primaryClaimLabel(detail)),
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                _primaryClaimSubtitle(detail),
-                style: body.copyWith(color: Colors.black54),
-              ),
-              if (couponLandingUri != null) ...[
-                const SizedBox(height: 14),
+                const SizedBox(height: 16),
                 Container(
-                  padding: const EdgeInsets.all(14),
+                  padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFFFF7ED),
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: const Color(0xFFFED7AA)),
+                    color: const Color(0xFFF7F7F7),
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(color: const Color(0xFFE1E1E1)),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        couponCode == null
-                            ? 'Open the official coupon page first'
-                            : 'Open coupon page for $couponCode',
-                        style: body.copyWith(
-                          fontWeight: FontWeight.w700,
-                          color: Colors.black87,
-                        ),
+                        '\$${effectivePrice.toStringAsFixed(2)}',
+                        style: h2.copyWith(fontSize: 30),
                       ),
-                      const SizedBox(height: 6),
-                      Text(
-                        'This redemption depends on the official coupon surface, so we take you there directly before you claim it here.',
-                        style: body.copyWith(color: Colors.black54),
-                      ),
-                      const SizedBox(height: 10),
-                      SizedBox(
-                        width: double.infinity,
-                        child: OutlinedButton.icon(
-                          onPressed: () => _openCouponPage(detail),
-                          icon: const Icon(Icons.local_offer_outlined),
-                          label: Text(
-                            couponCode == null
-                                ? 'Open coupon page'
-                                : 'Open coupon page for $couponCode',
+                      if (regularPrice != null)
+                        Text(
+                          '\$${regularPrice.toStringAsFixed(2)} regular',
+                          style: body.copyWith(
+                            color: Colors.black45,
+                            decoration: TextDecoration.lineThrough,
                           ),
                         ),
+                      const SizedBox(height: 10),
+                      Row(
+                        children: [
+                          Expanded(child: _stat('Calories', calories)),
+                          Expanded(child: _stat('Protein', protein)),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: _stat(r'Protein/$', proteinPerDollar),
+                          ),
+                          Expanded(child: _stat('Lean protein', leanProtein)),
+                        ],
+                      ),
+                      const SizedBox(height: 14),
+                      Row(
+                        children: [
+                          _summaryPill(
+                            icon: Icons.savings_outlined,
+                            label: 'Value snapshot',
+                            value: savingsText,
+                            tint: primary,
+                          ),
+                          const SizedBox(width: 10),
+                          _summaryPill(
+                            icon: Icons.restaurant_menu_outlined,
+                            label: 'Best option',
+                            value: topOption?.optionLabel ?? 'Top ranked combo',
+                            tint: const Color(0xFF16A34A),
+                          ),
+                        ],
                       ),
                     ],
                   ),
                 ),
-              ],
-              const SizedBox(height: 18),
-              if (!_isCouponImageDeal(detail)) ...[
+                const SizedBox(height: 18),
                 _sectionCard(
-                  title: 'Redeem this deal',
-                  subtitle:
-                      'Open the most likely ordering app for this restaurant. If the app is missing, we fall back to web automatically.',
+                  title: 'Before you claim',
+                  subtitle: _primaryClaimSubtitle(detail),
                   children: [
-                    _providerOpenTile(
-                      context: context,
-                      provider: 'ubereats',
-                      title: 'Uber Eats',
-                      detail: detail,
+                    _actionHintRow(
+                      icon: _isSaved ? Icons.bookmark : Icons.bookmark_border,
+                      title: _isSaved ? 'Already saved' : 'Not saved yet',
+                      subtitle: _isSaved
+                          ? 'This deal is in your saved list already.'
+                          : 'Save it first if you want to come back later.',
                     ),
-                    _providerOpenTile(
-                      context: context,
-                      provider: 'doordash',
-                      title: 'DoorDash',
-                      detail: detail,
+                    const SizedBox(height: 12),
+                    _actionHintRow(
+                      icon: _shareEatsEnabled
+                          ? Icons.people_alt_outlined
+                          : Icons.lock_outline,
+                      title: _shareEatsEnabled
+                          ? 'Friends can see claimed meals'
+                          : 'Claims stay private',
+                      subtitle: _shareEatsEnabled
+                          ? 'Your current settings allow claimed meals to appear in the social feed.'
+                          : 'Meal sharing is off in Settings right now.',
+                    ),
+                    if (shouldArchive) ...[
+                      const SizedBox(height: 12),
+                      _actionHintRow(
+                        icon: Icons.archive_outlined,
+                        title: 'Auto-archives after claim',
+                        subtitle:
+                            'This looks like a one-time or first-use offer, so we will hide it after you claim it.',
+                      ),
+                    ],
+                    if (_isCouponImageDeal(detail)) ...[
+                      const SizedBox(height: 12),
+                      _actionHintRow(
+                        icon: Icons.local_offer_outlined,
+                        title: couponCode == null
+                            ? 'Coupon page required'
+                            : 'Coupon $couponCode required',
+                        subtitle:
+                            'Open the official coupon page before heading out so you can show the offer at checkout.',
+                      ),
+                    ],
+                  ],
+                ),
+                const SizedBox(height: 18),
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: _isActionLoading ? null : _toggleSaved,
+                        icon: Icon(
+                          _isSaved ? Icons.bookmark : Icons.bookmark_border,
+                        ),
+                        label: Text(
+                          _isSaved ? 'Saved for later' : 'Save for later',
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: _isActionLoading
+                            ? null
+                            : _shareDealViaMessages,
+                        icon: const Icon(Icons.sms_outlined),
+                        label: const Text('Share link'),
+                      ),
                     ),
                   ],
                 ),
+                const SizedBox(height: 10),
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton.icon(
+                    onPressed: _isActionLoading
+                        ? null
+                        : () => _claimDeal(detail),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: primary,
+                      foregroundColor: white,
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                    ),
+                    icon: const Icon(Icons.check_circle_outline),
+                    label: Text(_primaryClaimLabel(detail)),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  _primaryClaimSubtitle(detail),
+                  style: body.copyWith(color: Colors.black54),
+                ),
+                if (couponLandingUri != null) ...[
+                  const SizedBox(height: 14),
+                  Container(
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFFF7ED),
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: const Color(0xFFFED7AA)),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          couponCode == null
+                              ? 'Open the official coupon page first'
+                              : 'Open coupon page for $couponCode',
+                          style: body.copyWith(
+                            fontWeight: FontWeight.w700,
+                            color: Colors.black87,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          'This redemption depends on the official coupon surface, so we take you there directly before you claim it here.',
+                          style: body.copyWith(color: Colors.black54),
+                        ),
+                        const SizedBox(height: 10),
+                        SizedBox(
+                          width: double.infinity,
+                          child: OutlinedButton.icon(
+                            onPressed: () => _openCouponPage(detail),
+                            icon: const Icon(Icons.local_offer_outlined),
+                            label: Text(
+                              couponCode == null
+                                  ? 'Open coupon page'
+                                  : 'Open coupon page for $couponCode',
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 18),
+                if (!_isCouponImageDeal(detail)) ...[
+                  _sectionCard(
+                    title: 'Redeem this deal',
+                    subtitle:
+                        'Open the most likely ordering app for this restaurant. If the app is missing, we fall back to web automatically.',
+                    children: [
+                      _providerOpenTile(
+                        context: context,
+                        provider: 'ubereats',
+                        title: 'Uber Eats',
+                        detail: detail,
+                      ),
+                      _providerOpenTile(
+                        context: context,
+                        provider: 'doordash',
+                        title: 'DoorDash',
+                        detail: detail,
+                      ),
+                    ],
+                  ),
+                ],
+                const SizedBox(height: 18),
+                Text(
+                  'Evaluated options',
+                  style: body.copyWith(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 15,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'These are the menu combinations we scored for this deal so you can see where the protein and value came from.',
+                  style: body.copyWith(color: Colors.black54),
+                ),
+                const SizedBox(height: 10),
+                ...detail.options.map(_optionTile),
               ],
-              const SizedBox(height: 18),
-              Text(
-                'Evaluated options',
-                style: body.copyWith(fontWeight: FontWeight.w700, fontSize: 15),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                'These are the menu combinations we scored for this deal so you can see where the protein and value came from.',
-                style: body.copyWith(color: Colors.black54),
-              ),
-              const SizedBox(height: 10),
-              ...detail.options.map(_optionTile),
-            ],
-          );
-        },
+            );
+          },
+        ),
       ),
     );
   }

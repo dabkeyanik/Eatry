@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:food_deals/constants.dart';
 import 'package:food_deals/screens/home_screen.dart';
 import 'package:food_deals/services/api_service.dart';
+import 'package:food_deals/widgets/responsive.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Data models for preference options
@@ -30,18 +31,18 @@ class _GoalOption {
 }
 
 const _kFoodTags = [
-  _FoodTag(emoji: '🍔', label: 'Burgers',   id: 'burger'),
-  _FoodTag(emoji: '🍗', label: 'Chicken',   id: 'chicken'),
-  _FoodTag(emoji: '🌮', label: 'Tacos',     id: 'tacos'),
-  _FoodTag(emoji: '🍕', label: 'Pizza',     id: 'pizza'),
-  _FoodTag(emoji: '🌯', label: 'Wraps',     id: 'wraps'),
-  _FoodTag(emoji: '🥗', label: 'Salads',    id: 'salads'),
+  _FoodTag(emoji: '🍔', label: 'Burgers', id: 'burger'),
+  _FoodTag(emoji: '🍗', label: 'Chicken', id: 'chicken'),
+  _FoodTag(emoji: '🌮', label: 'Tacos', id: 'tacos'),
+  _FoodTag(emoji: '🍕', label: 'Pizza', id: 'pizza'),
+  _FoodTag(emoji: '🌯', label: 'Wraps', id: 'wraps'),
+  _FoodTag(emoji: '🥗', label: 'Salads', id: 'salads'),
   _FoodTag(emoji: '🥚', label: 'Breakfast', id: 'breakfast'),
-  _FoodTag(emoji: '🍟', label: 'Fries',     id: 'fries'),
-  _FoodTag(emoji: '🌭', label: 'Hot Dogs',  id: 'hotdog'),
-  _FoodTag(emoji: '🥩', label: 'Steak',     id: 'steak'),
-  _FoodTag(emoji: '🍦', label: 'Dessert',   id: 'dessert'),
-  _FoodTag(emoji: '🥤', label: 'Drinks',    id: 'drinks'),
+  _FoodTag(emoji: '🍟', label: 'Fries', id: 'fries'),
+  _FoodTag(emoji: '🌭', label: 'Hot Dogs', id: 'hotdog'),
+  _FoodTag(emoji: '🥩', label: 'Steak', id: 'steak'),
+  _FoodTag(emoji: '🍦', label: 'Dessert', id: 'dessert'),
+  _FoodTag(emoji: '🥤', label: 'Drinks', id: 'drinks'),
 ];
 
 const _kGoalOptions = [
@@ -200,9 +201,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(e.toString().replaceFirst('Exception: ', '')),
-          ),
+          SnackBar(content: Text(e.toString().replaceFirst('Exception: ', ''))),
         );
       }
     } finally {
@@ -214,86 +213,89 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Colors.white,
-      body: SafeArea(
-        child: Column(
-          children: [
-            _StepProgressBar(current: _currentPage, total: _totalPages),
-            Expanded(
-              child: PageView(
-                controller: _pageController,
-                physics: const NeverScrollableScrollPhysics(),
-                onPageChanged: (i) => setState(() => _currentPage = i),
-                children: [
-                  // ── Step 1: Username ─────────────────────────────────────
-                  _PageScaffold(
-                    title: 'Pick a username',
-                    subtitle:
-                        'This is how friends will find and recognise you.',
-                    cta: 'Continue',
-                    onCta: () {
-                      if (_validateUsername()) _animateToPage(1);
-                    },
-                    child: _UsernameField(
-                      controller: _usernameController,
-                      error: _usernameError,
-                      onSubmit: () {
+    return PhoneColumn(
+      child: Scaffold(
+        backgroundColor: Colors.white,
+        body: SafeArea(
+          child: Column(
+            children: [
+              _StepProgressBar(current: _currentPage, total: _totalPages),
+              Expanded(
+                child: PageView(
+                  controller: _pageController,
+                  physics: const NeverScrollableScrollPhysics(),
+                  onPageChanged: (i) => setState(() => _currentPage = i),
+                  children: [
+                    // ── Step 1: Username ─────────────────────────────────────
+                    _PageScaffold(
+                      title: 'Pick a username',
+                      subtitle:
+                          'This is how friends will find and recognise you.',
+                      cta: 'Continue',
+                      onCta: () {
                         if (_validateUsername()) _animateToPage(1);
                       },
+                      child: _UsernameField(
+                        controller: _usernameController,
+                        error: _usernameError,
+                        onSubmit: () {
+                          if (_validateUsername()) _animateToPage(1);
+                        },
+                      ),
                     ),
-                  ),
 
-                  // ── Step 2: Display name ──────────────────────────────────
-                  _PageScaffold(
-                    title: 'What should we\ncall you?',
-                    subtitle:
-                        'This is the name your friends will see — first name is fine.',
-                    cta: 'Continue',
-                    onCta: () => _animateToPage(2),
-                    child: _NameField(
-                      controller: _nameController,
-                      onSubmit: () => _animateToPage(2),
+                    // ── Step 2: Display name ──────────────────────────────────
+                    _PageScaffold(
+                      title: 'What should we\ncall you?',
+                      subtitle:
+                          'This is the name your friends will see — first name is fine.',
+                      cta: 'Continue',
+                      onCta: () => _animateToPage(2),
+                      child: _NameField(
+                        controller: _nameController,
+                        onSubmit: () => _animateToPage(2),
+                      ),
                     ),
-                  ),
 
-                  // ── Step 3: Food preferences ──────────────────────────────
-                  _PageScaffold(
-                    title: "What food are\nyou into?",
-                    subtitle:
-                        "Pick anything that looks good. We'll surface those deals first.",
-                    cta: _selectedFoods.isEmpty ? 'Skip for now' : 'Continue',
-                    onCta: () => _animateToPage(3),
-                    skipLabel: 'Skip',
-                    onSkip: _finish,
-                    child: _FoodGrid(
-                      selected: _selectedFoods,
-                      onToggle: (id) => setState(() =>
-                          _selectedFoods.contains(id)
+                    // ── Step 3: Food preferences ──────────────────────────────
+                    _PageScaffold(
+                      title: "What food are\nyou into?",
+                      subtitle:
+                          "Pick anything that looks good. We'll surface those deals first.",
+                      cta: _selectedFoods.isEmpty ? 'Skip for now' : 'Continue',
+                      onCta: () => _animateToPage(3),
+                      skipLabel: 'Skip',
+                      onSkip: _finish,
+                      child: _FoodGrid(
+                        selected: _selectedFoods,
+                        onToggle: (id) => setState(
+                          () => _selectedFoods.contains(id)
                               ? _selectedFoods.remove(id)
-                              : _selectedFoods.add(id)),
+                              : _selectedFoods.add(id),
+                        ),
+                      ),
                     ),
-                  ),
 
-                  // ── Step 4: Goals ────────────────────────────────────────
-                  _PageScaffold(
-                    title: "What's your\nmain goal?",
-                    subtitle:
-                        "We'll set your default feed to match. Change it anytime.",
-                    cta: "Let's go!",
-                    onCta: _finish,
-                    skipLabel: 'Skip',
-                    onSkip: _finish,
-                    isLoading: _isLoading,
-                    child: _GoalList(
-                      selectedId: _selectedGoalId,
-                      onSelect: (id) => setState(() => _selectedGoalId = id),
+                    // ── Step 4: Goals ────────────────────────────────────────
+                    _PageScaffold(
+                      title: "What's your\nmain goal?",
+                      subtitle:
+                          "We'll set your default feed to match. Change it anytime.",
+                      cta: "Let's go!",
+                      onCta: _finish,
+                      skipLabel: 'Skip',
+                      onSkip: _finish,
+                      isLoading: _isLoading,
+                      child: _GoalList(
+                        selectedId: _selectedGoalId,
+                        onSelect: (id) => setState(() => _selectedGoalId = id),
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -368,10 +370,7 @@ class _PageScaffold extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const SizedBox(height: 36),
-              Text(
-                title,
-                style: h1.copyWith(fontSize: 28, height: 1.25),
-              ),
+              Text(title, style: h1.copyWith(fontSize: 28, height: 1.25)),
               const SizedBox(height: 10),
               Text(
                 subtitle,
@@ -482,8 +481,10 @@ class _UsernameField extends StatelessWidget {
           borderSide: BorderSide(color: primary, width: 1.5),
         ),
         errorText: error,
-        contentPadding:
-            const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 16,
+          vertical: 18,
+        ),
       ),
     );
   }
@@ -520,8 +521,10 @@ class _NameField extends StatelessWidget {
           borderRadius: BorderRadius.circular(14),
           borderSide: BorderSide(color: primary, width: 1.5),
         ),
-        contentPadding:
-            const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 16,
+          vertical: 18,
+        ),
       ),
     );
   }
@@ -609,8 +612,7 @@ class _GoalList extends StatelessWidget {
           onTap: () => onSelect(goal.id),
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 180),
-            padding:
-                const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
             decoration: BoxDecoration(
               color: isOn
                   ? primary.withValues(alpha: 0.10)
@@ -651,8 +653,11 @@ class _GoalList extends StatelessWidget {
                 AnimatedOpacity(
                   opacity: isOn ? 1 : 0,
                   duration: const Duration(milliseconds: 180),
-                  child:
-                      Icon(Icons.check_circle_rounded, color: primary, size: 22),
+                  child: Icon(
+                    Icons.check_circle_rounded,
+                    color: primary,
+                    size: 22,
+                  ),
                 ),
               ],
             ),

@@ -1,6 +1,5 @@
 import 'dart:ui';
 
-import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:food_deals/routing.dart';
 import 'package:food_deals/screens/home_screen.dart';
@@ -108,48 +107,6 @@ Future<Widget> _resolveInitialScreen() async {
   }
 }
 
-/// Widest the app content is allowed to get on a desktop browser.
-///
-/// The layouts are phone-first, so letting them span a monitor stretches every
-/// row into unreadable full-width bands. This keeps a phone-shaped column.
-const double _maxContentWidth = 520;
-
-/// Centres the app in a fixed-width column on wide screens.
-///
-/// The overridden [MediaQuery] matters as much as the [SizedBox]: screens size
-/// themselves off `MediaQuery.size.width`, so without it they would lay out for
-/// the full window while being painted into a 520px column, and overflow.
-Widget _webShell(BuildContext context, Widget? child) {
-  if (child == null) {
-    return const SizedBox.shrink();
-  }
-  if (!kIsWeb) {
-    return child;
-  }
-
-  final media = MediaQuery.of(context);
-  if (media.size.width <= _maxContentWidth) {
-    return child;
-  }
-
-  return ColoredBox(
-    color: const Color(0xFFF2F2F2),
-    child: Center(
-      child: ClipRect(
-        child: SizedBox(
-          width: _maxContentWidth,
-          child: MediaQuery(
-            data: media.copyWith(
-              size: Size(_maxContentWidth, media.size.height),
-            ),
-            child: child,
-          ),
-        ),
-      ),
-    ),
-  );
-}
-
 /// Splash that resolves session + profile, then swaps in the right screen.
 class _LaunchGate extends StatefulWidget {
   const _LaunchGate();
@@ -189,7 +146,9 @@ class MyApp extends StatelessWidget {
 
     return MaterialApp(
       title: 'Eatry',
-      builder: _webShell,
+      // Width is handled per screen rather than clamped app-wide here, so the
+      // landing and auth screens can use the full window on desktop while the
+      // phone-shaped app screens stay in a PhoneColumn.
       // No `initialRoute`: Flutter web defaults it to the browser's current
       // path, which is what makes `/deals/<id>` links resolve on a cold load.
       onGenerateInitialRoutes: (initialRoute) =>
