@@ -2,6 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:food_deals/constants.dart';
 import 'package:food_deals/services/api_service.dart';
+import 'package:food_deals/theme/tokens.dart';
+import 'package:food_deals/widgets/controls.dart';
+import 'package:food_deals/widgets/responsive.dart';
+import 'package:food_deals/widgets/states.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 const _inviteLink = 'https://foodeals.app/invite';
@@ -65,8 +69,6 @@ class _MoreHubScreenState extends State<MoreHubScreen> {
   UserProfile? _profile;
   List<Friendship> _friends = const [];
   List<Friendship> _requests = const [];
-  List<SavedDeal> _savedDeals = const [];
-  List<FeedEvent> _feedEvents = const [];
 
   @override
   void initState() {
@@ -81,18 +83,13 @@ class _MoreHubScreenState extends State<MoreHubScreen> {
     });
 
     try {
+      // Saved deals and the social feed used to be fetched here too, to
+      // preview them on this page. The Saved tab shows both in full, so the
+      // hub no longer duplicates them or pays for the two calls.
       final results = await Future.wait([
         widget.apiService.getMyProfile(accessToken: widget.accessToken),
         widget.apiService.getFriends(accessToken: widget.accessToken),
         widget.apiService.getFriendRequests(accessToken: widget.accessToken),
-        widget.apiService.getSavedDeals(
-          accessToken: widget.accessToken,
-          limit: 3,
-        ),
-        widget.apiService.getSocialFeed(
-          accessToken: widget.accessToken,
-          limit: 3,
-        ),
       ]);
 
       if (!mounted) return;
@@ -101,8 +98,6 @@ class _MoreHubScreenState extends State<MoreHubScreen> {
         _profile = results[0] as UserProfile?;
         _friends = results[1] as List<Friendship>;
         _requests = results[2] as List<Friendship>;
-        _savedDeals = results[3] as List<SavedDeal>;
-        _feedEvents = results[4] as List<FeedEvent>;
       });
     } catch (e) {
       if (!mounted) return;
@@ -145,202 +140,191 @@ class _MoreHubScreenState extends State<MoreHubScreen> {
     await _copyInviteLink();
   }
 
+  /// The user's chosen ranking goal, e.g. "High Protein".
+  String? _goalLabel() {
+    final goal = _profile?.goal;
+    if (goal == null) return null;
+    for (final option in _goalOptions) {
+      if (option.id == goal) return option.label;
+    }
+    return null;
+  }
+
   String _preferencesPreview() {
     if (_profile == null) return 'Set food preferences and goals';
     final foods = _profile!.foodPreferences.take(2).join(', ');
-    String? goal;
-    for (final option in _goalOptions) {
-      if (option.id == _profile!.goal) {
-        goal = option.label;
-        break;
-      }
-    }
+    final goal = _goalLabel();
     if (foods.isEmpty && goal == null) {
       return 'Set food preferences and goals';
     }
     return [if (goal != null) goal, if (foods.isNotEmpty) foods].join(' • ');
   }
 
+  void _showInviteSheet() {
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheetContext) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.xl,
+            0,
+            AppSpacing.xl,
+            AppSpacing.xl,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Invite to Eatry', style: AppText.subhead),
+              const SizedBox(height: AppSpacing.xs),
+              Text(_inviteLink, style: AppText.caption),
+              const SizedBox(height: AppSpacing.lg),
+              Row(
+                children: [
+                  Expanded(
+                    child: PillButton(
+                      label: 'Copy link',
+                      icon: Icons.copy,
+                      onPressed: () async {
+                        Navigator.pop(sheetContext);
+                        await _copyInviteLink();
+                      },
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.md),
+                  Expanded(
+                    child: PillButton(
+                      label: 'Text invite',
+                      icon: Icons.sms_outlined,
+                      variant: PillVariant.secondary,
+                      onPressed: () async {
+                        Navigator.pop(sheetContext);
+                        await _textInviteLink();
+                      },
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final gutter = pageGutter(MediaQuery.of(context).size.width);
+    final requests = _requests.length;
+
     return Scaffold(
-      backgroundColor: const Color(0xFFF7F3FB),
+      backgroundColor: AppColors.lilac,
       body: SafeArea(
         child: RefreshIndicator(
-          color: primary,
+          color: AppColors.coral,
           onRefresh: _load,
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 18, 16, 30),
+            padding: EdgeInsets.fromLTRB(
+              gutter,
+              AppSpacing.lg,
+              gutter,
+              AppSpacing.xl,
+            ),
             children: [
-              Text(
-                'More',
-                style: h2.copyWith(fontSize: 34, color: Colors.black87),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                'Profile, friends, invites, and your app preferences.',
-                style: body.copyWith(color: Colors.black54, fontSize: 15),
-              ),
-              const SizedBox(height: 18),
-              if (_isLoading)
-                const Padding(
-                  padding: EdgeInsets.only(bottom: 12),
-                  child: LinearProgressIndicator(color: primary),
-                ),
-              if (_error != null)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 12),
-                  child: Text(_error!, style: body.copyWith(color: Colors.red)),
-                ),
-              _ProfileHero(
+              Text('⚙️ YOUR ACCOUNT', style: AppText.micro),
+              const SizedBox(height: 2),
+              Text('More', style: AppText.heading),
+              const SizedBox(height: AppSpacing.lg),
+              _ProfileCard(
                 profile: _profile,
-                requestsCount: _requests.length,
-                friendsCount: _friends.length,
-                savedCount: _savedDeals.length,
+                goalLabel: _goalLabel(),
+                isLoading: _isLoading && _profile == null,
               ),
-              const SizedBox(height: 16),
-              _SectionLabel('Account'),
-              _ActionCard(
-                icon: Icons.person_outline,
-                title: 'Edit Profile',
-                subtitle: _profile == null
-                    ? 'Set your username, display name, and bio'
-                    : '@${_profile!.username} • ${_profile!.displayName}',
-                onTap: () => _openAndRefresh(
-                  EditProfileScreen(
-                    accessToken: widget.accessToken,
-                    apiService: widget.apiService,
-                    initialProfile: _profile,
-                  ),
-                ),
-              ),
-              _ActionCard(
-                icon: Icons.tune,
-                title: 'Preferences',
-                subtitle: _preferencesPreview(),
-                onTap: () => _openAndRefresh(
-                  PreferencesScreen(
-                    accessToken: widget.accessToken,
-                    apiService: widget.apiService,
-                    initialProfile: _profile,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 12),
-              _SectionLabel('Social'),
-              _ActionCard(
-                icon: Icons.group_outlined,
-                title: 'Manage Friends',
-                subtitle: _requests.isNotEmpty
-                    ? '${_requests.length} pending request${_requests.length == 1 ? '' : 's'}'
-                    : '${_friends.length} friend${_friends.length == 1 ? '' : 's'} connected',
-                badgeText: _requests.isNotEmpty ? '${_requests.length}' : null,
-                onTap: () => _openAndRefresh(
-                  FriendsManagementScreen(
-                    accessToken: widget.accessToken,
-                    apiService: widget.apiService,
-                  ),
-                ),
-              ),
-              _ActionCard(
-                icon: Icons.link,
-                title: 'Invite Friends',
-                subtitle: 'Share a link or copy it to your clipboard',
-                onTap: () => showModalBottomSheet<void>(
-                  context: context,
-                  showDragHandle: true,
-                  builder: (context) => SafeArea(
-                    child: Padding(
-                      padding: const EdgeInsets.all(20),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Invite to FoodDeals',
-                            style: h2.copyWith(
-                              fontSize: 24,
-                              color: Colors.black87,
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                          Text(
-                            _inviteLink,
-                            style: body.copyWith(
-                              color: Colors.black54,
-                              fontSize: 15,
-                            ),
-                          ),
-                          const SizedBox(height: 16),
-                          Row(
-                            children: [
-                              Expanded(
-                                child: ElevatedButton.icon(
-                                  onPressed: () async {
-                                    Navigator.pop(context);
-                                    await _copyInviteLink();
-                                  },
-                                  style: ElevatedButton.styleFrom(
-                                    backgroundColor: primary,
-                                    foregroundColor: white,
-                                  ),
-                                  icon: const Icon(Icons.copy),
-                                  label: const Text('Copy Link'),
-                                ),
-                              ),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: OutlinedButton.icon(
-                                  onPressed: () async {
-                                    Navigator.pop(context);
-                                    await _textInviteLink();
-                                  },
-                                  icon: const Icon(Icons.sms_outlined),
-                                  label: const Text('Text Invite'),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
+              if (_error != null) ...[
+                const SizedBox(height: AppSpacing.md),
+                _LoadFailedNote(message: _error!, onRetry: _load),
+              ],
+              const SizedBox(height: AppSpacing.xl),
+              _SettingsGroup(
+                title: 'Account',
+                rows: [
+                  _SettingsRow(
+                    icon: Icons.person_outline,
+                    label: 'Edit profile',
+                    sub: _profile == null
+                        ? 'Username, display name and bio'
+                        : '@${_profile!.username} • ${_profile!.displayName}',
+                    onTap: () => _openAndRefresh(
+                      EditProfileScreen(
+                        accessToken: widget.accessToken,
+                        apiService: widget.apiService,
+                        initialProfile: _profile,
                       ),
                     ),
                   ),
-                ),
-              ),
-              const SizedBox(height: 12),
-              _SectionLabel('Saved'),
-              if (_savedDeals.isEmpty)
-                _EmptyCard(
-                  title: 'No saved deals yet',
-                  subtitle:
-                      'Bookmark a deal from the feed and it will show here.',
-                )
-              else
-                ..._savedDeals.map((deal) => _SavedDealTile(savedDeal: deal)),
-              const SizedBox(height: 12),
-              _SectionLabel('Recent Activity'),
-              if (_feedEvents.isEmpty)
-                const _EmptyCard(
-                  title: 'No social activity yet',
-                  subtitle:
-                      'When you and your friends save deals, activity will show here.',
-                )
-              else
-                ..._feedEvents.map((event) => _FeedEventTile(event: event)),
-              const SizedBox(height: 12),
-              _SectionLabel('App'),
-              _ActionCard(
-                icon: Icons.settings_outlined,
-                title: 'Settings',
-                subtitle: 'Notifications, privacy, location, and app info',
-                onTap: () => _openAndRefresh(
-                  SettingsScreen(
-                    onLogout: widget.onLogout,
-                    accessToken: widget.accessToken,
-                    apiService: widget.apiService,
+                  _SettingsRow(
+                    icon: Icons.tune,
+                    label: 'Preferences',
+                    sub: _preferencesPreview(),
+                    onTap: () => _openAndRefresh(
+                      PreferencesScreen(
+                        accessToken: widget.accessToken,
+                        apiService: widget.apiService,
+                        initialProfile: _profile,
+                      ),
+                    ),
                   ),
-                ),
+                ],
               ),
+              const SizedBox(height: AppSpacing.xl),
+              _SettingsGroup(
+                title: 'Friends',
+                rows: [
+                  _SettingsRow(
+                    icon: Icons.group_outlined,
+                    label: 'Manage friends',
+                    sub: requests > 0
+                        ? '$requests pending request${requests == 1 ? '' : 's'}'
+                        : '${_friends.length} friend${_friends.length == 1 ? '' : 's'} connected',
+                    badge: requests > 0 ? '$requests' : null,
+                    onTap: () => _openAndRefresh(
+                      FriendsManagementScreen(
+                        accessToken: widget.accessToken,
+                        apiService: widget.apiService,
+                      ),
+                    ),
+                  ),
+                  _SettingsRow(
+                    icon: Icons.link,
+                    label: 'Invite friends',
+                    sub: 'Share your invite link',
+                    onTap: _showInviteSheet,
+                  ),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.xl),
+              _SettingsGroup(
+                title: 'App',
+                rows: [
+                  _SettingsRow(
+                    icon: Icons.settings_outlined,
+                    label: 'Settings',
+                    sub: 'Notifications, privacy, location and app info',
+                    onTap: () => _openAndRefresh(
+                      SettingsScreen(
+                        onLogout: widget.onLogout,
+                        accessToken: widget.accessToken,
+                        apiService: widget.apiService,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.xl),
+              // Was buried inside Settings. Logging out is the one thing
+              // people come to a More tab looking for.
+              _LogOutButton(onLogout: widget.onLogout),
             ],
           ),
         ),
@@ -1027,91 +1011,85 @@ class _SettingsShell extends StatelessWidget {
   }
 }
 
-class _ProfileHero extends StatelessWidget {
-  const _ProfileHero({
+/// Who you are signed in as, and what the app is ranking for you.
+///
+/// Was a peach gradient panel with three count pills — friends, requests,
+/// saved — which turned an identity card into a scoreboard. The counts now sit
+/// on the rows they belong to.
+class _ProfileCard extends StatelessWidget {
+  const _ProfileCard({
     required this.profile,
-    required this.requestsCount,
-    required this.friendsCount,
-    required this.savedCount,
+    required this.goalLabel,
+    required this.isLoading,
   });
 
   final UserProfile? profile;
-  final int requestsCount;
-  final int friendsCount;
-  final int savedCount;
+  final String? goalLabel;
+  final bool isLoading;
 
   @override
   Widget build(BuildContext context) {
     final displayName = profile?.displayName.isNotEmpty == true
         ? profile!.displayName
         : 'Finish your profile';
-    String? goalLabel;
-    if (profile?.goal != null) {
-      for (final option in _goalOptions) {
-        if (option.id == profile!.goal) {
-          goalLabel = option.label;
-          break;
-        }
-      }
-    }
     final subtitle = profile == null
-        ? 'Add your username and preferences to personalize your app.'
-        : '@${profile!.username}${goalLabel != null && goalLabel.isNotEmpty ? ' • $goalLabel' : ''}';
+        ? 'Add a username and preferences to personalise your deals.'
+        : '@${profile!.username}${goalLabel == null ? '' : ' • $goalLabel mode'}';
 
     return Container(
-      padding: const EdgeInsets.all(18),
+      padding: const EdgeInsets.all(AppSpacing.lg),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFFFFC5B0), Color(0xFFF8A17D)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(24),
+        color: AppColors.surface,
+        borderRadius: AppRadius.cardBorder,
+        border: Border.all(color: AppColors.hairline),
+        boxShadow: AppShadows.card,
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Row(
         children: [
-          Row(
-            children: [
-              CircleAvatar(
-                radius: 28,
-                backgroundColor: white.withValues(alpha: 0.85),
-                child: Text(
-                  (displayName.isNotEmpty ? displayName[0] : 'F').toUpperCase(),
-                  style: h2.copyWith(fontSize: 24),
-                ),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      displayName,
-                      style: h2.copyWith(fontSize: 24, color: Colors.black87),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      subtitle,
-                      style: body.copyWith(
-                        color: Colors.black87.withValues(alpha: 0.7),
-                        fontSize: 14,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
+          Container(
+            width: 56,
+            height: 56,
+            decoration: const BoxDecoration(
+              color: AppColors.coral,
+              shape: BoxShape.circle,
+            ),
+            alignment: Alignment.center,
+            child: Text(
+              displayName[0].toUpperCase(),
+              style: AppText.heading.copyWith(color: Colors.white),
+            ),
           ),
-          const SizedBox(height: 16),
-          Row(
-            children: [
-              _StatPill(label: 'Friends', value: '$friendsCount'),
-              const SizedBox(width: 10),
-              _StatPill(label: 'Requests', value: '$requestsCount'),
-              const SizedBox(width: 10),
-              _StatPill(label: 'Saved', value: '$savedCount'),
-            ],
+          const SizedBox(width: AppSpacing.lg),
+          Expanded(
+            child: isLoading
+                ? const Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      SkeletonBox(width: 140, height: 16),
+                      SizedBox(height: AppSpacing.sm),
+                      SkeletonBox(width: 180, height: 12),
+                    ],
+                  )
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        displayName,
+                        style: AppText.subhead,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        subtitle,
+                        style: AppText.caption,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
+                  ),
           ),
         ],
       ),
@@ -1119,90 +1097,194 @@ class _ProfileHero extends StatelessWidget {
   }
 }
 
-class _ActionCard extends StatelessWidget {
-  const _ActionCard({
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-    required this.onTap,
-    this.badgeText,
-  });
+/// A titled group of settings rows on one white card.
+class _SettingsGroup extends StatelessWidget {
+  const _SettingsGroup({required this.title, required this.rows});
 
-  final IconData icon;
   final String title;
-  final String subtitle;
-  final VoidCallback onTap;
-  final String? badgeText;
+  final List<Widget> rows;
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: Material(
-        color: white,
-        borderRadius: BorderRadius.circular(18),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(18),
-          onTap: onTap,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(left: AppSpacing.xs),
+          child: Text(title.toUpperCase(), style: AppText.micro),
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        ClipRRect(
+          borderRadius: AppRadius.blockBorder,
           child: Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: textfieldColor, width: 1.2),
-            ),
-            child: Row(
+            color: AppColors.surface,
+            child: Column(
               children: [
-                Container(
-                  width: 44,
-                  height: 44,
-                  decoration: BoxDecoration(
-                    color: textfieldColor.withValues(alpha: 0.45),
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  child: Icon(icon, color: primary),
-                ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        title,
-                        style: body.copyWith(
-                          fontWeight: FontWeight.w700,
-                          fontSize: 16,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        subtitle,
-                        style: body.copyWith(color: Colors.black54),
-                      ),
-                    ],
-                  ),
-                ),
-                if (badgeText != null)
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 6,
-                    ),
-                    decoration: BoxDecoration(
-                      color: primary,
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                    child: Text(
-                      badgeText!,
-                      style: body.copyWith(
-                        color: white,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                const SizedBox(width: 8),
-                const Icon(Icons.chevron_right, color: Colors.black45),
+                for (var i = 0; i < rows.length; i++) ...[
+                  if (i > 0)
+                    const Divider(height: 1, indent: 56, color: Color(0x0F000000)),
+                  rows[i],
+                ],
               ],
             ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// One tappable line inside a [_SettingsGroup].
+class _SettingsRow extends StatelessWidget {
+  const _SettingsRow({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+    this.sub,
+    this.badge,
+  });
+
+  final IconData icon;
+  final String label;
+  final String? sub;
+
+  /// A count worth interrupting for — pending friend requests.
+  final String? badge;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.lg,
+          vertical: 14,
+        ),
+        child: Row(
+          children: [
+            Icon(icon, size: 18, color: AppColors.coral),
+            const SizedBox(width: AppSpacing.md),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(label, style: AppText.bodyStrong),
+                  if (sub != null) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      sub!,
+                      style: AppText.caption,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            if (badge != null) ...[
+              const SizedBox(width: AppSpacing.sm),
+              Container(
+                width: 20,
+                height: 20,
+                decoration: const BoxDecoration(
+                  color: AppColors.coral,
+                  shape: BoxShape.circle,
+                ),
+                alignment: Alignment.center,
+                child: Text(
+                  badge!,
+                  style: AppText.micro.copyWith(
+                    color: Colors.white,
+                    letterSpacing: 0,
+                  ),
+                ),
+              ),
+            ],
+            const SizedBox(width: AppSpacing.sm),
+            const Icon(
+              Icons.chevron_right,
+              size: 18,
+              color: AppColors.inkFaint,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The profile call failed. The rows below still work, so this is a note
+/// rather than a full-page error.
+class _LoadFailedNote extends StatelessWidget {
+  const _LoadFailedNote({required this.message, required this.onRetry});
+
+  final String message;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.lg,
+        AppSpacing.sm,
+        AppSpacing.sm,
+        AppSpacing.sm,
+      ),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: AppRadius.blockBorder,
+        border: Border.all(color: AppColors.hairline),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              "Couldn't load your profile: $message",
+              style: AppText.caption,
+            ),
+          ),
+          TextButton(onPressed: onRetry, child: const Text('Retry')),
+        ],
+      ),
+    );
+  }
+}
+
+class _LogOutButton extends StatelessWidget {
+  const _LogOutButton({required this.onLogout});
+
+  final Future<void> Function() onLogout;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: const Color(0xFFFFF0F0),
+      borderRadius: AppRadius.pill,
+      child: InkWell(
+        onTap: onLogout,
+        borderRadius: AppRadius.pill,
+        child: Container(
+          height: 52,
+          alignment: Alignment.center,
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const Icon(
+                Icons.logout,
+                size: 16,
+                color: AppColors.destructive,
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              Text(
+                'Log Out',
+                style: AppText.bodyStrong.copyWith(
+                  color: AppColors.destructive,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
           ),
         ),
       ),
@@ -1210,6 +1292,7 @@ class _ActionCard extends StatelessWidget {
   }
 }
 
+/// Heading above a list, on the friends screen.
 class _SectionLabel extends StatelessWidget {
   const _SectionLabel(this.label);
 
@@ -1218,46 +1301,8 @@ class _SectionLabel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(4, 0, 0, 10),
-      child: Text(
-        label,
-        style: body.copyWith(
-          color: Colors.black54,
-          fontWeight: FontWeight.w700,
-          fontSize: 13,
-          letterSpacing: 0.3,
-        ),
-      ),
-    );
-  }
-}
-
-class _StatPill extends StatelessWidget {
-  const _StatPill({required this.label, required this.value});
-
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    return Expanded(
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
-        decoration: BoxDecoration(
-          color: white.withValues(alpha: 0.82),
-          borderRadius: BorderRadius.circular(16),
-        ),
-        child: Column(
-          children: [
-            Text(
-              value,
-              style: h2.copyWith(fontSize: 18, color: Colors.black87),
-            ),
-            const SizedBox(height: 2),
-            Text(label, style: body.copyWith(color: Colors.black54)),
-          ],
-        ),
-      ),
+      padding: const EdgeInsets.fromLTRB(AppSpacing.xs, 0, 0, AppSpacing.sm),
+      child: Text(label.toUpperCase(), style: AppText.micro),
     );
   }
 }
@@ -1467,81 +1512,6 @@ class _FriendRequestTile extends StatelessWidget {
   }
 }
 
-class _SavedDealTile extends StatelessWidget {
-  const _SavedDealTile({required this.savedDeal});
-
-  final SavedDeal savedDeal;
-
-  String _brandLabel() {
-    if (savedDeal.brandName.trim().isNotEmpty) {
-      return savedDeal.brandName.trim();
-    }
-    if (savedDeal.brandSlug.trim().isEmpty) {
-      return 'Brand unavailable';
-    }
-    return savedDeal.brandSlug
-        .trim()
-        .replaceAll('_', ' ')
-        .split(' ')
-        .where((part) => part.isNotEmpty)
-        .map((part) => '${part[0].toUpperCase()}${part.substring(1)}')
-        .join(' ');
-  }
-
-  String _titleLabel(String brandLabel) {
-    if (savedDeal.dealTitle.trim().isNotEmpty) {
-      return savedDeal.dealTitle.trim();
-    }
-    if (brandLabel.isNotEmpty && brandLabel != 'Brand unavailable') {
-      return '$brandLabel deal';
-    }
-    return 'Saved deal #${savedDeal.dealId}';
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final brandLabel = _brandLabel();
-    final titleLabel = _titleLabel(brandLabel);
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: _FormCard(
-        child: Row(
-          children: [
-            Container(
-              width: 42,
-              height: 42,
-              decoration: BoxDecoration(
-                color: textfieldColor.withValues(alpha: 0.5),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: const Icon(Icons.bookmark, color: primary),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    titleLabel,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: body.copyWith(
-                      fontWeight: FontWeight.w700,
-                      fontSize: 15,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(brandLabel, style: body.copyWith(color: Colors.black54)),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
 class _EmptyCard extends StatelessWidget {
   const _EmptyCard({required this.title, required this.subtitle});
 
@@ -1561,67 +1531,6 @@ class _EmptyCard extends StatelessWidget {
           const SizedBox(height: 4),
           Text(subtitle, style: body.copyWith(color: Colors.black54)),
         ],
-      ),
-    );
-  }
-}
-
-class _FeedEventTile extends StatelessWidget {
-  const _FeedEventTile({required this.event});
-
-  final FeedEvent event;
-
-  String _description() {
-    switch (event.eventType) {
-      case 'saved_deal':
-        return 'saved ${event.dealTitle ?? 'a deal'}';
-      case 'sent_friend_request':
-        return 'sent a friend request to @${event.targetUsername ?? 'someone'}';
-      case 'accepted_friend_request':
-        return 'became friends with @${event.targetUsername ?? 'someone'}';
-      default:
-        return event.eventType.replaceAll('_', ' ');
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: _FormCard(
-        child: Row(
-          children: [
-            CircleAvatar(
-              backgroundColor: textfieldColor,
-              child: Text(
-                (event.actorDisplayName.isNotEmpty
-                        ? event.actorDisplayName[0]
-                        : event.actorUsername[0])
-                    .toUpperCase(),
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    event.actorDisplayName,
-                    style: body.copyWith(
-                      fontWeight: FontWeight.w700,
-                      fontSize: 15,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    _description(),
-                    style: body.copyWith(color: Colors.black54),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
       ),
     );
   }

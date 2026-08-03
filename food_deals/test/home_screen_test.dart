@@ -118,11 +118,11 @@ void main() {
       await tester.tap(find.text('More'));
       await tester.pumpAndSettle();
 
-      expect(find.text('More'), findsWidgets);
-      expect(
-        find.text('Profile, friends, invites, and your app preferences.'),
-        findsOneWidget,
-      );
+      // The hub's grouped settings list, and who it says you are signed in as.
+      expect(find.text('Aadit'), findsOneWidget);
+      expect(find.text('ACCOUNT'), findsOneWidget);
+      expect(find.text('Edit profile'), findsOneWidget);
+      expect(find.text('Log Out'), findsOneWidget);
     });
 
     testWidgets('ranking mode stays in sync with map sheet sort labels', (
