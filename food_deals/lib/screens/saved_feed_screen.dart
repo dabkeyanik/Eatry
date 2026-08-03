@@ -1,6 +1,55 @@
 import 'package:flutter/material.dart';
-import 'package:food_deals/constants.dart';
-import 'package:food_deals/services/api_service.dart';
+
+import '../services/api_service.dart';
+import '../theme/tokens.dart';
+import '../widgets/controls.dart';
+import '../widgets/responsive.dart';
+import '../widgets/states.dart';
+import 'deal_link_screen.dart';
+
+/// The four things a signed-in user has accumulated.
+///
+/// Claimed and Archived used to be folded into one "Activity" segment, which
+/// put a friend's dinner and your own receipt in the same column. They are
+/// separate lists in the design, and separate here.
+enum _LibraryTab {
+  saved(
+    'Saved',
+    emoji: '🔖',
+    emptyTitle: 'No saved deals yet',
+    emptySubtitle: 'Tap the bookmark on any deal to keep it here.',
+  ),
+  activity(
+    'Activity',
+    emoji: '👥',
+    emptyTitle: 'No friends activity',
+    emptySubtitle: 'Add friends to see what they have been claiming.',
+  ),
+  claimed(
+    'Claimed',
+    emoji: '✅',
+    emptyTitle: 'No claimed meals yet',
+    emptySubtitle: 'Claim a deal and it will show up here.',
+  ),
+  archived(
+    'Archived',
+    emoji: '📦',
+    emptyTitle: 'Nothing archived',
+    emptySubtitle: 'Claimed one-time deals get filed here for reference.',
+  );
+
+  const _LibraryTab(
+    this.label, {
+    required this.emoji,
+    required this.emptyTitle,
+    required this.emptySubtitle,
+  });
+
+  final String label;
+  final String emoji;
+  final String emptyTitle;
+  final String emptySubtitle;
+}
 
 class SavedFeedScreen extends StatefulWidget {
   const SavedFeedScreen({
@@ -21,11 +70,11 @@ class SavedFeedScreen extends StatefulWidget {
 class _SavedFeedScreenState extends State<SavedFeedScreen> {
   bool _isLoading = true;
   String? _error;
-  int _selectedSegment = 0;
+  _LibraryTab _tab = _LibraryTab.saved;
   List<SavedDeal> _savedDeals = const [];
   List<FeedEvent> _feedEvents = const [];
   List<ClaimedDeal> _claimedDeals = const [];
-  Set<String> _archivedDealIds = const {};
+  List<ArchivedDeal> _archivedDeals = const [];
 
   @override
   void initState() {
@@ -61,9 +110,7 @@ class _SavedFeedScreenState extends State<SavedFeedScreen> {
         _savedDeals = results[0] as List<SavedDeal>;
         _feedEvents = results[1] as List<FeedEvent>;
         _claimedDeals = results[2] as List<ClaimedDeal>;
-        _archivedDealIds = (results[3] as List<ArchivedDeal>)
-            .map((deal) => deal.dealId.toString())
-            .toSet();
+        _archivedDeals = results[3] as List<ArchivedDeal>;
       });
     } catch (e) {
       if (!mounted) return;
@@ -75,6 +122,35 @@ class _SavedFeedScreenState extends State<SavedFeedScreen> {
         setState(() => _isLoading = false);
       }
     }
+  }
+
+  /// Saved deals that have not since been archived.
+  ///
+  /// Claiming a one-time deal archives it, and a spent coupon sitting at the
+  /// top of Saved is noise. It stays reachable on the Archived tab.
+  List<SavedDeal> get _visibleSavedDeals {
+    final archivedIds = _archivedDeals.map((deal) => deal.dealId).toSet();
+    return _savedDeals
+        .where((deal) => !archivedIds.contains(deal.dealId))
+        .toList();
+  }
+
+  bool get _hasAnyData =>
+      _savedDeals.isNotEmpty ||
+      _feedEvents.isNotEmpty ||
+      _claimedDeals.isNotEmpty ||
+      _archivedDeals.isNotEmpty;
+
+  Future<void> _openDeal(int dealId) async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) =>
+            DealLinkScreen(dealId: '$dealId', apiService: widget.apiService),
+      ),
+    );
+    if (!mounted) return;
+    // Saving or claiming from the detail screen changes these lists.
+    await _load();
   }
 
   Future<void> _removeSavedDeal(SavedDeal deal) async {
@@ -119,7 +195,7 @@ class _SavedFeedScreenState extends State<SavedFeedScreen> {
 
   String _compactDate(DateTime? dateTime) {
     if (dateTime == null) {
-      return 'Recently';
+      return 'recently';
     }
     final local = dateTime.toLocal();
     final now = DateTime.now();
@@ -127,10 +203,10 @@ class _SavedFeedScreenState extends State<SavedFeedScreen> {
     final date = DateTime(local.year, local.month, local.day);
     final diff = today.difference(date).inDays;
     if (diff == 0) {
-      return 'Today';
+      return 'today';
     }
     if (diff == 1) {
-      return 'Yesterday';
+      return 'yesterday';
     }
 
     const months = [
@@ -147,7 +223,7 @@ class _SavedFeedScreenState extends State<SavedFeedScreen> {
       'Nov',
       'Dec',
     ];
-    return '${months[local.month - 1]} ${local.day}';
+    return 'on ${months[local.month - 1]} ${local.day}';
   }
 
   String _fallbackTitle({
@@ -182,52 +258,6 @@ class _SavedFeedScreenState extends State<SavedFeedScreen> {
         .where((part) => part.isNotEmpty)
         .map((part) => '${part[0].toUpperCase()}${part.substring(1)}')
         .join(' ');
-  }
-
-  Widget _summaryCard({
-    required IconData icon,
-    required String label,
-    required int value,
-    required Color tint,
-  }) {
-    return Expanded(
-      child: Container(
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: white,
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: textfieldColor, width: 1.2),
-        ),
-        child: Row(
-          children: [
-            Container(
-              width: 42,
-              height: 42,
-              decoration: BoxDecoration(
-                color: tint.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(14),
-              ),
-              alignment: Alignment.center,
-              child: Icon(icon, color: tint),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    '$value',
-                    style: h2.copyWith(fontSize: 22, color: Colors.black87),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(label, style: body.copyWith(color: Colors.black54)),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
   }
 
   String _initialsForName(String name) {
@@ -265,230 +295,47 @@ class _SavedFeedScreenState extends State<SavedFeedScreen> {
   Color _eventTint(String eventType) {
     switch (eventType) {
       case 'saved_deal':
-        return primary;
+        return AppColors.coral;
       case 'shared_deal':
-        return const Color(0xFF2563EB);
+        return AppColors.blue;
       case 'claimed_deal':
       case 'ate_deal':
-        return Colors.green;
+        return AppColors.green;
       case 'became_friends':
-        return const Color(0xFF7C3AED);
+        return AppColors.amber;
       default:
-        return Colors.black54;
+        return AppColors.inkTertiary;
     }
-  }
-
-  Widget _metaPill({
-    required String label,
-    required Color tint,
-    IconData? icon,
-  }) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: BoxDecoration(
-        color: tint.withValues(alpha: 0.10),
-        borderRadius: BorderRadius.circular(999),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (icon != null) ...[
-            Icon(icon, size: 14, color: tint),
-            const SizedBox(width: 6),
-          ],
-          Text(
-            label,
-            style: body.copyWith(
-              color: tint,
-              fontWeight: FontWeight.w700,
-              fontSize: 13,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _activityPulseCard() {
-    final sharedClaims = _claimedDeals
-        .where((claim) => claim.sharedWithFriends)
-        .length;
-    return Container(
-      margin: const EdgeInsets.only(bottom: 16),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: white,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: textfieldColor, width: 1.2),
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(
-              'Your activity is looking solid. ${_claimedDeals.length} claimed meals, $sharedClaims shared to the feed, and ${_feedEvents.length} friend updates.',
-              style: body.copyWith(
-                color: Colors.black87,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ),
-          const SizedBox(width: 12),
-          Container(
-            width: 42,
-            height: 42,
-            decoration: BoxDecoration(
-              color: primary.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(14),
-            ),
-            alignment: Alignment.center,
-            child: const Icon(Icons.insights_rounded, color: primary),
-          ),
-        ],
-      ),
-    );
   }
 
   @override
   Widget build(BuildContext context) {
-    final visibleSavedDeals = _savedDeals
-        .where((deal) => !_archivedDealIds.contains(deal.dealId.toString()))
-        .toList();
-    final hiddenArchivedCount = _savedDeals.length - visibleSavedDeals.length;
+    final gutter = pageGutter(MediaQuery.of(context).size.width);
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF7F3FB),
+      backgroundColor: AppColors.lilac,
       body: SafeArea(
         child: RefreshIndicator(
-          color: primary,
+          color: AppColors.coral,
           onRefresh: _load,
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 18, 16, 30),
+            padding: EdgeInsets.fromLTRB(
+              gutter,
+              AppSpacing.lg,
+              gutter,
+              AppSpacing.xl,
+            ),
             children: [
-              Text(
-                'Saved',
-                style: h2.copyWith(fontSize: 34, color: Colors.black87),
+              _header(),
+              const SizedBox(height: AppSpacing.lg),
+              ChipTabs(
+                labels: [for (final tab in _LibraryTab.values) tab.label],
+                selectedIndex: _tab.index,
+                onChanged: (index) =>
+                    setState(() => _tab = _LibraryTab.values[index]),
               ),
-              const SizedBox(height: 6),
-              Text(
-                'Keep deals for later and track what you and your friends have been eating.',
-                style: body.copyWith(color: Colors.black54, fontSize: 15),
-              ),
-              const SizedBox(height: 16),
-              Row(
-                children: [
-                  _summaryCard(
-                    icon: Icons.bookmark_rounded,
-                    label: 'Saved now',
-                    value: visibleSavedDeals.length,
-                    tint: primary,
-                  ),
-                  const SizedBox(width: 12),
-                  _summaryCard(
-                    icon: Icons.restaurant_rounded,
-                    label: 'Claimed meals',
-                    value: _claimedDeals.length,
-                    tint: Colors.green,
-                  ),
-                ],
-              ),
-              if (hiddenArchivedCount > 0) ...[
-                const SizedBox(height: 12),
-                Container(
-                  padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFFFF7ED),
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: const Color(0xFFFED7AA)),
-                  ),
-                  child: Row(
-                    children: [
-                      const Icon(
-                        Icons.archive_outlined,
-                        color: Color(0xFFEA580C),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Text(
-                          '$hiddenArchivedCount claimed one-time ${hiddenArchivedCount == 1 ? 'deal is' : 'deals are'} hidden from Saved.',
-                          style: body.copyWith(
-                            color: Colors.black87,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-              const SizedBox(height: 16),
-              SegmentedButton<int>(
-                segments: const [
-                  ButtonSegment<int>(
-                    value: 0,
-                    label: Text('Saved'),
-                    icon: Icon(Icons.bookmark_border),
-                  ),
-                  ButtonSegment<int>(
-                    value: 1,
-                    label: Text('Activity'),
-                    icon: Icon(Icons.dynamic_feed_outlined),
-                  ),
-                ],
-                selected: {_selectedSegment},
-                onSelectionChanged: (selection) {
-                  setState(() => _selectedSegment = selection.first);
-                },
-                style: ButtonStyle(
-                  backgroundColor: WidgetStateProperty.resolveWith((states) {
-                    if (states.contains(WidgetState.selected)) {
-                      return primary.withValues(alpha: 0.18);
-                    }
-                    return white;
-                  }),
-                ),
-              ),
-              const SizedBox(height: 16),
-              if (_isLoading)
-                const Padding(
-                  padding: EdgeInsets.only(bottom: 12),
-                  child: LinearProgressIndicator(color: primary),
-                ),
-              if (_error != null)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 12),
-                  child: Text(_error!, style: body.copyWith(color: Colors.red)),
-                ),
-              if (_selectedSegment == 0) ...[
-                _sectionLabel(
-                  visibleSavedDeals.isEmpty
-                      ? 'Saved for later'
-                      : 'Saved for later · ${visibleSavedDeals.length}',
-                ),
-                if (visibleSavedDeals.isEmpty)
-                  _emptyCard(
-                    'No saved deals yet',
-                    'Tap Save on a deal and it will show up here.',
-                    icon: Icons.bookmark_border,
-                  )
-                else
-                  ...visibleSavedDeals.map((deal) => _savedDealCard(deal)),
-              ] else ...[
-                _activityPulseCard(),
-                if (_claimedDeals.isNotEmpty) ...[
-                  _sectionLabel('Recently claimed · ${_claimedDeals.length}'),
-                  ..._claimedDeals.map(_claimedDealCard),
-                  const SizedBox(height: 12),
-                ],
-                _sectionLabel('Friends activity · ${_feedEvents.length}'),
-                if (_feedEvents.isEmpty)
-                  _emptyCard(
-                    'No social activity yet',
-                    'Saved deals and future claimed meals will show here.',
-                    icon: Icons.dynamic_feed_outlined,
-                  )
-                else
-                  ..._feedEvents.map(_feedEventCard),
-              ],
+              const SizedBox(height: AppSpacing.lg),
+              ..._tabContent(),
             ],
           ),
         ),
@@ -496,196 +343,137 @@ class _SavedFeedScreenState extends State<SavedFeedScreen> {
     );
   }
 
-  Widget _sectionLabel(String text) {
+  Widget _header() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text('🔖 YOUR LIBRARY', style: AppText.micro),
+        const SizedBox(height: 2),
+        Text('Saved', style: AppText.heading),
+      ],
+    );
+  }
+
+  List<Widget> _tabContent() {
+    // Only the first load blocks: a refresh keeps the current list on screen
+    // rather than replacing a populated tab with skeletons.
+    if (_isLoading && !_hasAnyData) {
+      return const [
+        CardGrid(
+          children: [SkeletonDealCard(), SkeletonDealCard(), SkeletonDealCard()],
+        ),
+      ];
+    }
+
+    if (_error != null && !_hasAnyData) {
+      return [
+        Padding(
+          padding: const EdgeInsets.only(top: AppSpacing.xl),
+          child: ErrorState(message: _error!, onRetry: _load),
+        ),
+      ];
+    }
+
+    return switch (_tab) {
+      _LibraryTab.saved => _savedTab(),
+      _LibraryTab.activity => _activityTab(),
+      _LibraryTab.claimed => _claimedTab(),
+      _LibraryTab.archived => _archivedTab(),
+    };
+  }
+
+  List<Widget> _savedTab() {
+    final visible = _visibleSavedDeals;
+    final hidden = _savedDeals.length - visible.length;
+
+    return [
+      if (visible.isNotEmpty) ...[
+        _countLine(visible.length, 'saved deal', 'saved deals'),
+        const SizedBox(height: AppSpacing.md),
+      ],
+      if (hidden > 0) ...[
+        _archivedNote(hidden),
+        const SizedBox(height: AppSpacing.md),
+      ],
+      if (visible.isEmpty)
+        _emptyFor(_LibraryTab.saved)
+      else
+        CardGrid(children: [for (final deal in visible) _savedCard(deal)]),
+    ];
+  }
+
+  List<Widget> _activityTab() {
+    if (_feedEvents.isEmpty) return [_emptyFor(_LibraryTab.activity)];
+
+    return [
+      _countLine(_feedEvents.length, 'friend update', 'friend updates'),
+      const SizedBox(height: AppSpacing.md),
+      CardGrid(children: [for (final event in _feedEvents) _feedCard(event)]),
+    ];
+  }
+
+  List<Widget> _claimedTab() {
+    if (_claimedDeals.isEmpty) return [_emptyFor(_LibraryTab.claimed)];
+
+    return [
+      _countLine(_claimedDeals.length, 'claimed meal', 'claimed meals'),
+      const SizedBox(height: AppSpacing.md),
+      CardGrid(children: [for (final claim in _claimedDeals) _claimedCard(claim)]),
+    ];
+  }
+
+  List<Widget> _archivedTab() {
+    if (_archivedDeals.isEmpty) return [_emptyFor(_LibraryTab.archived)];
+
+    return [
+      _countLine(_archivedDeals.length, 'archived deal', 'archived deals'),
+      const SizedBox(height: AppSpacing.md),
+      CardGrid(children: [for (final deal in _archivedDeals) _archivedCard(deal)]),
+    ];
+  }
+
+  /// States what the list below is, the way the search screen's results header
+  /// does.
+  Widget _countLine(int count, String singular, String plural) {
+    return Text(
+      '$count ${count == 1 ? singular : plural}',
+      style: AppText.caption,
+    );
+  }
+
+  Widget _emptyFor(_LibraryTab tab) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: Text(
-        text,
-        style: h2.copyWith(fontSize: 22, color: Colors.black87),
+      padding: const EdgeInsets.only(top: AppSpacing.xl),
+      child: EmptyState(
+        emoji: tab.emoji,
+        title: tab.emptyTitle,
+        subtitle: tab.emptySubtitle,
       ),
     );
   }
 
-  Widget _emptyCard(String title, String subtitle, {required IconData icon}) {
+  Widget _archivedNote(int count) {
     return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: white,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: textfieldColor, width: 1.2),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            width: 42,
-            height: 42,
-            decoration: BoxDecoration(
-              color: primary.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(14),
-            ),
-            alignment: Alignment.center,
-            child: Icon(icon, color: primary),
-          ),
-          const SizedBox(height: 12),
-          Text(title, style: body.copyWith(fontWeight: FontWeight.w800)),
-          const SizedBox(height: 6),
-          Text(subtitle, style: body.copyWith(color: Colors.black54)),
-        ],
-      ),
-    );
-  }
-
-  Widget _savedDealCard(SavedDeal deal) {
-    final brandLabel = _fallbackBrand(deal.brandName, deal.brandSlug);
-    final titleLabel = _fallbackTitle(
-      title: deal.dealTitle,
-      brandName: brandLabel,
-      dealId: deal.dealId,
-      fallbackPrefix: 'deal',
-    );
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: white,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: textfieldColor, width: 1.2),
+      padding: const EdgeInsets.all(AppSpacing.md),
+      decoration: const BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: AppRadius.blockBorder,
       ),
       child: Row(
         children: [
-          Container(
-            width: 52,
-            height: 52,
-            decoration: BoxDecoration(
-              color: primary.withValues(alpha: 0.15),
-              borderRadius: BorderRadius.circular(14),
-            ),
-            child: const Icon(Icons.bookmark, color: primary),
+          const Icon(
+            Icons.inventory_2_outlined,
+            size: 16,
+            color: AppColors.inkTertiary,
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: AppSpacing.sm),
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  brandLabel,
-                  style: body.copyWith(
-                    color: Colors.black54,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  titleLabel,
-                  style: h2.copyWith(fontSize: 18, color: Colors.black87),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  'Saved ${_compactDate(deal.savedAt)}',
-                  style: body.copyWith(color: Colors.black54),
-                ),
-              ],
-            ),
-          ),
-          IconButton(
-            tooltip: 'Remove from saved',
-            onPressed: () => _removeSavedDeal(deal),
-            icon: const Icon(Icons.bookmark_remove_outlined),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _claimedDealCard(ClaimedDeal claim) {
-    final ratingText = claim.rating == null ? 'No rating' : '${claim.rating}/5';
-    final brandLabel = _fallbackBrand(claim.brandName, claim.brandSlug);
-    final titleLabel = _fallbackTitle(
-      title: claim.dealTitle,
-      brandName: brandLabel,
-      dealId: claim.dealId,
-      fallbackPrefix: 'deal',
-    );
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: white,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: textfieldColor, width: 1.2),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 46,
-            height: 46,
-            decoration: BoxDecoration(
-              color: const Color(0xFFEFFCF3),
-              borderRadius: BorderRadius.circular(14),
-            ),
-            child: const Icon(Icons.restaurant_rounded, color: Colors.green),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        brandLabel,
-                        style: body.copyWith(
-                          color: Colors.black54,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                    Text(
-                      _compactDate(claim.claimedAt),
-                      style: body.copyWith(color: Colors.black45, fontSize: 13),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  titleLabel,
-                  style: body.copyWith(
-                    color: Colors.black87,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    _metaPill(
-                      label: ratingText,
-                      tint: const Color(0xFFF59E0B),
-                      icon: Icons.star_rounded,
-                    ),
-                    _metaPill(
-                      label: claim.sharedWithFriends
-                          ? 'Shared to feed'
-                          : 'Private',
-                      tint: claim.sharedWithFriends
-                          ? const Color(0xFF2563EB)
-                          : Colors.black54,
-                      icon: claim.sharedWithFriends
-                          ? Icons.people_alt_rounded
-                          : Icons.lock_outline,
-                    ),
-                    if (claim.archivedAt != null)
-                      _metaPill(
-                        label: 'Archived',
-                        tint: const Color(0xFFEA580C),
-                        icon: Icons.archive_outlined,
-                      ),
-                  ],
-                ),
-              ],
+            child: Text(
+              count == 1
+                  ? '1 claimed deal moved to Archived.'
+                  : '$count claimed deals moved to Archived.',
+              style: AppText.caption,
             ),
           ),
         ],
@@ -693,121 +481,326 @@ class _SavedFeedScreenState extends State<SavedFeedScreen> {
     );
   }
 
-  Widget _feedEventCard(FeedEvent event) {
+  Widget _savedCard(SavedDeal deal) {
+    final brand = _fallbackBrand(deal.brandName, deal.brandSlug);
+
+    return _LibraryCard(
+      icon: Icons.bookmark_rounded,
+      tint: AppColors.coral,
+      brand: brand,
+      title: _fallbackTitle(
+        title: deal.dealTitle,
+        brandName: brand,
+        dealId: deal.dealId,
+        fallbackPrefix: 'deal',
+      ),
+      meta: 'Saved ${_compactDate(deal.savedAt)}',
+      onTap: () => _openDeal(deal.dealId),
+      trailing: IconButton(
+        tooltip: 'Remove from saved',
+        onPressed: () => _removeSavedDeal(deal),
+        icon: const Icon(
+          Icons.bookmark_remove_outlined,
+          color: AppColors.inkTertiary,
+        ),
+      ),
+    );
+  }
+
+  Widget _claimedCard(ClaimedDeal claim) {
+    final brand = _fallbackBrand(claim.brandName, claim.brandSlug);
+    final rating = claim.rating;
+
+    return _LibraryCard(
+      icon: Icons.restaurant_rounded,
+      tint: AppColors.green,
+      brand: brand,
+      title: _fallbackTitle(
+        title: claim.dealTitle,
+        brandName: brand,
+        dealId: claim.dealId,
+        fallbackPrefix: 'deal',
+      ),
+      meta: 'Claimed ${_compactDate(claim.claimedAt)}',
+      onTap: () => _openDeal(claim.dealId),
+      chips: [
+        if (rating != null)
+          _MetaChip(
+            label: '$rating/5',
+            tint: AppColors.amber,
+            icon: Icons.star_rounded,
+          ),
+        _MetaChip(
+          label: claim.sharedWithFriends ? 'Shared to feed' : 'Private',
+          tint: claim.sharedWithFriends ? AppColors.blue : AppColors.inkTertiary,
+          icon: claim.sharedWithFriends
+              ? Icons.people_alt_rounded
+              : Icons.lock_outline,
+        ),
+      ],
+    );
+  }
+
+  Widget _archivedCard(ArchivedDeal deal) {
+    final brand = _fallbackBrand(deal.brandName, deal.brandSlug);
+    final reason = deal.reason.trim();
+
+    return _LibraryCard(
+      icon: Icons.inventory_2_outlined,
+      tint: AppColors.inkTertiary,
+      brand: brand,
+      title: _fallbackTitle(
+        title: deal.dealTitle,
+        brandName: brand,
+        dealId: deal.dealId,
+        fallbackPrefix: 'deal',
+      ),
+      meta: 'Archived ${_compactDate(deal.archivedAt)}',
+      onTap: () => _openDeal(deal.dealId),
+      chips: [
+        if (reason.isNotEmpty)
+          _MetaChip(
+            label: '${reason[0].toUpperCase()}${reason.substring(1)}',
+            tint: AppColors.inkTertiary,
+          ),
+      ],
+    );
+  }
+
+  Widget _feedCard(FeedEvent event) {
     final tint = _eventTint(event.eventType);
+    final price = event.dealPrice;
+    final proteinPerDollar = event.proteinPerDollar;
+    final rating = event.dealRating;
+    final brand = event.brandName ?? '';
+    final target = event.targetDisplayName?.trim() ?? '';
+
     return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(AppSpacing.lg),
       decoration: BoxDecoration(
-        color: white,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: textfieldColor, width: 1.2),
+        color: AppColors.surface,
+        borderRadius: AppRadius.cardBorder,
+        border: Border.all(color: AppColors.hairline),
+        boxShadow: AppShadows.card,
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            width: 46,
-            height: 46,
-            decoration: BoxDecoration(
-              color: tint.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(14),
-            ),
-            alignment: Alignment.center,
-            child: Stack(
-              alignment: Alignment.center,
-              children: [
-                Text(
-                  _initialsForName(event.actorDisplayName),
-                  style: body.copyWith(
-                    color: tint,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-                Positioned(
-                  right: 2,
-                  bottom: 2,
-                  child: Container(
-                    width: 18,
-                    height: 18,
-                    decoration: BoxDecoration(
-                      color: white,
-                      shape: BoxShape.circle,
-                      border: Border.all(color: textfieldColor, width: 1),
-                    ),
-                    alignment: Alignment.center,
-                    child: Icon(
-                      _eventIcon(event.eventType),
-                      size: 11,
-                      color: tint,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 12),
+          _avatar(event, tint),
+          const SizedBox(width: AppSpacing.md),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
               children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                      child: Text(
-                        '${event.actorDisplayName} ${_feedMessage(event)}',
-                        style: body.copyWith(
-                          color: Colors.black87,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Text(
-                      _compactDate(event.createdAt),
-                      style: body.copyWith(color: Colors.black45, fontSize: 13),
-                    ),
-                  ],
+                Text(
+                  '${event.actorDisplayName} ${_feedMessage(event)}',
+                  style: AppText.bodyStrong,
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 4),
+                Text(_compactDate(event.createdAt), style: AppText.caption),
+                if (target.isNotEmpty) ...[
+                  const SizedBox(height: 2),
+                  Text('With $target', style: AppText.caption),
+                ],
+                const SizedBox(height: AppSpacing.sm),
                 Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
+                  spacing: AppSpacing.sm,
+                  runSpacing: 6,
                   children: [
-                    if ((event.brandName ?? '').isNotEmpty)
-                      _metaPill(label: event.brandName!, tint: tint),
-                    if (event.dealPrice != null)
-                      _metaPill(
-                        label: '\$${event.dealPrice!.toStringAsFixed(2)}',
-                        tint: const Color(0xFFEA580C),
-                        icon: Icons.attach_money_rounded,
+                    if (brand.isNotEmpty)
+                      _MetaChip(label: brand, tint: AppColors.inkSecondary),
+                    if (price != null)
+                      _MetaChip(
+                        label: '\$${price.toStringAsFixed(2)}',
+                        tint: AppColors.coral,
                       ),
-                    if (event.proteinPerDollar != null)
-                      _metaPill(
-                        label:
-                            '${event.proteinPerDollar!.toStringAsFixed(1)} protein/\$',
-                        tint: Colors.green,
-                        icon: Icons.fitness_center_rounded,
+                    if (proteinPerDollar != null)
+                      _MetaChip(
+                        label: '${proteinPerDollar.toStringAsFixed(1)} g/\$',
+                        tint: AppColors.green,
                       ),
-                    if (event.dealRating != null)
-                      _metaPill(
-                        label: '${event.dealRating}/5',
-                        tint: const Color(0xFFF59E0B),
+                    if (rating != null)
+                      _MetaChip(
+                        label: '$rating/5',
+                        tint: AppColors.amber,
                         icon: Icons.star_rounded,
                       ),
                   ],
                 ),
-                if (event.targetDisplayName != null &&
-                    event.targetDisplayName!.trim().isNotEmpty)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 8),
-                    child: Text(
-                      'With ${event.targetDisplayName}',
-                      style: body.copyWith(color: Colors.black54),
-                    ),
-                  ),
               ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _avatar(FeedEvent event, Color tint) {
+    return SizedBox(
+      width: 44,
+      height: 44,
+      child: Stack(
+        children: [
+          Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              color: tint.withValues(alpha: 0.12),
+              borderRadius: AppRadius.blockBorder,
+            ),
+            alignment: Alignment.center,
+            child: Text(
+              _initialsForName(event.actorDisplayName),
+              style: AppText.bodyStrong.copyWith(color: tint),
+            ),
+          ),
+          Positioned(
+            right: 0,
+            bottom: 0,
+            child: Container(
+              width: 18,
+              height: 18,
+              decoration: BoxDecoration(
+                color: AppColors.surface,
+                shape: BoxShape.circle,
+                border: Border.all(color: AppColors.hairline),
+              ),
+              alignment: Alignment.center,
+              child: Icon(_eventIcon(event.eventType), size: 11, color: tint),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// One entry in a library list — saved, claimed or archived.
+///
+/// Deliberately not a [DealCard]: these rows come from `saved_deals` and its
+/// siblings, which carry a title and a brand but no price or macros, so there
+/// is no rank or metric to lead with. Showing the card shape without its
+/// numbers would promise data that is not there.
+class _LibraryCard extends StatelessWidget {
+  const _LibraryCard({
+    required this.icon,
+    required this.tint,
+    required this.brand,
+    required this.title,
+    required this.meta,
+    this.chips = const [],
+    this.trailing,
+    this.onTap,
+  });
+
+  final IconData icon;
+  final Color tint;
+  final String brand;
+  final String title;
+  final String meta;
+  final List<Widget> chips;
+  final Widget? trailing;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: AppColors.surface,
+      borderRadius: AppRadius.cardBorder,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: AppRadius.cardBorder,
+        child: Ink(
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: AppRadius.cardBorder,
+            border: Border.all(color: AppColors.hairline),
+            boxShadow: AppShadows.card,
+          ),
+          padding: const EdgeInsets.all(AppSpacing.lg),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: tint.withValues(alpha: 0.12),
+                  borderRadius: AppRadius.blockBorder,
+                ),
+                alignment: Alignment.center,
+                child: Icon(icon, size: 20, color: tint),
+              ),
+              const SizedBox(width: AppSpacing.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      brand.toUpperCase(),
+                      style: AppText.micro,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      title,
+                      style: AppText.bodyStrong,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    const SizedBox(height: 4),
+                    Text(meta, style: AppText.caption),
+                    if (chips.isNotEmpty) ...[
+                      const SizedBox(height: AppSpacing.sm),
+                      Wrap(spacing: AppSpacing.sm, runSpacing: 6, children: chips),
+                    ],
+                  ],
+                ),
+              ),
+              if (trailing != null) ...[
+                const SizedBox(width: AppSpacing.sm),
+                trailing!,
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Tinted pill carrying one fact about an entry — a rating, a price, whether a
+/// claim was shared.
+class _MetaChip extends StatelessWidget {
+  const _MetaChip({required this.label, required this.tint, this.icon});
+
+  final String label;
+  final Color tint;
+  final IconData? icon;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: tint.withValues(alpha: 0.12),
+        borderRadius: AppRadius.pill,
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (icon != null) ...[
+            Icon(icon, size: 12, color: tint),
+            const SizedBox(width: 4),
+          ],
+          Text(
+            label,
+            style: AppText.caption.copyWith(
+              color: tint,
+              fontWeight: FontWeight.w700,
             ),
           ),
         ],

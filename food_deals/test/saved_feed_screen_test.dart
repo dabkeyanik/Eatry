@@ -43,96 +43,116 @@ class _SavedScreenApiService extends FakeApiService {
   }) async => feedEvents;
 }
 
+Future<void> _pumpScreen(WidgetTester tester, ApiService service) async {
+  await tester.pumpWidget(
+    buildTestApp(
+      SavedFeedScreen(
+        accessToken: 'token',
+        apiService: service,
+        refreshToken: 0,
+      ),
+    ),
+  );
+  await tester.pump();
+  await tester.pumpAndSettle();
+}
+
+SavedDeal _saved({
+  String id = 'saved-1',
+  int dealId = 11,
+  String title = 'Free Fry',
+  String brand = "Wendy's",
+}) => SavedDeal.fromJson({
+  'id': id,
+  'deal_id': dealId,
+  'deal_title': title,
+  'brand_name': brand,
+  'brand_slug': 'wendys',
+  'saved_at': '2026-04-24T12:00:00Z',
+});
+
+ArchivedDeal _archived({int dealId = 11, String title = 'Free Fry'}) =>
+    ArchivedDeal.fromJson({
+      'id': 'archived-$dealId',
+      'deal_id': dealId,
+      'deal_title': title,
+      'brand_name': "Wendy's",
+      'brand_slug': 'wendys',
+      'reason': 'claimed',
+      'archived_at': '2026-04-24T13:00:00Z',
+    });
+
 void main() {
-  group('saved feed screen', () {
-    testWidgets('renders clean empty saved state', (tester) async {
-      await tester.pumpWidget(
-        buildTestApp(
-          SavedFeedScreen(
-            accessToken: 'token',
-            apiService: _SavedScreenApiService(
-              claimedDeals: const [],
-              feedEvents: const [],
-            ),
-            refreshToken: 0,
-          ),
-        ),
-      );
+  group('saved screen', () {
+    testWidgets('offers all four library tabs', (tester) async {
+      await _pumpScreen(tester, _SavedScreenApiService());
 
-      await tester.pump();
-      await tester.pumpAndSettle();
-
-      expect(find.text('Saved'), findsWidgets);
-      expect(find.text('Saved now'), findsOneWidget);
-      expect(find.text('Claimed meals'), findsOneWidget);
+      // Twice: the screen heading, and the tab that is selected by default.
+      expect(find.text('Saved'), findsNWidgets(2));
       expect(find.text('Activity'), findsOneWidget);
-      expect(find.text('Saved for later'), findsOneWidget);
-      expect(find.text('No saved deals yet'), findsOneWidget);
+      expect(find.text('Claimed'), findsOneWidget);
+      expect(find.text('Archived'), findsOneWidget);
     });
 
-    testWidgets('shows archived hidden note for claimed saved deals', (
-      tester,
-    ) async {
-      final service = _SavedScreenApiService(
-        savedDeals: [
-          SavedDeal.fromJson({
-            'id': 'saved-1',
-            'deal_id': 11,
-            'deal_title': 'Free Fry',
-            'brand_name': "Wendy's",
-            'brand_slug': 'wendys',
-            'saved_at': '2026-04-24T12:00:00Z',
-          }),
-        ],
-        archivedDeals: [
-          ArchivedDeal.fromJson({
-            'id': 'archived-1',
-            'deal_id': 11,
-            'deal_title': 'Free Fry',
-            'brand_name': "Wendy's",
-            'brand_slug': 'wendys',
-            'reason': 'claimed',
-            'archived_at': '2026-04-24T13:00:00Z',
-          }),
-        ],
-      );
+    testWidgets('each tab has its own empty state', (tester) async {
+      await _pumpScreen(tester, _SavedScreenApiService());
 
-      await tester.pumpWidget(
-        buildTestApp(
-          SavedFeedScreen(
-            accessToken: 'token',
-            apiService: service,
-            refreshToken: 0,
-          ),
+      expect(find.text('No saved deals yet'), findsOneWidget);
+
+      for (final (tab, emptyTitle) in const [
+        ('Activity', 'No friends activity'),
+        ('Claimed', 'No claimed meals yet'),
+        ('Archived', 'Nothing archived'),
+      ]) {
+        await tester.tap(find.text(tab));
+        await tester.pumpAndSettle();
+        expect(find.text(emptyTitle), findsOneWidget);
+      }
+    });
+
+    testWidgets('lists saved deals with a count', (tester) async {
+      await _pumpScreen(
+        tester,
+        _SavedScreenApiService(
+          savedDeals: [
+            _saved(),
+            _saved(id: 'saved-2', dealId: 12, title: 'Free Nuggets'),
+          ],
         ),
       );
 
-      await tester.pump();
-      await tester.pumpAndSettle();
-
-      expect(
-        find.text('1 claimed one-time deal is hidden from Saved.'),
-        findsOneWidget,
-      );
+      expect(find.text('2 saved deals'), findsOneWidget);
+      expect(find.text('Free Fry'), findsOneWidget);
+      expect(find.text('Free Nuggets'), findsOneWidget);
+      expect(find.text("WENDY'S"), findsNWidgets(2));
     });
 
-    testWidgets('activity tab shows richer activity summary and event chips', (
+    testWidgets('archived deals drop out of Saved and say where they went', (
+      tester,
+    ) async {
+      await _pumpScreen(
+        tester,
+        _SavedScreenApiService(
+          savedDeals: [_saved()],
+          archivedDeals: [_archived()],
+        ),
+      );
+
+      expect(find.text('1 claimed deal moved to Archived.'), findsOneWidget);
+      expect(find.text('No saved deals yet'), findsOneWidget);
+
+      await tester.tap(find.text('Archived'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('1 archived deal'), findsOneWidget);
+      expect(find.text('Free Fry'), findsOneWidget);
+      expect(find.text('Claimed'), findsNWidgets(2)); // Tab, and the reason.
+    });
+
+    testWidgets('activity tab shows friend events with their metrics', (
       tester,
     ) async {
       final service = _SavedScreenApiService(
-        claimedDeals: [
-          ClaimedDeal.fromJson({
-            'id': 'claim-1',
-            'deal_id': 22,
-            'deal_title': 'Free Snack Wrap',
-            'brand_name': "McDonald's",
-            'brand_slug': 'mcdonald_s',
-            'rating': 5,
-            'shared_with_friends': true,
-            'claimed_at': '2026-04-24T13:00:00Z',
-            'archived_at': '2026-04-24T13:05:00Z',
-          }),
-        ],
         feedEvents: [
           FeedEvent.fromJson({
             'event_id': 'event-1',
@@ -151,35 +171,50 @@ void main() {
         ],
       );
 
-      await tester.pumpWidget(
-        buildTestApp(
-          SavedFeedScreen(
-            accessToken: 'token',
-            apiService: service,
-            refreshToken: 0,
-          ),
-        ),
-      );
-
-      await tester.pump();
-      await tester.pumpAndSettle();
+      await _pumpScreen(tester, service);
       await tester.tap(find.text('Activity'));
       await tester.pumpAndSettle();
 
+      expect(find.text('1 friend update'), findsOneWidget);
       expect(
-        find.textContaining('Your activity is looking solid.'),
+        find.text('Dave shared Whopper Meal with Aadit'),
         findsOneWidget,
       );
-      expect(find.text('Recently claimed · 1'), findsOneWidget);
-      expect(find.text('Friends activity · 1'), findsOneWidget);
-      expect(find.text('Shared to feed'), findsOneWidget);
-      expect(find.text('Archived'), findsOneWidget);
-      await tester.scrollUntilVisible(find.text('Burger King'), 250);
+      expect(find.text('With Aadit'), findsOneWidget);
       expect(find.text('Burger King'), findsOneWidget);
-      expect(find.text(r'4.8 protein/$'), findsOneWidget);
+      expect(find.text(r'$8.99'), findsOneWidget);
+      expect(find.text(r'4.8 g/$'), findsOneWidget);
+      expect(find.text('4/5'), findsOneWidget);
     });
 
-    testWidgets('renders fallback labels when saved and claimed data is sparse', (
+    testWidgets('claimed tab shows rating and sharing state', (tester) async {
+      final service = _SavedScreenApiService(
+        claimedDeals: [
+          ClaimedDeal.fromJson({
+            'id': 'claim-1',
+            'deal_id': 22,
+            'deal_title': 'Free Snack Wrap',
+            'brand_name': "McDonald's",
+            'brand_slug': 'mcdonald_s',
+            'rating': 5,
+            'shared_with_friends': true,
+            'claimed_at': '2026-04-24T13:00:00Z',
+            'archived_at': '2026-04-24T13:05:00Z',
+          }),
+        ],
+      );
+
+      await _pumpScreen(tester, service);
+      await tester.tap(find.text('Claimed'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('1 claimed meal'), findsOneWidget);
+      expect(find.text('Free Snack Wrap'), findsOneWidget);
+      expect(find.text('5/5'), findsOneWidget);
+      expect(find.text('Shared to feed'), findsOneWidget);
+    });
+
+    testWidgets('falls back to readable labels when rows are sparse', (
       tester,
     ) async {
       final service = _SavedScreenApiService(
@@ -206,23 +241,12 @@ void main() {
         ],
       );
 
-      await tester.pumpWidget(
-        buildTestApp(
-          SavedFeedScreen(
-            accessToken: 'token',
-            apiService: service,
-            refreshToken: 0,
-          ),
-        ),
-      );
-
-      await tester.pump();
-      await tester.pumpAndSettle();
+      await _pumpScreen(tester, service);
 
       expect(find.text('Deal #99'), findsOneWidget);
-      expect(find.text('Brand unavailable'), findsOneWidget);
+      expect(find.text('BRAND UNAVAILABLE'), findsOneWidget);
 
-      await tester.tap(find.text('Activity'));
+      await tester.tap(find.text('Claimed'));
       await tester.pumpAndSettle();
 
       expect(find.text('Deal #100'), findsOneWidget);

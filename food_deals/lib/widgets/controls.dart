@@ -142,6 +142,56 @@ class AppTextField extends StatelessWidget {
   }
 }
 
+/// Pill tabs — coral when selected, neutral chip when not.
+///
+/// The design's tab control everywhere except the ranking selector, which sits
+/// on the coral hero and so needs its own on-accent palette.
+class ChipTabs extends StatelessWidget {
+  const ChipTabs({
+    required this.labels,
+    required this.selectedIndex,
+    required this.onChanged,
+    super.key,
+  });
+
+  final List<String> labels;
+  final int selectedIndex;
+  final ValueChanged<int> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return Wrap(
+      spacing: AppSpacing.sm,
+      runSpacing: AppSpacing.sm,
+      children: [
+        for (var i = 0; i < labels.length; i++)
+          _tab(labels[i], i, isSelected: i == selectedIndex),
+      ],
+    );
+  }
+
+  Widget _tab(String label, int index, {required bool isSelected}) {
+    return Material(
+      color: isSelected ? AppColors.coral : AppColors.chip,
+      borderRadius: AppRadius.pill,
+      child: InkWell(
+        onTap: () => onChanged(index),
+        borderRadius: AppRadius.pill,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          child: Text(
+            label,
+            style: AppText.caption.copyWith(
+              color: isSelected ? Colors.white : AppColors.ink,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// Segmented chips selecting how deals are ranked.
 ///
 /// [onDark] is for the coral hero card on the search screen, where the chips
