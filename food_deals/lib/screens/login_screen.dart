@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:food_deals/constants.dart';
 import 'package:food_deals/screens/home_screen.dart';
 import 'package:food_deals/screens/signup_screen.dart';
 import 'package:food_deals/services/api_service.dart';
-import 'package:food_deals/widgets/responsive.dart';
+import 'package:food_deals/theme/tokens.dart';
+import 'package:food_deals/widgets/auth_form.dart';
+import 'package:food_deals/widgets/controls.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({
@@ -128,223 +129,86 @@ class _LoginScreenState extends State<LoginScreen> {
     ).showSnackBar(SnackBar(content: Text(message)));
   }
 
+  void _openSignup() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => SignupScreen(
+          apiService: _apiService,
+          enableLocationLookup: widget.enableLocationLookup,
+          enableMap: widget.enableMap,
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: Stack(
-        children: [
-          Positioned(
-            top: -330,
-            right: -330,
-            child: Container(
-              height: 600,
-              width: 600,
-              decoration: const BoxDecoration(
-                color: textfieldColor,
-                shape: BoxShape.circle,
+    return AuthScaffold(
+      children: [
+        const AuthHeading(
+          title: 'Welcome back',
+          subtitle: "Log in to see today's top deals.",
+        ),
+        const SizedBox(height: AppSpacing.xl),
+        AppTextField(
+          hint: 'Email address',
+          controller: _emailController,
+          icon: Icons.alternate_email,
+          keyboardType: TextInputType.emailAddress,
+        ),
+        const SizedBox(height: AppSpacing.md),
+        AppTextField(
+          hint: 'Password',
+          controller: _passwordController,
+          icon: Icons.lock_outline,
+          obscureText: true,
+          onSubmitted: (_) => _isLoading ? null : _login(),
+        ),
+        Align(
+          alignment: Alignment.centerRight,
+          child: TextButton(
+            onPressed: () {},
+            child: Text(
+              'Forgot password?',
+              style: AppText.body.copyWith(
+                color: AppColors.coral,
+                fontWeight: FontWeight.w600,
               ),
             ),
           ),
-          Positioned(
-            top: -((1 / 4) * 500),
-            right: -((1 / 4) * 500),
-            child: Container(
-              height: 500,
-              width: 500,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                border: Border.all(color: textfieldColor, width: 2),
-              ),
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        PillButton(
+          label: 'Log In',
+          loading: _isLoading,
+          onPressed: _login,
+        ),
+        const SizedBox(height: AppSpacing.xl),
+        const LabelledDivider(label: 'OR CONTINUE WITH'),
+        const SizedBox(height: AppSpacing.lg),
+        Row(
+          children: [
+            SocialButton(
+              label: 'Apple',
+              asset: 'assets/apple.png',
+              onPressed: () {},
             ),
-          ),
-          SafeArea(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.symmetric(horizontal: 22),
-              child: FormCard(
-                child: Column(
-                  children: [
-                    // The phone layout pads the form down the screen; inside a
-                    // desktop card that whitespace is just a tall empty box.
-                    SizedBox(height: isWideLayout(context) ? 28 : 100),
-                    Text('Login Here', style: h2),
-                    const SizedBox(height: 10),
-                    Text(
-                      'Welcome back! Please login to your account',
-                      style: h2.copyWith(fontSize: 18, color: black),
-                      textAlign: TextAlign.center,
-                    ),
-                    SizedBox(height: isWideLayout(context) ? 36 : 100),
-                    TextField(
-                      controller: _emailController,
-                      keyboardType: TextInputType.emailAddress,
-                      decoration: InputDecoration(
-                        fillColor: textfieldColor,
-                        filled: true,
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(10),
-                          borderSide: BorderSide.none,
-                        ),
-                        hintText: 'Email',
-                      ),
-                    ),
-                    const SizedBox(height: 20),
-                    TextField(
-                      controller: _passwordController,
-                      obscureText: true,
-                      decoration: InputDecoration(
-                        fillColor: textfieldColor,
-                        filled: true,
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(10),
-                          borderSide: BorderSide.none,
-                        ),
-                        hintText: 'Password',
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    Align(
-                      alignment: Alignment.centerRight,
-                      child: TextButton(
-                        onPressed: () {},
-                        child: Text(
-                          'Forgot Password?',
-                          style: body.copyWith(
-                            fontSize: 15,
-                            color: primary,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 20),
-                    SizedBox(
-                      height: 60,
-                      width: 250,
-                      child: ElevatedButton(
-                        onPressed: _isLoading ? null : _login,
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: primary,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(30),
-                          ),
-                        ),
-                        child: _isLoading
-                            ? const SizedBox(
-                                height: 20,
-                                width: 20,
-                                child: CircularProgressIndicator(
-                                  color: white,
-                                  strokeWidth: 2,
-                                ),
-                              )
-                            : Text(
-                                'Login',
-                                style: h2.copyWith(color: white, fontSize: 15),
-                              ),
-                      ),
-                    ),
-                    const SizedBox(height: 20),
-                    TextButton(
-                      onPressed: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (context) => SignupScreen(
-                              apiService: _apiService,
-                              enableLocationLookup: widget.enableLocationLookup,
-                              enableMap: widget.enableMap,
-                            ),
-                          ),
-                        );
-                      },
-                      child: Text(
-                        'Create New Account',
-                        style: body.copyWith(
-                          fontSize: 15,
-                          color: Colors.blueGrey,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Divider(color: textfieldColor, thickness: 1.2),
-                        ),
-                        Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 10),
-                          child: Text(
-                            'or continue with',
-                            style: body.copyWith(
-                              fontSize: 14,
-                              color: Colors.blueGrey,
-                              fontWeight: FontWeight.w500,
-                            ),
-                          ),
-                        ),
-                        Expanded(
-                          child: Divider(color: textfieldColor, thickness: 1.2),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        InkWell(
-                          borderRadius: BorderRadius.circular(14),
-                          onTap: () {},
-                          child: Container(
-                            height: 52,
-                            width: 52,
-                            padding: const EdgeInsets.all(12),
-                            decoration: BoxDecoration(
-                              color: white,
-                              borderRadius: BorderRadius.circular(14),
-                              border: Border.all(
-                                color: textfieldColor,
-                                width: 1.6,
-                              ),
-                            ),
-                            child: Image.asset(
-                              'assets/apple.png',
-                              fit: BoxFit.contain,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 16),
-                        InkWell(
-                          borderRadius: BorderRadius.circular(14),
-                          onTap: _isLoading ? null : _loginWithGoogle,
-                          child: Container(
-                            height: 52,
-                            width: 52,
-                            padding: const EdgeInsets.all(12),
-                            decoration: BoxDecoration(
-                              color: white,
-                              borderRadius: BorderRadius.circular(14),
-                              border: Border.all(
-                                color: textfieldColor,
-                                width: 1.6,
-                              ),
-                            ),
-                            child: Image.asset(
-                              'assets/google.png',
-                              fit: BoxFit.contain,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 24),
-                  ],
-                ),
-              ),
+            const SizedBox(width: AppSpacing.md),
+            SocialButton(
+              label: 'Google',
+              asset: 'assets/google.png',
+              onPressed: _isLoading ? null : _loginWithGoogle,
             ),
-          ),
-        ],
-      ),
+          ],
+        ),
+        const SizedBox(height: AppSpacing.lg),
+        AuthSwitchLine(
+          prompt: 'New here?',
+          actionLabel: 'Create account',
+          onPressed: _openSignup,
+        ),
+      ],
     );
   }
 }

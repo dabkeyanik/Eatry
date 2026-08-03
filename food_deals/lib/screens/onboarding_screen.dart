@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:food_deals/constants.dart';
 import 'package:food_deals/screens/login_screen.dart';
 import 'package:food_deals/screens/signup_screen.dart';
 import 'package:food_deals/services/api_service.dart';
+import 'package:food_deals/theme/tokens.dart';
+import 'package:food_deals/widgets/controls.dart';
 import 'package:food_deals/widgets/responsive.dart';
 
 class OnboardingScreen extends StatelessWidget {
@@ -17,10 +18,12 @@ class OnboardingScreen extends StatelessWidget {
   final bool enableLocationLookup;
   final bool enableMap;
 
-  static const _headline = 'Find the Best Deals in Your City!';
+  static const _eyebrow = 'EATRY — SMART DEALS';
+  static const _headlineLead = 'Find the Best Deals in Your ';
+  static const _headlineAccent = 'City.';
   static const _subhead =
-      'Satisfy your cravings without breaking the bank and jump into a world '
-      'of savings.';
+      'We rank fast-food deals by protein per dollar, so you always know what '
+      "you're actually getting for your money.";
 
   void _openSignup(BuildContext context) {
     Navigator.push(
@@ -48,192 +51,104 @@ class OnboardingScreen extends StatelessWidget {
     );
   }
 
-  Widget _getStartedButton(BuildContext context) {
-    return SizedBox(
-      height: 60,
-      width: 160,
-      child: ElevatedButton(
-        onPressed: () => _openSignup(context),
-        style: ElevatedButton.styleFrom(
-          backgroundColor: primary,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(30),
-          ),
-        ),
-        child: Text(
-          "Get Started",
-          style: h2.copyWith(color: white, fontSize: 15),
-        ),
-      ),
-    );
-  }
-
-  Widget _loginButton(BuildContext context) {
-    return SizedBox(
-      height: 60,
-      width: 160,
-      child: ElevatedButton(
-        onPressed: () => _openLogin(context),
-        style: ElevatedButton.styleFrom(
-          backgroundColor: textfieldColor,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(30),
-          ),
-        ),
-        child: Text("Login", style: h2.copyWith(color: black, fontSize: 15)),
-      ),
-    );
-  }
-
-  /// Decorative shapes bleeding off the corners, shared by both layouts.
-  List<Widget> _backdrop() {
-    return [
-      Positioned(
-        top: -330,
-        right: -330,
-        child: Container(
-          height: 600,
-          width: 600,
-          decoration: const BoxDecoration(
-            color: textfieldColor,
-            shape: BoxShape.circle,
-          ),
-        ),
-      ),
-      Positioned(
-        top: -((1 / 4) * 500),
-        right: -((1 / 4) * 500),
-        child: Container(
-          height: 500,
-          width: 500,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            border: Border.all(color: textfieldColor, width: 2),
-          ),
-        ),
-      ),
-      Positioned(
-        bottom: -120,
-        left: -264,
-        child: Container(
-          height: 372,
-          width: 372,
-          decoration: BoxDecoration(
-            border: Border.all(color: textfieldColor, width: 2),
-          ),
-        ),
-      ),
-      Positioned(
-        bottom: -150,
-        left: -210,
-        child: Transform.rotate(
-          angle: -1.0281, // -27.09 degrees in radians
-          child: Container(
-            height: 372,
-            width: 372,
-            decoration: BoxDecoration(
-              border: Border.all(color: textfieldColor, width: 2),
-            ),
-          ),
-        ),
-      ),
-    ];
-  }
-
-  /// Phone layout: hero stacked above the copy, everything centred.
-  Widget _narrowLayout(BuildContext context) {
-    final screenHeight = MediaQuery.of(context).size.height;
-    final heroHeight = screenHeight < 700 ? 280.0 : 400.0;
-    final buttonSpacing = screenHeight < 700 ? 16.0 : 20.0;
-    final verticalSpacing = screenHeight < 700 ? 28.0 : 50.0;
-
-    return SafeArea(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(horizontal: 22),
-        child: ConstrainedBox(
-          constraints: BoxConstraints(
-            minHeight: screenHeight - MediaQuery.of(context).padding.top,
-          ),
-          child: Column(
+  Widget _copy(BuildContext context, {required bool wide}) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: wide
+          ? CrossAxisAlignment.start
+          : CrossAxisAlignment.center,
+      children: [
+        Text(_eyebrow, style: AppText.micro.copyWith(color: AppColors.coral)),
+        const SizedBox(height: AppSpacing.md),
+        Text.rich(
+          TextSpan(
             children: [
-              const SizedBox(height: 32),
-              Image.asset(
-                "assets/food.png",
-                height: heroHeight,
-                width: 360,
-                fit: BoxFit.cover,
+              TextSpan(text: _headlineLead),
+              TextSpan(
+                text: _headlineAccent,
+                style: TextStyle(color: AppColors.coral),
               ),
-              Text(_headline, style: h1, textAlign: TextAlign.center),
-              const SizedBox(height: 8),
-              Text(_subhead, style: body, textAlign: TextAlign.center),
-              SizedBox(height: verticalSpacing),
-              Wrap(
-                alignment: WrapAlignment.center,
-                spacing: buttonSpacing,
-                runSpacing: 12,
-                children: [_getStartedButton(context), _loginButton(context)],
+            ],
+          ),
+          style: wide
+              ? AppText.display.copyWith(fontSize: 46)
+              : AppText.display,
+          textAlign: wide ? TextAlign.left : TextAlign.center,
+        ),
+        const SizedBox(height: AppSpacing.lg),
+        Text(
+          _subhead,
+          style: AppText.body.copyWith(
+            fontSize: wide ? 16 : 15,
+            color: AppColors.inkSecondary,
+            height: 1.5,
+          ),
+          textAlign: wide ? TextAlign.left : TextAlign.center,
+        ),
+        const SizedBox(height: AppSpacing.xxl),
+        // Capped rather than full-bleed: a pill button stretched across half a
+        // monitor stops reading as a button.
+        ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 340),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              PillButton(
+                label: "Get Started — it's free",
+                onPressed: () => _openSignup(context),
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: AppSpacing.md),
+              PillButton(
+                label: 'Already have an account? Log In',
+                variant: PillVariant.secondary,
+                onPressed: () => _openLogin(context),
+              ),
             ],
           ),
         ),
-      ),
+      ],
     );
   }
 
-  /// Desktop layout: hero and copy side by side, the pair centred in the
-  /// window. Stretching the phone column across a monitor left the right half
-  /// empty and pushed the buttons below the fold.
+  /// Desktop: art and copy side by side, the art bleeding to the window edge.
   Widget _wideLayout(BuildContext context) {
-    return SafeArea(
-      child: Center(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 48, vertical: 40),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 1100),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                Flexible(
-                  flex: 5,
-                  child: Image.asset(
-                    "assets/food.png",
-                    height: 460,
-                    fit: BoxFit.contain,
-                  ),
-                ),
-                const SizedBox(width: 64),
-                Flexible(
-                  flex: 4,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        _headline,
-                        style: h1.copyWith(fontSize: 44, height: 1.15),
-                      ),
-                      const SizedBox(height: 16),
-                      Text(
-                        _subhead,
-                        style: body.copyWith(fontSize: 16, height: 1.5),
-                      ),
-                      const SizedBox(height: 40),
-                      Wrap(
-                        spacing: 20,
-                        runSpacing: 12,
-                        children: [
-                          _getStartedButton(context),
-                          _loginButton(context),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
+    return Row(
+      // Stretch, so the art panel runs the full height of the window rather
+      // than floating as a band across the middle of it.
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const Expanded(child: _RankIllustration()),
+        Expanded(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.symmetric(horizontal: 56, vertical: 48),
+            child: SafeArea(child: _copy(context, wide: true)),
           ),
         ),
+      ],
+    );
+  }
+
+  /// Phone: art on top, copy beneath it.
+  Widget _narrowLayout(BuildContext context) {
+    final tall = MediaQuery.of(context).size.height >= 700;
+
+    return SingleChildScrollView(
+      child: Column(
+        children: [
+          _RankIllustration(height: tall ? 300 : 240),
+          SafeArea(
+            top: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.xl,
+                AppSpacing.xxl,
+                AppSpacing.xl,
+                AppSpacing.xl,
+              ),
+              child: _copy(context, wide: false),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -241,14 +156,127 @@ class OnboardingScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: Stack(
-        children: [
-          ..._backdrop(),
-          if (isWideLayout(context))
-            _wideLayout(context)
-          else
-            _narrowLayout(context),
-        ],
+      backgroundColor: AppColors.surface,
+      body: isWideLayout(context)
+          ? _wideLayout(context)
+          : _narrowLayout(context),
+    );
+  }
+}
+
+/// The landing hero: the product's own output, drawn as data.
+///
+/// Replaces the stock food photograph. The redesign's whole argument is that
+/// the ranking is the product, so the first thing a visitor sees is a ranked
+/// bar chart with a rank badge and a metric chip — not a picture of a burger.
+class _RankIllustration extends StatelessWidget {
+  const _RankIllustration({this.height});
+
+  /// Fixed panel height for the stacked layout. Null fills the available
+  /// space, which is what the desktop column wants.
+  final double? height;
+
+  /// The artwork is authored in a 360×300 space and scaled to fit, so it lands
+  /// identically on a phone and on a monitor.
+  static const _artWidth = 360.0;
+  static const _artHeight = 300.0;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: height,
+      constraints: const BoxConstraints(minHeight: 240),
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [AppColors.coral, Color(0xFFF9A07A)],
+        ),
+      ),
+      alignment: Alignment.center,
+      child: FittedBox(
+        fit: BoxFit.contain,
+        child: SizedBox(
+          width: _artWidth,
+          height: _artHeight,
+          child: Stack(
+            children: [
+              Positioned(left: 60, top: 30, child: _halo(240, 0.08)),
+              Positioned(left: 100, top: 70, child: _halo(160, 0.10)),
+              // Five deals, ranked. The tallest is the winner.
+              Positioned(left: 80, top: 180, child: _bar(60, 0.55)),
+              Positioned(left: 120, top: 140, child: _bar(100, 0.75)),
+              Positioned(left: 160, top: 110, child: _bar(130, 1)),
+              Positioned(left: 200, top: 125, child: _bar(115, 0.75)),
+              Positioned(left: 240, top: 160, child: _bar(80, 0.55)),
+              const Positioned(left: 40, top: 120, child: _ArtChip('Save \$1.80')),
+              const Positioned(left: 140, top: 64, child: _RankBadge()),
+              const Positioned(left: 220, top: 60, child: _ArtChip('9.6 g/\$')),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _halo(double size, double opacity) => Container(
+    width: size,
+    height: size,
+    decoration: BoxDecoration(
+      shape: BoxShape.circle,
+      color: Colors.white.withValues(alpha: opacity),
+    ),
+  );
+
+  Widget _bar(double barHeight, double opacity) => Container(
+    width: 28,
+    height: barHeight,
+    decoration: BoxDecoration(
+      color: Colors.white.withValues(alpha: opacity),
+      borderRadius: BorderRadius.circular(6),
+    ),
+  );
+}
+
+class _RankBadge extends StatelessWidget {
+  const _RankBadge();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 80,
+      height: 36,
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.92),
+        borderRadius: AppRadius.pill,
+      ),
+      alignment: Alignment.center,
+      child: Text('#1', style: AppText.metric(18, weight: 700)),
+    );
+  }
+}
+
+class _ArtChip extends StatelessWidget {
+  const _ArtChip(this.label);
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: 28,
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      decoration: const BoxDecoration(
+        color: AppColors.peach,
+        borderRadius: AppRadius.pill,
+      ),
+      alignment: Alignment.center,
+      child: Text(
+        label,
+        style: AppText.caption.copyWith(
+          color: AppColors.ink,
+          fontWeight: FontWeight.w600,
+        ),
       ),
     );
   }

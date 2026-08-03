@@ -79,30 +79,31 @@ void main() {
   });
 
   group('onboarding', () {
+    // The hero is drawn rather than photographed, so the rank badge inside it
+    // is what locates the art on screen.
+    final art = find.text('#1');
+    final headline = find.text('Find the Best Deals in Your City.');
+
     testWidgets('uses the side-by-side layout on desktop', (tester) async {
       await _pumpAt(tester, _desktop, const OnboardingScreen());
 
-      final image = tester.getRect(find.byType(Image));
-      final headline = tester.getRect(
-        find.text('Find the Best Deals in Your City!'),
-      );
-
       // Side by side: the copy starts to the right of where the art ends.
-      expect(headline.left, greaterThan(image.right - 1));
-      expect(find.text('Get Started'), findsOneWidget);
-      expect(find.text('Login'), findsOneWidget);
+      expect(
+        tester.getRect(headline).left,
+        greaterThan(tester.getRect(art).right),
+      );
+      expect(find.text("Get Started — it's free"), findsOneWidget);
+      expect(find.text('Already have an account? Log In'), findsOneWidget);
     });
 
     testWidgets('stacks art above copy on a phone', (tester) async {
       await _pumpAt(tester, _phone, const OnboardingScreen());
 
-      final image = tester.getRect(find.byType(Image));
-      final headline = tester.getRect(
-        find.text('Find the Best Deals in Your City!'),
+      expect(
+        tester.getRect(headline).top,
+        greaterThan(tester.getRect(art).top),
       );
-
-      expect(headline.top, greaterThan(image.top));
-      expect(find.text('Get Started'), findsOneWidget);
+      expect(find.text("Get Started — it's free"), findsOneWidget);
     });
 
     testWidgets('desktop layout fits without overflowing', (tester) async {

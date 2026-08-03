@@ -103,7 +103,11 @@ class PillButton extends StatelessWidget {
 }
 
 /// Peach-filled input matching the design's form fields.
-class AppTextField extends StatelessWidget {
+///
+/// An obscured field gets a reveal toggle for free — the design puts one on the
+/// login password, and a password box with no way to check what you typed is
+/// the reason people get locked out.
+class AppTextField extends StatefulWidget {
   const AppTextField({
     required this.hint,
     this.controller,
@@ -124,19 +128,39 @@ class AppTextField extends StatelessWidget {
   final ValueChanged<String>? onSubmitted;
 
   @override
+  State<AppTextField> createState() => _AppTextFieldState();
+}
+
+class _AppTextFieldState extends State<AppTextField> {
+  bool _revealed = false;
+
+  @override
   Widget build(BuildContext context) {
     return TextField(
-      controller: controller,
-      obscureText: obscureText,
-      keyboardType: keyboardType,
-      onSubmitted: onSubmitted,
+      controller: widget.controller,
+      obscureText: widget.obscureText && !_revealed,
+      keyboardType: widget.keyboardType,
+      onSubmitted: widget.onSubmitted,
       style: AppText.body.copyWith(fontWeight: FontWeight.w500),
       decoration: InputDecoration(
-        hintText: hint,
-        errorText: errorText,
-        prefixIcon: icon == null
+        hintText: widget.hint,
+        errorText: widget.errorText,
+        prefixIcon: widget.icon == null
             ? null
-            : Icon(icon, size: 18, color: AppColors.inkTertiary),
+            : Icon(widget.icon, size: 18, color: AppColors.inkTertiary),
+        suffixIcon: widget.obscureText
+            ? IconButton(
+                onPressed: () => setState(() => _revealed = !_revealed),
+                tooltip: _revealed ? 'Hide password' : 'Show password',
+                icon: Icon(
+                  _revealed
+                      ? Icons.visibility_off_outlined
+                      : Icons.visibility_outlined,
+                  size: 18,
+                  color: AppColors.inkTertiary,
+                ),
+              )
+            : null,
       ),
     );
   }
