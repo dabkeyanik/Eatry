@@ -7,8 +7,13 @@ import 'package:food_deals/screens/deal_detail_screen.dart';
 import 'package:food_deals/screens/more_hub_screen.dart';
 import 'package:food_deals/screens/onboarding_screen.dart';
 import 'package:food_deals/screens/saved_feed_screen.dart';
+import 'package:food_deals/models/rank_mode.dart';
 import 'package:food_deals/services/api_service.dart';
+import 'package:food_deals/theme/tokens.dart';
+import 'package:food_deals/widgets/controls.dart';
+import 'package:food_deals/widgets/deal_card.dart';
 import 'package:food_deals/widgets/responsive.dart';
+import 'package:food_deals/widgets/states.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -81,6 +86,13 @@ class _HomeScreenState extends State<HomeScreen> {
   final _searchController = TextEditingController(text: 'burger');
   final Set<String> _selectedDealTags = {};
 
+  // Client-side filters for the ranked list. `get_top_deals` accepts no filter
+  // parameters beyond brand slugs, so these narrow the already-ranked results
+  // rather than the query.
+  double? _maxPrice;
+  bool _hideAppRequired = false;
+  final Set<String> _brandFilter = {};
+
   int _selectedTab = 0;
   bool _isDealsLoading = false;
   bool _isLocationLoading = false;
@@ -93,7 +105,6 @@ class _HomeScreenState extends State<HomeScreen> {
   bool _isNearbyRefreshInFlight = false;
   int _savedFeedRefreshTick = 0;
   List<DealSummary> _deals = [];
-  List<FeedEvent> _searchFeed = [];
   List<NearbyPlace> _nearbyRestaurants = [];
   List<BrandReference> _trackedBrands = [];
   Set<String> _archivedDealIds = {};
@@ -104,7 +115,6 @@ class _HomeScreenState extends State<HomeScreen> {
   String _sheetSort = 'distance';
   String? _restaurantFilter;
 
-  final List<String> _heroImages = const ['assets/food.jpg'];
   final List<String> _quickSearches = const [
     'burger',
     'chicken',
@@ -140,24 +150,22 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Future<void> _loadSocialState() async {
     try {
-      final results = await Future.wait([
-        _apiService.getArchivedDeals(accessToken: widget.accessToken),
-        _apiService.getSocialFeed(accessToken: widget.accessToken, limit: 3),
-      ]);
-      final archived = results[0] as List<ArchivedDeal>;
-      final feed = results[1] as List<FeedEvent>;
+      // The social feed used to be rendered on the search page. The redesign
+      // moves it to the Saved screen's Activity tab, which fetches its own, so
+      // this no longer pulls it.
+      final archived = await _apiService.getArchivedDeals(
+        accessToken: widget.accessToken,
+      );
       if (!mounted) return;
       setState(() {
         _archivedDealIds = archived
             .map((deal) => deal.dealId.toString())
             .toSet();
-        _searchFeed = feed;
       });
     } catch (_) {
       if (!mounted) return;
       setState(() {
         _archivedDealIds = {};
-        _searchFeed = const [];
       });
     }
   }
@@ -984,39 +992,6 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget _buildMetricStrip() {
-    Widget metricChip(String label, String metric) {
-      final selected = _metric == metric;
-      return Padding(
-        padding: const EdgeInsets.only(right: 8),
-        child: FilterChip(
-          selected: selected,
-          onSelected: (_) => _setMetric(metric),
-          label: Text(label),
-          selectedColor: primary.withValues(alpha: 0.18),
-          checkmarkColor: primary,
-          labelStyle: body.copyWith(
-            fontSize: 13,
-            fontWeight: FontWeight.w700,
-            color: selected ? primary : Colors.black87,
-          ),
-          side: BorderSide(color: textfieldColor, width: 1.2),
-          backgroundColor: white,
-        ),
-      );
-    }
-
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: Row(
-        children: [
-          metricChip(r'Protein/$', 'protein'),
-          metricChip('Lean protein', 'lean_protein'),
-        ],
-      ),
-    );
-  }
-
   Widget _buildDealCard(DealSummary deal, {VoidCallback? onTap}) {
     final calorieText = deal.calories != null
         ? deal.calories!.toStringAsFixed(0)
@@ -1175,107 +1150,6 @@ class _HomeScreenState extends State<HomeScreen> {
         const SizedBox(height: 2),
         Text(value, style: h2.copyWith(fontSize: 16, color: Colors.black87)),
       ],
-    );
-  }
-
-  Widget _searchInfoPill({
-    required IconData icon,
-    required String title,
-    required String subtitle,
-  }) {
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: const Color(0xFFF7F3FB),
-        borderRadius: BorderRadius.circular(18),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(icon, color: primary),
-          const SizedBox(height: 10),
-          Text(
-            title,
-            style: body.copyWith(
-              fontWeight: FontWeight.w800,
-              color: Colors.black87,
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            subtitle,
-            style: body.copyWith(color: Colors.black54, fontSize: 13),
-          ),
-        ],
-      ),
-    );
-  }
-
-  String _feedMessage(FeedEvent event) {
-    switch (event.eventType) {
-      case 'saved_deal':
-        return 'saved ${event.dealTitle ?? 'a deal'}';
-      case 'shared_deal':
-        final target = event.targetDisplayName ?? event.targetUsername;
-        return target == null
-            ? 'shared ${event.dealTitle ?? 'a deal'}'
-            : 'shared ${event.dealTitle ?? 'a deal'} with $target';
-      case 'became_friends':
-        final target =
-            event.targetDisplayName ?? event.targetUsername ?? 'someone';
-        return 'became friends with $target';
-      case 'claimed_deal':
-      case 'ate_deal':
-        return 'ate ${event.dealTitle ?? 'something delicious'}';
-      default:
-        return event.dealTitle ?? event.eventType.replaceAll('_', ' ');
-    }
-  }
-
-  Widget _buildSearchFeedCard(FeedEvent event) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: white,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: textfieldColor, width: 1.2),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          CircleAvatar(
-            radius: 22,
-            backgroundColor: primary.withValues(alpha: 0.14),
-            child: const Icon(Icons.person, color: primary),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  '${event.actorDisplayName} ${_feedMessage(event)}',
-                  style: body.copyWith(
-                    color: Colors.black87,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  [
-                    if ((event.brandName ?? '').isNotEmpty) event.brandName!,
-                    if (event.dealPrice != null)
-                      '\$${event.dealPrice!.toStringAsFixed(2)}',
-                    if (event.dealRating != null) '${event.dealRating}/5',
-                  ].join(' • '),
-                  style: body.copyWith(color: Colors.black54),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
     );
   }
 
@@ -1530,192 +1404,398 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget _buildSearchHomePage() {
-    return SafeArea(
-      child: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
-        children: [
-          Container(
-            // A minimum rather than a fixed height: the subtitle wraps to more
-            // lines as the column narrows, and a hard 238 clipped it.
-            constraints: const BoxConstraints(minHeight: 238),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(30),
-              image: DecorationImage(
-                image: AssetImage(_heroImages.first),
-                fit: BoxFit.cover,
-              ),
-            ),
-            child: Container(
-              padding: const EdgeInsets.all(18),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(30),
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [
-                    Colors.black.withValues(alpha: 0.18),
-                    Colors.black.withValues(alpha: 0.52),
-                  ],
-                ),
-              ),
+  /// Deals passing the client-side filters, in the order the API ranked them.
+  ///
+  /// Filtering happens here rather than server-side because `get_top_deals`
+  /// takes no filter parameters beyond brand slugs. Applied to the already
+  /// ranked list, so positions stay meaningful.
+  List<DealSummary> _visibleDeals() {
+    return _deals.where((deal) {
+      if (_maxPrice != null && deal.price > _maxPrice!) return false;
+      if (_hideAppRequired && deal.requiresApp) return false;
+      if (_brandFilter.isNotEmpty && !_brandFilter.contains(deal.brandSlug)) {
+        return false;
+      }
+      return true;
+    }).toList();
+  }
+
+  int get _activeFilterCount =>
+      (_maxPrice != null ? 1 : 0) +
+      (_hideAppRequired ? 1 : 0) +
+      (_brandFilter.isNotEmpty ? 1 : 0);
+
+  RankMode get _rankMode => RankMode.fromApiMetric(_metric);
+
+  Future<void> _openFilterSheet() async {
+    // Brands come from what is actually loaded, so the sheet never offers a
+    // filter that would empty the list.
+    final brands = <String, String>{
+      for (final deal in _deals)
+        if (deal.brandSlug.isNotEmpty) deal.brandSlug: deal.restaurant,
+    };
+
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (sheetContext) => StatefulBuilder(
+        builder: (sheetContext, setSheetState) {
+          void update(VoidCallback change) {
+            setSheetState(change);
+            setState(change);
+          }
+
+          return SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.all(AppSpacing.xl),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text(
-                        'FoodDeals',
-                        style: h2.copyWith(fontSize: 18, color: white),
-                      ),
-                      const Spacer(),
-                      IconButton(
-                        onPressed: _logout,
-                        icon: const Icon(Icons.logout, color: white),
-                      ),
+                      Text('Filter', style: AppText.subhead),
+                      if (_activeFilterCount > 0)
+                        TextButton(
+                          onPressed: () => update(() {
+                            _maxPrice = null;
+                            _hideAppRequired = false;
+                            _brandFilter.clear();
+                          }),
+                          child: const Text('Clear all'),
+                        ),
                     ],
                   ),
-                  // Was a Spacer, which needs a bounded height. This is the gap
-                  // it resolved to at the old fixed 238, so the card looks the
-                  // same when the text fits on one line.
-                  const SizedBox(height: 90),
-                  Text(
-                    'Search nearby deals',
-                    style: h2.copyWith(fontSize: 38, color: white, height: 1),
+                  const SizedBox(height: AppSpacing.lg),
+                  Text('MAX PRICE', style: AppText.micro),
+                  const SizedBox(height: AppSpacing.sm),
+                  Wrap(
+                    spacing: AppSpacing.sm,
+                    children: [
+                      for (final price in <double?>[null, 3, 5, 10])
+                        ChoiceChip(
+                          label: Text(
+                            price == null
+                                ? 'Any'
+                                : '≤ \$${price.toStringAsFixed(0)}',
+                          ),
+                          selected: _maxPrice == price,
+                          onSelected: (_) => update(() => _maxPrice = price),
+                        ),
+                    ],
                   ),
-                  const SizedBox(height: 8),
-                  Text(
-                    'Search here, then we will jump straight into the live map results.',
-                    style: body.copyWith(
-                      color: white.withValues(alpha: 0.92),
-                      fontSize: 15,
+                  const SizedBox(height: AppSpacing.lg),
+                  SwitchListTile.adaptive(
+                    contentPadding: EdgeInsets.zero,
+                    value: _hideAppRequired,
+                    onChanged: (value) =>
+                        update(() => _hideAppRequired = value),
+                    title: Text('Hide app-only deals', style: AppText.body),
+                    subtitle: Text(
+                      'Deals you can only redeem in the brand’s own app',
+                      style: AppText.caption,
                     ),
+                  ),
+                  if (brands.isNotEmpty) ...[
+                    const SizedBox(height: AppSpacing.sm),
+                    Text('BRANDS', style: AppText.micro),
+                    const SizedBox(height: AppSpacing.sm),
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(maxHeight: 180),
+                      child: SingleChildScrollView(
+                        child: Wrap(
+                          spacing: AppSpacing.sm,
+                          runSpacing: AppSpacing.sm,
+                          children: [
+                            for (final entry in brands.entries)
+                              FilterChip(
+                                label: Text(entry.value),
+                                selected: _brandFilter.contains(entry.key),
+                                onSelected: (selected) => update(() {
+                                  if (selected) {
+                                    _brandFilter.add(entry.key);
+                                  } else {
+                                    _brandFilter.remove(entry.key);
+                                  }
+                                }),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: AppSpacing.xl),
+                  PillButton(
+                    label: 'Show results',
+                    onPressed: () => Navigator.pop(sheetContext),
                   ),
                 ],
               ),
             ),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildSearchHomePage() {
+    final visible = _visibleDeals();
+
+    return SafeArea(
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.gutter,
+          AppSpacing.lg,
+          AppSpacing.gutter,
+          AppSpacing.xl,
+        ),
+        children: [
+          _searchHeader(),
+          const SizedBox(height: AppSpacing.md),
+          _rankingHeroCard(),
+          const SizedBox(height: AppSpacing.lg),
+          _quickSearchRow(),
+          const SizedBox(height: AppSpacing.lg),
+          _resultsHeader(visible.length),
+          const SizedBox(height: AppSpacing.md),
+          ..._dealResults(visible),
+        ],
+      ),
+    );
+  }
+
+  Widget _searchHeader() {
+    return Row(
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // No city name: the app has lat/lng but does not reverse-geocode,
+              // and the geocoding packages have poor browser support.
+              Text('📍 DEALS NEAR YOU', style: AppText.micro),
+              const SizedBox(height: 2),
+              Text('Best Deals Today', style: AppText.heading),
+            ],
           ),
-          const SizedBox(height: 16),
-          _buildTopSearchBar(),
-          const SizedBox(height: 16),
-          Text(
-            'Ranking mode',
-            style: h2.copyWith(fontSize: 24, color: Colors.black87),
+        ),
+        // Doubles as the way into account settings, which is where Log Out is.
+        Semantics(
+          button: true,
+          label: 'Open account and settings',
+          child: InkWell(
+            onTap: () => setState(() => _selectedTab = 3),
+            customBorder: const CircleBorder(),
+            child: Container(
+              height: 40,
+              width: 40,
+              decoration: const BoxDecoration(
+                color: AppColors.coral,
+                shape: BoxShape.circle,
+              ),
+              alignment: Alignment.center,
+              child: Icon(Icons.person, size: 20, color: Colors.white),
+            ),
           ),
-          const SizedBox(height: 8),
-          _buildMetricStrip(),
-          const SizedBox(height: 18),
-          Text(
-            'Quick searches',
-            style: h2.copyWith(fontSize: 24, color: Colors.black87),
-          ),
-          const SizedBox(height: 10),
-          Wrap(
-            spacing: 10,
-            runSpacing: 10,
-            children: _quickSearches
-                .map(
-                  (query) => ActionChip(
-                    onPressed: () => _submitSearch(query),
-                    backgroundColor: white,
-                    side: BorderSide(color: textfieldColor, width: 1.2),
-                    label: Text(
-                      query[0].toUpperCase() + query.substring(1),
-                      style: body.copyWith(fontWeight: FontWeight.w700),
+        ),
+      ],
+    );
+  }
+
+  Widget _rankingHeroCard() {
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.lg),
+      decoration: const BoxDecoration(
+        color: AppColors.coral,
+        borderRadius: AppRadius.cardBorder,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.2),
+              borderRadius: AppRadius.blockBorder,
+            ),
+            child: Row(
+              children: [
+                Icon(
+                  Icons.search,
+                  size: 18,
+                  color: Colors.white.withValues(alpha: 0.8),
+                ),
+                const SizedBox(width: AppSpacing.md),
+                Expanded(
+                  child: TextField(
+                    controller: _searchController,
+                    onSubmitted: _onSearchSubmitted,
+                    textInputAction: TextInputAction.search,
+                    style: AppText.body.copyWith(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w500,
+                    ),
+                    cursorColor: Colors.white,
+                    decoration: InputDecoration(
+                      filled: false,
+                      border: InputBorder.none,
+                      enabledBorder: InputBorder.none,
+                      focusedBorder: InputBorder.none,
+                      contentPadding: const EdgeInsets.symmetric(vertical: 14),
+                      hintText: 'Search restaurants or deals…',
+                      hintStyle: AppText.body.copyWith(
+                        color: Colors.white.withValues(alpha: 0.65),
+                      ),
                     ),
                   ),
-                )
-                .toList(),
-          ),
-          const SizedBox(height: 18),
-          Container(
-            padding: const EdgeInsets.all(18),
-            decoration: BoxDecoration(
-              color: white,
-              borderRadius: BorderRadius.circular(22),
-              border: Border.all(color: textfieldColor, width: 1.3),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'What happens when you search',
-                  style: h2.copyWith(fontSize: 22, color: Colors.black87),
-                ),
-                const SizedBox(height: 10),
-                Text(
-                  'We reroute you to the map, refresh nearby restaurants, and open the draggable results sheet with matching deals.',
-                  style: body.copyWith(color: Colors.black54, fontSize: 15),
-                ),
-                const SizedBox(height: 14),
-                Row(
-                  children: [
-                    Expanded(
-                      child: _searchInfoPill(
-                        icon: Icons.filter_alt_outlined,
-                        title: 'Filter by tags',
-                        subtitle: 'Burger, chicken, breakfast, rewards',
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: _searchInfoPill(
-                        icon: Icons.swap_vert_rounded,
-                        title: 'Sort instantly',
-                        subtitle:
-                            r'Distance, protein/$, lean protein, value, price',
-                      ),
-                    ),
-                  ],
                 ),
               ],
             ),
           ),
-          const SizedBox(height: 18),
+          const SizedBox(height: AppSpacing.md),
           Text(
-            _searchFeed.isNotEmpty ? 'Friends feed' : 'Top picks for you',
-            style: h2.copyWith(fontSize: 24, color: Colors.black87),
+            'RANKING MODE',
+            style: AppText.micro.copyWith(
+              color: Colors.white.withValues(alpha: 0.7),
+            ),
           ),
-          const SizedBox(height: 10),
-          if (_searchFeed.isNotEmpty)
-            ..._searchFeed.map(_buildSearchFeedCard)
-          else if (_deals.isNotEmpty)
-            ..._deals
-                .take(3)
-                .map(
-                  (deal) =>
-                      _buildDealCard(deal, onTap: () => _openDealDetail(deal)),
-                )
-          else
-            Container(
-              padding: const EdgeInsets.all(18),
-              decoration: BoxDecoration(
-                color: white,
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: textfieldColor, width: 1.2),
-              ),
-              child: Text(
-                'Search for a meal and we will drop you into the live nearby map results.',
-                style: body.copyWith(color: Colors.black54),
-              ),
-            ),
-          if (_searchError != null) ...[
-            const SizedBox(height: 14),
-            Text(
-              _searchError!,
-              maxLines: 3,
-              overflow: TextOverflow.ellipsis,
-              style: body.copyWith(color: Colors.red),
-            ),
-          ],
-          if (_isDealsLoading) ...[
-            const SizedBox(height: 14),
-            const LinearProgressIndicator(color: primary),
-          ],
+          const SizedBox(height: AppSpacing.sm),
+          RankModeSelector(
+            selected: _rankMode,
+            onChanged: (mode) => _setMetric(mode.apiMetric),
+            onDark: true,
+          ),
         ],
       ),
     );
+  }
+
+  Widget _quickSearchRow() {
+    return SizedBox(
+      height: 34,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        itemCount: _quickSearches.length,
+        separatorBuilder: (_, _) => const SizedBox(width: AppSpacing.sm),
+        itemBuilder: (context, index) {
+          final query = _quickSearches[index];
+          return ActionChip(
+            onPressed: () => _submitSearch(query),
+            backgroundColor: AppColors.surface,
+            side: const BorderSide(color: AppColors.hairline),
+            label: Text(
+              query[0].toUpperCase() + query.substring(1),
+              style: AppText.caption.copyWith(fontWeight: FontWeight.w600),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _resultsHeader(int count) {
+    return Row(
+      children: [
+        Expanded(
+          child: Text.rich(
+            TextSpan(
+              style: AppText.bodyStrong,
+              children: [
+                TextSpan(text: '$count ${count == 1 ? 'deal' : 'deals'} '),
+                const TextSpan(text: 'ranked by '),
+                TextSpan(
+                  text: _rankMode.label,
+                  style: const TextStyle(color: AppColors.coral),
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(width: AppSpacing.sm),
+        ActionChip(
+          onPressed: _deals.isEmpty ? null : _openFilterSheet,
+          backgroundColor: _activeFilterCount > 0
+              ? AppColors.coral
+              : AppColors.surface,
+          side: const BorderSide(color: AppColors.hairline),
+          avatar: Icon(
+            Icons.filter_alt_outlined,
+            size: 14,
+            color: _activeFilterCount > 0 ? Colors.white : AppColors.ink,
+          ),
+          label: Text(
+            _activeFilterCount > 0 ? 'Filter ($_activeFilterCount)' : 'Filter',
+            style: AppText.caption.copyWith(
+              fontWeight: FontWeight.w600,
+              color: _activeFilterCount > 0 ? Colors.white : AppColors.ink,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  List<Widget> _dealResults(List<DealSummary> visible) {
+    if (_isDealsLoading && _deals.isEmpty) {
+      return const [
+        SkeletonDealCard(),
+        SizedBox(height: AppSpacing.md),
+        SkeletonDealCard(),
+        SizedBox(height: AppSpacing.md),
+        SkeletonDealCard(),
+      ];
+    }
+
+    if (_searchError != null && _deals.isEmpty) {
+      return [
+        Padding(
+          padding: const EdgeInsets.only(top: AppSpacing.xl),
+          child: ErrorState(
+            message: _searchError!,
+            onRetry: () => _fetchTopDeals(),
+          ),
+        ),
+      ];
+    }
+
+    if (visible.isEmpty) {
+      final filtered = _deals.isNotEmpty;
+      return [
+        Padding(
+          padding: const EdgeInsets.only(top: AppSpacing.xl),
+          child: EmptyState(
+            emoji: filtered ? '🔍' : '🍔',
+            title: filtered ? 'No deals match' : 'No deals yet',
+            subtitle: filtered
+                ? 'Loosen the filters to see more of what is nearby.'
+                : 'Search for a meal and we will rank what is around you.',
+            actionLabel: filtered ? 'Clear filters' : null,
+            onAction: filtered
+                ? () => setState(() {
+                    _maxPrice = null;
+                    _hideAppRequired = false;
+                    _brandFilter.clear();
+                  })
+                : null,
+          ),
+        ),
+      ];
+    }
+
+    return [
+      for (var i = 0; i < visible.length; i++) ...[
+        if (i > 0) const SizedBox(height: AppSpacing.md),
+        DealCard(
+          deal: visible[i],
+          rank: i + 1,
+          mode: _rankMode,
+          onTap: () => _openDealDetail(visible[i]),
+        ),
+      ],
+    ];
   }
 
   Widget _buildMapListPage() {
