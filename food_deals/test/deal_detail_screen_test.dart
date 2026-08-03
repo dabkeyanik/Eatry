@@ -52,10 +52,26 @@ void main() {
       await tester.pump();
       await tester.pumpAndSettle();
 
-      expect(find.text("McDonald's"), findsOneWidget);
+      expect(find.text("MCDONALD'S"), findsOneWidget);
       expect(find.text('Free Snack Wrap'), findsOneWidget);
       expect(find.text('App required'), findsOneWidget);
-      expect(find.text('Lean protein'), findsAtLeastNWidgets(1));
+
+      // Price, the saving and what it was ranked at.
+      expect(find.text(r'$1.00'), findsOneWidget);
+      expect(find.text(r'$3.29'), findsOneWidget);
+      expect(find.textContaining('Save \$2.29'), findsOneWidget);
+      expect(find.text('#1'), findsOneWidget);
+
+      // The macro stat blocks.
+      expect(find.text('PROTEIN'), findsOneWidget);
+      expect(find.text('CALORIES'), findsOneWidget);
+      expect(find.text('16'), findsOneWidget);
+      expect(find.text('330'), findsOneWidget);
+
+      // 0.048 g/kcal on the fixed lean scale.
+      expect(find.text('LEAN SCORE'), findsOneWidget);
+      expect(find.text('35/100'), findsOneWidget);
+
       expect(
         find.text(
           "New users in the McDonald's app can unlock a free Snack Wrap with a minimum purchase.",
@@ -64,8 +80,8 @@ void main() {
       );
       await tester.scrollUntilVisible(find.text('Before you claim'), 250);
       expect(find.text('Before you claim'), findsOneWidget);
-      expect(find.text('Value snapshot'), findsOneWidget);
-      expect(find.text('Best option'), findsOneWidget);
+      await tester.scrollUntilVisible(find.text('EVALUATED OPTIONS'), 250);
+      expect(find.text('EVALUATED OPTIONS'), findsOneWidget);
       await tester.scrollUntilVisible(find.text('Claim & archive'), 250);
       expect(find.text('Claim & archive'), findsOneWidget);
     });
