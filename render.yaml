@@ -1,0 +1,42 @@
+# Render Blueprint — hosts the Flutter web build as a static site.
+#
+# Apply via Render Dashboard → New → Blueprint, pointed at this repo.
+services:
+  - name: eatry-web
+    type: web
+    runtime: static
+    branch: main
+    # Invoked through bash so the script's executable bit (unreliable in a repo
+    # authored on Windows) does not matter.
+    buildCommand: bash ./food_deals/tool/render_build.sh
+    staticPublishPath: ./food_deals/build/web
+
+    routes:
+      # Deal links like /deals/1234 are client-side routes with no file on
+      # disk. Without this every shared link 404s. (Render does not read the
+      # web/_redirects file — that one only covers Cloudflare Pages/Netlify.)
+      - type: rewrite
+        source: /*
+        destination: /index.html
+
+    headers:
+      # index.html must not be cached, or browsers keep loading an old build's
+      # bootstrap after a deploy and the site appears not to update.
+      - path: /index.html
+        name: Cache-Control
+        value: no-cache, no-store, must-revalidate
+      - path: /flutter_service_worker.js
+        name: Cache-Control
+        value: no-cache, no-store, must-revalidate
+
+    envVars:
+      # The repo root has a pyproject.toml; without this Render tries to
+      # auto-install Python dependencies before our build command runs.
+      - key: SKIP_INSTALL_DEPS
+        value: "true"
+      # Prompted once at Blueprint creation and stored in Render, so the
+      # gitignored .env is never needed in CI.
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_ANON_KEY
+        sync: false
