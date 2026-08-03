@@ -6,6 +6,7 @@ import 'package:food_deals/screens/home_screen.dart';
 import 'package:food_deals/screens/onboarding_screen.dart';
 import 'package:food_deals/screens/profile_setup_screen.dart';
 import 'package:food_deals/services/api_service.dart';
+import 'package:food_deals/theme/app_theme.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 String _ts() => DateTime.now().toIso8601String();
@@ -146,6 +147,7 @@ class MyApp extends StatelessWidget {
 
     return MaterialApp(
       title: 'Eatry',
+      theme: buildAppTheme(),
       // Width is handled per screen rather than clamped app-wide here, so the
       // landing and auth screens can use the full window on desktop while the
       // phone-shaped app screens stay in a PhoneColumn.

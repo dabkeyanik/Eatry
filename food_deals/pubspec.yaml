@@ -68,6 +68,18 @@ flutter:
   assets:
      - assets/
 
+  # Variable fonts: one file per family covering the whole weight axis, rather
+  # than one file per weight. Pick a weight with `fontVariations` — see
+  # lib/theme/tokens.dart. Bundled rather than loaded from the Google Fonts CDN
+  # so the app works offline and web has no render-blocking font request.
+  fonts:
+    - family: DMSans
+      fonts:
+        - asset: assets/fonts/DMSans-Variable.ttf
+    - family: JetBrainsMono
+      fonts:
+        - asset: assets/fonts/JetBrainsMono-Variable.ttf
+
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images
 

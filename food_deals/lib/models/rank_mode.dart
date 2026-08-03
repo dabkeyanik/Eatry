@@ -1,0 +1,55 @@
+import '../services/api_service.dart';
+import '../theme/lean_score.dart';
+
+/// How the deal list is ranked.
+///
+/// Holds the label, the unit shown under a metric value, and the string the
+/// API expects, so adding or renaming a mode is a change in one place. The
+/// backend supports all three; the pre-redesign UI only exposed two.
+enum RankMode {
+  leanProtein(label: 'Lean Protein', unit: 'score', apiMetric: 'lean_protein'),
+  proteinPerDollar(label: r'Protein/$', unit: r'g/$', apiMetric: 'protein'),
+  caloriesPerDollar(
+    label: r'Calories/$',
+    unit: r'kcal/$',
+    apiMetric: 'calories',
+  );
+
+  const RankMode({
+    required this.label,
+    required this.unit,
+    required this.apiMetric,
+  });
+
+  final String label;
+
+  /// Shown beneath the metric value on a card.
+  final String unit;
+
+  /// Value passed to `get_top_deals` / `get_deal_detail`.
+  final String apiMetric;
+
+  static RankMode fromApiMetric(String metric) => values.firstWhere(
+    (m) => m.apiMetric == metric,
+    orElse: () => RankMode.proteinPerDollar,
+  );
+
+  /// The raw metric for [deal] under this mode, or null when unavailable.
+  double? valueOf(DealSummary deal) => switch (this) {
+    RankMode.leanProtein => leanScore(deal.proteinPerCalorie)?.toDouble(),
+    RankMode.proteinPerDollar => deal.proteinPerDollar,
+    RankMode.caloriesPerDollar => deal.caloriesPerDollar,
+  };
+
+  /// [valueOf] formatted for display. Em dash when there is nothing to show,
+  /// so a card never renders a bare "0" that reads as a real score.
+  String format(DealSummary deal) {
+    final value = valueOf(deal);
+    if (value == null) return '—';
+    return switch (this) {
+      RankMode.leanProtein => value.round().toString(),
+      RankMode.proteinPerDollar => value.toStringAsFixed(1),
+      RankMode.caloriesPerDollar => value.round().toString(),
+    };
+  }
+}
