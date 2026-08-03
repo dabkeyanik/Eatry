@@ -3,9 +3,9 @@
     "short_name": "Eatry",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#FFFFFF",
+    "theme_color": "#F67754",
+    "description": "Find the best-value fast food deals near you, ranked by what you actually get for your money.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

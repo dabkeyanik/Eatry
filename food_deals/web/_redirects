@@ -1,0 +1,9 @@
+# SPA fallback. Deal links like /deals/1234 are client-side routes with no file
+# on disk, so an unrewritten static host answers 404 and the link dies.
+# Serve index.html for anything unmatched and let Flutter route it.
+#
+# Read by Cloudflare Pages and Netlify. Other hosts need their own equivalent:
+#   Firebase  -> "rewrites": [{ "source": "**", "destination": "/index.html" }]
+#   nginx     -> location / { try_files $uri $uri/ /index.html; }
+#   Vercel    -> { "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }] }
+/*  /index.html  200

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:url_launcher/url_launcher.dart';
 
 /// Reusable deep-link launcher for delivery marketplace apps.
@@ -25,6 +26,17 @@ class DeliveryAppLinker {
     final links = _buildLinks(normalized, storeData);
     if (links == null) {
       return false;
+    }
+
+    if (kIsWeb) {
+      // A browser cannot hand off to a native app: url_launcher_web only
+      // supports http/https/mailto/tel/sms, so probing `doordash://` just
+      // wastes a round trip and returns false anyway.
+      //
+      // More importantly, this launch must stay in the same call stack as the
+      // tap that triggered it. Any `await` first detaches it from the user
+      // gesture, which is precisely what popup blockers reject. So no awaits.
+      return launchUrl(links.webUri);
     }
 
     try {

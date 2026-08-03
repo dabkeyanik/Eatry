@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:food_deals/constants.dart';
+import 'package:food_deals/routing.dart';
 import 'package:food_deals/services/api_service.dart';
 import 'package:food_deals/services/delivery_app_linker.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -416,7 +417,7 @@ class _DealDetailScreenState extends State<DealDetailScreen> {
     if (listingUrl != null && listingUrl.isNotEmpty) {
       return listingUrl;
     }
-    return 'https://foodeals.app/deals/${widget.deal.dealId}';
+    return dealShareUrl(widget.deal.dealId);
   }
 
   bool _isOneTimeDeal(DealDetailResult detail) {

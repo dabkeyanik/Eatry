@@ -530,6 +530,58 @@ class DealSummary {
       couponLinks: couponLinks,
     );
   }
+
+  /// Rebuilds a summary from a detail payload, for deals opened by direct link
+  /// (`/deals/<id>`) rather than by tapping a card in a ranked list.
+  ///
+  /// `get_deal_detail` does not select `listing_url`, `store_external_id` or
+  /// `platform_slug`, so those stay null here. DoorDash links still resolve via
+  /// the brand-name slug; Uber Eats needs the store UUID and will fall back to
+  /// its "couldn't open" message.
+  factory DealSummary.fromDetail(
+    DealDetailResult detail, {
+    DealOptionResult? option,
+  }) {
+    final best =
+        option ??
+        (detail.options.isEmpty
+            ? null
+            : detail.options.reduce(
+                (a, b) => b.overallRank > 0 && b.overallRank < a.overallRank
+                    ? b
+                    : a,
+              ));
+
+    final price = best?.price ?? 0;
+    final savings = best?.savings;
+    return DealSummary(
+      dealId: detail.dealId,
+      optionId: best?.optionId ?? detail.dealId,
+      title: detail.title,
+      brandSlug: detail.brandSlug,
+      restaurant: detail.brandName,
+      dealType: detail.dealType,
+      requiresApp: detail.requiresApp,
+      requiresLoyalty: detail.requiresLoyalty,
+      app: '',
+      platformSlug: null,
+      storeExternalId: null,
+      listingUrl: null,
+      price: price,
+      regularPrice: best?.regularPrice,
+      savings: savings,
+      calories: best?.calories,
+      proteinG: best?.proteinG,
+      valueScore: (savings != null && price > 0) ? savings / price : null,
+      proteinPerDollar: best?.proteinPerDollar,
+      proteinPerCalorie: best?.proteinPerCalorie,
+      caloriesPerDollar: best?.caloriesPerDollar,
+      overallRank: best?.overallRank ?? 0,
+      brandRank: best?.brandRank ?? 0,
+      optionLabel: best?.optionLabel,
+      couponLinks: detail.couponLinks,
+    );
+  }
 }
 
 class DealOptionResult {
@@ -964,7 +1016,13 @@ class ApiService {
   // [baseUrl] is kept for test/fake service compatibility.
   ApiService({String? baseUrl});
 
-  static const _googleCallbackUrl = 'com.foodeals.app://login-callback/';
+  /// Where Google returns the user after consent.
+  ///
+  /// Mobile bounces through the app's custom URL scheme. A browser has no such
+  /// scheme, so web returns to the origin it started from — which must also be
+  /// listed under Supabase → Auth → URL Configuration → Redirect URLs.
+  static String get _googleCallbackUrl =>
+      kIsWeb ? '${Uri.base.origin}/' : 'com.foodeals.app://login-callback/';
 
   static String _ts() => DateTime.now().toIso8601String();
 
@@ -1039,13 +1097,26 @@ class ApiService {
     final launched = await auth.signInWithOAuth(
       OAuthProvider.google,
       redirectTo: _googleCallbackUrl,
-      authScreenLaunchMode: LaunchMode.inAppWebView,
+      // Web signs in via a full-page redirect, so an in-app webview is both
+      // meaningless and unsupported by url_launcher_web.
+      authScreenLaunchMode: kIsWeb
+          ? LaunchMode.platformDefault
+          : LaunchMode.inAppWebView,
     );
 
     debugPrint('[${_ts()}] [GoogleOAuth] launch result=$launched');
 
     if (!launched) {
       throw Exception('Could not launch Google sign-in flow.');
+    }
+
+    if (kIsWeb) {
+      // The browser is already navigating to Google's consent screen and this
+      // page is being torn down, so there is no in-page auth event to wait for.
+      // Sign-in finishes on the *next* page load, where Supabase restores the
+      // session from the callback URL and main() routes on it. Never completing
+      // simply leaves the caller's spinner up until navigation happens.
+      return Completer<String>().future;
     }
 
     final completer = Completer<String>();

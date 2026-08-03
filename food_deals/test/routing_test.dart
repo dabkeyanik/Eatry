@@ -1,0 +1,85 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:food_deals/routing.dart';
+import 'package:food_deals/screens/deal_link_screen.dart';
+
+class _Root extends StatelessWidget {
+  const _Root();
+
+  @override
+  Widget build(BuildContext context) =>
+      const Scaffold(body: Center(child: Text('root-screen')));
+}
+
+void main() {
+  group('deal paths', () {
+    test('dealPath matches the link the share sheet emits', () {
+      expect(dealPath('1234'), '/deals/1234');
+      expect(dealShareUrl('1234'), endsWith('/deals/1234'));
+    });
+  });
+
+  group('generateRoute', () {
+    test('resolves a deal path to the deep-link loader', () {
+      final route =
+          generateRoute(const RouteSettings(name: '/deals/1234'), const _Root())
+              as MaterialPageRoute<void>;
+
+      expect(route.settings.name, '/deals/1234');
+    });
+
+    test('ignores query strings when matching', () {
+      final route = generateRoute(
+        const RouteSettings(name: '/deals/1234?utm_source=sms'),
+        const _Root(),
+      );
+
+      expect(route, isNotNull);
+      expect(route!.settings.name, '/deals/1234?utm_source=sms');
+    });
+
+    test('falls back to the root screen for unknown paths', () {
+      final route =
+          generateRoute(const RouteSettings(name: '/nope'), const _Root())
+              as MaterialPageRoute<void>;
+
+      expect(route.settings.name, '/nope');
+    });
+  });
+
+  group('buildInitialRoutes', () {
+    test('a plain launch seeds only the root screen', () {
+      expect(buildInitialRoutes('/', const _Root()), hasLength(1));
+    });
+
+    test('a deal link seeds the root screen underneath it', () {
+      final routes = buildInitialRoutes('/deals/1234', const _Root());
+
+      // Two entries means back from a shared link lands on the app rather
+      // than on an empty navigator with nothing to pop.
+      expect(routes, hasLength(2));
+      expect(routes.first.settings.name, '/');
+      expect(routes.last.settings.name, '/deals/1234');
+    });
+
+    test('a non-numeric deal id is not treated as a deal link', () {
+      expect(buildInitialRoutes('/deals/abc', const _Root()), hasLength(1));
+    });
+  });
+
+  testWidgets('a cold /deals/<id> load renders the deal loader', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        onGenerateInitialRoutes: (initialRoute) =>
+            buildInitialRoutes(initialRoute, const _Root()),
+        onGenerateRoute: (settings) => generateRoute(settings, const _Root()),
+        initialRoute: '/deals/1234',
+      ),
+    );
+    await tester.pump();
+
+    expect(find.byType(DealLinkScreen), findsOneWidget);
+  });
+}

@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:food_deals/constants.dart';
+import 'package:food_deals/routing.dart';
 import 'package:food_deals/screens/deal_detail_screen.dart';
 import 'package:food_deals/screens/more_hub_screen.dart';
 import 'package:food_deals/screens/onboarding_screen.dart';
@@ -568,6 +569,9 @@ class _HomeScreenState extends State<HomeScreen> {
     await Navigator.push(
       context,
       MaterialPageRoute(
+        // Naming the route puts `/deals/<id>` in the browser address bar, so
+        // the URL of an open deal is the same link the share sheet hands out.
+        settings: RouteSettings(name: dealPath(deal.dealId)),
         builder: (_) => DealDetailScreen(
           deal: deal,
           accessToken: widget.accessToken,
