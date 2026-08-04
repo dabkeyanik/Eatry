@@ -13,6 +13,9 @@ dependencies = [
   "requests>=2.32,<3",
   "psycopg2-binary>=2.9,<3",
   "python-dotenv>=1.0,<2",
+  # Jack in the Box publishes its nutrition only as a PDF, and reading it
+  # needs word positions rather than text — see nutrition/jack_in_the_box.py.
+  "pdfplumber>=0.11,<1",
 ]
 
 [project.scripts]
