@@ -82,12 +82,14 @@ void main() {
     test('maps the scale bounds to 0 and 100', () {
       expect(leanScore(kLeanScoreFloor), 0);
       expect(leanScore(kLeanScoreCeiling), 100);
-      expect(leanScore(0.06), 50);
+      expect(leanScore((kLeanScoreFloor + kLeanScoreCeiling) / 2), 50);
     });
 
     test('clamps beyond the bounds instead of overflowing', () {
       expect(leanScore(0.005), 0);
-      expect(leanScore(0.5), 100);
+      // A grilled-chicken-only order from a chain not yet confirmed clears the
+      // ceiling outright. Clamping is the intended reading, not an overflow.
+      expect(leanScore(0.19), 100);
     });
 
     test('returns null for missing or nonsensical input', () {
@@ -97,9 +99,22 @@ void main() {
       expect(leanScore(-1), isNull);
     });
 
-    test('scores a real deal from the live API sensibly', () {
-      // protein_per_calorie for the Wendy's "$3 Off $20+" deal.
-      expect(leanScore(0.058149), 48);
+    // Real items, all with chain-published per-serving nutrition. These pin
+    // the scale to food rather than to round numbers: if someone moves the
+    // bounds, these say what moved for the user.
+    test('spreads real menu items across the range', () {
+      expect(leanScore(2 / 220), 0); // Value Fries, Jack in the Box
+      expect(leanScore(2 / 170), 3); // Chocolate Chip Cookie, McDonald's
+      expect(leanScore(12.9 / 360), 37); // Bean Burrito, Taco Bell
+      expect(leanScore(22 / 390), 66); // McDouble, McDonald's
+      expect(leanScore(48 / 740), 78); // Double Quarter Pounder, McDonald's
+      expect(leanScore(31 / 400), 96); // McCrispy Strips — leanest confirmed
+    });
+
+    test('the leanest item on any confirmed menu still leaves headroom', () {
+      // Nothing available today scores 100. A perfect score is something to
+      // find, not the default state of the top row.
+      expect(leanScore(31 / 400), lessThan(100));
     });
   });
 }

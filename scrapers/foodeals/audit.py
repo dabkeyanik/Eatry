@@ -47,7 +47,7 @@ def _fetch_menu(cur, brand: str | None) -> dict[str, list[dict[str, Any]]]:
     sql = """
         SELECT b.slug AS brand_slug, mi.id, mi.name, mi.category, mi.description,
                mi.item_kind, mi.is_food, mi.is_beverage,
-               mi.protein_ranking_eligible,
+               mi.protein_ranking_eligible, mi.classification_source,
                n.calories, n.protein_g, n.serving_basis, n.nutrition_confidence
         FROM menu_items mi
         JOIN brands b ON b.id = mi.brand_id
@@ -66,9 +66,18 @@ def _fetch_menu(cur, brand: str | None) -> dict[str, list[dict[str, Any]]]:
 
 
 def _reclassification_diff(items: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """Rows whose stored classification disagrees with the fixed classifier."""
+    """Rows whose stored classification disagrees with the fixed classifier.
+
+    Rows a human has already ruled on are skipped. They disagree with the
+    classifier permanently and on purpose — that is the whole point of
+    `classification_source = 'manual'` — so counting them here would leave a
+    number that never goes to zero, and a number that never goes to zero stops
+    being read.
+    """
     changed = []
     for item in items:
+        if item.get("classification_source") == "manual":
+            continue
         fresh = classify_menu_item(
             item_name=item.get("name") or "",
             category=item.get("category"),

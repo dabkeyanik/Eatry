@@ -271,6 +271,11 @@ CREATE TABLE IF NOT EXISTS menu_items (
     is_food                     BOOLEAN NOT NULL DEFAULT TRUE,
     is_beverage                 BOOLEAN NOT NULL DEFAULT FALSE,
     protein_ranking_eligible    BOOLEAN NOT NULL DEFAULT TRUE,
+    -- 'manual' means a human ruled on the four columns above and the menu
+    -- scraper must not overwrite them. The classifier reads item names and has
+    -- no rule that finds the head noun, so it splits identical products:
+    -- "Avocado Ranch Sauce" is a condiment, "Spicy Ranch" beside it was food.
+    classification_source       TEXT NOT NULL DEFAULT 'classifier',
     serving_size_text           TEXT,
     is_active                   BOOLEAN NOT NULL DEFAULT TRUE,
     created_at                  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
@@ -279,7 +284,8 @@ CREATE TABLE IF NOT EXISTS menu_items (
     CHECK (item_kind IN (
         'entree', 'side', 'dessert', 'beverage', 'shake', 'sauce',
         'combo', 'breakfast', 'snack', 'unknown'
-    ))
+    )),
+    CHECK (classification_source IN ('classifier', 'manual'))
 );
 
 CREATE TABLE IF NOT EXISTS menu_item_aliases (

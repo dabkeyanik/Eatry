@@ -63,6 +63,14 @@ MAX_PLAUSIBLE_ITEM_PROTEIN_G = 200.0
 # Two is normal (a combo and its standalone). Sixteen is a fan-out bug.
 MAX_ITEMS_PER_NUTRITION_TUPLE = 2
 
+# Categories the chain itself files under condiments. An item sitting in one
+# of these while still ranking-eligible got there because the classifier reads
+# the *name* and no rule finds the head noun — so "Spicy Ranch" and "Honey"
+# stay eligible while "Spicy Buffalo Sauce" next to them does not.
+CONDIMENT_CATEGORY_TOKENS = (
+    "sauce", "condiment", "dressing", "dip", "extras", "add-on", "add on",
+)
+
 # Per-100 g detection. USDA SR Legacy reports per 100 g; the schema stores
 # per serving. A menu whose calories never exceed this is reporting per 100 g,
 # because real fast-food menus are full of items above it.
@@ -233,6 +241,45 @@ def check_nutrition_fanout(items: Sequence[dict[str, Any]]) -> Report:
     return report
 
 
+def check_ranking_eligibility(items: Sequence[dict[str, Any]]) -> Report:
+    """Items filed under condiments that are still competing in the ranking.
+
+    `get_top_items` ranks anything `is_food AND protein_ranking_eligible`, and
+    the classifier sets those from the item's *name*. It has no rule that finds
+    the head noun, so it splits a shelf of identical products:
+
+        Taco Bell, "Sauces & Extras"
+            Avocado Ranch Sauce      -> sauce,   ineligible
+            Spicy Ranch              -> unknown, ELIGIBLE  (198 kcal, $0.80)
+            Reduced-Fat Sour Cream   -> unknown, ELIGIBLE
+
+    Spicy Ranch reached #4 on calories per dollar that way — a smaller version
+    of the mayonnaise packet that used to rank #1.
+
+    The chain's own category is the second opinion the name cannot give. It is
+    a WARN and not an ERROR because the category is sometimes the wrong one:
+    Taco Bell files "Chicken Chipotle Melt" under Sauces & Extras, and that is
+    a real entree that should keep ranking. Demoting on category alone would
+    trade one silent error for another, so this asks for a human instead.
+    """
+    report = Report()
+    for item in items:
+        if not (item.get("is_food") and item.get("protein_ranking_eligible")):
+            continue
+        if item.get("item_kind") == "sauce":
+            continue  # already ineligible by kind; nothing to flag
+        category = str(item.get("category") or "").lower()
+        if not any(token in category for token in CONDIMENT_CATEGORY_TOKENS):
+            continue
+        report.add(
+            "condiment_ranks_as_food", WARN,
+            str(item.get("name") or "unnamed"),
+            f"filed under {item.get('category')!r} but ranks as food "
+            f"(item_kind={item.get('item_kind')})",
+        )
+    return report
+
+
 def check_nutrition_basis(items: Sequence[dict[str, Any]], brand: str) -> Report:
     """Detect a whole brand stored per 100 g instead of per serving.
 
@@ -346,6 +393,7 @@ def verify_brand_menu(brand: str, items: Sequence[dict[str, Any]]) -> Report:
         report.extend(check_nutrition_row(item))
     report.extend(check_nutrition_fanout(items))
     report.extend(check_nutrition_basis(items, brand))
+    report.extend(check_ranking_eligibility(items))
     return report
 
 

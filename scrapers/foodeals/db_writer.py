@@ -344,10 +344,25 @@ class DBWriter:
                 SET name = EXCLUDED.name,
                     category = COALESCE(EXCLUDED.category, menu_items.category),
                     description = COALESCE(EXCLUDED.description, menu_items.description),
-                    item_kind = EXCLUDED.item_kind,
-                    is_food = EXCLUDED.is_food,
-                    is_beverage = EXCLUDED.is_beverage,
-                    protein_ranking_eligible = EXCLUDED.protein_ranking_eligible,
+                    -- The classifier reads the item's name, and no rule in it
+                    -- finds the head noun — which is how "Spicy Ranch" ranked
+                    -- as food while "Avocado Ranch Sauce" beside it did not.
+                    -- Where a human has since decided, that decision wins;
+                    -- otherwise this rerun would quietly undo it and nobody
+                    -- would look at the problem twice.
+                    item_kind = CASE
+                        WHEN menu_items.classification_source = 'manual'
+                        THEN menu_items.item_kind ELSE EXCLUDED.item_kind END,
+                    is_food = CASE
+                        WHEN menu_items.classification_source = 'manual'
+                        THEN menu_items.is_food ELSE EXCLUDED.is_food END,
+                    is_beverage = CASE
+                        WHEN menu_items.classification_source = 'manual'
+                        THEN menu_items.is_beverage ELSE EXCLUDED.is_beverage END,
+                    protein_ranking_eligible = CASE
+                        WHEN menu_items.classification_source = 'manual'
+                        THEN menu_items.protein_ranking_eligible
+                        ELSE EXCLUDED.protein_ranking_eligible END,
                     updated_at = NOW()
             RETURNING id
             """,

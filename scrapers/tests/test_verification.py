@@ -14,6 +14,7 @@ from foodeals.verification import (
     check_nutrition_basis,
     check_nutrition_fanout,
     check_nutrition_row,
+    check_ranking_eligibility,
     check_source_yield,
     verify_brand_menu,
 )
@@ -232,6 +233,90 @@ class TestSourceYield:
             source="mcdonalds/deals", current_count=5, previous_count=5
         )
         assert report.ok
+
+
+class TestRankingEligibility:
+    """Taco Bell's "Sauces & Extras" shelf, as stored on 2026-08-04.
+
+    The classifier reads names, so it kept two of these four in the ranking
+    and dropped the other two, purely on whether the word "Sauce" appears.
+    """
+
+    SHELF = [
+        {
+            "name": "Avocado Ranch Sauce", "category": "Sauces & Extras",
+            "item_kind": "sauce", "is_food": False,
+            "protein_ranking_eligible": False,
+        },
+        {
+            "name": "Spicy Ranch", "category": "Sauces & Extras",
+            "item_kind": "unknown", "is_food": True,
+            "protein_ranking_eligible": True,
+        },
+        {
+            "name": "Reduced-Fat Sour Cream", "category": "Sauces & Extras",
+            "item_kind": "unknown", "is_food": True,
+            "protein_ranking_eligible": True,
+        },
+        {
+            "name": "Chicken Chipotle Melt", "category": "Sauces & Extras",
+            "item_kind": "entree", "is_food": True,
+            "protein_ranking_eligible": True,
+        },
+    ]
+
+    def test_flags_the_condiments_the_name_rule_missed(self) -> None:
+        report = check_ranking_eligibility(self.SHELF)
+        flagged = {f.subject for f in report.findings}
+        assert "Spicy Ranch" in flagged
+        assert "Reduced-Fat Sour Cream" in flagged
+
+    def test_does_not_flag_what_is_already_ineligible(self) -> None:
+        report = check_ranking_eligibility(self.SHELF)
+        assert "Avocado Ranch Sauce" not in {f.subject for f in report.findings}
+
+    def test_flags_but_does_not_condemn_a_real_entree_in_a_sauce_category(
+        self,
+    ) -> None:
+        """The category is sometimes the thing that is wrong.
+
+        Taco Bell genuinely files Chicken Chipotle Melt under Sauces & Extras.
+        Demoting on category alone would delete a real entree from the
+        ranking, so this is a warning for a human — never an error.
+        """
+        report = check_ranking_eligibility(self.SHELF)
+        assert "Chicken Chipotle Melt" in {f.subject for f in report.findings}
+        assert report.ok
+        assert {f.severity for f in report.findings} == {WARN}
+
+    def test_ordinary_food_is_left_alone(self) -> None:
+        report = check_ranking_eligibility(
+            [
+                {
+                    "name": "Bean Burrito", "category": "Burritos",
+                    "item_kind": "entree", "is_food": True,
+                    "protein_ranking_eligible": True,
+                },
+                {
+                    "name": "Ranch Snack Wrap", "category": "Chicken & Fish",
+                    "item_kind": "entree", "is_food": True,
+                    "protein_ranking_eligible": True,
+                },
+            ]
+        )
+        assert not report.findings
+
+    def test_a_missing_category_is_not_an_accusation(self) -> None:
+        report = check_ranking_eligibility(
+            [
+                {
+                    "name": "Mystery Item", "category": None,
+                    "item_kind": "unknown", "is_food": True,
+                    "protein_ranking_eligible": True,
+                }
+            ]
+        )
+        assert not report.findings
 
 
 class TestBrandRollup:

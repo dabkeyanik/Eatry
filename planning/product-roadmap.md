@@ -7,13 +7,20 @@ about whether it works.
 Everything in §1 is measured, not estimated — read-only queries against the live
 Supabase database on 2026-08-03, plus the checked-in scraper output.
 
-**Status 2026-08-04 (fourth pass).** Phase 0 is **applied in full**. Phase
+**Status 2026-08-04 (fifth pass).** Phase 0 is **applied in full**. Phase
 1.1 is done for **three brands, end to end** — McDonald's (100 items), Taco
 Bell (37) and Jack in the Box (20), all per serving, all passing
-`foodeals.cli audit`. §1.4
+`foodeals.cli audit`. **Phase 2.1 is applied**: `get_top_items` ranks 69 real
+items and refuses to serve any brand that has not passed the harness. §1.4
 has been revised twice: implementing the fix proved the nutrition problem was
 worse than this document first described, and applying it proved parts of the
 description were themselves out of date. Progress is marked per step in §4.
+
+**The bottleneck has moved from nutrition to price.** With a real ranking on
+screen it is obvious that the numerator is now sound and the denominator is
+not: the top ten by protein per dollar are all one brand, on four-month-old
+third-party prices that carry no provenance in the database at all. §1.5 is
+escalated and **step 1.4 is the next piece of work**, ahead of adding brands.
 
 **The five-brand scope in §6.2 did not survive contact.** §2.2 assumed chain
 nutrition is public because the FDA requires chains to publish it. It does not
@@ -177,6 +184,38 @@ The README's pitch is "the best deals in your local area". The map screen shows
 restaurants near you. The price driving every ranking is a national average from
 a third-party aggregator, four months stale. That gap is a promise the product
 is not currently keeping.
+
+**Escalated 2026-08-04, once Phase 2.1 made the ranking real.** Nutrition is
+now the trustworthy half and price is the weak one, and price decides the home
+screen. Ranked by protein per dollar, the top **ten of ten** items are Jack in
+the Box:
+
+```
+ 1. Jack in the Box  Sausage Croissant         $3.29   12.2 g/$
+ 2. Jack in the Box  Jr. Bacon Cheeseburger    $1.49   12.1 g/$
+ 3. Jack in the Box  Chicken Sandwich          $1.29   11.6 g/$
+...
+14. McDonald's       McDouble                  $3.89    5.7 g/$
+```
+
+The protein figures are right — they came off Jack in the Box's own PDF and
+reconcile against Atwater. What creates the gap is the denominator: the
+aggregator's Jack in the Box page reads like a value-menu list ($1.29 for a
+chicken sandwich, $0.99 for two tacos, average item $3.31) while its
+McDonald's page reads like full menu pricing (average item $5.94). Nothing in
+SQL can distinguish "genuinely cheaper" from "cheaper page", and inventing a
+per-brand correction would be the basket optimiser's mistake in a new place.
+
+Two consequences, both now blocking rather than theoretical:
+
+- **Step 1.4 is the next real piece of work**, ahead of more nutrition brands.
+  Price observations carry `source_document_id IS NULL` — the aggregator is
+  named in this document and nowhere in the data — so nothing can be traced,
+  re-fetched, or aged out by machine.
+- **Ranking by lean score is the honest default for now.** It divides protein
+  by calories, so the stale denominator drops out entirely, and it returns a
+  mix of brands (5 Jack in the Box, 5 McDonald's in the top ten) instead of
+  one brand's price list.
 
 ### 1.6 Two systems nobody uses
 
@@ -574,7 +613,7 @@ ranking of that brand is correct, including the deal ranking that ships today.
 | 1.1 | ✅ **done, at three brands not five** | `scrapers/foodeals/nutrition/` — sources, linker, writer, CLI. McDonald's **100 items**, Taco Bell **37**, Jack in the Box **20**, all per serving. Wendy's and Burger King are blocked for lack of any public *US* nutrition (§2.5), so the five-brand scope closes at three. |
 | 1.2 | ✅ done | `scrapers/foodeals/verification.py` — plausibility rules, fan-out detection, per-100 g detection, domain allowlist, source-yield deltas. `foodeals.cli audit` runs it over the live database read-only and exits non-zero on error. |
 | 1.3 | ⬜ not started | Manually verify the top ~30 items per brand (§2.4). Start with the four rows 0.2 caught for the wrong reason — see below. |
-| 1.4 | ⬜ not started | Record price provenance: source, observed date, national-average vs location-specific. |
+| 1.4 | ⬜ **escalated, next up** | Record price provenance: source, observed date, national-average vs location-specific. Moved ahead of 1.3/1.5 on 2026-08-04 — see §1.5. |
 | 1.5 | ⬜ not started | Backfill or mark ineligible the items with no nutrition. |
 
 **A classifier miss that 1.3 needs to fix, found while applying 0.2.** Of the
@@ -693,20 +732,64 @@ and Double Quarter Pounder 740/48 all agree with McDonald's public figures. A
 genuinely independent check would read the number off the product page HTML
 rather than the JSON the page fetches.
 
-### Phase 2 — Ship the menu ranking (1–2 weeks)
+### Phase 2 — Ship the menu ranking (1–2 weeks) — **in progress**
 
 This is where the product becomes useful.
 
-| Step | Detail |
-| --- | --- |
-| 2.1 | `get_top_items` RPC: rank `menu_items` by protein/$, calories/$ and lean score, filtered to eligible food, with brand and location joins. Mirrors `get_top_deals`' shape so the client reuses `DealCard`. |
-| 2.2 | Home becomes item-ranked by default. Deals become a badge on an item and a separate filter, not the whole corpus. |
-| 2.3 | Wire search to the item corpus, and populate `search_aliases` (whopper, big mac, frosty, baconator). The scoring function already exists. |
-| 2.4 | Brand pages: "Best value at Taco Bell", ranked, linkable. |
-| 2.5 | Deal detail keeps working; a deal now shows the item it discounts and what that does to the metric. |
+| Step | Status | Detail |
+| --- | --- | --- |
+| 2.1 | ✅ **applied** | `get_top_items` (migration `20260804000004`). Ranks by protein/$, calories/$ and protein/kcal over **69 items** from the three confirmed brands. Gated on `nutrition_confidence = 'confirmed' AND serving_basis = 'per_serving'`, so §6.2's rule is enforced in SQL rather than remembered. Brand join yes; **location join no** — see below. |
+| 2.2 | ⬜ not started | Home becomes item-ranked by default. Deals become a badge on an item and a separate filter, not the whole corpus. The RPC already returns the badge. |
+| 2.3 | ⬜ not started | Wire search to the item corpus, and populate `search_aliases` (whopper, big mac, frosty, baconator). The scoring function already exists. `search_aliases` currently has **0 rows**. |
+| 2.4 | ⬜ not started | Brand pages: "Best value at Taco Bell", ranked, linkable. `ranks.brand` is already in the payload. |
+| 2.5 | ⬜ not started | Deal detail keeps working; a deal now shows the item it discounts and what that does to the metric. |
 
 **Done when:** searching "chicken" returns a ranked list of real chicken items
 across 16 brands with correct numbers, and every screen has content on it.
+
+#### What 2.1 turned up
+
+**There is no location join to make.** The step as written asked for one. Every
+one of the price observations is `price_kind = 'base_menu'`, `is_estimated`,
+and `location_id IS NULL` — not one price in the database is attached to a
+restaurant. The RPC returns `price_is_estimated` and `price_observed_at` so a
+card can qualify the number instead of implying it was checked nearby, and the
+join arrives with Phase 5 or not at all.
+
+**The deal badge is built and empty.** `get_top_items` returns the active deal
+that names an item, verified working against a probe. Zero of 69 items carry
+one, because the four McDonald's rows an active deal points at are not menu
+items at all — they are deal wording that got written into `menu_items`:
+
+```
+Pick a McDouble or McChicken
+Get a 4 piece Chicken McNuggets, small Fries and a small Coca-Cola
+Pick a Sausage McMuffin or Sausage Biscuit
+```
+
+They have no nutrition and no price, so they cannot rank. They *will* show up
+in search, which makes them step 2.3's problem rather than this one's.
+
+**Condiments were still competing with food.** Spicy Ranch came 4th on
+calories per dollar — 198 kcal for $0.80 — a smaller version of the mayonnaise
+packet that ranked #1 for months. The classifier reads item names and has no
+rule that finds the head noun, so it split one Taco Bell shelf down the middle:
+`Avocado Ranch Sauce` was a condiment, `Spicy Ranch` beside it was food.
+
+The category-based fix is wrong here: Taco Bell files **Chicken Chipotle Melt**
+under "Sauces & Extras" too, and demoting on category alone would delete a real
+entree from the ranking. So the general rule went into `verification.py` as
+`check_ranking_eligibility` and only *warns* — including about Chicken Chipotle
+Melt, which is the correct thing to be unsure about — and migration
+`20260804000005` is the human answer for three named rows.
+
+That migration also adds `menu_items.classification_source`. Without it the
+next menu scrape would have put all three straight back: `db_writer` upserts
+`item_kind = EXCLUDED.item_kind` unconditionally, so a hand fix would have
+expired silently. It is the same device `nutrition_confidence = 'confirmed'`
+already is for nutrition — a flag the automated path checks before overwriting.
+
+**The lean score scale was unusable and is now re-derived.** §6.5, answered.
 
 ### Phase 3 — Kill the laptop dependency (3–5 days)
 
@@ -778,14 +861,36 @@ The honest fix for §1.5, and only worth doing once someone is looking.
 4. **FastAPI backend and social layer? → Keep both, delete nothing.** They cost
    nothing at runtime. Phase 4.5 is struck; the Saved screen keeps its Activity
    tab.
-5. **Lean score bounds** — still open, and now measurable. The
-   `0.02 → 0, 0.10 → 100` scale in `lib/theme/lean_score.dart` was picked
-   against deal data that turned out to be per-100 g. There is now one brand
-   of correct per-serving data to re-derive it from: McDonald's protein per
-   dollar runs 5.7 g/$ at the top down to near zero, against a scale whose
-   ceiling is 0.10 g per calorie — a different quantity entirely. Re-derive
-   from the confirmed rows before Phase 2 ships an item ranking, and use all
-   five brands rather than one.
+5. **Lean score bounds → `0.01 → 0, 0.08 → 100`.** Answered 2026-08-04 by
+   measuring, before 2.1 shipped. The old `0.02 → 0.10` scale was picked
+   against deal data that turned out to be per 100 g, so it was calibrated on
+   a quantity about 2.3× off. Against the 97 confirmed, per-serving,
+   ranking-eligible items now stored:
+
+   | percentile | protein/kcal | old score | new score |
+   | --- | --- | --- | --- |
+   | p10 | 0.0139 | 0 | 6 |
+   | p25 | 0.0245 | 6 | 21 |
+   | p50 | 0.0383 | 23 | 40 |
+   | p75 | 0.0480 | 35 | 54 |
+   | p90 | 0.0561 | 45 | 66 |
+   | best | 0.0775 | **72** | 96 |
+
+   Sixteen percent of the menu scored exactly 0, the median item scored 23,
+   and **nothing anyone could order could score above 72** — the top of the
+   scale was unreachable, so the number read as a verdict on fast food rather
+   than a comparison between two things you might actually buy. The new bounds
+   anchor to real items in both directions: 0.01 is where Value Fries (0.0091)
+   and a Chocolate Chip Cookie (0.0118) sit, 0.08 is just above McCrispy
+   Strips (0.0775), the leanest thing on any confirmed menu.
+
+   Nothing hits 100 today, deliberately — a perfect score should be something
+   to find. The headroom is for three brands, not sixteen: Chick-fil-A grilled
+   nuggets are near 0.19 g/kcal and would clamp. Clamping reads correctly
+   ("nothing in fast food is leaner") and does not disturb ordering, because
+   both RPCs sort on raw protein-per-calorie server-side and the Dart only
+   formats. Re-check the ceiling when a grilled-chicken brand passes the
+   harness.
 
 6. **Does the deal ranking stay live while its nutrition is wrong? → Leave
    it, and revisit at Phase 2.** Asked on 2026-08-04 and answered by looking:
