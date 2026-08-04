@@ -170,6 +170,38 @@ Set<String> extractSearchConcepts(String query) {
   return concepts;
 }
 
+/// Expands [query] with any `search_aliases.canonical_phrase` whose `phrase`
+/// appears in it (Phase 2.3), so a query like "dlt" also matches an item
+/// titled "Doritos Locos Tacos" even though the two share no substring.
+///
+/// A no-op when [aliases] is empty (e.g. the fetch failed) or nothing in the
+/// query matches — callers can pass this straight into the existing
+/// substring-based scoring below unchanged.
+String expandQueryWithAliases(String query, Map<String, String> aliases) {
+  final normalizedQuery = normalizeSearchText(query);
+  if (normalizedQuery.isEmpty || aliases.isEmpty) {
+    return query;
+  }
+
+  final additions = <String>[];
+  for (final entry in aliases.entries) {
+    final normalizedPhrase = normalizeSearchText(entry.key);
+    final normalizedCanonical = normalizeSearchText(entry.value);
+    if (normalizedPhrase.isEmpty) {
+      continue;
+    }
+    if (normalizedQuery.contains(normalizedPhrase) &&
+        !normalizedQuery.contains(normalizedCanonical)) {
+      additions.add(entry.value);
+    }
+  }
+
+  if (additions.isEmpty) {
+    return query;
+  }
+  return '$query ${additions.join(' ')}';
+}
+
 double metricValueForDeal(DealSummary deal, String metric) {
   switch (metric) {
     case 'lean_protein':
@@ -1466,6 +1498,52 @@ class ApiService {
     }
   }
 
+  // ── Search aliases (Phase 2.3) ───────────────────────────────────────────
+
+  /// `search_aliases`, cached for the life of this `ApiService`.
+  ///
+  /// Fetched via `get_search_aliases` rather than
+  /// `_sb.from('search_aliases').select(...)`: every public-data table in
+  /// this database has row-level security on with zero policies, so a direct
+  /// table read returns an empty list, not an error, on every one of them —
+  /// `getBrands` above already falls back to `_fallbackBrands()` for exactly
+  /// this reason. RPCs (`SECURITY DEFINER`) are the only path to public data
+  /// that actually works.
+  Map<String, String>? _searchAliasCache;
+
+  Future<Map<String, String>> _getSearchAliasMap() async {
+    final cached = _searchAliasCache;
+    if (cached != null) {
+      return cached;
+    }
+    try {
+      final data = await _sb.rpc('get_search_aliases');
+      final map = <String, String>{
+        for (final row in (data as List<dynamic>).whereType<Map<String, dynamic>>())
+          if ((row['phrase'] as String?)?.isNotEmpty == true &&
+              (row['canonical_phrase'] as String?)?.isNotEmpty == true)
+            row['phrase'] as String: row['canonical_phrase'] as String,
+      };
+      _searchAliasCache = map;
+      return map;
+    } catch (e) {
+      debugPrint('[${_ts()}] [SearchAliases] fetch failed: $e');
+      // Empty, not cached: a transient failure gets to try again on the next
+      // search rather than going quiet for the rest of the session.
+      return const {};
+    }
+  }
+
+  /// [food], expanded through `search_aliases` when it isn't empty. Skipped
+  /// for an empty query — that means "rank everything," nothing to expand.
+  Future<String> _expandFoodQuery(String food) async {
+    if (food.trim().isEmpty) {
+      return food;
+    }
+    final aliases = await _getSearchAliasMap();
+    return expandQueryWithAliases(food, aliases);
+  }
+
   // ── Deals ─────────────────────────────────────────────────────────────────
 
   Future<List<DealSummary>> getTopDeals({
@@ -1476,7 +1554,8 @@ class ApiService {
     required int offset,
     String? brandSlug,
   }) async {
-    final normalizedFood = normalizeSearchText(food);
+    final expandedFood = await _expandFoodQuery(food);
+    final normalizedFood = normalizeSearchText(expandedFood);
     final inferredBrandSlugs = brandSlug == null
         ? (() {
             final slugs = inferBrandSlugsFromQuery(normalizedFood).toList();
@@ -1538,7 +1617,8 @@ class ApiService {
     String? brandSlug,
     double? maxPrice,
   }) async {
-    final normalizedFood = normalizeSearchText(food);
+    final expandedFood = await _expandFoodQuery(food);
+    final normalizedFood = normalizeSearchText(expandedFood);
     final inferredBrandSlugs = brandSlug == null
         ? (() {
             final slugs = inferBrandSlugsFromQuery(normalizedFood).toList();

@@ -738,9 +738,9 @@ This is where the product becomes useful.
 
 | Step | Status | Detail |
 | --- | --- | --- |
-| 2.1 | ✅ **applied** | `get_top_items` (migration `20260804000004`). Ranks by protein/$, calories/$ and protein/kcal over **69 items** from the three confirmed brands. Gated on `nutrition_confidence = 'confirmed' AND serving_basis = 'per_serving'`, so §6.2's rule is enforced in SQL rather than remembered. Brand join yes; **location join no** — see below. |
+| 2.1 | ✅ **applied** | `get_top_items` (migration `20260804000004`). Ranks by protein/$, calories/$ and protein/kcal over **69 → 66 items** (see 2.3's McCafe fix) from the three confirmed brands. Gated on `nutrition_confidence = 'confirmed' AND serving_basis = 'per_serving'`, so §6.2's rule is enforced in SQL rather than remembered. Brand join yes; **location join no** — see below. |
 | 2.2 | ✅ **applied, Search tab only** | Home's Search tab now calls `get_top_items` by default; `ItemCard` replaces `DealCard` there. A deal shows as a chip and opens the existing deal detail screen unchanged. The Map tab was deliberately left deal-ranked — see below. |
-| 2.3 | ⬜ not started | Wire search to the item corpus, and populate `search_aliases` (whopper, big mac, frosty, baconator). The scoring function already exists. `search_aliases` currently has **0 rows**. |
+| 2.3 | ✅ **applied** | `search_aliases` populated (migration `20260804000006`) and given a reader — `get_search_aliases()`, called from `ApiService._expandFoodQuery`, expands a query before it hits the existing scorer. Found a real gap (Taco Bell's "DLT") and a much bigger one along the way — see below. |
 | 2.4 | ⬜ not started | Brand pages: "Best value at Taco Bell", ranked, linkable. `ranks.brand` is already in the payload. |
 | 2.5 | ⬜ not started | Deal detail keeps working; a deal now shows the item it discounts and what that does to the metric. |
 
@@ -825,6 +825,52 @@ this machine (same limitation noted for Phase 1.1). `home_screen_test.dart`
 now expects `ItemCard` and a `top_items.json` fixture was added alongside
 `FakeApiService.getTopItems`; the assertions were checked by hand against the
 new widget tree, not by `flutter test`.
+
+#### What 2.3 turned up
+
+**Every public-data table in this database has row-level security on with
+zero policies — brands, menu_items, deals, restaurants, `search_aliases`,
+all of it.** Found while checking why a direct anon-key REST read of the
+freshly-seeded `search_aliases` came back an empty `200 []` instead of the 5
+rows just confirmed via a direct DB connection. `pg_policies` has zero rows
+for every one of these tables; `pg_class.relrowsecurity` is `true` for all of
+them. RLS-on-no-policy means deny, silently — not an error, an empty list —
+which is exactly what `ApiService.getBrands()` has been coping with via
+`_fallbackBrands()` this whole time, just never diagnosed. The only tables
+with real policies are the seven user-scoped ones (`profiles`,
+`friendships`, `saved_deals`, `claimed_deals`, `archived_deals`,
+`feed_events`) — which is why the app is built entirely around
+`SECURITY DEFINER` RPCs for public data: it is not a style choice, it is the
+only path that works. `search_aliases` gets the same treatment here
+(`get_search_aliases()`), matching `get_top_items` and
+`get_nearby_restaurants`.
+
+**This is not fixed, on purpose.** Deciding which tables should get a public
+SELECT policy — and getting that policy right — is a security decision
+across two dozen tables, not a Phase 2.3 side effect. Filed here so it does
+not get rediscovered from scratch: `getBrands()`'s hardcoded 6-brand
+`_fallbackBrands()` list is standing in for a live `brands` table that the
+app can already reach by RPC (`get_top_items`/`get_top_deals` return brand
+slugs and names) but has never queried directly for its own sake.
+
+**Populating `search_aliases` surfaced a live classification bug, fixed
+separately.** Gathering real item names for the alias list turned up three
+McCafe drinks — two Caramel Macchiatos and a Caramel Frappe — ranking as
+food instead of beverage. Two distinct root causes (a missing "macchiato"
+keyword, and an accented "é" silently defeating both the classifier's
+tokenizer and a plausibility check in `verification.py`), plus two smaller,
+adjacent keyword gaps (plural "slushes"/"limeades", proprietary drink names
+like MTN DEW and Hi-C). Fixed and committed ahead of this step
+(`885b7e5`); the confirmed-brand corpus went from 69 to 66 items as a
+result — see 2.1's row above.
+
+**The one real, verified search gap: "DLT."** Taco Bell's own item is titled
+"Nacho Cheese Doritos Locos Tacos" — it shares no substring with what people
+actually type. `search_aliases` now maps it to the full name. The roadmap's
+other three cited examples (whopper, baconator, frosty) are seeded too, but
+resolve nothing yet: Burger King and Wendy's still have no confirmed
+per-serving nutrition (§1.1), so they only reach `get_top_deals`, not
+`get_top_items`, until that changes.
 
 ### Phase 3 — Kill the laptop dependency (3–5 days)
 

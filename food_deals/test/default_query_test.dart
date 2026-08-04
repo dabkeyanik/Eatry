@@ -58,4 +58,45 @@ void main() {
       expect(rerankDealsForSearch([_genericDeal()], ''), hasLength(1));
     });
   });
+
+  group('search alias expansion (Phase 2.3)', () {
+    const aliases = {
+      'dlt': 'doritos locos tacos',
+      'whopper': 'burger',
+      'big mac': 'big mac',
+    };
+
+    test('a query containing an alias phrase gains its canonical phrase', () {
+      // The verified real gap: Taco Bell's own item name shares no substring
+      // with "dlt", so nothing downstream can find it without this.
+      expect(
+        expandQueryWithAliases('dlt', aliases),
+        'dlt doritos locos tacos',
+      );
+    });
+
+    test('an unmatched query is returned unchanged', () {
+      expect(expandQueryWithAliases('crunchwrap', aliases), 'crunchwrap');
+    });
+
+    test('an empty query is returned unchanged', () {
+      expect(expandQueryWithAliases('', aliases), '');
+    });
+
+    test('empty aliases is a no-op regardless of the query', () {
+      expect(expandQueryWithAliases('whopper', const {}), 'whopper');
+    });
+
+    test('a canonical phrase already present in the query is not repeated', () {
+      // "big mac" -> "big mac" is its own canonical phrase; expanding it
+      // should not duplicate the query.
+      expect(expandQueryWithAliases('big mac', aliases), 'big mac');
+    });
+
+    test('a query can match more than one alias', () {
+      final expanded = expandQueryWithAliases('whopper or dlt', aliases);
+      expect(expanded, contains('burger'));
+      expect(expanded, contains('doritos locos tacos'));
+    });
+  });
 }
