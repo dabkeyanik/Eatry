@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:food_deals/models/rank_mode.dart';
 import 'package:food_deals/screens/home_screen.dart';
-import 'package:food_deals/widgets/deal_card.dart';
+import 'package:food_deals/widgets/item_card.dart';
 
 import '../app_feature_tests/support/fake_api_service.dart';
 import '../app_feature_tests/support/test_app.dart';
@@ -35,7 +35,7 @@ void main() {
         ),
       );
 
-      expect(find.text('Best Deals Today'), findsOneWidget);
+      expect(find.text('Best Value Today'), findsOneWidget);
       expect(find.text('RANKING MODE'), findsOneWidget);
 
       // All three modes are offered. The pre-redesign UI exposed only two,
@@ -45,7 +45,7 @@ void main() {
       }
 
       // The ranking is the point of the screen, so the list leads with it.
-      expect(find.byType(DealCard), findsWidgets);
+      expect(find.byType(ItemCard), findsWidgets);
       expect(find.text('#1'), findsOneWidget);
     });
 
@@ -85,7 +85,7 @@ void main() {
         ),
       );
 
-      final before = tester.widgetList(find.byType(DealCard)).length;
+      final before = tester.widgetList(find.byType(ItemCard)).length;
       expect(before, greaterThan(0));
 
       await tester.tap(find.text('Filter'));
@@ -99,7 +99,7 @@ void main() {
 
       expect(find.text('Filter (1)'), findsOneWidget);
       expect(
-        tester.widgetList(find.byType(DealCard)).length,
+        tester.widgetList(find.byType(ItemCard)).length,
         lessThanOrEqualTo(before),
       );
     });

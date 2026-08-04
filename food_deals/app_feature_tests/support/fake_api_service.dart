@@ -13,7 +13,9 @@ class FakeApiService extends ApiService {
     this.failDetail = false,
     this.failBrands = false,
     this.failNearby = false,
+    this.failTopItems = false,
     this.overrideTopDeals,
+    this.overrideTopItems,
   }) : super(baseUrl: 'http://test.local');
 
   final String loginToken;
@@ -23,7 +25,9 @@ class FakeApiService extends ApiService {
   final bool failDetail;
   final bool failBrands;
   final bool failNearby;
+  final bool failTopItems;
   final List<DealSummary>? overrideTopDeals;
+  final List<ItemSummary>? overrideTopItems;
 
   @override
   Future<String> login({
@@ -101,6 +105,51 @@ class FakeApiService extends ApiService {
     }
 
     return deals;
+  }
+
+  @override
+  Future<List<ItemSummary>> getTopItems({
+    required String accessToken,
+    required String food,
+    required String metric,
+    required int topN,
+    required int offset,
+    String? brandSlug,
+    double? maxPrice,
+  }) async {
+    if (failTopItems) {
+      throw Exception('Items unavailable');
+    }
+    if (overrideTopItems != null) {
+      return overrideTopItems!;
+    }
+    final data = loadFixtureMap('top_items.json');
+    var items = (data['results'] as List<dynamic>)
+        .whereType<Map<String, dynamic>>()
+        .map(ItemSummary.fromJson)
+        .toList();
+
+    if (brandSlug != null && brandSlug.isNotEmpty) {
+      items = items.where((item) => item.brandSlug == brandSlug).toList();
+    }
+    if (maxPrice != null) {
+      items = items.where((item) => item.price <= maxPrice).toList();
+    }
+
+    final loweredFood = food.trim().toLowerCase();
+    if (loweredFood.isNotEmpty) {
+      items = items.where((item) {
+        final haystack = [
+          item.title,
+          item.brandName,
+          item.category ?? '',
+          item.itemKind ?? '',
+        ].join(' ').toLowerCase();
+        return haystack.contains(loweredFood);
+      }).toList();
+    }
+
+    return items;
   }
 
   @override

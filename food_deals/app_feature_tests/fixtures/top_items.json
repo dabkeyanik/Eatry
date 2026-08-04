@@ -1,0 +1,100 @@
+{
+  "results": [
+    {
+      "item_id": "item-mcd-mcdouble",
+      "canonical_key": "mcdouble",
+      "title": "McDouble",
+      "item_kind": "burger",
+      "category": "Burgers",
+      "brand": { "slug": "mcdonalds", "name": "McDonald's" },
+      "price": 2.19,
+      "price_is_estimated": true,
+      "price_observed_at": "2026-04-01T00:00:00Z",
+      "calories": 390,
+      "protein_g": 22,
+      "carbs_g": 33,
+      "fat_g": 19,
+      "serving_size_g": 155,
+      "nutrition": {
+        "source_name": "McDonald's USA Nutrition Facts",
+        "source_url": "https://example.com/mcdonalds-nutrition",
+        "basis": "per_serving",
+        "confidence": "confirmed",
+        "last_verified_at": "2026-08-01T00:00:00Z"
+      },
+      "metrics": {
+        "protein_per_dollar": 10.05,
+        "protein_per_calorie": 0.0564,
+        "calories_per_dollar": 178.08
+      },
+      "ranks": { "overall": 1, "brand": 1 },
+      "deal": {
+        "deal_id": "deal-mcd-1",
+        "title": "Free Snack Wrap",
+        "deal_type": "free_item",
+        "requires_app": true,
+        "requires_loyalty": true
+      }
+    },
+    {
+      "item_id": "item-tb-bean-burrito",
+      "canonical_key": "bean_burrito",
+      "title": "Bean Burrito",
+      "item_kind": "burrito",
+      "category": "Burritos",
+      "brand": { "slug": "taco_bell", "name": "Taco Bell" },
+      "price": 1.29,
+      "price_is_estimated": true,
+      "price_observed_at": "2026-04-02T00:00:00Z",
+      "calories": 360,
+      "protein_g": 12.9,
+      "carbs_g": 55,
+      "fat_g": 10,
+      "serving_size_g": 198,
+      "nutrition": {
+        "source_name": "Taco Bell Nutrition Guide",
+        "source_url": "https://example.com/taco-bell-nutrition",
+        "basis": "per_serving",
+        "confidence": "confirmed",
+        "last_verified_at": "2026-08-01T00:00:00Z"
+      },
+      "metrics": {
+        "protein_per_dollar": 10.0,
+        "protein_per_calorie": 0.0358,
+        "calories_per_dollar": 279.1
+      },
+      "ranks": { "overall": 2, "brand": 1 },
+      "deal": null
+    },
+    {
+      "item_id": "item-jitb-croissant",
+      "canonical_key": "sausage_croissant",
+      "title": "Sausage Croissant",
+      "item_kind": "breakfast",
+      "category": "Breakfast",
+      "brand": { "slug": "jack_in_the_box", "name": "Jack in the Box" },
+      "price": 3.29,
+      "price_is_estimated": true,
+      "price_observed_at": "2026-04-03T00:00:00Z",
+      "calories": 470,
+      "protein_g": 15,
+      "carbs_g": 30,
+      "fat_g": 28,
+      "serving_size_g": 140,
+      "nutrition": {
+        "source_name": "Jack in the Box Nutrition PDF",
+        "source_url": "https://example.com/jitb-nutrition",
+        "basis": "per_serving",
+        "confidence": "confirmed",
+        "last_verified_at": "2026-08-01T00:00:00Z"
+      },
+      "metrics": {
+        "protein_per_dollar": 4.56,
+        "protein_per_calorie": 0.0319,
+        "calories_per_dollar": 142.86
+      },
+      "ranks": { "overall": 3, "brand": 1 },
+      "deal": null
+    }
+  ]
+}

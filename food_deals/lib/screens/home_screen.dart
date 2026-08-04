@@ -11,6 +11,7 @@ import 'package:food_deals/services/api_service.dart';
 import 'package:food_deals/theme/tokens.dart';
 import 'package:food_deals/widgets/controls.dart';
 import 'package:food_deals/widgets/deal_card.dart';
+import 'package:food_deals/widgets/item_card.dart';
 import 'package:food_deals/widgets/responsive.dart';
 import 'package:food_deals/widgets/states.dart';
 import 'package:geolocator/geolocator.dart';
@@ -131,17 +132,18 @@ class _HomeScreenState extends State<HomeScreen> {
   final _searchController = TextEditingController();
   final Set<String> _selectedDealTags = {};
 
-  // Client-side filters for the ranked list. `get_top_deals` accepts no filter
-  // parameters beyond brand slugs, so these narrow the already-ranked results
-  // rather than the query.
+  // Client-side filters for the ranked item list (Search tab). `get_top_items`
+  // takes p_max_price server-side but not a "has a deal" filter, so all three
+  // narrow the already-ranked results rather than the query.
   double? _maxPrice;
-  bool _hideAppRequired = false;
+  bool _dealsOnlyFilter = false;
   final Set<String> _brandFilter = {};
 
   int _selectedTab = 0;
   bool _isDealsLoading = false;
+  bool _isItemsLoading = false;
   bool _isLocationLoading = false;
-  String? _searchError;
+  String? _itemsError;
   String? _mapError;
   String _foodQuery = '';
   late String _metric = widget.initialMetric ?? 'lean_protein';
@@ -149,6 +151,11 @@ class _HomeScreenState extends State<HomeScreen> {
   String _lastNearbyFetchKey = '';
   bool _isNearbyRefreshInFlight = false;
   int _savedFeedRefreshTick = 0;
+  // Search tab (Phase 2.2): items are the ranked unit.
+  List<ItemSummary> _items = [];
+  // Map tab: still deal-ranked — see `#### What 2.2 left alone` in the
+  // roadmap. Nearby-restaurant matching, sheet sort and save/claim/archive
+  // all key off a deal, and none of that changes here.
   List<DealSummary> _deals = [];
   List<NearbyPlace> _nearbyRestaurants = [];
   List<BrandReference> _trackedBrands = [];
@@ -190,6 +197,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Future<void> _refreshData() async {
     await _loadSocialState();
+    await _fetchTopItems();
     await _fetchTopDeals();
   }
 
@@ -340,7 +348,7 @@ class _HomeScreenState extends State<HomeScreen> {
   }) async {
     setState(() {
       _isDealsLoading = true;
-      _searchError = null;
+      _mapError = null;
     });
 
     try {
@@ -365,13 +373,69 @@ class _HomeScreenState extends State<HomeScreen> {
       if (!mounted) {
         return;
       }
+      // `_mapError`'s note already has a retry wired to this method (see
+      // `_buildMapListPage`) — it just never fired, because this used to set
+      // a field (`_searchError`) that fed the Search tab instead of the Map
+      // tab. Phase 2.2 moved the Search tab to items, which orphaned that
+      // field entirely; fixing the mismatch here rather than leaving it a
+      // second unread error string.
       setState(() {
-        _searchError = e.toString().replaceFirst('Exception: ', '');
+        _mapError = e.toString().replaceFirst('Exception: ', '');
       });
     } finally {
       if (mounted) {
         setState(() {
           _isDealsLoading = false;
+        });
+      }
+    }
+  }
+
+  /// Fetches the ranked item list for the Search tab (Phase 2.2).
+  ///
+  /// Parallels [_fetchTopDeals], which stays exactly as it was for the Map
+  /// tab. `foodOverride`/`brandSlug` are accepted for symmetry with
+  /// [_fetchTopDeals], but the Search tab only ever calls this with defaults —
+  /// selecting a map pin narrows deals, not items.
+  Future<void> _fetchTopItems({
+    String? brandSlug,
+    String? foodOverride,
+    int topN = 20,
+  }) async {
+    setState(() {
+      _isItemsLoading = true;
+      _itemsError = null;
+    });
+
+    try {
+      final effectiveFood = foodOverride ?? _foodQuery;
+      final items = await _apiService.getTopItems(
+        accessToken: widget.accessToken,
+        food: effectiveFood,
+        metric: _metric,
+        topN: topN,
+        offset: 0,
+        brandSlug: brandSlug,
+      );
+
+      if (!mounted) {
+        return;
+      }
+
+      setState(() {
+        _items = items;
+      });
+    } catch (e) {
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _itemsError = e.toString().replaceFirst('Exception: ', '');
+      });
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isItemsLoading = false;
         });
       }
     }
@@ -394,6 +458,7 @@ class _HomeScreenState extends State<HomeScreen> {
       }
     });
 
+    await _fetchTopItems();
     await _fetchTopDeals();
     await _refreshNearbyForCamera(force: true);
 
@@ -490,6 +555,11 @@ class _HomeScreenState extends State<HomeScreen> {
         _sheetSort = mappedSort;
       }
     });
+    // Metric is set from the Search tab's hero card, so items must re-rank.
+    // Deals re-rank too, so the map's cached list stays consistent with
+    // whatever the user last picked, even though its own sort control
+    // (`_sheetSort`) is what actually orders the sheet.
+    _fetchTopItems();
     _fetchTopDeals();
   }
 
@@ -617,6 +687,108 @@ class _HomeScreenState extends State<HomeScreen> {
     }).toList();
 
     return matched.isNotEmpty ? matched : activeDeals;
+  }
+
+  /// Items passing the client-side filters, in the order the API ranked
+  /// them. The Search tab's ranked list (Phase 2.2); the Map tab filters
+  /// `_deals` on its own, in [_mapDeals]/[_filteredMapDeals].
+  List<ItemSummary> _visibleItems() {
+    return _items.where((item) {
+      if (_maxPrice != null && item.price > _maxPrice!) return false;
+      if (_dealsOnlyFilter && item.deal == null) return false;
+      if (_brandFilter.isNotEmpty && !_brandFilter.contains(item.brandSlug)) {
+        return false;
+      }
+      return true;
+    }).toList();
+  }
+
+  /// Opens an item: its deal detail if it has one right now, otherwise a
+  /// lightweight nutrition/price sheet. There is no standalone item detail
+  /// screen yet (§2.4/§2.5) — this is the minimum that does not dead-end a
+  /// tap on an item without a deal.
+  Future<void> _openItemDetail(ItemSummary item) async {
+    final deal = item.toDealSummary();
+    if (deal == null) {
+      await _showItemDetailSheet(item);
+      return;
+    }
+    await _openDealDetail(deal);
+  }
+
+  Future<void> _showItemDetailSheet(ItemSummary item) {
+    return showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (sheetContext) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpacing.xl),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(item.brandName.toUpperCase(), style: AppText.micro),
+              const SizedBox(height: 4),
+              Text(item.title, style: AppText.heading),
+              const SizedBox(height: AppSpacing.md),
+              Text(
+                item.priceIsEstimated
+                    ? '\$${item.price.toStringAsFixed(2)} (estimated)'
+                    : '\$${item.price.toStringAsFixed(2)}',
+                style: AppText.subhead,
+              ),
+              const SizedBox(height: AppSpacing.lg),
+              Wrap(
+                spacing: AppSpacing.md,
+                runSpacing: AppSpacing.sm,
+                children: [
+                  if (item.calories != null)
+                    _itemStatChip('${item.calories!.round()} kcal'),
+                  if (item.proteinG != null)
+                    _itemStatChip('${item.proteinG!.round()}g protein'),
+                  if (item.carbsG != null)
+                    _itemStatChip('${item.carbsG!.round()}g carbs'),
+                  if (item.fatG != null)
+                    _itemStatChip('${item.fatG!.round()}g fat'),
+                ],
+              ),
+              if (item.nutritionSourceName?.isNotEmpty == true) ...[
+                const SizedBox(height: AppSpacing.lg),
+                Text(
+                  'Nutrition from ${item.nutritionSourceName}',
+                  style: AppText.caption,
+                ),
+              ],
+              const SizedBox(height: AppSpacing.lg),
+              Text(
+                'No active deal for this item right now.',
+                style: AppText.caption.copyWith(
+                  color: AppColors.inkSecondary,
+                ),
+              ),
+              SizedBox(
+                height: MediaQuery.of(sheetContext).padding.bottom +
+                    AppSpacing.md,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _itemStatChip(String label) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: AppColors.lilac,
+        borderRadius: AppRadius.pill,
+      ),
+      child: Text(
+        label,
+        style: AppText.caption.copyWith(fontWeight: FontWeight.w600),
+      ),
+    );
   }
 
   Future<void> _openDealDetail(DealSummary deal) async {
@@ -1275,35 +1447,23 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  /// Deals passing the client-side filters, in the order the API ranked them.
-  ///
-  /// Filtering happens here rather than server-side because `get_top_deals`
-  /// takes no filter parameters beyond brand slugs. Applied to the already
-  /// ranked list, so positions stay meaningful.
-  List<DealSummary> _visibleDeals() {
-    return _deals.where((deal) {
-      if (_maxPrice != null && deal.price > _maxPrice!) return false;
-      if (_hideAppRequired && deal.requiresApp) return false;
-      if (_brandFilter.isNotEmpty && !_brandFilter.contains(deal.brandSlug)) {
-        return false;
-      }
-      return true;
-    }).toList();
-  }
-
   int get _activeFilterCount =>
       (_maxPrice != null ? 1 : 0) +
-      (_hideAppRequired ? 1 : 0) +
+      (_dealsOnlyFilter ? 1 : 0) +
       (_brandFilter.isNotEmpty ? 1 : 0);
 
   RankMode get _rankMode => RankMode.fromApiMetric(_metric);
 
+  /// Filters the Search tab's item list (Phase 2.2). Deal-only used to be
+  /// "hide app-only deals" over `_deals`; now that the ranked unit is an item,
+  /// "only items with a deal" is the direct read of the roadmap's "deals
+  /// become ... a separate filter" (§2.2).
   Future<void> _openFilterSheet() async {
     // Brands come from what is actually loaded, so the sheet never offers a
     // filter that would empty the list.
     final brands = <String, String>{
-      for (final deal in _deals)
-        if (deal.brandSlug.isNotEmpty) deal.brandSlug: deal.restaurant,
+      for (final item in _items)
+        if (item.brandSlug.isNotEmpty) item.brandSlug: item.brandName,
     };
 
     await showModalBottomSheet<void>(
@@ -1331,7 +1491,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         TextButton(
                           onPressed: () => update(() {
                             _maxPrice = null;
-                            _hideAppRequired = false;
+                            _dealsOnlyFilter = false;
                             _brandFilter.clear();
                           }),
                           child: const Text('Clear all'),
@@ -1359,12 +1519,12 @@ class _HomeScreenState extends State<HomeScreen> {
                   const SizedBox(height: AppSpacing.lg),
                   SwitchListTile.adaptive(
                     contentPadding: EdgeInsets.zero,
-                    value: _hideAppRequired,
+                    value: _dealsOnlyFilter,
                     onChanged: (value) =>
-                        update(() => _hideAppRequired = value),
-                    title: Text('Hide app-only deals', style: AppText.body),
+                        update(() => _dealsOnlyFilter = value),
+                    title: Text('Only items with a deal', style: AppText.body),
                     subtitle: Text(
-                      'Deals you can only redeem in the brand’s own app',
+                      'Hide items that are not currently discounted',
                       style: AppText.caption,
                     ),
                   ),
@@ -1411,7 +1571,7 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _buildSearchHomePage() {
-    final visible = _visibleDeals();
+    final visible = _visibleItems();
     final gutter = pageGutter(MediaQuery.of(context).size.width);
 
     return SafeArea(
@@ -1431,7 +1591,7 @@ class _HomeScreenState extends State<HomeScreen> {
           const SizedBox(height: AppSpacing.lg),
           _resultsHeader(visible.length),
           const SizedBox(height: AppSpacing.md),
-          ..._dealResults(visible),
+          ..._itemResults(visible),
         ],
       ),
     );
@@ -1447,9 +1607,13 @@ class _HomeScreenState extends State<HomeScreen> {
             children: [
               // No city name: the app has lat/lng but does not reverse-geocode,
               // and the geocoding packages have poor browser support.
-              Text('📍 DEALS NEAR YOU', style: AppText.micro),
+              //
+              // Says ITEMS, not DEALS (Phase 2.2): in the live corpus 0 of 69
+              // ranked items currently carry a deal, so a "Deals Near You"
+              // header over this list would be false almost every time.
+              Text('📍 TOP ITEMS NEAR YOU', style: AppText.micro),
               const SizedBox(height: 2),
-              Text('Best Deals Today', style: AppText.heading),
+              Text('Best Value Today', style: AppText.heading),
             ],
           ),
         ),
@@ -1576,7 +1740,7 @@ class _HomeScreenState extends State<HomeScreen> {
             TextSpan(
               style: AppText.bodyStrong,
               children: [
-                TextSpan(text: '$count ${count == 1 ? 'deal' : 'deals'} '),
+                TextSpan(text: '$count ${count == 1 ? 'item' : 'items'} '),
                 const TextSpan(text: 'ranked by '),
                 TextSpan(
                   text: _rankMode.label,
@@ -1588,7 +1752,7 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
         const SizedBox(width: AppSpacing.sm),
         ActionChip(
-          onPressed: _deals.isEmpty ? null : _openFilterSheet,
+          onPressed: _items.isEmpty ? null : _openFilterSheet,
           backgroundColor: _activeFilterCount > 0
               ? AppColors.coral
               : AppColors.surface,
@@ -1610,8 +1774,11 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  List<Widget> _dealResults(List<DealSummary> visible) {
-    if (_isDealsLoading && _deals.isEmpty) {
+  /// The Search tab's ranked results (Phase 2.2) — items, not deals. The Map
+  /// tab's deal grid is built separately, further down, in
+  /// `_buildMapListPage`.
+  List<Widget> _itemResults(List<ItemSummary> visible) {
+    if (_isItemsLoading && _items.isEmpty) {
       return const [
         CardGrid(
           children: [
@@ -1624,34 +1791,34 @@ class _HomeScreenState extends State<HomeScreen> {
       ];
     }
 
-    if (_searchError != null && _deals.isEmpty) {
+    if (_itemsError != null && _items.isEmpty) {
       return [
         Padding(
           padding: const EdgeInsets.only(top: AppSpacing.xl),
           child: ErrorState(
-            message: _searchError!,
-            onRetry: () => _fetchTopDeals(),
+            message: _itemsError!,
+            onRetry: () => _fetchTopItems(),
           ),
         ),
       ];
     }
 
     if (visible.isEmpty) {
-      final filtered = _deals.isNotEmpty;
+      final filtered = _items.isNotEmpty;
       return [
         Padding(
           padding: const EdgeInsets.only(top: AppSpacing.xl),
           child: EmptyState(
             emoji: filtered ? '🔍' : '🍔',
-            title: filtered ? 'No deals match' : 'No deals yet',
+            title: filtered ? 'No items match' : 'No items yet',
             subtitle: filtered
-                ? 'Loosen the filters to see more of what is nearby.'
-                : 'Search for a meal and we will rank what is around you.',
+                ? 'Loosen the filters to see more of what is around.'
+                : 'Search for a meal and we will rank what is available.',
             actionLabel: filtered ? 'Clear filters' : null,
             onAction: filtered
                 ? () => setState(() {
                     _maxPrice = null;
-                    _hideAppRequired = false;
+                    _dealsOnlyFilter = false;
                     _brandFilter.clear();
                   })
                 : null,
@@ -1660,17 +1827,17 @@ class _HomeScreenState extends State<HomeScreen> {
       ];
     }
 
-    // Columns rather than wider rows: a DealCard stretched across a monitor
+    // Columns rather than wider rows: an ItemCard stretched across a monitor
     // puts its rank and its metric an arm's length apart.
     return [
       CardGrid(
         children: [
           for (var i = 0; i < visible.length; i++)
-            DealCard(
-              deal: visible[i],
+            ItemCard(
+              item: visible[i],
               rank: i + 1,
               mode: _rankMode,
-              onTap: () => _openDealDetail(visible[i]),
+              onTap: () => _openItemDetail(visible[i]),
             ),
         ],
       ),

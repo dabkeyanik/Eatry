@@ -296,6 +296,121 @@ List<DealSummary> rerankDealsForSearch(
   return scoredDeals.map((scored) => scored.deal).toList();
 }
 
+// ── Item search (Phase 2.2) ─────────────────────────────────────────────────
+// Mirrors the deal scoring above field-for-field. Kept as a parallel set of
+// functions rather than a shared generic: the two types diverge in exactly
+// the fields a generic would need to abstract over (requiresApp/requiresLoyalty
+// exist on a deal unconditionally, only on an item's optional [ItemSummary.deal]).
+
+double metricValueForItem(ItemSummary item, String metric) {
+  switch (metric) {
+    case 'lean_protein':
+      return item.proteinPerCalorie ?? -1;
+    case 'calories':
+      return item.caloriesPerDollar ?? -1;
+    case 'protein':
+    default:
+      return item.proteinPerDollar ?? -1;
+  }
+}
+
+double scoreItemForSearch(ItemSummary item, String query) {
+  final normalizedQuery = normalizeSearchText(query);
+  if (normalizedQuery.isEmpty) {
+    return 0;
+  }
+
+  final haystack = normalizeSearchText(
+    [item.title, item.brandName, item.category ?? '', item.itemKind ?? '']
+        .join(' '),
+  );
+  if (haystack.isEmpty) {
+    return 0;
+  }
+
+  final tokens = extractSearchTokens(query);
+  final concepts = extractSearchConcepts(query);
+  var score = 0.0;
+
+  if (haystack.contains(normalizedQuery)) {
+    score += 18;
+  }
+
+  for (final token in tokens) {
+    if (haystack.contains(token)) {
+      score += 4;
+    }
+  }
+
+  for (final concept in concepts) {
+    final aliases = _searchConceptAliases[concept] ?? const [];
+    if (aliases.any(haystack.contains)) {
+      score += 7;
+    }
+  }
+
+  if (concepts.contains('protein')) {
+    score += (item.proteinPerDollar ?? 0) * 0.4;
+  }
+  if (concepts.contains('lean_protein')) {
+    score += (item.proteinPerCalorie ?? 0) * 140;
+  }
+
+  final inferredBrands = inferBrandSlugsFromQuery(query);
+  if (inferredBrands.contains(item.brandSlug)) {
+    score += 10;
+  }
+
+  return score;
+}
+
+class _ScoredSearchItem {
+  const _ScoredSearchItem({required this.item, required this.score});
+
+  final ItemSummary item;
+  final double score;
+}
+
+List<ItemSummary> rerankItemsForSearch(
+  List<ItemSummary> items,
+  String query, {
+  String metric = 'protein',
+}) {
+  final normalizedQuery = normalizeSearchText(query);
+  if (normalizedQuery.isEmpty) {
+    return items;
+  }
+
+  final scoredItems = items
+      .map(
+        (item) => _ScoredSearchItem(
+          item: item,
+          score: scoreItemForSearch(item, normalizedQuery),
+        ),
+      )
+      .where((scored) => scored.score > 0)
+      .toList();
+
+  scoredItems.sort((a, b) {
+    final scoreCompare = b.score.compareTo(a.score);
+    if (scoreCompare != 0) {
+      return scoreCompare;
+    }
+
+    final metricCompare = metricValueForItem(
+      b.item,
+      metric,
+    ).compareTo(metricValueForItem(a.item, metric));
+    if (metricCompare != 0) {
+      return metricCompare;
+    }
+
+    return a.item.overallRank.compareTo(b.item.overallRank);
+  });
+
+  return scoredItems.map((scored) => scored.item).toList();
+}
+
 String _titleCaseWords(String raw) {
   return raw
       .split(RegExp(r'\s+'))
@@ -579,6 +694,176 @@ class DealSummary {
       brandRank: best?.brandRank ?? 0,
       optionLabel: best?.optionLabel,
       couponLinks: detail.couponLinks,
+    );
+  }
+}
+
+/// The deal an [ItemSummary] currently carries, if any.
+///
+/// A subset of [DealSummary]'s fields: `get_top_items` doesn't select
+/// `listing_url` or `store_external_id` for the attached deal, because doing
+/// so would mean re-deriving them per item on every ranking query rather than
+/// once when a deal is actually opened. [ItemSummary.toDealSummary] fills
+/// those in as null, the same way [DealSummary.fromDetail] already does for
+/// deals opened by direct link — an already-exercised path, not a new one.
+class ItemDealBadge {
+  ItemDealBadge({
+    required this.dealId,
+    required this.title,
+    required this.dealType,
+    required this.requiresApp,
+    required this.requiresLoyalty,
+  });
+
+  final String dealId;
+  final String title;
+  final String dealType;
+  final bool requiresApp;
+  final bool requiresLoyalty;
+
+  factory ItemDealBadge.fromJson(Map<String, dynamic> json) {
+    return ItemDealBadge(
+      dealId: (json['deal_id'] ?? '').toString(),
+      title: (json['title'] ?? '').toString(),
+      dealType: (json['deal_type'] ?? '').toString(),
+      requiresApp: json['requires_app'] == true,
+      requiresLoyalty: json['requires_loyalty'] == true,
+    );
+  }
+}
+
+/// A ranked menu item from `get_top_items` (Phase 2.2).
+///
+/// This, not [DealSummary], is what the home screen ranks by default now.
+/// A deal is something an item can carry ([deal]), shown as a badge — it is
+/// no longer the unit the ranking is built around.
+class ItemSummary {
+  ItemSummary({
+    required this.itemId,
+    required this.canonicalKey,
+    required this.title,
+    required this.itemKind,
+    required this.category,
+    required this.brandSlug,
+    required this.brandName,
+    required this.price,
+    required this.priceIsEstimated,
+    required this.priceObservedAt,
+    required this.calories,
+    required this.proteinG,
+    required this.carbsG,
+    required this.fatG,
+    required this.servingSizeG,
+    required this.nutritionSourceName,
+    required this.nutritionSourceUrl,
+    required this.nutritionLastVerifiedAt,
+    required this.proteinPerDollar,
+    required this.proteinPerCalorie,
+    required this.caloriesPerDollar,
+    required this.overallRank,
+    required this.brandRank,
+    required this.deal,
+  });
+
+  final String itemId;
+  final String canonicalKey;
+  final String title;
+  final String? itemKind;
+  final String? category;
+  final String brandSlug;
+  final String brandName;
+  final double price;
+  final bool priceIsEstimated;
+  final DateTime? priceObservedAt;
+  final double? calories;
+  final double? proteinG;
+  final double? carbsG;
+  final double? fatG;
+  final double? servingSizeG;
+  final String? nutritionSourceName;
+  final String? nutritionSourceUrl;
+  final DateTime? nutritionLastVerifiedAt;
+  final double? proteinPerDollar;
+  final double? proteinPerCalorie;
+  final double? caloriesPerDollar;
+  final int overallRank;
+  final int brandRank;
+  final ItemDealBadge? deal;
+
+  factory ItemSummary.fromJson(Map<String, dynamic> json) {
+    final brand = (json['brand'] as Map<String, dynamic>? ?? const {});
+    final metrics = (json['metrics'] as Map<String, dynamic>? ?? const {});
+    final ranks = (json['ranks'] as Map<String, dynamic>? ?? const {});
+    final nutrition =
+        (json['nutrition'] as Map<String, dynamic>? ?? const {});
+    final dealJson = json['deal'] as Map<String, dynamic>?;
+
+    return ItemSummary(
+      itemId: (json['item_id'] ?? '').toString(),
+      canonicalKey: (json['canonical_key'] ?? '').toString(),
+      title: (json['title'] ?? '').toString(),
+      itemKind: (json['item_kind'] as String?)?.trim(),
+      category: (json['category'] as String?)?.trim(),
+      brandSlug: (brand['slug'] ?? json['brand_slug'] ?? '').toString(),
+      brandName: (brand['name'] ?? json['brand_name'] ?? '').toString(),
+      price: (json['price'] as num?)?.toDouble() ?? 0,
+      priceIsEstimated: json['price_is_estimated'] == true,
+      priceObservedAt: DateTime.tryParse(
+        (json['price_observed_at'] ?? '').toString(),
+      ),
+      calories: (json['calories'] as num?)?.toDouble(),
+      proteinG: (json['protein_g'] as num?)?.toDouble(),
+      carbsG: (json['carbs_g'] as num?)?.toDouble(),
+      fatG: (json['fat_g'] as num?)?.toDouble(),
+      servingSizeG: (json['serving_size_g'] as num?)?.toDouble(),
+      nutritionSourceName: (nutrition['source_name'] as String?)?.trim(),
+      nutritionSourceUrl: (nutrition['source_url'] as String?)?.trim(),
+      nutritionLastVerifiedAt: DateTime.tryParse(
+        (nutrition['last_verified_at'] ?? '').toString(),
+      ),
+      proteinPerDollar: (metrics['protein_per_dollar'] as num?)?.toDouble(),
+      proteinPerCalorie: (metrics['protein_per_calorie'] as num?)?.toDouble(),
+      caloriesPerDollar: (metrics['calories_per_dollar'] as num?)?.toDouble(),
+      overallRank: (ranks['overall'] as num?)?.toInt() ?? 0,
+      brandRank: (ranks['brand'] as num?)?.toInt() ?? 0,
+      deal: dealJson != null ? ItemDealBadge.fromJson(dealJson) : null,
+    );
+  }
+
+  /// Rebuilds a [DealSummary] from this item's attached [deal], so opening it
+  /// can reuse [DealDetailScreen] rather than a second detail screen. Returns
+  /// null when the item has no deal right now.
+  DealSummary? toDealSummary() {
+    final badge = deal;
+    if (badge == null) {
+      return null;
+    }
+    return DealSummary(
+      dealId: badge.dealId,
+      optionId: badge.dealId,
+      title: badge.title.isNotEmpty ? badge.title : title,
+      brandSlug: brandSlug,
+      restaurant: brandName,
+      dealType: badge.dealType,
+      requiresApp: badge.requiresApp,
+      requiresLoyalty: badge.requiresLoyalty,
+      app: '',
+      platformSlug: null,
+      storeExternalId: null,
+      listingUrl: null,
+      price: price,
+      regularPrice: null,
+      savings: null,
+      calories: calories,
+      proteinG: proteinG,
+      valueScore: null,
+      proteinPerDollar: proteinPerDollar,
+      proteinPerCalorie: proteinPerCalorie,
+      caloriesPerDollar: caloriesPerDollar,
+      overallRank: overallRank,
+      brandRank: brandRank,
+      optionLabel: null,
+      couponLinks: null,
     );
   }
 }
@@ -1230,6 +1515,71 @@ class ApiService {
       }
 
       return rerankDealsForSearch(
+        results,
+        normalizedFood,
+        metric: metric,
+      ).skip(offset).take(topN).toList();
+    } on PostgrestException catch (e) {
+      throw Exception(e.message);
+    }
+  }
+
+  // ── Items (Phase 2.2) ────────────────────────────────────────────────────
+
+  /// Ranks menu items directly, via `get_top_items` — the home screen's
+  /// default view. A deal is attached to a result when the item currently has
+  /// one ([ItemSummary.deal]); it is no longer what gets ranked.
+  Future<List<ItemSummary>> getTopItems({
+    required String accessToken,
+    required String food,
+    required String metric,
+    required int topN,
+    required int offset,
+    String? brandSlug,
+    double? maxPrice,
+  }) async {
+    final normalizedFood = normalizeSearchText(food);
+    final inferredBrandSlugs = brandSlug == null
+        ? (() {
+            final slugs = inferBrandSlugsFromQuery(normalizedFood).toList();
+            slugs.sort();
+            return slugs;
+          })()
+        : const <String>[];
+    final fetchTopN = normalizedFood.isEmpty
+        ? topN
+        : math.min(math.max(topN * 3, 40), 50);
+    final fetchOffset = normalizedFood.isEmpty ? offset : 0;
+    final params = <String, dynamic>{
+      'p_metric': _mapMetric(metric),
+      'p_top_n': fetchTopN,
+      'p_offset': fetchOffset,
+    };
+    if (brandSlug != null && brandSlug.trim().isNotEmpty) {
+      params['p_brand_slugs'] = [brandSlug.trim()];
+    } else if (inferredBrandSlugs.isNotEmpty) {
+      params['p_brand_slugs'] = inferredBrandSlugs;
+    }
+    if (maxPrice != null) {
+      params['p_max_price'] = maxPrice;
+    }
+
+    try {
+      final data = await _sb.rpc('get_top_items', params: params);
+      final results = (data as List<dynamic>)
+          .whereType<Map<String, dynamic>>()
+          .map(
+            (row) => ItemSummary.fromJson(
+              normalizeRpcJsonRow(row, expectedKey: 'get_top_items'),
+            ),
+          )
+          .toList();
+
+      if (normalizedFood.isEmpty) {
+        return results.take(topN).toList();
+      }
+
+      return rerankItemsForSearch(
         results,
         normalizedFood,
         metric: metric,

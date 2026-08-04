@@ -52,4 +52,22 @@ enum RankMode {
       RankMode.caloriesPerDollar => value.round().toString(),
     };
   }
+
+  /// [valueOf], for an [ItemSummary] instead of a [DealSummary] (Phase 2.2).
+  double? valueOfItem(ItemSummary item) => switch (this) {
+    RankMode.leanProtein => leanScore(item.proteinPerCalorie)?.toDouble(),
+    RankMode.proteinPerDollar => item.proteinPerDollar,
+    RankMode.caloriesPerDollar => item.caloriesPerDollar,
+  };
+
+  /// [format], for an [ItemSummary] instead of a [DealSummary] (Phase 2.2).
+  String formatItem(ItemSummary item) {
+    final value = valueOfItem(item);
+    if (value == null) return '—';
+    return switch (this) {
+      RankMode.leanProtein => value.round().toString(),
+      RankMode.proteinPerDollar => value.toStringAsFixed(1),
+      RankMode.caloriesPerDollar => value.round().toString(),
+    };
+  }
 }

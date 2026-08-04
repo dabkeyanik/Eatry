@@ -739,7 +739,7 @@ This is where the product becomes useful.
 | Step | Status | Detail |
 | --- | --- | --- |
 | 2.1 | ✅ **applied** | `get_top_items` (migration `20260804000004`). Ranks by protein/$, calories/$ and protein/kcal over **69 items** from the three confirmed brands. Gated on `nutrition_confidence = 'confirmed' AND serving_basis = 'per_serving'`, so §6.2's rule is enforced in SQL rather than remembered. Brand join yes; **location join no** — see below. |
-| 2.2 | ⬜ not started | Home becomes item-ranked by default. Deals become a badge on an item and a separate filter, not the whole corpus. The RPC already returns the badge. |
+| 2.2 | ✅ **applied, Search tab only** | Home's Search tab now calls `get_top_items` by default; `ItemCard` replaces `DealCard` there. A deal shows as a chip and opens the existing deal detail screen unchanged. The Map tab was deliberately left deal-ranked — see below. |
 | 2.3 | ⬜ not started | Wire search to the item corpus, and populate `search_aliases` (whopper, big mac, frosty, baconator). The scoring function already exists. `search_aliases` currently has **0 rows**. |
 | 2.4 | ⬜ not started | Brand pages: "Best value at Taco Bell", ranked, linkable. `ranks.brand` is already in the payload. |
 | 2.5 | ⬜ not started | Deal detail keeps working; a deal now shows the item it discounts and what that does to the metric. |
@@ -790,6 +790,41 @@ expired silently. It is the same device `nutrition_confidence = 'confirmed'`
 already is for nutrition — a flag the automated path checks before overwriting.
 
 **The lean score scale was unusable and is now re-derived.** §6.5, answered.
+
+#### What 2.2 shipped, and what it deliberately left alone
+
+**The Search tab — the app's default landing view — now ranks items, not
+deals.** `ApiService.getTopItems` calls `get_top_items`; a new `ItemSummary`
+model carries the payload (including the optional `deal` badge); `ItemCard`
+replaces `DealCard` on that tab. Tapping an item with a deal reuses the
+existing `DealDetailScreen` unchanged — `ItemSummary.toDealSummary()`
+reconstructs a `DealSummary` from the badge the same way `DealSummary.fromDetail`
+already does for a deal opened by direct link, leaving `listingUrl` and
+`storeExternalId` null and letting `DeliveryAppLinker` fall back to slugs. An
+item with no deal opens a small bottom sheet — price, macros, nutrition
+source — since there is no standalone item detail screen yet (that is §2.4/
+§2.5, not this step).
+
+**The filter sheet's "hide app-only deals" toggle became "only items with a
+deal."** That is a direct reading of this step's own line — "deals become...
+a separate filter" — now that the ranked unit is an item rather than a deal.
+
+**The header copy would have been false almost every time.** "📍 DEALS NEAR
+YOU" / "Best Deals Today" sat above a list where, per §2.1's count, 0 of 69
+items carry a deal. Changed to "TOP ITEMS NEAR YOU" / "Best Value Today" so
+the screen does not promise a deal on every card and then not show one.
+
+**The Map tab was left alone, on purpose.** It still calls `get_top_deals` and
+still ranks deals: nearby-restaurant matching, the sheet's sort control, and
+save/claim/archive all key off a deal, and none of that had to change to ship
+"home becomes item-ranked by default" — home is the Search tab. Converting the
+map is future work, not a gap in this step.
+
+**The Dart test suite was updated but not run.** Flutter is not installed on
+this machine (same limitation noted for Phase 1.1). `home_screen_test.dart`
+now expects `ItemCard` and a `top_items.json` fixture was added alongside
+`FakeApiService.getTopItems`; the assertions were checked by hand against the
+new widget tree, not by `flutter test`.
 
 ### Phase 3 — Kill the laptop dependency (3–5 days)
 
