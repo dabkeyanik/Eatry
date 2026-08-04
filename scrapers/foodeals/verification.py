@@ -49,6 +49,12 @@ DAIRY_DRINK_TOKENS = (
     "frappe", "frappuccino", "latte", "mocha", "cappuccino", "macchiato",
     "milk", "hot chocolate", "chocolate milk", "cocoa", "horchata", "eggnog",
     "smoothie",
+    # "frapp": this check is a plain substring test against the raw name, not
+    # a normalized token, so an accented "Frappé" fails to contain "frappe"
+    # (plain e). It does contain "frapp" — the substring up to the accent.
+    # Without this, McCafe Caramel Frappe's real 7 g of protein would trip
+    # the 3 g plain-beverage ceiling and get quarantined as implausible.
+    "frapp",
 )
 MAX_DAIRY_DRINK_PROTEIN_G = 20.0
 # A condiment packet likewise.

@@ -95,6 +95,61 @@ class TestBeverages:
             assert result["protein_ranking_eligible"] is True, name
 
 
+class TestBrandNameDrinks:
+    """Proprietary drink names carry no generic beverage word of their own.
+
+    Found the same day as `TestMcCafeGaps`, checking every menu item filed
+    under a "Beverages"/"Drinks" category against `is_beverage`. None of
+    these were live production bugs — Sonic and Domino's aren't a confirmed
+    brand yet, and McDonald's/Taco Bell's here still lack a price or
+    confirmed nutrition — but "slush"/"limeade" already had their plural
+    listed for every *other* word in `_BEVERAGE`, and a soda brand name is
+    exactly the kind of gap that becomes live the moment its data lands.
+    """
+
+    @pytest.mark.parametrize(
+        "name",
+        [
+            "Candy Slushes",
+            "Famous Slushes",
+            "Real Fruit Slushes",
+            "Signature Limeades",
+            "MTN DEW",
+            "MTN DEW Baja Blast",
+            "MTN DEW Baja Blast Zero Sugar",
+            "Hi-C Orange Lavaburst",
+            "Pibb Xtra",
+        ],
+    )
+    def test_brand_name_drinks_are_not_rankable(self, name: str) -> None:
+        result = classify_menu_item(item_name=name)
+        assert result["is_beverage"] is True, name
+        assert result["protein_ranking_eligible"] is False, name
+
+
+class TestMcCafeGaps:
+    """Two coffee drinks ranking as food in production on 2026-08-04.
+
+    17 of 20 McCafe items already classified correctly via "latte", "coffee",
+    "cappuccino" or "mocha". These two slipped through: one for a plain
+    missing keyword, the other because the tokenizer is ASCII-only and an
+    accented name loses its last letters before any keyword gets a look.
+    """
+
+    def test_macchiato_was_a_missing_keyword(self) -> None:
+        for name in ["McCafé Caramel Macchiato", "McCafé Iced Caramel Macchiato"]:
+            result = classify_menu_item(item_name=name)
+            assert result["is_beverage"] is True, name
+            assert result["protein_ranking_eligible"] is False, name
+
+    def test_frappe_survives_losing_its_accent(self) -> None:
+        # `tokenize` drops "é" (ASCII-only regex), so this name tokenizes to
+        # ["mccafe", "caramel", "frapp"] — "frappe" itself never matches.
+        result = classify_menu_item(item_name="McCafé Caramel Frappé")
+        assert result["is_beverage"] is True
+        assert result["protein_ranking_eligible"] is False
+
+
 class TestCondiments:
     @pytest.mark.parametrize(
         "name",

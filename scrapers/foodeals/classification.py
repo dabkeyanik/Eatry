@@ -35,11 +35,18 @@ _TOKEN_RE = re.compile(r"[a-z0-9]+")
 _BEVERAGE = (
     "drink", "drinks", "beverage", "beverages", "coffee", "coffees", "tea",
     "teas", "coke", "cola", "sprite", "fanta", "pepsi", "soda", "pop",
-    "lemonade", "limeade", "juice", "water", "milk", "latte", "mocha",
-    "cappuccino", "americano", "espresso", "frappe", "frappuccino", "brew",
-    "refresher", "slush", "slushie", "icee", "punch", "cider", "soft drink",
-    "dr pepper", "mountain dew", "sweet tea", "iced tea", "hot chocolate",
-    "ocean water",
+    "lemonade", "limeade", "limeades", "juice", "water", "milk", "latte",
+    "mocha", "cappuccino", "americano", "espresso", "frappe", "frappuccino",
+    "brew", "refresher", "slush", "slushes", "slushie", "icee", "punch",
+    "cider", "soft drink", "dr pepper", "mountain dew", "mtn dew",
+    "baja blast", "pibb", "pibb xtra", "hi-c", "sweet tea", "iced tea",
+    "hot chocolate", "ocean water", "macchiato",
+    # "frapp" (not a word): `_TOKEN_RE` is ASCII-only, so an accented name
+    # like "McCafe Caramel Frappé" tokenizes to ["...", "frapp"], silently
+    # dropping the "é" — "frappe" above never matches. McCafe Caramel Frappe
+    # was ranking as food for exactly this reason (Mocha Frappé happened to
+    # also match on "mocha" and was unaffected).
+    "frapp",
 )
 
 # Drunk, but with enough protein to be a real answer to "what should I order".

@@ -109,6 +109,24 @@ class TestNutritionRow:
         )
         assert report.ok, report.summary()
 
+    def test_an_accented_dairy_drink_may_also_carry_protein(self) -> None:
+        """The real, scraped name — "Frappé", not "Frappe".
+
+        This check is a plain substring test, not a normalized token match,
+        so the accent alone used to be enough to miss the dairy exception and
+        quarantine 7 g of genuine McCafe protein as implausible.
+        """
+        report = check_nutrition_row(
+            {
+                "name": "McCafé Caramel Frappé",
+                "item_kind": "beverage",
+                "is_beverage": True,
+                "calories": 420,
+                "protein_g": 7,
+            }
+        )
+        assert report.ok, report.summary()
+
     def test_a_black_coffee_may_not(self) -> None:
         report = check_nutrition_row(
             {
