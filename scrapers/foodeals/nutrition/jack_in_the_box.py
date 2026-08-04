@@ -267,7 +267,11 @@ class JackInTheBoxNutritionSource(ChainNutritionSource):
         """Build a per-serving fact, refusing rows whose macros do not add up."""
         calories = values.get(CALORIES)
         protein = values.get(PROTEIN)
-        if calories is None and protein is None:
+        # Calories are what make this source checkable: without them the
+        # macros cannot be reconciled against anything, so a mis-snapped
+        # protein would pass unexamined. A row missing its calorie cell is a
+        # row we could not verify, and it is not written.
+        if calories is None or protein is None:
             return None
 
         carbs = values.get(CARBS)

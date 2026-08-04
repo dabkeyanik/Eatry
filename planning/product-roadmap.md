@@ -7,20 +7,20 @@ about whether it works.
 Everything in §1 is measured, not estimated — read-only queries against the live
 Supabase database on 2026-08-03, plus the checked-in scraper output.
 
-**Status 2026-08-04 (third pass).** Phase 0 is **applied in full**. Phase 1.1
-is done for **two of the five brands, end to end** — McDonald's (100 items)
-and Taco Bell (37), both per serving, both passing `foodeals.cli audit`. §1.4
+**Status 2026-08-04 (fourth pass).** Phase 0 is **applied in full**. Phase
+1.1 is done for **three brands, end to end** — McDonald's (100 items), Taco
+Bell (37) and Jack in the Box (20), all per serving, all passing
+`foodeals.cli audit`. §1.4
 has been revised twice: implementing the fix proved the nutrition problem was
 worse than this document first described, and applying it proved parts of the
 description were themselves out of date. Progress is marked per step in §4.
 
-**The five-brand scope in §6.2 does not survive contact.** §2.2 assumed chain
+**The five-brand scope in §6.2 did not survive contact.** §2.2 assumed chain
 nutrition is public because the FDA requires chains to publish it. It does not
-follow, and having now probed all five: McDonald's and Taco Bell are done,
-Jack in the Box probably can be, **Wendy's publishes nothing to the open web,
-and Burger King's only public data is the UK menu under a dataset named for
-the US** (§2.5). So the realistic scope is three brands, not five. §6.2 needs
-rewriting against what exists rather than what was assumed.
+follow. Having now probed all five: three are done, **Wendy's publishes
+nothing to the open web, and Burger King's only public data is the UK menu
+under a dataset named for the US** (§2.5). Phase 1.1 closes at three brands,
+and §6.2 is restated against what exists rather than what was assumed.
 
 Wendy's is **skipped**, decided 2026-08-04: hidden and blocked until either a
 route appears or someone transcribes it from the chain's own disclosure.
@@ -336,9 +336,61 @@ available. What the probing found on 2026-08-04:
 | **Taco Bell** | `__NEXT_DATA__` on every product page → a linked Nutritionix label | ✅ done — 37 items |
 | **Wendy's** | none | ⛔ **blocked** |
 | **Burger King** | RBI Sanity datasets exist and are public — but none is a US menu | ⛔ **blocked** |
-| **Jack in the Box** | `api.jackintheboxdigital.com`, unauthenticated | 🔍 probably available |
+| **Jack in the Box** | its own API serves the nutrition sheet as a **PDF** | ✅ done — 20 items |
 
-**So two of five are done, two are blocked, and one is probably reachable.**
+**So three of five are done and two are blocked, for good.** Phase 1.1's
+scope is three brands: McDonald's, Taco Bell, Jack in the Box.
+
+**Jack in the Box** is the most literal reading of "the chain publishes
+this" in the whole project — it serves the table as a PDF from its own API,
+titled *2026 NUTRITION FACTS*, with no credential:
+
+```
+GET api.jackintheboxdigital.com/digital-account/menu-experience-api/v1/pdf/nutrition
+```
+
+The one header it wants, `x-jitb-platform: web`, is what the website itself
+sends — a client label, not a key. The sibling menu endpoint needs a
+restaurant id and the store locator that would supply one is not reachable
+publicly, so the PDF is both the easier route and the better one: it is the
+document the FDA rule is actually about, it covers the menu at once, and it
+does not vary by store.
+
+Reading it is the work. One sheet, two column blocks, headers rotated 90°.
+Text extraction returns numbers with no idea which column they came from,
+and a row with one blank cell shifts every value after it — so "the last
+number" is a burger's sugars as often as its protein. Numbers are placed by
+**x position**, and the thirteen column centres are *learned* from the rows
+that happen to be complete rather than hardcoded, so a redesign moves the
+centres instead of corrupting the values.
+
+**This is the only source that can check itself.** Calories and the macros
+are separate columns of the same row, so 4·protein + 4·carbs + 9·fat
+reconciles them; if a column snap lands one place out, the arithmetic stops
+working. It rejected five rows on the live sheet, including a *Crispy
+Chicken Strips (3 pc.)* reading 70 kcal against 33 g of protein. A row
+missing its calorie cell is refused too — without calories there is nothing
+to check the protein against.
+
+**Its linkage is poor, and that is the honest answer.** 146 items read, 20
+written. Our menu stores one row per *product*; the sheet has one per
+*size*:
+
+```
+stored                   published
+french_fries        <-   French Fries (Kid's | Small | Medium | Large)
+chicken_nuggets     <-   Chicken Nuggets (4 pc. | 8 pc.)
+crispy_chicken_strips <- Crispy Chicken Strips (2 | 3 | 5 pc.)
+```
+
+Twelve stored items are claimed by several published rows, and the linker
+refuses all of them, because choosing one means deciding which size the
+April price was for. Migration `20260804000003` adds the five aliases where
+the sheet has exactly one candidate. **Two more were dropped after checking
+the sheet rather than the name**: `2_tacos` has both "Tacos, Regular (2
+Tacos)" at 340 kcal and "Two Tacos" at 350 on it, and `french_fries` would
+have been aliased to "Value French Fries" purely because that row happens
+not to carry a size word.
 
 **Burger King: a false positive, caught by reading the data.** `bk.com` is a
 React Native Web shell that renders client-side and returns the same 3.4 KB
@@ -519,7 +571,7 @@ ranking of that brand is correct, including the deal ranking that ships today.
 
 | Step | Status | Detail |
 | --- | --- | --- |
-| 1.1 | 🔨 **two done, two blocked, one to go** | `scrapers/foodeals/nutrition/` — sources, linker, writer, CLI. McDonald's **100 items**, Taco Bell **37**, both per serving. Wendy's and Burger King are blocked for lack of any public *US* nutrition (§2.5). Jack in the Box is next. |
+| 1.1 | ✅ **done, at three brands not five** | `scrapers/foodeals/nutrition/` — sources, linker, writer, CLI. McDonald's **100 items**, Taco Bell **37**, Jack in the Box **20**, all per serving. Wendy's and Burger King are blocked for lack of any public *US* nutrition (§2.5), so the five-brand scope closes at three. |
 | 1.2 | ✅ done | `scrapers/foodeals/verification.py` — plausibility rules, fan-out detection, per-100 g detection, domain allowlist, source-yield deltas. `foodeals.cli audit` runs it over the live database read-only and exits non-zero on error. |
 | 1.3 | ⬜ not started | Manually verify the top ~30 items per brand (§2.4). Start with the four rows 0.2 caught for the wrong reason — see below. |
 | 1.4 | ⬜ not started | Record price provenance: source, observed date, national-average vs location-specific. |
@@ -604,20 +656,22 @@ overwrite a `confirmed` row.
 
 ```
                                2026-08-03   after McD    now
-errors                              94          37        36
-warnings                            33          25        22
+errors                              94          37        33
+warnings                            33          25        21
 classification changes             462           0         0
 items that stop being rankable      63           0         0
-brands failing per-100 g        11 of 16    10 of 16   9 of 16
+brands failing per-100 g        11 of 16    10 of 16   8 of 16
 ```
 
-Two brands now report **zero errors**. Their remaining warnings are
-`nutrition_all_zero` on water, diet soda and unsweetened tea, and
-`condiment_calories` on Taco Bell's sauces — both correct.
+Three brands now report **zero errors**, and Jack in the Box reports no
+warnings either. The others' warnings are `nutrition_all_zero` on water,
+diet soda and unsweetened tea, and `condiment_calories` on Taco Bell's
+sauces — both correct.
 
 ```
-mcdonald_s   items=113   ok   errors=0   warnings=4
-taco_bell    items= 89   ok   errors=0   warnings=3
+mcdonald_s        items=113   ok   errors=0   warnings=4
+taco_bell         items= 89   ok   errors=0   warnings=3
+jack_in_the_box   items= 70   ok   errors=0   warnings=0
 ```
 
 Taco Bell after the write: 37 rows per serving and confirmed, 31 of them
@@ -626,11 +680,11 @@ the rest still empty. That is a brand going from 50 wrong numbers to 37 right
 ones, and it is a trade this project should keep making — the 50 were not
 half-right, they were a per-100 g numerator over a per-item price.
 
-**Done when:** the five chosen brands pass the harness, and a spot check of 20
-random items against the chain's own published nutrition agrees. Scope is five
-brands, not sixteen — see §6.2. Two of five are done, and one of the remaining
-three has no route to be done by (§2.5), so the criterion itself is now in
-question — decision §8.
+**Done when:** the chosen brands pass the harness, and a spot check of 20
+random items against the chain's own published nutrition agrees. **Met, at
+three brands.** The scope was five; Wendy's and Burger King publish no US
+nutrition to the open web (§2.5), so the exit criterion is restated against
+what exists rather than what §6.2 assumed.
 
 Note the spot check is weaker than it sounds while the source *is* the
 published nutrition — it confirms we transcribed correctly, not that the
@@ -707,10 +761,15 @@ The honest fix for §1.5, and only worth doing once someone is looking.
 
 1. **Deals or value? → Value.** Rank the menu; a deal is a modifier on an item.
    Phase 2 proceeds as written.
-2. **How wide? → Five brands, genuinely correct.** McDonald's, Wendy's, Burger
-   King, Taco Bell, Jack in the Box. Everything else stays hidden until it
-   passes the harness rather than being shown wrong. Phase 1's exit criterion
-   is scoped to these five.
+2. **How wide? → ~~Five brands~~ three brands, genuinely correct.** The five
+   were McDonald's, Wendy's, Burger King, Taco Bell, Jack in the Box.
+   **Revised 2026-08-04 after probing all five:** Wendy's and Burger King
+   publish no US nutrition to the open web (§2.5), and the two ways round
+   that — defeating app auth, or serving UK figures — are both refused. So
+   the answer is **McDonald's, Taco Bell, Jack in the Box**. The principle is
+   unchanged and now does more work: everything else stays hidden until it
+   passes the harness rather than being shown wrong. That is thirteen hidden
+   brands, not eleven.
 3. **National averages or local prices? → Keep the "near you" framing, fix it
    properly in Phase 5.** Step 0.5 is dropped as a consequence: no freshness
    label, no relabelling of prices as national averages. This is a knowing

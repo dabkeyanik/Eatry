@@ -87,6 +87,14 @@ def load_brand_menu(cur, brand_slug: str) -> list[dict[str, Any]]:
 
 
 def load_aliases(cur, brand_slug: str) -> dict[str, int]:
+    """Alias text -> menu item, dropping any alias that names two items.
+
+    `menu_item_aliases` is unique on (brand, alias, item), not on (brand,
+    alias) — so one alias text may legitimately exist against two different
+    items. Building a plain dict would silently keep whichever row came back
+    last, and an arbitrary winner is the failure this whole module is built
+    to avoid. An ambiguous alias resolves to nothing instead.
+    """
     cur.execute(
         """
         SELECT a.normalized_alias, a.menu_item_id
@@ -96,7 +104,12 @@ def load_aliases(cur, brand_slug: str) -> dict[str, int]:
         """,
         (brand_slug,),
     )
-    return {row["normalized_alias"]: row["menu_item_id"] for row in cur.fetchall()}
+    claims: dict[str, set[int]] = {}
+    for row in cur.fetchall():
+        claims.setdefault(row["normalized_alias"], set()).add(row["menu_item_id"])
+    return {
+        alias: next(iter(ids)) for alias, ids in claims.items() if len(ids) == 1
+    }
 
 
 def verify_links(
