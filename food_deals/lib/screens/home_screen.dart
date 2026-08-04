@@ -1,7 +1,6 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-import 'package:food_deals/constants.dart';
 import 'package:food_deals/routing.dart';
 import 'package:food_deals/screens/deal_detail_screen.dart';
 import 'package:food_deals/screens/more_hub_screen.dart';
@@ -22,6 +21,47 @@ class _MapPoint {
 
   final double latitude;
   final double longitude;
+}
+
+/// A failed deal fetch, inside the map's bottom sheet.
+///
+/// A note rather than a full-page [ErrorState]: the nearby restaurants and the
+/// map itself are still there, so only the deal list is missing.
+class _MapErrorNote extends StatelessWidget {
+  const _MapErrorNote({required this.message, required this.onRetry});
+
+  final String message;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.lg,
+        AppSpacing.sm,
+        AppSpacing.sm,
+        AppSpacing.sm,
+      ),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: AppRadius.blockBorder,
+        border: Border.all(color: AppColors.hairline),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              message,
+              maxLines: 3,
+              overflow: TextOverflow.ellipsis,
+              style: AppText.caption,
+            ),
+          ),
+          TextButton(onPressed: onRetry, child: const Text('Retry')),
+        ],
+      ),
+    );
+  }
 }
 
 class _RadarGridPainter extends CustomPainter {
@@ -823,35 +863,30 @@ class _HomeScreenState extends State<HomeScreen> {
     VoidCallback? onTap,
     bool highlighted = false,
   }) {
-    final tint = highlighted ? primary : Colors.black54;
-    return Container(
-      margin: const EdgeInsets.only(right: 8, bottom: 8),
+    final tint = highlighted ? AppColors.coral : AppColors.inkSecondary;
+    return Padding(
+      padding: const EdgeInsets.only(right: AppSpacing.sm, bottom: 6),
       child: Material(
-        color: highlighted ? primary.withValues(alpha: 0.12) : white,
-        borderRadius: BorderRadius.circular(999),
+        color: tint.withValues(alpha: 0.12),
+        borderRadius: AppRadius.pill,
         child: InkWell(
-          borderRadius: BorderRadius.circular(999),
+          borderRadius: AppRadius.pill,
           onTap: onTap,
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(999),
-              border: Border.all(color: textfieldColor, width: 1.1),
-            ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
                   label,
-                  style: body.copyWith(
+                  style: AppText.caption.copyWith(
                     color: tint,
                     fontWeight: FontWeight.w700,
-                    fontSize: 13,
                   ),
                 ),
                 if (onTap != null) ...[
                   const SizedBox(width: 6),
-                  Icon(Icons.close_rounded, size: 16, color: tint),
+                  Icon(Icons.close_rounded, size: 14, color: tint),
                 ],
               ],
             ),
@@ -861,105 +896,77 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget _activeMapContextCard({
-    required List<NearbyPlace> displayedPlaces,
-    required List<DealSummary> mapDeals,
-    required bool hasRealNearbyPlaces,
-  }) {
-    final hasTagFilters = _selectedDealTags.isNotEmpty;
-    final hasRestaurantFilter =
-        _restaurantFilter != null && _restaurantFilter!.trim().isNotEmpty;
-    final hasSelectedPlace = _selectedPlace != null;
-    final hasAnyFilters =
-        hasTagFilters || hasRestaurantFilter || hasSelectedPlace;
+  /// What is currently narrowing the sheet's list, each removable.
+  ///
+  /// Was a card of explanatory prose above the same pills. The header line
+  /// already says how many restaurants and deals are in range and what the
+  /// list is sorted by, so this shows only what the header cannot: which
+  /// filters are on, and how to take them off.
+  Widget _activeMapFilters() {
+    final query = _foodQuery.trim();
+    final restaurantFilter = _restaurantFilter?.trim() ?? '';
+    final hasRestaurantFilter = restaurantFilter.isNotEmpty;
     final selectedName = _selectedPlace == null
         ? null
         : (_selectedPlace!.brand.isNotEmpty
               ? _selectedPlace!.brand
               : _selectedPlace!.name);
 
-    return Container(
-      margin: const EdgeInsets.fromLTRB(16, 0, 16, 10),
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: white,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: textfieldColor, width: 1.2),
+    final hasAny =
+        query.isNotEmpty ||
+        _selectedDealTags.isNotEmpty ||
+        hasRestaurantFilter ||
+        selectedName != null;
+    if (!hasAny) return const SizedBox.shrink();
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.lg,
+        0,
+        AppSpacing.lg,
+        AppSpacing.sm,
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Wrap(
+        crossAxisAlignment: WrapCrossAlignment.center,
         children: [
-          Text(
-            hasSelectedPlace ? 'Focused results' : 'Active search',
-            style: body.copyWith(
-              color: Colors.black87,
-              fontWeight: FontWeight.w800,
+          if (query.isNotEmpty)
+            _activeContextPill(
+              label: '“$query”',
+              highlighted: true,
+              onTap: () => _submitSearch(''),
             ),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            hasSelectedPlace
-                ? 'Showing $_foodQuery deals for ${selectedName ?? 'the selected restaurant'}.'
-                : hasRealNearbyPlaces
-                ? 'Showing $_foodQuery deals across ${displayedPlaces.length} nearby restaurants.'
-                : 'Showing $_foodQuery deals while live nearby restaurants finish syncing.',
-            style: body.copyWith(color: Colors.black54, fontSize: 14),
-          ),
-          const SizedBox(height: 10),
-          Wrap(
-            children: [
-              _activeContextPill(
-                label: 'Query: $_foodQuery',
-                highlighted: true,
-              ),
-              _activeContextPill(
-                label: 'Sort: ${_sheetSortLabel(_sheetSort)}',
-                highlighted: true,
-              ),
-              if (selectedName != null)
-                _activeContextPill(
-                  label: 'Place: $selectedName',
-                  onTap: _clearSelectedPlace,
-                ),
-              if (hasRestaurantFilter && !hasSelectedPlace)
-                _activeContextPill(
-                  label: 'Restaurant: ${_restaurantFilter!}',
-                  onTap: () => setState(() => _restaurantFilter = null),
-                ),
-              ..._selectedDealTags.map(
-                (tag) => _activeContextPill(
-                  label: 'Tag: $tag',
-                  onTap: () => setState(() => _selectedDealTags.remove(tag)),
-                ),
-              ),
-            ],
-          ),
-          if (hasAnyFilters) ...[
-            const SizedBox(height: 2),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: TextButton(
-                onPressed: () {
-                  setState(() {
-                    _selectedPlace = null;
-                    _restaurantFilter = null;
-                    _selectedDealTags.clear();
-                  });
-                  _fetchTopDeals();
-                },
-                child: const Text('Clear filters'),
-              ),
+          if (selectedName != null)
+            _activeContextPill(
+              label: selectedName,
+              onTap: _clearSelectedPlace,
             ),
-          ],
-          if (mapDeals.isNotEmpty)
-            Text(
-              '${mapDeals.length} matching ${mapDeals.length == 1 ? 'deal' : 'deals'} ready to compare.',
-              style: body.copyWith(
-                color: Colors.black87,
+          if (hasRestaurantFilter && selectedName == null)
+            _activeContextPill(
+              label: restaurantFilter,
+              onTap: () => setState(() => _restaurantFilter = null),
+            ),
+          for (final tag in _selectedDealTags)
+            _activeContextPill(
+              label: tag,
+              onTap: () => setState(() => _selectedDealTags.remove(tag)),
+            ),
+          TextButton(
+            onPressed: () {
+              setState(() {
+                _selectedPlace = null;
+                _restaurantFilter = null;
+                _selectedDealTags.clear();
+              });
+              _fetchTopDeals();
+            },
+            child: Text(
+              'Clear all',
+              style: AppText.caption.copyWith(
+                color: AppColors.coral,
                 fontWeight: FontWeight.w700,
-                fontSize: 13,
               ),
             ),
+          ),
         ],
       ),
     );
@@ -967,194 +974,35 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Widget _buildTopSearchBar() {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
       decoration: BoxDecoration(
-        color: white,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: textfieldColor, width: 1.6),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.06),
-            blurRadius: 12,
-            offset: const Offset(0, 6),
-          ),
-        ],
+        color: AppColors.surface,
+        borderRadius: AppRadius.blockBorder,
+        boxShadow: AppShadows.raised,
       ),
       child: TextField(
         controller: _searchController,
         onSubmitted: _onSearchSubmitted,
         textInputAction: TextInputAction.search,
+        style: AppText.body.copyWith(fontWeight: FontWeight.w500),
         decoration: InputDecoration(
-          icon: const Icon(Icons.search),
-          hintText: 'Search burger, chicken...',
+          filled: false,
           border: InputBorder.none,
+          enabledBorder: InputBorder.none,
+          focusedBorder: InputBorder.none,
+          icon: const Icon(
+            Icons.search,
+            size: 18,
+            color: AppColors.inkTertiary,
+          ),
+          hintText: 'Search restaurants or deals…',
+          hintStyle: AppText.body.copyWith(color: AppColors.inkFaint),
           suffixIcon: IconButton(
             onPressed: () => _submitSearch(_searchController.text),
-            icon: const Icon(Icons.arrow_forward_rounded),
+            icon: const Icon(Icons.arrow_forward_rounded, size: 18),
           ),
         ),
       ),
-    );
-  }
-
-  Widget _buildDealCard(DealSummary deal, {VoidCallback? onTap}) {
-    final calorieText = deal.calories != null
-        ? deal.calories!.toStringAsFixed(0)
-        : '--';
-    final proteinText = deal.proteinG != null
-        ? '${deal.proteinG!.toStringAsFixed(0)}g'
-        : '--';
-    final proteinPerDollar = deal.proteinPerDollar != null
-        ? deal.proteinPerDollar!.toStringAsFixed(1)
-        : '--';
-    final leanProtein = deal.proteinPerCalorie != null
-        ? deal.proteinPerCalorie!.toStringAsFixed(3)
-        : '--';
-    final regularPrice = deal.regularPrice ?? (deal.price * 1.25);
-    final badges = <Widget>[
-      Chip(
-        label: Text(
-          '#${deal.overallRank} overall',
-          style: body.copyWith(color: const Color(0xFF7E22CE)),
-        ),
-        side: const BorderSide(color: Color(0xFFE9D5FF)),
-        backgroundColor: const Color(0xFFF5F3FF),
-      ),
-    ];
-    if (deal.requiresApp) {
-      badges.add(
-        Chip(
-          label: Text(
-            'App required',
-            style: body.copyWith(color: Colors.black87),
-          ),
-          backgroundColor: const Color(0xFFECECEC),
-        ),
-      );
-    }
-    if (deal.requiresLoyalty) {
-      badges.add(
-        Chip(
-          label: Text('Rewards', style: body.copyWith(color: Colors.black87)),
-          backgroundColor: const Color(0xFFECECEC),
-        ),
-      );
-    }
-
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(20),
-      child: Container(
-        margin: const EdgeInsets.only(bottom: 14),
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: const Color(0xFFF7F7F7),
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: const Color(0xFFE1E1E1), width: 1.2),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Container(
-                  height: 58,
-                  width: 58,
-                  decoration: BoxDecoration(
-                    color: textfieldColor.withValues(alpha: 0.45),
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  alignment: Alignment.center,
-                  child: const Text('🍔', style: TextStyle(fontSize: 28)),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        deal.restaurant,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: h2.copyWith(fontSize: 22, color: Colors.black87),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        '#${deal.brandRank} in ${deal.restaurant}',
-                        style: body.copyWith(
-                          color: Colors.green.shade700,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Text(
-                      '\$${deal.price.toStringAsFixed(2)}',
-                      style: h2.copyWith(
-                        fontSize: 20,
-                        color: const Color(0xFFF97316),
-                      ),
-                    ),
-                    Text(
-                      '\$${regularPrice.toStringAsFixed(2)}',
-                      style: body.copyWith(
-                        color: Colors.black45,
-                        decoration: TextDecoration.lineThrough,
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            Text(
-              deal.title,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: h2.copyWith(fontSize: 18, color: Colors.black87),
-            ),
-            const SizedBox(height: 6),
-            if (deal.subtitle != deal.title)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: Text(
-                  deal.subtitle,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: body.copyWith(color: Colors.black54),
-                ),
-              ),
-            Wrap(spacing: 8, children: badges),
-            const SizedBox(height: 10),
-            const Divider(height: 1),
-            const SizedBox(height: 10),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                _stat('Calories', calorieText),
-                _stat('Protein', proteinText),
-                _stat(r'Protein/$', proteinPerDollar),
-                _stat('Lean protein', leanProtein),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _stat(String label, String value) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(label, style: body.copyWith(color: Colors.black54)),
-        const SizedBox(height: 2),
-        Text(value, style: h2.copyWith(fontSize: 16, color: Colors.black87)),
-      ],
     );
   }
 
@@ -1164,23 +1012,21 @@ class _HomeScreenState extends State<HomeScreen> {
     required VoidCallback onTap,
   }) {
     return Padding(
-      padding: const EdgeInsets.only(right: 8),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(18),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-          decoration: BoxDecoration(
-            color: selected ? primary.withValues(alpha: 0.18) : white,
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: textfieldColor, width: 1.2),
-          ),
-          child: Text(
-            label,
-            style: body.copyWith(
-              fontSize: 13,
-              fontWeight: FontWeight.w700,
-              color: selected ? primary : Colors.black87,
+      padding: const EdgeInsets.only(right: AppSpacing.sm),
+      child: Material(
+        color: selected ? AppColors.coral : AppColors.surface,
+        borderRadius: AppRadius.pill,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: AppRadius.pill,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+            child: Text(
+              label,
+              style: AppText.caption.copyWith(
+                fontWeight: FontWeight.w700,
+                color: selected ? Colors.white : AppColors.inkSecondary,
+              ),
             ),
           ),
         ),
@@ -1203,14 +1049,20 @@ class _HomeScreenState extends State<HomeScreen> {
         width: 42,
         height: 42,
         decoration: BoxDecoration(
-          color: primary.withValues(alpha: 0.15),
-          borderRadius: BorderRadius.circular(12),
+          color: AppColors.coral.withValues(alpha: 0.12),
+          borderRadius: AppRadius.blockBorder,
         ),
-        child: const Icon(Icons.storefront_rounded, color: primary),
+        child: const Icon(
+          Icons.storefront_rounded,
+          size: 20,
+          color: AppColors.coral,
+        ),
       ),
       title: Text(
         place.brand.isNotEmpty ? '${place.brand} • ${place.name}' : place.name,
-        style: body.copyWith(fontWeight: FontWeight.w700),
+        style: AppText.bodyStrong,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
       ),
       subtitle: Text(
         [
@@ -1218,40 +1070,52 @@ class _HomeScreenState extends State<HomeScreen> {
             place.address!,
           if (distanceLabel != null) distanceLabel,
         ].join(' • '),
-        style: body.copyWith(color: Colors.black54),
+        style: AppText.caption,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
       ),
       trailing: place.isPlaceholder
-          ? Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-              decoration: BoxDecoration(
-                color: const Color(0xFFFFF2E8),
-                borderRadius: BorderRadius.circular(14),
-              ),
-              child: Text(
-                'Syncing',
-                style: body.copyWith(
-                  color: const Color(0xFFEA580C),
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            )
+          ? _placeTag('Syncing', AppColors.amber)
           : place.hasDeals
-          ? Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-              decoration: BoxDecoration(
-                color: const Color(0xFFEFFCF3),
-                borderRadius: BorderRadius.circular(14),
-              ),
-              child: Text(
-                'Deals',
-                style: body.copyWith(
-                  color: Colors.green.shade700,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            )
+          ? _placeTag('Deals', AppColors.green)
           : null,
     );
+  }
+
+  Widget _placeTag(String label, Color tint) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: tint.withValues(alpha: 0.12),
+        borderRadius: AppRadius.pill,
+      ),
+      child: Text(
+        label,
+        style: AppText.caption.copyWith(
+          color: tint,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+    );
+  }
+
+  /// The best position a place's deals hold in the sheet's current ordering.
+  ///
+  /// Pins carry it so the map answers the same question the list does — which
+  /// of these places has the best deal right now — rather than just marking
+  /// where restaurants are.
+  int? _pinRank(NearbyPlace place, List<DealSummary> rankedDeals) {
+    final name = (place.brand.isNotEmpty ? place.brand : place.name)
+        .trim()
+        .toLowerCase();
+    if (name.isEmpty) return null;
+
+    for (var i = 0; i < rankedDeals.length; i++) {
+      final restaurant = rankedDeals[i].restaurant.trim().toLowerCase();
+      if (restaurant.isEmpty) continue;
+      if (restaurant.contains(name) || name.contains(restaurant)) return i + 1;
+    }
+    return null;
   }
 
   Widget _buildDealRadar(List<NearbyPlace> places) {
@@ -1259,6 +1123,7 @@ class _HomeScreenState extends State<HomeScreen> {
       places.isNotEmpty ? places : _nearbyRestaurants,
     );
     final hasRealNearbyPlaces = _hasRealNearbyPlaces(visiblePlaces);
+    final rankedDeals = _filteredMapDeals();
     final placesWithDeals = visiblePlaces
         .where((place) => place.hasDeals)
         .length;
@@ -1278,11 +1143,12 @@ class _HomeScreenState extends State<HomeScreen> {
             right: 18,
             top: MediaQuery.of(context).padding.top + 78,
             child: Container(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.all(AppSpacing.lg),
               decoration: BoxDecoration(
-                color: white.withValues(alpha: 0.82),
-                borderRadius: BorderRadius.circular(24),
-                border: Border.all(color: textfieldColor, width: 1.2),
+                color: AppColors.surface.withValues(alpha: 0.9),
+                borderRadius: AppRadius.cardBorder,
+                border: Border.all(color: AppColors.hairline),
+                boxShadow: AppShadows.card,
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -1293,34 +1159,27 @@ class _HomeScreenState extends State<HomeScreen> {
                         hasRealNearbyPlaces
                             ? Icons.store_mall_directory_rounded
                             : Icons.radar_rounded,
-                        color: primary,
+                        size: 18,
+                        color: AppColors.coral,
                       ),
-                      const SizedBox(width: 10),
+                      const SizedBox(width: AppSpacing.sm),
                       Expanded(
                         child: Text(
                           hasRealNearbyPlaces
                               ? 'Nearby stores loaded'
                               : 'Nearby lookup is warming up',
-                          style: body.copyWith(
-                            color: Colors.black87,
-                            fontWeight: FontWeight.w800,
-                          ),
+                          style: AppText.bodyStrong,
                         ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 6),
+                  const SizedBox(height: AppSpacing.xs),
                   Text(
                     hasRealNearbyPlaces
-                        ? '${visiblePlaces.length} cached restaurants and $placesWithDeals deal-ready stops are on the radar. Tap a badge to open deals.'
+                        ? '$placesWithDeals of ${visiblePlaces.length} nearby stops have deals. Tap a pin to see them.'
                         : 'Temporary pins are showing while nearby locations sync for this area.',
-                    style: body.copyWith(
-                      color: Colors.black54,
-                      fontWeight: FontWeight.w700,
-                    ),
+                    style: AppText.caption,
                   ),
-                  // Old placeholder copy kept here for quick fallback iteration:
-                  // 'Live map tiles are paused. Showing a no-cost deal radar and nearby list.',
                 ],
               ),
             ),
@@ -1328,6 +1187,7 @@ class _HomeScreenState extends State<HomeScreen> {
           ...visiblePlaces.take(8).map((place) {
             final offset = _radarOffsetForPlace(place);
             final selected = _selectedPlace == place;
+            final rank = _pinRank(place, rankedDeals);
             return Positioned(
               left: offset.dx,
               top: offset.dy,
@@ -1336,39 +1196,45 @@ class _HomeScreenState extends State<HomeScreen> {
                 child: AnimatedContainer(
                   duration: const Duration(milliseconds: 180),
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 9,
+                    horizontal: 10,
+                    vertical: 7,
                   ),
                   decoration: BoxDecoration(
-                    color: selected ? primary : white,
-                    borderRadius: BorderRadius.circular(999),
+                    color: selected ? AppColors.coral : AppColors.surface,
+                    borderRadius: AppRadius.pill,
                     border: Border.all(
-                      color: selected ? primary : textfieldColor,
-                      width: 1.2,
+                      color: selected ? AppColors.coral : AppColors.hairline,
                     ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.10),
-                        blurRadius: 18,
-                        offset: const Offset(0, 8),
-                      ),
-                    ],
+                    boxShadow: AppShadows.raised,
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(
-                        Icons.local_offer_rounded,
-                        color: selected ? white : primary,
-                        size: 18,
-                      ),
+                      if (rank != null)
+                        Text(
+                          '#$rank',
+                          style: AppText.metric(
+                            13,
+                            weight: 800,
+                            color: selected
+                                ? Colors.white
+                                : AppColors.forRank(rank),
+                          ),
+                        )
+                      else
+                        Icon(
+                          Icons.storefront_rounded,
+                          size: 14,
+                          color: selected
+                              ? Colors.white
+                              : AppColors.inkTertiary,
+                        ),
                       const SizedBox(width: 6),
                       Text(
                         place.brand.isNotEmpty ? place.brand : place.name,
-                        style: body.copyWith(
-                          color: selected ? white : Colors.black87,
-                          fontWeight: FontWeight.w800,
-                          fontSize: 12,
+                        style: AppText.caption.copyWith(
+                          color: selected ? Colors.white : AppColors.ink,
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
                     ],
@@ -1834,9 +1700,10 @@ class _HomeScreenState extends State<HomeScreen> {
           bottom: 340,
           child: FloatingActionButton.small(
             heroTag: 'recenter-map-btn',
-            backgroundColor: white,
+            backgroundColor: AppColors.surface,
+            elevation: 2,
             onPressed: _loadLocationAndNearbyPlaces,
-            child: const Icon(Icons.my_location, color: Colors.black87),
+            child: const Icon(Icons.my_location, size: 18, color: AppColors.ink),
           ),
         ),
         DraggableScrollableSheet(
@@ -1852,7 +1719,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 top: Radius.circular(24),
               ),
               child: Material(
-                color: const Color(0xFFF7F3FB),
+                color: AppColors.lilac,
                 child: CustomScrollView(
                   controller: scrollController,
                   slivers: [
@@ -1861,31 +1728,30 @@ class _HomeScreenState extends State<HomeScreen> {
                         children: [
                           const SizedBox(height: 10),
                           Container(
-                            width: 52,
+                            width: 44,
                             height: 5,
-                            decoration: BoxDecoration(
-                              color: Colors.black26,
-                              borderRadius: BorderRadius.circular(10),
+                            decoration: const BoxDecoration(
+                              color: AppColors.chip,
+                              borderRadius: AppRadius.pill,
                             ),
                           ),
                           Padding(
-                            padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+                            padding: const EdgeInsets.fromLTRB(
+                              AppSpacing.lg,
+                              AppSpacing.md,
+                              AppSpacing.lg,
+                              0,
+                            ),
                             child: Row(
                               children: [
-                                Text(
-                                  _selectedPlace == null
-                                      ? 'Nearby results'
-                                      : 'Deals for ${_selectedPlace!.brand}',
-                                  style: h2.copyWith(
-                                    fontSize: 24,
-                                    color: Colors.black87,
-                                  ),
-                                ),
-                                const SizedBox(width: 8),
                                 Expanded(
-                                  child: Container(
-                                    height: 2,
-                                    color: Colors.black26,
+                                  child: Text(
+                                    _selectedPlace == null
+                                        ? 'Nearby deals'
+                                        : 'Deals for ${_selectedPlace!.brand}',
+                                    style: AppText.subhead,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
                                   ),
                                 ),
                                 if (_selectedPlace != null)
@@ -1893,8 +1759,8 @@ class _HomeScreenState extends State<HomeScreen> {
                                     onPressed: _clearSelectedPlace,
                                     child: Text(
                                       'Show all',
-                                      style: body.copyWith(
-                                        color: Colors.black87,
+                                      style: AppText.caption.copyWith(
+                                        color: AppColors.coral,
                                         fontWeight: FontWeight.w700,
                                       ),
                                     ),
@@ -1903,28 +1769,29 @@ class _HomeScreenState extends State<HomeScreen> {
                             ),
                           ),
                           Padding(
-                            padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+                            padding: const EdgeInsets.fromLTRB(
+                              AppSpacing.lg,
+                              AppSpacing.xs,
+                              AppSpacing.lg,
+                              AppSpacing.sm,
+                            ),
                             child: Align(
                               alignment: Alignment.centerLeft,
                               child: Text(
                                 _isLocationLoading
-                                    ? 'Finding your location and nearby restaurants...'
+                                    ? 'Finding your location and nearby restaurants…'
                                     : _selectedPlace == null
                                     ? hasRealNearbyPlaces
-                                          ? '${displayedPlaces.length} nearby restaurants and ${mapDeals.length} deals within ${(_nearbyRadiusMeters / 1000).toStringAsFixed(1)} km'
-                                          : '${displayedPlaces.length} temporary restaurant pins while nearby locations sync'
+                                          ? '${displayedPlaces.length} restaurants and ${mapDeals.length} deals within ${(_nearbyRadiusMeters / 1000).toStringAsFixed(1)} km'
+                                          : '${displayedPlaces.length} temporary pins while nearby locations sync'
                                     : hasRealNearbyPlaces
                                     ? 'Showing offers for the selected nearby restaurant'
                                     : 'Showing offers for the selected map pin',
-                                style: body.copyWith(color: Colors.black54),
+                                style: AppText.caption,
                               ),
                             ),
                           ),
-                          _activeMapContextCard(
-                            displayedPlaces: displayedPlaces,
-                            mapDeals: mapDeals,
-                            hasRealNearbyPlaces: hasRealNearbyPlaces,
-                          ),
+                          _activeMapFilters(),
                           Padding(
                             padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
                             child: Align(
@@ -1999,56 +1866,52 @@ class _HomeScreenState extends State<HomeScreen> {
                             ),
                           if (availableTags.isNotEmpty)
                             Padding(
-                              padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+                              padding: const EdgeInsets.fromLTRB(
+                                AppSpacing.lg,
+                                0,
+                                AppSpacing.lg,
+                                AppSpacing.sm,
+                              ),
                               child: Align(
                                 alignment: Alignment.centerLeft,
                                 child: Wrap(
-                                  spacing: 8,
-                                  runSpacing: 8,
-                                  children: availableTags
-                                      .map(
-                                        (tag) => FilterChip(
-                                          selected: _selectedDealTags.contains(
-                                            tag,
-                                          ),
-                                          label: Text(tag),
-                                          selectedColor: primary.withValues(
-                                            alpha: 0.18,
-                                          ),
-                                          checkmarkColor: primary,
-                                          side: BorderSide(
-                                            color: textfieldColor,
-                                            width: 1.1,
-                                          ),
-                                          backgroundColor: white,
-                                          onSelected: (selected) {
-                                            setState(() {
-                                              if (selected) {
-                                                _selectedDealTags.add(tag);
-                                              } else {
-                                                _selectedDealTags.remove(tag);
-                                              }
-                                            });
-                                          },
+                                  spacing: AppSpacing.sm,
+                                  runSpacing: AppSpacing.sm,
+                                  children: [
+                                    for (final tag in availableTags)
+                                      _sheetControlChip(
+                                        label: tag,
+                                        selected: _selectedDealTags.contains(
+                                          tag,
                                         ),
-                                      )
-                                      .toList(),
+                                        onTap: () => setState(() {
+                                          if (!_selectedDealTags.remove(tag)) {
+                                            _selectedDealTags.add(tag);
+                                          }
+                                        }),
+                                      ),
+                                  ],
                                 ),
                               ),
                             ),
                           if (_isDealsLoading)
                             const Padding(
-                              padding: EdgeInsets.symmetric(horizontal: 16),
-                              child: LinearProgressIndicator(color: primary),
+                              padding: EdgeInsets.symmetric(
+                                horizontal: AppSpacing.lg,
+                              ),
+                              child: SkeletonDealCard(),
                             ),
                           if (_mapError != null)
                             Padding(
-                              padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
-                              child: Text(
-                                _mapError!,
-                                maxLines: 3,
-                                overflow: TextOverflow.ellipsis,
-                                style: body.copyWith(color: Colors.red),
+                              padding: const EdgeInsets.fromLTRB(
+                                AppSpacing.lg,
+                                AppSpacing.xs,
+                                AppSpacing.lg,
+                                0,
+                              ),
+                              child: _MapErrorNote(
+                                message: _mapError!,
+                                onRetry: () => _fetchTopDeals(),
                               ),
                             ),
                         ],
@@ -2057,15 +1920,11 @@ class _HomeScreenState extends State<HomeScreen> {
                     if (displayedPlaces.isEmpty && mapDeals.isEmpty)
                       SliverFillRemaining(
                         hasScrollBody: false,
-                        child: Center(
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 24),
-                            child: Text(
-                              'No matching restaurants or deals found here yet.',
-                              style: body.copyWith(color: Colors.black54),
-                              textAlign: TextAlign.center,
-                            ),
-                          ),
+                        child: EmptyState(
+                          emoji: '🗺️',
+                          title: 'Nothing here yet',
+                          subtitle:
+                              'No restaurants or deals matched inside this radius.',
                         ),
                       )
                     else
@@ -2079,46 +1938,52 @@ class _HomeScreenState extends State<HomeScreen> {
                                   displayedPlaces.isNotEmpty) ...[
                                 Text(
                                   hasRealNearbyPlaces
-                                      ? 'Nearby restaurants'
-                                      : 'Restaurant pins',
-                                  style: h2.copyWith(
-                                    fontSize: 20,
-                                    color: Colors.black87,
-                                  ),
+                                      ? 'NEARBY RESTAURANTS'
+                                      : 'RESTAURANT PINS',
+                                  style: AppText.micro,
                                 ),
-                                const SizedBox(height: 8),
+                                const SizedBox(height: AppSpacing.sm),
                                 ...displayedPlaces
                                     .take(8)
                                     .map((place) => _restaurantRow(place)),
-                                const Divider(height: 24),
+                                const Divider(height: AppSpacing.xl),
                               ],
-                              if (_selectedPlace != null)
-                                Padding(
-                                  padding: const EdgeInsets.only(bottom: 8),
-                                  child: Text(
-                                    'Selected: ${_selectedPlace!.brand.isNotEmpty ? _selectedPlace!.brand : _selectedPlace!.name} · sorted by ${_sheetSortLabel(_sheetSort).toLowerCase()}',
-                                    style: body.copyWith(
-                                      fontWeight: FontWeight.w700,
-                                      color: Colors.black87,
-                                    ),
-                                  ),
-                                ),
                               if (mapDeals.isEmpty)
                                 Padding(
-                                  padding: const EdgeInsets.only(top: 12),
+                                  padding: const EdgeInsets.only(
+                                    top: AppSpacing.md,
+                                  ),
                                   child: Text(
                                     _selectedPlace != null
-                                        ? 'No $_foodQuery deals matched this restaurant with the current filters.'
-                                        : 'No $_foodQuery deals matched your current nearby filters yet.',
-                                    style: body.copyWith(color: Colors.black54),
+                                        ? 'No deals matched this restaurant with the current filters.'
+                                        : 'No deals matched your current nearby filters yet.',
+                                    style: AppText.body.copyWith(
+                                      color: AppColors.inkSecondary,
+                                    ),
                                   ),
+                                )
+                              else ...[
+                                // The numeral is a position in this list, so
+                                // say what ordered it.
+                                Text(
+                                  '${mapDeals.length} deal${mapDeals.length == 1 ? '' : 's'} · sorted by ${_sheetSortLabel(_sheetSort).toLowerCase()}',
+                                  style: AppText.caption,
                                 ),
-                              ...mapDeals.map(
-                                (deal) => _buildDealCard(
-                                  deal,
-                                  onTap: () => _openDealDetail(deal),
+                                const SizedBox(height: AppSpacing.md),
+                                CardGrid(
+                                  children: [
+                                    for (var i = 0; i < mapDeals.length; i++)
+                                      DealCard(
+                                        deal: mapDeals[i],
+                                        rank: i + 1,
+                                        mode: _rankMode,
+                                        compact: true,
+                                        onTap: () =>
+                                            _openDealDetail(mapDeals[i]),
+                                      ),
+                                  ],
                                 ),
-                              ),
+                              ],
                               SizedBox(
                                 height:
                                     MediaQuery.of(context).padding.bottom + 8,
