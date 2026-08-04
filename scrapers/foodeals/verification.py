@@ -1,0 +1,319 @@
+"""
+verification.py — does this data make sense?
+
+The pipeline had no point at which anything asked that question, which is how
+all of the following reached production and stayed there for months:
+
+- a mayonnaise packet ranked #1 by protein per dollar;
+- sixteen McDonald's items sharing one `(13.49 g protein, 270 kcal)` tuple,
+  ketchup and coffee among them;
+- every nutrition value stored per 100 g while every price is per item, so a
+  Big Mac reads as 257 kcal against a published 563;
+- a Burger King scraper pulling burgerking.com.my for months.
+
+Each check below is a rule that would have caught one of those. They are pure
+functions over rows so they can run in three places: on scraped data before it
+is written, over the live database as an audit, and in tests.
+
+Severity is the contract:
+
+    ERROR  — do not serve this row. Ranking must exclude it.
+    WARN   — serve it, but it wants a human eye.
+"""
+
+from __future__ import annotations
+
+from collections import defaultdict
+from dataclasses import dataclass, field
+from typing import Any, Iterable, Sequence
+
+ERROR = "error"
+WARN = "warn"
+
+# US chains only. A .my domain is Malaysia, and its prices and menu do not
+# apply to anyone using this app.
+ALLOWED_DEAL_DOMAIN_SUFFIXES = (".com", ".us", ".net", ".org")
+BLOCKED_DEAL_DOMAIN_SUFFIXES = (
+    ".com.my", ".my", ".co.uk", ".uk", ".ca", ".au", ".com.au", ".in", ".ph",
+    ".sg", ".nz", ".ie", ".de", ".fr", ".es", ".it", ".mx", ".br",
+)
+
+# Nobody drinks 10 g of protein. A coffee reporting more than this is matched
+# to the wrong food.
+MAX_BEVERAGE_PROTEIN_G = 3.0
+# A condiment packet likewise.
+MAX_SAUCE_PROTEIN_G = 3.0
+MAX_SAUCE_CALORIES = 200.0
+
+# A single fast-food item above this is implausible; below it, a real one.
+MAX_PLAUSIBLE_ITEM_CALORIES = 2500.0
+MAX_PLAUSIBLE_ITEM_PROTEIN_G = 200.0
+
+# How many items may legitimately share one nutrition tuple within a brand.
+# Two is normal (a combo and its standalone). Sixteen is a fan-out bug.
+MAX_ITEMS_PER_NUTRITION_TUPLE = 2
+
+# Per-100 g detection. USDA SR Legacy reports per 100 g; the schema stores
+# per serving. A menu whose calories never exceed this is reporting per 100 g,
+# because real fast-food menus are full of items above it.
+PER_100G_CALORIE_CEILING = 700.0
+PER_100G_MIN_ITEMS = 20
+PER_100G_MAX_SHARE_ABOVE_CEILING = 0.02
+
+
+@dataclass(frozen=True)
+class Finding:
+    """One thing wrong with one row (or one whole source)."""
+
+    rule: str
+    severity: str
+    subject: str
+    detail: str
+
+    def __str__(self) -> str:
+        return f"[{self.severity.upper()}] {self.rule}: {self.subject} — {self.detail}"
+
+
+@dataclass
+class Report:
+    findings: list[Finding] = field(default_factory=list)
+
+    def add(self, rule: str, severity: str, subject: str, detail: str) -> None:
+        self.findings.append(Finding(rule, severity, subject, detail))
+
+    @property
+    def errors(self) -> list[Finding]:
+        return [f for f in self.findings if f.severity == ERROR]
+
+    @property
+    def warnings(self) -> list[Finding]:
+        return [f for f in self.findings if f.severity == WARN]
+
+    @property
+    def ok(self) -> bool:
+        return not self.errors
+
+    def extend(self, other: "Report") -> None:
+        self.findings.extend(other.findings)
+
+    def summary(self) -> str:
+        by_rule: dict[str, int] = defaultdict(int)
+        for f in self.findings:
+            by_rule[f"{f.severity}:{f.rule}"] += 1
+        if not by_rule:
+            return "clean"
+        return ", ".join(f"{k}={v}" for k, v in sorted(by_rule.items()))
+
+
+def _f(value: Any) -> float | None:
+    if value is None:
+        return None
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return None
+
+
+def check_nutrition_row(item: dict[str, Any]) -> Report:
+    """Plausibility of one item's nutrition against what the item is.
+
+    `item` needs: name, item_kind, is_beverage, protein_ranking_eligible,
+    calories, protein_g.
+    """
+    report = Report()
+    name = str(item.get("name") or "unnamed")
+    kind = str(item.get("item_kind") or "unknown")
+    calories = _f(item.get("calories"))
+    protein = _f(item.get("protein_g"))
+
+    if protein is not None:
+        if item.get("is_beverage") and kind != "shake" and protein > MAX_BEVERAGE_PROTEIN_G:
+            report.add(
+                "beverage_protein", ERROR, name,
+                f"{protein:g} g protein in a drink (max {MAX_BEVERAGE_PROTEIN_G:g})",
+            )
+        if kind == "sauce" and protein > MAX_SAUCE_PROTEIN_G:
+            report.add(
+                "condiment_protein", ERROR, name,
+                f"{protein:g} g protein in a condiment (max {MAX_SAUCE_PROTEIN_G:g})",
+            )
+        if protein > MAX_PLAUSIBLE_ITEM_PROTEIN_G:
+            report.add(
+                "protein_out_of_range", ERROR, name, f"{protein:g} g protein",
+            )
+        if protein < 0:
+            report.add("protein_negative", ERROR, name, f"{protein:g} g")
+
+    if calories is not None:
+        if kind == "sauce" and calories > MAX_SAUCE_CALORIES:
+            report.add(
+                "condiment_calories", WARN, name,
+                f"{calories:g} kcal in a condiment",
+            )
+        if calories > MAX_PLAUSIBLE_ITEM_CALORIES:
+            report.add("calories_out_of_range", ERROR, name, f"{calories:g} kcal")
+        if calories < 0:
+            report.add("calories_negative", ERROR, name, f"{calories:g} kcal")
+
+    if calories is not None and protein is not None:
+        # 4 kcal per gram of protein is the floor; allow a little slack for
+        # rounding in published tables.
+        if protein * 4 > calories * 1.05 + 5:
+            report.add(
+                "protein_exceeds_energy", ERROR, name,
+                f"{protein:g} g protein cannot fit in {calories:g} kcal",
+            )
+        if calories == 0 and protein == 0:
+            report.add("nutrition_all_zero", WARN, name, "0 kcal and 0 g protein")
+
+    return report
+
+
+def check_nutrition_fanout(items: Sequence[dict[str, Any]]) -> Report:
+    """Detect one nutrition record copied across many different items.
+
+    Pass the items for a single brand. Distinct products do not share an exact
+    `(protein, calories)` pair more than a couple of times; when they do, one
+    lookup result has been applied to everything it half-matched.
+    """
+    report = Report()
+    buckets: dict[tuple[float, float], list[str]] = defaultdict(list)
+
+    for item in items:
+        calories = _f(item.get("calories"))
+        protein = _f(item.get("protein_g"))
+        if calories is None or protein is None:
+            continue
+        if calories == 0 and protein == 0:
+            continue  # genuinely shared by every zero-calorie drink
+        buckets[(protein, calories)].append(str(item.get("name") or "unnamed"))
+
+    for (protein, calories), names in buckets.items():
+        if len(names) > MAX_ITEMS_PER_NUTRITION_TUPLE:
+            sample = ", ".join(sorted(names)[:4])
+            report.add(
+                "nutrition_fanout", ERROR,
+                f"({protein:g} g, {calories:g} kcal)",
+                f"shared by {len(names)} items: {sample}"
+                + ("…" if len(names) > 4 else ""),
+            )
+    return report
+
+
+def check_nutrition_basis(items: Sequence[dict[str, Any]], brand: str) -> Report:
+    """Detect a whole brand stored per 100 g instead of per serving.
+
+    Prices are per item. If nutrition is per 100 g, every ranking that divides
+    one by the other is meaningless, and it fails silently because the numbers
+    all look reasonable in isolation.
+
+    A real fast-food menu has plenty of items above 700 kcal. A menu with
+    almost none is not a light menu, it is a menu measured per 100 g.
+    """
+    report = Report()
+    calories = [c for c in (_f(i.get("calories")) for i in items) if c is not None and c > 0]
+    if len(calories) < PER_100G_MIN_ITEMS:
+        return report
+
+    above = sum(1 for c in calories if c > PER_100G_CALORIE_CEILING)
+    share = above / len(calories)
+    if share <= PER_100G_MAX_SHARE_ABOVE_CEILING:
+        report.add(
+            "nutrition_per_100g", ERROR, brand,
+            f"only {above}/{len(calories)} items exceed "
+            f"{PER_100G_CALORIE_CEILING:g} kcal — values look like per 100 g, "
+            "not per serving, so protein per dollar is not comparable",
+        )
+    return report
+
+
+def check_deal_source(deal: dict[str, Any]) -> Report:
+    """Reject deals scraped from the wrong country's site."""
+    report = Report()
+    url = str(deal.get("source_url") or "")
+    title = str(deal.get("title") or "untitled")
+    if not url:
+        report.add("deal_no_source", WARN, title, "no source_url")
+        return report
+
+    host = url.split("//", 1)[-1].split("/", 1)[0].lower().split(":")[0]
+    for suffix in BLOCKED_DEAL_DOMAIN_SUFFIXES:
+        if host.endswith(suffix):
+            report.add(
+                "deal_foreign_domain", ERROR, title,
+                f"scraped from {host} — not a US source",
+            )
+            break
+    return report
+
+
+def check_deal_is_rankable(deal: dict[str, Any]) -> Report:
+    """A deal the ranking cannot use is not worth storing.
+
+    The ranking needs an item, a price and nutrition. An offer that names no
+    item — `$3 off $20+`, `Wanna save $$ with McValue` — cannot produce a
+    protein-per-dollar figure, and inventing a basket to give it one is what
+    produced the `ORDER DELIVERY TODAY!` results.
+    """
+    report = Report()
+    title = str(deal.get("title") or "untitled")
+    items = deal.get("deal_items") or []
+    has_price = any(
+        _f(deal.get(field)) is not None
+        for field in ("effective_price_amount", "headline_price_amount", "discount_amount")
+    )
+
+    if not items:
+        report.add(
+            "deal_no_items", WARN, title,
+            "names no menu item, so it cannot be ranked on its own",
+        )
+    if not has_price:
+        report.add("deal_no_price", WARN, title, "no price or discount amount")
+    return report
+
+
+def check_source_yield(
+    *, source: str, current_count: int, previous_count: int | None
+) -> Report:
+    """A source that used to return rows and now returns none is broken.
+
+    Zero is the shape a silent parser failure takes, and without this it is
+    indistinguishable from a chain simply having no promos this week.
+    """
+    report = Report()
+    if previous_count is None:
+        if current_count == 0:
+            report.add("source_empty", WARN, source, "returned 0 rows on first run")
+        return report
+
+    if current_count == 0 and previous_count > 0:
+        report.add(
+            "source_went_empty", ERROR, source,
+            f"returned 0 rows, was {previous_count} — treat as a failure, not an empty result",
+        )
+    elif previous_count >= 10 and current_count < previous_count * 0.5:
+        report.add(
+            "source_yield_drop", WARN, source,
+            f"returned {current_count}, was {previous_count}",
+        )
+    return report
+
+
+def verify_brand_menu(brand: str, items: Sequence[dict[str, Any]]) -> Report:
+    """Every menu check, for one brand's items."""
+    report = Report()
+    for item in items:
+        report.extend(check_nutrition_row(item))
+    report.extend(check_nutrition_fanout(items))
+    report.extend(check_nutrition_basis(items, brand))
+    return report
+
+
+def verify_deals(deals: Iterable[dict[str, Any]]) -> Report:
+    """Every deal check, for a batch of scraped deals."""
+    report = Report()
+    for deal in deals:
+        report.extend(check_deal_source(deal))
+        report.extend(check_deal_is_rankable(deal))
+    return report

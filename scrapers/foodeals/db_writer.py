@@ -17,6 +17,7 @@ import psycopg2
 import psycopg2.extras
 from dotenv import load_dotenv
 
+from .classification import classify_menu_item
 from .deal_linker import (
     BaseDealEngine,
     BurgerKingDealEngine,
@@ -139,95 +140,6 @@ def _headline_value_text(deal: DealRecord) -> str:
     if "free" in deal.title.lower():
         return "Free"
     return deal.title
-
-
-def _classify_menu_item(
-    *,
-    item_name: str,
-    category: str | None = None,
-    description: str | None = None,
-) -> dict[str, Any]:
-    text = " ".join(
-        part for part in [item_name or "", category or "", description or ""] if part
-    ).lower()
-
-    is_dessert = any(
-        token in text
-        for token in ["cookie", "churro", "pie", "ice cream", "sundae", "dessert", "bar"]
-    )
-    is_shake = (not is_dessert) and any(
-        token in text
-        for token in ["shake", "frosty", "float", "smoothie", "malt"]
-    )
-    is_beverage = is_shake or any(
-        token in text
-        for token in [
-            "drink",
-            "coffee",
-            "tea",
-            "coke",
-            "cola",
-            "sprite",
-            "fanta",
-            "dr pepper",
-            "soft drink",
-            "lemonade",
-            "juice",
-            "soda",
-            "sweet tea",
-        ]
-    )
-    is_sauce = any(token in text for token in ["sauce", "dressing", "ketchup", "mustard", "mayo"])
-    is_side = any(
-        token in text
-        for token in ["fries", "hash brown", "tots", "onion rings", "apple slices", "side", "nuggets"]
-    )
-    is_breakfast = any(
-        token in text
-        for token in ["breakfast", "croissant", "biscuit", "sausage", "egg", "pancake"]
-    )
-    is_combo = any(token in text for token in ["combo", "meal deal", "meal", "munchie meal", "bundle", "pack"])
-    if is_shake:
-        item_kind = "shake"
-    elif is_beverage:
-        item_kind = "beverage"
-    elif is_sauce:
-        item_kind = "sauce"
-    elif is_combo:
-        item_kind = "combo"
-    elif is_breakfast:
-        item_kind = "breakfast"
-    elif is_side:
-        item_kind = "side"
-    elif is_dessert:
-        item_kind = "dessert"
-    elif any(
-        token in text
-        for token in [
-            "burger",
-            "sandwich",
-            "wrap",
-            "whopper",
-            "taco",
-            "quesadilla",
-            "chicken",
-        ]
-    ):
-        item_kind = "entree"
-    elif any(token in text for token in ["snack", "slider"]):
-        item_kind = "snack"
-    else:
-        item_kind = "unknown"
-
-    is_food = not is_beverage and not is_sauce
-    protein_ranking_eligible = is_food or is_shake
-
-    return {
-        "item_kind": item_kind,
-        "is_food": is_food,
-        "is_beverage": is_beverage,
-        "protein_ranking_eligible": protein_ranking_eligible,
-    }
 
 
 class DBWriter:
@@ -409,7 +321,7 @@ class DBWriter:
     ) -> int:
         clean_name = _TRADEMARK_RE.sub("", item_name).strip()
         canonical_key = _canonical_key(clean_name)
-        classification = _classify_menu_item(
+        classification = classify_menu_item(
             item_name=clean_name,
             category=category,
             description=description,

@@ -31,9 +31,14 @@ class BurgerKingScraper(BaseFranchiseScraper):
             url="https://campaign.bk.com/royal-perks",
             notes="Burger King rewards and offers landing page.",
         ),
-        SourceDefinition(
-            name="my_coupon_gallery",
-            url="https://www.burgerking.com.my/offer/coupon",
-            notes="Official Burger King Malaysia coupon gallery with coupon image assets and embedded product metadata.",
-        ),
+        # Removed 2026-08-04: burgerking.com.my is Burger King *Malaysia*. It
+        # was the only source here that returned anything, so it looked like
+        # the scraper worked — 37 rows, every one a bare coupon code with no
+        # item, no price and no nutrition, priced in ringgit for restaurants
+        # nobody using this app can visit. `verification.check_deal_source`
+        # now rejects non-US domains so this cannot come back by accident.
+        #
+        # The four US sources above are client-rendered shells that yield
+        # nothing to a plain fetch, which is the real state of Burger King
+        # deal coverage: zero.
     )

@@ -732,14 +732,23 @@ class BaseDealEngine:
             selected.append(item)
         return selected
 
+    # An order one person actually places. The generator used to allow three
+    # distinct items at up to three each — eight items in a basket — and then
+    # sorted the results by protein per dollar and kept the best. Optimising
+    # an invented order against the metric it is then ranked by is circular,
+    # and it produced the app's top results for months:
+    #
+    #   "ORDER DELIVERY TODAY!"
+    #   3x Jr. Double Cheeseburger + 2x Chicken Strip Sandwich
+    #     + 2x Mozzarella Sticks — $10.04, 11.6 g/$
+    #
+    # Nobody ordered that. Five of the top eight deals were the same Sonic
+    # promo with different invented baskets.
+    MAX_BASKET_DISTINCT_ITEMS = 2
+    MAX_BASKET_TOTAL_QUANTITY = 3
+
     def _max_reasonable_quantity(self, item: MenuItemSnapshot) -> int:
-        if item.item_kind == "combo":
-            return 2
-        if item.item_kind in {"entree", "breakfast"}:
-            return 3
-        if item.item_kind == "shake":
-            return 2
-        if item.item_kind in {"side", "snack"}:
+        if item.item_kind in {"entree", "breakfast", "combo", "shake"}:
             return 2
         return 2
 
@@ -752,7 +761,7 @@ class BaseDealEngine:
     ) -> list[list[tuple[MenuItemSnapshot, int]]]:
         baskets: list[list[tuple[MenuItemSnapshot, int]]] = []
 
-        for basket_size in (1, 2, 3):
+        for basket_size in range(1, self.MAX_BASKET_DISTINCT_ITEMS + 1):
             for item_group in itertools.combinations(items, basket_size):
                 quantity_ranges = [
                     range(1, self._max_reasonable_quantity(item) + 1)
@@ -760,7 +769,7 @@ class BaseDealEngine:
                 ]
                 for quantity_combo in itertools.product(*quantity_ranges):
                     total_quantity = sum(quantity_combo)
-                    if total_quantity > 8:
+                    if total_quantity > self.MAX_BASKET_TOTAL_QUANTITY:
                         continue
                     basket_price = round(
                         sum(item.price_amount * qty for item, qty in zip(item_group, quantity_combo)),

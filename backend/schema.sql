@@ -1305,6 +1305,13 @@ WITH all_options AS (
     JOIN brands b ON b.id = d.brand_id
     WHERE d.status = 'active'
       AND (d.end_at IS NULL OR d.end_at > NOW())
+      -- Synthetic baskets are excluded from the ranking. A min-spend offer
+      -- ("$3 off $20+") names no item, so the linker invents a basket that
+      -- reaches the threshold. That basket is a worked example, not an offer
+      -- anyone made: it belongs on the deal's detail page, not competing for
+      -- the #1 slot against real priced items. See MAX_BASKET_DISTINCT_ITEMS
+      -- in scrapers/foodeals/deal_linker.py.
+      AND deo.evaluation_method <> 'basket_optimization'
 ),
 best_options AS (
     SELECT DISTINCT ON (deal_id) *

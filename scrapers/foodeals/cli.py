@@ -72,7 +72,47 @@ def build_parser() -> argparse.ArgumentParser:
     )
     evaluate_parser.set_defaults(func=run_evaluate_deals)
 
+    audit_parser = subparsers.add_parser(
+        "audit",
+        help="Run the verification rules over the live database (read-only)",
+    )
+    audit_parser.add_argument(
+        "--brand",
+        default=None,
+        help="Limit to one brand slug, e.g. mcdonald_s",
+    )
+    audit_parser.add_argument(
+        "--verbose",
+        action="store_true",
+        help="Show individual findings rather than counts",
+    )
+    audit_parser.set_defaults(func=run_audit_cmd)
+
+    fix_parser = subparsers.add_parser(
+        "audit-fix",
+        help="Show (and with --apply, commit) the corrections the audit implies",
+    )
+    fix_parser.add_argument("--brand", default=None, help="Limit to one brand slug")
+    fix_parser.add_argument(
+        "--apply",
+        action="store_true",
+        help="Actually write. Without this the command is a dry run.",
+    )
+    fix_parser.set_defaults(func=run_audit_fix_cmd)
+
     return parser
+
+
+def run_audit_cmd(args: argparse.Namespace) -> int:
+    from .audit import run_audit
+
+    return run_audit(brand=args.brand, verbose=args.verbose)
+
+
+def run_audit_fix_cmd(args: argparse.Namespace) -> int:
+    from .audit import run_fix
+
+    return run_fix(brand=args.brand, apply=args.apply)
 
 
 def run_list(_: argparse.Namespace) -> int:
