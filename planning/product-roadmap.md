@@ -7,10 +7,13 @@ about whether it works.
 Everything in §1 is measured, not estimated — read-only queries against the live
 Supabase database on 2026-08-03, plus the checked-in scraper output.
 
-**Status 2026-08-04.** Phase 0 is built and partly applied; Phase 1.1 is done
-for McDonald's. §1.4 has been revised: implementing the fix proved the
-nutrition problem is worse than this document first described, and that
-changes what blocks what. Progress is marked per step in §4.
+**Status 2026-08-04 (second pass).** Phase 0 is **applied in full**. Phase 1.1
+is **done for McDonald's, end to end** — 100 of the 115 items McDonald's
+publishes are now in the database per serving, and McDonald's is the first
+brand to pass `foodeals.cli audit` with zero errors. §1.4 has been revised
+twice: implementing the fix proved the nutrition problem was worse than this
+document first described, and applying it proved parts of the description
+were themselves out of date. Progress is marked per step in §4.
 
 Direction was settled on 2026-08-04 — see §6, which now records the answers
 rather than the questions.
@@ -98,6 +101,20 @@ burger_king  Smooth Roast Coffee     $1.00   14.6g protein   14.6 g/$
 
 Three bugs, not two. The third was found on 2026-08-04 while fixing the first
 two, and it is the one that matters.
+
+**All three are now fixed for McDonald's** — the same list, re-run after
+Phase 1.1 landed:
+
+```
+mcdonald_s   Double Cheeseburger     $4.39   25g protein    5.7 g/$
+mcdonald_s   McDouble                $3.89   22g protein    5.7 g/$
+mcdonald_s   Double Quarter Pounder  $9.79   48g protein    4.9 g/$
+mcdonald_s   Cheeseburger            $3.69   15g protein    4.1 g/$
+```
+
+Note the scale: the old figures were 38 g/$, the new ones 5.7. Both the
+numerator and the item are different now. Nothing about the old list was
+salvageable. Fifteen brands still read like the first list.
 
 **1. `item_kind` is wrong at scale.** "Country-Fried Steak Biscuit", "Philly
 Steak Pizza", "Steak, Egg & Cheese Bagel" and "Steak & Egg Burrito" are all
@@ -237,6 +254,13 @@ Live over six items: Big Mac 580/25, Egg McMuffin 310/17, McNuggets 4pc 170/9,
 and Iced Coffee 150 kcal / **1 g** protein — against the 13.49 g the old
 pipeline had on coffee.
 
+One thing that was nearly missed: `full-menu.html` lists 71 products, and the
+fourteen category pages it links to bring the union to **115**. The 44 it
+omits are almost entirely drinks and McCafé — which is exactly where the old
+data was worst, since those are the rows carrying 13.49 g of protein on a
+black coffee. Reading the full-menu page alone would have re-sourced the
+burgers, left the coffee wrong, and looked like it had worked.
+
 ### 2.3 Add the missing layer: verification
 
 There is no point in the pipeline where anything asks "is this plausible?" Add
@@ -295,13 +319,13 @@ sandwich. Nothing else matters until that stops.
 
 | Step | Status | Detail |
 | --- | --- | --- |
-| 0.1 | ✅ built, ⏳ not applied | Classification rewritten in `scrapers/foodeals/classification.py` on whole-token matching, with tests over the real bad rows. Applying it changes 462 of 1,124 items and removes 63 from the protein ranking. Blocked only on running `foodeals.cli audit-fix --apply`. |
-| 0.2 | ✅ built, ⏳ not applied | 51 implausible nutrition rows are identified and nulled by the same command. Covered by rules in `verification.py`, not a one-off script. |
+| 0.1 | ✅ **applied** | Classification rewritten in `scrapers/foodeals/classification.py` on whole-token matching, with tests over the real bad rows. 462 of 1,124 items changed; 63 left the protein ranking. `audit` now reports zero pending reclassifications, and no item whose name contains *steak* is a beverage any more. |
+| 0.2 | ✅ **applied** | Implausible nutrition rows nulled by `audit-fix --apply`. Nine rows, not the 51 first estimated: applying 0.1 first changed what `item_kind` each row had, and most of the 51 stopped tripping the rule once they were classified correctly. Covered by rules in `verification.py`, not a one-off script. |
 | 0.3 | ✅ **applied** | Basket generator capped at 2 distinct items / 3 units, and `get_top_deals` now excludes `evaluation_method = 'basket_optimization'` (migration `20260804000001`). The invented Wendy's basket is gone from #1 on the live site. |
 | 0.4 | ✅ **applied** | Burger King Malaysia source and its 37 snapshots deleted. `verification.check_deal_source` rejects non-US domains so it cannot return by accident. |
 | 0.5 | ⛔ deferred | Deliberate: the decision on 2026-08-04 was to keep the "near you" framing and fix pricing properly in Phase 5, rather than relabel now. See §6.4. |
 
-**Applying 0.1 and 0.2** is one command, dry-run by default:
+The commands, dry-run by default:
 
 ```
 python3 -m foodeals.cli audit          # read-only report
@@ -310,11 +334,13 @@ python3 -m foodeals.cli audit-fix --apply
 ```
 
 A snapshot of every affected row is written to `.phase0-restore-point.json`
-before anything changes.
+before anything changes. That was described here before it was true — the
+code did not write the file until 2026-08-04. It does now.
 
 **Done when:** the top 20 by every ranking mode are items a person could
 plausibly order, at plausible numbers. The freshness half of the original
-criterion moved to Phase 5 with 0.5.
+criterion moved to Phase 5 with 0.5. **Met**, with the caveat that "plausible
+numbers" only holds for a brand once Phase 1.1 has reached it.
 
 ### Phase 1 — Make the data true — **in progress**
 
@@ -324,24 +350,111 @@ ranking of that brand is correct, including the deal ranking that ships today.
 
 | Step | Status | Detail |
 | --- | --- | --- |
-| 1.1 | 🔨 McDonald's reads correctly; not yet writing | `scrapers/foodeals/nutrition/` with `NutritionFact.basis` and a McDonald's source (§2.2). Verified live against published values. Still to do: the DB write path, then Wendy's, Burger King, Taco Bell, Jack in the Box. |
-| 1.2 | ✅ done | `scrapers/foodeals/verification.py` — plausibility rules, fan-out detection, per-100 g detection, domain allowlist, source-yield deltas. 75 tests. `foodeals.cli audit` runs it over the live database read-only and exits non-zero on error. |
-| 1.3 | ⬜ not started | Manually verify the top ~30 items per brand (§2.4). |
+| 1.1 | ✅ **McDonald's done**; four brands to go | `scrapers/foodeals/nutrition/` — source, linker, writer, CLI. **100 of 115 published items written per serving.** Next: Wendy's, Burger King, Taco Bell, Jack in the Box. |
+| 1.2 | ✅ done | `scrapers/foodeals/verification.py` — plausibility rules, fan-out detection, per-100 g detection, domain allowlist, source-yield deltas. `foodeals.cli audit` runs it over the live database read-only and exits non-zero on error. |
+| 1.3 | ⬜ not started | Manually verify the top ~30 items per brand (§2.4). Start with the four rows 0.2 caught for the wrong reason — see below. |
 | 1.4 | ⬜ not started | Record price provenance: source, observed date, national-average vs location-specific. |
 | 1.5 | ⬜ not started | Backfill or mark ineligible the items with no nutrition. |
 
-**Current audit result** (`foodeals.cli audit`, 2026-08-04):
+**A classifier miss that 1.3 needs to fix, found while applying 0.2.** Of the
+nine rows nulled, five were genuinely implausible ("Water" at Panera with
+10.4 g of protein, Sonic's "Ocean Water" with 16.6 g). The other four were
+correctly-shaped nutrition on a *misclassified* item:
+
+    Biscuit & Gravy                       -> sauce   (three brands)
+    French Toast Sticks with Syrup        -> sauce
+    Kid's Peanut Butter & Jelly Sandwich  -> sauce
+    Espresso Chip Bar                     -> beverage
+
+This is the §1.4 bug's cousin: whole-token matching fixed *steak* containing
+*tea*, but nothing decides which token is the **head noun**, so a condiment
+word anywhere in a dish's name wins. Nulling them lost nothing — every one of
+those brands is still per-100 g — but the classification is still wrong, and
+it will actively block correct data later: when Phase 1.1 reaches those
+brands, `verify_links` will reject the chain's own figure on the grounds that
+a sauce cannot have 6 g of protein.
+
+The obvious fix — let an entree noun outrank a sauce noun — regresses "Big
+Mac Sauce" into an entree, so it needs its own care rather than a quick
+patch.
+
+**How 1.1 actually lands, for the four brands still to do.** One command,
+dry-run by default:
 
 ```
-errors 94   warnings 33
-classification changes  462 of 1,124 items
-stop being rankable      63
-brands failing per-100g  11 of 16
+python3 -m foodeals.cli nutrition --chain mcdonalds --verbose
+python3 -m foodeals.cli nutrition --chain mcdonalds --apply
+```
+
+It fetches, **links**, **verifies**, then writes. The middle two steps are the
+point:
+
+- **Linking** decides which stored row a published fact belongs to, and it is
+  where this could have reintroduced the original bug. Nothing scores
+  similarity. Each rule is a declared normalization followed by exact set
+  equality — exact key, then a database alias, then token-set equality, then
+  token-set equality after dropping the chain's own sub-brand ("McCafé"). Two
+  guards make the refusal real: if one normalized key covers two stored items,
+  or two published items land on one stored row, nothing is written. On
+  McDonald's that produced 52 exact keys, 21 aliases, 12 token sets, 15
+  sub-brand token sets, and **15 honest refusals** — all of them items we
+  simply do not stock (the Caesar range, the refreshers, medium sizes).
+- **Verifying** runs `verification.py` over the *pairing* of stored item and
+  published number, because that is the shape a bad link takes: correct
+  nutrition on the wrong product. A drink with 16 g of protein is rejected
+  before it is written, not discovered on the home screen.
+
+The 21 aliases are checked in as migration `20260804000002`, one row per
+decision with the reason attached, because "Hamburger" → "Hamburger — The
+Classic McDonald's Burger" is a judgement someone made, not a rule.
+
+**Two rules had to be relaxed, both because they fired on correct data.** A
+verification layer that rejects the authoritative source is one that gets
+switched off:
+
+- **Fan-out** rejected three McCrispy variants that genuinely publish 530
+  kcal / 27 g. Chains round calories to the ten and protein to the gram, so
+  collisions are arithmetic. Rows marked `confirmed` are now skipped — and
+  what replaces the check is *stricter*: the writer rejects two facts sharing
+  one chain item id, which is the same failure stated in terms the chain
+  source can actually commit.
+- **Per-100 g detection** is a heuristic for an *unstated* basis. Rows that
+  declare `per_serving` are no longer second-guessed.
+
+**Also fixed: the write path could have undone itself.** `menu --write-db`
+upserts USDA per-100 g values with no regard for what is already there. One
+run would have put 257 kcal back on the Big Mac, silently. It now refuses to
+overwrite a `confirmed` row.
+
+**Audit result, before and after** (`foodeals.cli audit`):
+
+```
+                          2026-08-03    now
+errors                        94         37
+warnings                      33         25
+classification changes       462          0
+items that stop being rankable 63          0
+brands failing per-100 g   11 of 16   10 of 16
+```
+
+McDonald's is the first brand to report **zero errors**. Its four remaining
+warnings are `nutrition_all_zero` on water, diet soda and unsweetened tea,
+which is correct.
+
+```
+mcdonald_s   items=113   ok   errors=0   warnings=4
 ```
 
 **Done when:** the five chosen brands pass the harness, and a spot check of 20
 random items against the chain's own published nutrition agrees. Scope is five
-brands, not sixteen — see §6.2.
+brands, not sixteen — see §6.2. One brand of five is done.
+
+Note the spot check is weaker than it sounds while the source *is* the
+published nutrition — it confirms we transcribed correctly, not that the
+figure is right. Big Mac 580/25, Quarter Pounder 520/30, Egg McMuffin 310/17
+and Double Quarter Pounder 740/48 all agree with McDonald's public figures. A
+genuinely independent check would read the number off the product page HTML
+rather than the JSON the page fetches.
 
 ### Phase 2 — Ship the menu ranking (1–2 weeks)
 
@@ -423,17 +536,42 @@ The honest fix for §1.5, and only worth doing once someone is looking.
 4. **FastAPI backend and social layer? → Keep both, delete nothing.** They cost
    nothing at runtime. Phase 4.5 is struck; the Saved screen keeps its Activity
    tab.
-5. **Lean score bounds** — still open, and now more pressing. The
+5. **Lean score bounds** — still open, and now measurable. The
    `0.02 → 0, 0.10 → 100` scale in `lib/theme/lean_score.dart` was picked
-   against deal data that turned out to be per-100 g. Once Phase 1.1 lands real
-   per-serving nutrition the whole distribution shifts, so the bounds must be
-   re-derived from correct data before Phase 2 ships an item ranking.
+   against deal data that turned out to be per-100 g. There is now one brand
+   of correct per-serving data to re-derive it from: McDonald's protein per
+   dollar runs 5.7 g/$ at the top down to near zero, against a scale whose
+   ceiling is 0.10 g per calorie — a different quantity entirely. Re-derive
+   from the confirmed rows before Phase 2 ships an item ranking, and use all
+   five brands rather than one.
+
+6. **Does the deal ranking stay live while its nutrition is wrong? → Leave
+   it, and revisit at Phase 2.** Asked on 2026-08-04 and answered by looking:
+   after 0.3, `get_top_deals` returns **three** rows, and none of them are
+   McDonald's.
+
+   ```
+   wendy_s         Wendy's Wednesday — Free 6pc Nuggs
+   sonic_drive_in  FLOAT INTO FLAVOR FOR JUST $1.99
+   wendy_s         Fryday — Free Any Size Fry w/ $5 Purchase
+   ```
+
+   So the feared problem — McDonald's jumping the ranking because its
+   numerator got fixed while everyone else's stayed 2.3× too low — cannot
+   happen yet, and hiding un-resourced brands would empty the home screen
+   rather than improve it. All three of those deals already show no metric.
+
+   This becomes live again the moment Phase 2 ranks items across brands, and
+   the answer there is different: §6.2 already decided that a brand which has
+   not passed the harness stays hidden. Phase 2.1's `get_top_items` should
+   filter to brands with `confirmed` nutrition from the start, which is why
+   the five-brand scope has to be finished before it ships.
 
 ### Still to decide
 
-6. **Does the deal ranking stay live while its nutrition is wrong?** §1.4's
-   third bug means the deals on the site today are ranked on per-100 g protein.
-   Phase 1.1 fixes McDonald's first, but Wendy's, Sonic and Jack in the Box —
-   which supply the current rankable deals — stay wrong until their turn. The
-   options are to leave it, to hide the metric until a brand is re-sourced, or
-   to accelerate those three brands ahead of the five-brand plan.
+7. **Where do the fifteen brands that are not in the five go?** Phase 1.1
+   makes a brand correct one chain source at a time, and §6.2 scoped that to
+   five. The other eleven keep per-100 g nutrition indefinitely, and after
+   Phase 2 hides them they are invisible but still stored. Either they get
+   sources eventually, or they should be marked as not-for-ranking so nobody
+   later mistakes stored-and-hidden for stored-and-fine.

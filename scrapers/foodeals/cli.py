@@ -72,6 +72,33 @@ def build_parser() -> argparse.ArgumentParser:
     )
     evaluate_parser.set_defaults(func=run_evaluate_deals)
 
+    nutrition_parser = subparsers.add_parser(
+        "nutrition",
+        help="Re-source nutrition from the chain's own published figures",
+    )
+    nutrition_parser.add_argument(
+        "--chain",
+        required=True,
+        help="Chain slug with a published-nutrition source",
+    )
+    nutrition_parser.add_argument(
+        "--apply",
+        action="store_true",
+        help="Actually write. Without this the command is a dry run.",
+    )
+    nutrition_parser.add_argument(
+        "--limit",
+        type=int,
+        default=None,
+        help="Fetch at most N products, for a smoke test",
+    )
+    nutrition_parser.add_argument(
+        "--verbose",
+        action="store_true",
+        help="List every link and every item left unlinked",
+    )
+    nutrition_parser.set_defaults(func=run_nutrition_cmd)
+
     audit_parser = subparsers.add_parser(
         "audit",
         help="Run the verification rules over the live database (read-only)",
@@ -101,6 +128,61 @@ def build_parser() -> argparse.ArgumentParser:
     fix_parser.set_defaults(func=run_audit_fix_cmd)
 
     return parser
+
+
+def run_nutrition_cmd(args: argparse.Namespace) -> int:
+    """Fetch a chain's published nutrition and put it in the database.
+
+    Dry run unless `--apply`. Roadmap phase 1.1.
+    """
+    from .db_writer import _slugify
+    from .nutrition import NUTRITION_SOURCES
+    from .nutrition.writer import apply_facts
+
+    source_class = NUTRITION_SOURCES.get(args.chain)
+    if source_class is None:
+        known = ", ".join(sorted(NUTRITION_SOURCES)) or "none yet"
+        print(f"ERROR: no published-nutrition source for {args.chain!r}. Have: {known}")
+        return 2
+
+    source = source_class(limit=args.limit)
+    print(f"Fetching {source.chain_name} published nutrition…")
+    fetched = source.fetch()
+    print(
+        f"  {len(fetched.facts)} items, {fetched.rankable_count} rankable, "
+        f"{len(fetched.errors)} errors"
+    )
+    for message in fetched.errors[:5]:
+        print(f"    {message}")
+
+    report = apply_facts(
+        brand_slug=_slugify(source.chain_name),
+        source_name=f"{source.chain_name} (published)",
+        facts=fetched.facts,
+        apply=args.apply,
+    )
+    print(f"\n{report.summary()}")
+    if report.link_result:
+        print(f"  links: {report.link_result.summary()}")
+    if report.findings.findings:
+        print(f"  checks: {report.findings.summary()}")
+
+    if args.verbose and report.link_result:
+        print("\nlinked:")
+        for link in sorted(report.link_result.links, key=lambda l: l.menu_item_name):
+            print(
+                f"  {link.fact.item_name[:38]:40} -> {link.menu_item_name[:34]:36}"
+                f" {link.method}"
+            )
+        print("\nunlinked:")
+        for miss in sorted(report.link_result.unlinked, key=lambda u: u.fact.item_name):
+            print(f"  {miss.fact.item_name[:38]:40} {miss.reason}: {miss.detail}")
+        for finding in report.findings.errors:
+            print(f"  {finding}")
+
+    if not args.apply:
+        print("\nDRY RUN — nothing written. Re-run with --apply to commit.")
+    return 1 if report.findings.errors else 0
 
 
 def run_audit_cmd(args: argparse.Namespace) -> int:

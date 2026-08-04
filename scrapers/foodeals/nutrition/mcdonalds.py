@@ -3,7 +3,8 @@ McDonald's US published nutrition.
 
 Three steps, all public and unauthenticated:
 
-1. `/us/en-us/full-menu.html` lists product page links.
+1. `/us/en-us/full-menu.html` lists product page links, and links on to
+   fourteen category pages which list the rest.
 2. Each product page carries `data-product-id="200463"` on `#page-root`.
 3. `/dnaapp/itemDetails?country=US&language=en&item=<id>` returns the item,
    including a `nutrient_facts.nutrient` list.
@@ -16,6 +17,15 @@ Each nutrient entry carries both bases:
 `value` is per serving; `hundred_g_per_product` is per 100 g. The database
 held 11.8 g for the Big Mac — the per-100 g figure — against a per-item
 price. This reads `value`.
+
+## Why the category pages matter
+
+`full-menu.html` lists 71 products. The union of it and the fourteen
+category pages it links to is 115. The 44 it omits are almost entirely
+drinks and McCafé — which is precisely where the old data was worst, since
+those are the rows that had a black coffee carrying 13.49 g of protein.
+Taking the full-menu page alone would have re-sourced the burgers and left
+the coffee wrong.
 """
 
 from __future__ import annotations
@@ -39,6 +49,7 @@ ITEM_DETAILS_URL = (
 )
 
 _PRODUCT_LINK_RE = re.compile(r'href="(/us/en-us/product/[^"]+\.html)"')
+_CATEGORY_LINK_RE = re.compile(r'href="(/us/en-us/full-menu/[^"]+\.html)"')
 _PRODUCT_ID_RE = re.compile(r'data-product-id="(\d+)"')
 
 # `nutrient_name_id` values we keep. The names are stable; the display `name`
@@ -77,12 +88,30 @@ class McDonaldsNutritionSource(ChainNutritionSource):
     # -- fetch steps ---------------------------------------------------
 
     def product_paths(self) -> list[str]:
-        response = self._session.get(MENU_URL, timeout=30)
-        response.raise_for_status()
+        """Every product page, from the full menu and each category page."""
+        body = self._get_text(MENU_URL)
+
         seen: dict[str, None] = {}
-        for path in _PRODUCT_LINK_RE.findall(response.text):
+        for path in _PRODUCT_LINK_RE.findall(body):
             seen.setdefault(path, None)
+
+        for category in dict.fromkeys(_CATEGORY_LINK_RE.findall(body)):
+            try:
+                category_body = self._get_text(PRODUCT_URL.format(path=category))
+            except requests.RequestException as exc:
+                log.warning("McDonald's category %s: %s", category, exc)
+                continue
+            for path in _PRODUCT_LINK_RE.findall(category_body):
+                seen.setdefault(path, None)
+            if self.delay:
+                time.sleep(self.delay)
+
         return list(seen)
+
+    def _get_text(self, url: str) -> str:
+        response = self._session.get(url, timeout=30)
+        response.raise_for_status()
+        return response.text
 
     def product_id(self, path: str) -> str | None:
         response = self._session.get(PRODUCT_URL.format(path=path), timeout=30)

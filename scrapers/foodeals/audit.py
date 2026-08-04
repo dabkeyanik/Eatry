@@ -11,8 +11,10 @@ SQL it would run first.
 
 from __future__ import annotations
 
+import json
 import os
 from collections import defaultdict
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -23,7 +25,15 @@ from dotenv import load_dotenv
 from .classification import classify_menu_item
 from .verification import Report, verify_brand_menu
 
-load_dotenv(Path(__file__).resolve().parents[2] / "backend" / ".env", override=False)
+_REPO_ROOT = Path(__file__).resolve().parents[2]
+
+load_dotenv(_REPO_ROOT / "backend" / ".env", override=False)
+
+#: Every row this command is about to change, as it was before. `audit-fix`
+#: rewrites 462 of 1,124 menu items and blanks 51 nutrition rows in one
+#: transaction; being able to say exactly what each of them held an instant
+#: earlier is the difference between a correction and a leap.
+RESTORE_POINT = _REPO_ROOT / ".phase0-restore-point.json"
 
 
 def _connect():
@@ -38,7 +48,7 @@ def _fetch_menu(cur, brand: str | None) -> dict[str, list[dict[str, Any]]]:
         SELECT b.slug AS brand_slug, mi.id, mi.name, mi.category, mi.description,
                mi.item_kind, mi.is_food, mi.is_beverage,
                mi.protein_ranking_eligible,
-               n.calories, n.protein_g
+               n.calories, n.protein_g, n.serving_basis, n.nutrition_confidence
         FROM menu_items mi
         JOIN brands b ON b.id = mi.brand_id
         LEFT JOIN menu_item_nutrition n ON n.menu_item_id = mi.id
@@ -181,6 +191,60 @@ WHERE menu_item_id = ANY(%s)
 """
 
 
+def _write_restore_point(
+    conn,
+    by_brand: dict[str, list[dict[str, Any]]],
+    quarantine_ids: list[int],
+) -> Path:
+    """Snapshot every row about to change, before anything changes.
+
+    Written to disk rather than a database table on purpose: if the thing you
+    need to undo is a database write, the undo instructions should not live
+    where the damage is.
+    """
+    changing_ids = {
+        change["id"]
+        for items in by_brand.values()
+        for change in _reclassification_diff(items)
+    }
+    with conn.cursor() as cur:
+        cur.execute(
+            """
+            SELECT id, name, item_kind, is_food, is_beverage,
+                   protein_ranking_eligible
+            FROM menu_items WHERE id = ANY(%s)
+            """,
+            (sorted(changing_ids),),
+        )
+        menu_items = [dict(row) for row in cur.fetchall()]
+
+        cur.execute(
+            """
+            SELECT menu_item_id, calories, protein_g, carbs_g, fat_g,
+                   serving_basis, nutrition_source_name, nutrition_confidence
+            FROM menu_item_nutrition WHERE menu_item_id = ANY(%s)
+            """,
+            (sorted(quarantine_ids),),
+        )
+        nutrition = [dict(row) for row in cur.fetchall()]
+
+    payload = {
+        "written_at": datetime.now(timezone.utc).isoformat(),
+        "note": (
+            "Pre-change snapshot for `foodeals.cli audit-fix --apply`. "
+            "menu_items rows are about to be reclassified; "
+            "menu_item_nutrition rows are about to have calories and "
+            "protein_g set to NULL."
+        ),
+        "menu_items": menu_items,
+        "menu_item_nutrition": nutrition,
+    }
+    RESTORE_POINT.write_text(
+        json.dumps(payload, indent=2, sort_keys=True, default=str), encoding="utf-8"
+    )
+    return RESTORE_POINT
+
+
 def run_fix(brand: str | None = None, apply: bool = False) -> int:
     """Show, and optionally apply, the corrections the audit implies.
 
@@ -216,6 +280,9 @@ def run_fix(brand: str | None = None, apply: bool = False) -> int:
             if quarantine_ids:
                 print(f"  {_QUARANTINE_SQL.strip()}  -- ids: {quarantine_ids[:8]}…")
             return 0
+
+        _write_restore_point(conn, by_brand, quarantine_ids)
+        print(f"restore point     {RESTORE_POINT}")
 
         with conn.cursor() as cur:
             for sql, params in statements:

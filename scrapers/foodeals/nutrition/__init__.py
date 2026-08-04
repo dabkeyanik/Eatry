@@ -7,6 +7,7 @@ from .base import (
     NutritionFact,
     NutritionFetchResult,
 )
+from .linker import LinkResult, link_facts, token_set
 from .mcdonalds import McDonaldsNutritionSource
 
 NUTRITION_SOURCES: dict[str, type[ChainNutritionSource]] = {
@@ -17,8 +18,11 @@ __all__ = [
     "PER_100G",
     "PER_SERVING",
     "ChainNutritionSource",
+    "LinkResult",
     "NutritionFact",
     "NutritionFetchResult",
     "McDonaldsNutritionSource",
     "NUTRITION_SOURCES",
+    "link_facts",
+    "token_set",
 ]

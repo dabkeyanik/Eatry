@@ -373,6 +373,17 @@ class DBWriter:
         item: MenuItem,
         result: WriteResult,
     ) -> None:
+        """Write a USDA-derived estimate — but never over a chain's own number.
+
+        USDA FoodData Central reports generic foods per 100 g, and this path
+        labels it honestly as such. It is a fallback, and it must lose to
+        `nutrition/` — a chain publishing its own per-serving figure under the
+        FDA labelling rule beats a fuzzy match against a generic food, always.
+
+        Without the WHERE clause below, one `menu --write-db` run would put
+        the per-100 g numbers back on top of every item Phase 1.1 re-sourced,
+        silently, and the Big Mac would go back to reading 257 kcal.
+        """
         cur.execute(
             """
             INSERT INTO menu_item_nutrition (
@@ -399,6 +410,7 @@ class DBWriter:
                     nutrition_confidence = EXCLUDED.nutrition_confidence,
                     last_verified_at = NOW(),
                     updated_at = NOW()
+            WHERE menu_item_nutrition.nutrition_confidence <> 'confirmed'
             """,
             (
                 item_id,
@@ -412,7 +424,7 @@ class DBWriter:
                 "medium",
             ),
         )
-        result.nutrition_upserted += 1
+        result.nutrition_upserted += cur.rowcount
 
     def _insert_price_observation(
         self,

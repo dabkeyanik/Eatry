@@ -191,11 +191,28 @@ def check_nutrition_fanout(items: Sequence[dict[str, Any]]) -> Report:
     Pass the items for a single brand. Distinct products do not share an exact
     `(protein, calories)` pair more than a couple of times; when they do, one
     lookup result has been applied to everything it half-matched.
+
+    That inference only holds for a source that matched on *names*. Rows
+    marked `confirmed` came from the chain itself, keyed by the chain's own
+    item id, and a chain publishes rounded figures — calories to the ten,
+    protein to the gram — so collisions are arithmetic:
+
+        Deluxe McCrispy, Spicy McCrispy, Spicy Deluxe McCrispy
+            all genuinely 530 kcal / 27 g
+
+    Flagging those would mean the verification layer calling the
+    authoritative source wrong, which is how a verification layer ends up
+    switched off. They are skipped. What replaces the check for those rows is
+    stricter, not looser: `nutrition/writer.py` rejects two facts sharing one
+    chain item id, which is the fan-out failure stated in terms the chain
+    source can actually commit.
     """
     report = Report()
     buckets: dict[tuple[float, float], list[str]] = defaultdict(list)
 
     for item in items:
+        if item.get("nutrition_confidence") == "confirmed":
+            continue
         calories = _f(item.get("calories"))
         protein = _f(item.get("protein_g"))
         if calories is None or protein is None:
@@ -225,8 +242,14 @@ def check_nutrition_basis(items: Sequence[dict[str, Any]], brand: str) -> Report
 
     A real fast-food menu has plenty of items above 700 kcal. A menu with
     almost none is not a light menu, it is a menu measured per 100 g.
+
+    This is a heuristic, and it is only needed where the basis is unstated.
+    Rows that declare `per_serving` are excluded — a source that says which
+    basis it used does not need to be guessed at, and once a brand is fully
+    re-sourced there is nothing here left to judge.
     """
     report = Report()
+    items = [i for i in items if i.get("serving_basis") != "per_serving"]
     calories = [c for c in (_f(i.get("calories")) for i in items) if c is not None and c > 0]
     if len(calories) < PER_100G_MIN_ITEMS:
         return report
