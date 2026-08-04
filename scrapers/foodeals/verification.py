@@ -38,9 +38,19 @@ BLOCKED_DEAL_DOMAIN_SUFFIXES = (
     ".sg", ".nz", ".ie", ".de", ".fr", ".es", ".it", ".mx", ".br",
 )
 
-# Nobody drinks 10 g of protein. A coffee reporting more than this is matched
-# to the wrong food.
+# A black coffee reporting 16.5 g of protein is matched to the wrong food.
 MAX_BEVERAGE_PROTEIN_G = 3.0
+
+# …but a dairy drink legitimately carries protein. McDonald's publishes 11 g
+# for a large caramel frappe. Without this the rule would reject correct data
+# from the chain itself, which is exactly the kind of false positive that
+# gets a verification layer switched off.
+DAIRY_DRINK_TOKENS = (
+    "frappe", "frappuccino", "latte", "mocha", "cappuccino", "macchiato",
+    "milk", "hot chocolate", "chocolate milk", "cocoa", "horchata", "eggnog",
+    "smoothie",
+)
+MAX_DAIRY_DRINK_PROTEIN_G = 20.0
 # A condiment packet likewise.
 MAX_SAUCE_PROTEIN_G = 3.0
 MAX_SAUCE_CALORIES = 200.0
@@ -127,11 +137,17 @@ def check_nutrition_row(item: dict[str, Any]) -> Report:
     protein = _f(item.get("protein_g"))
 
     if protein is not None:
-        if item.get("is_beverage") and kind != "shake" and protein > MAX_BEVERAGE_PROTEIN_G:
-            report.add(
-                "beverage_protein", ERROR, name,
-                f"{protein:g} g protein in a drink (max {MAX_BEVERAGE_PROTEIN_G:g})",
+        if item.get("is_beverage") and kind != "shake":
+            lowered = name.lower()
+            is_dairy = any(token in lowered for token in DAIRY_DRINK_TOKENS)
+            ceiling = (
+                MAX_DAIRY_DRINK_PROTEIN_G if is_dairy else MAX_BEVERAGE_PROTEIN_G
             )
+            if protein > ceiling:
+                report.add(
+                    "beverage_protein", ERROR, name,
+                    f"{protein:g} g protein in a drink (max {ceiling:g})",
+                )
         if kind == "sauce" and protein > MAX_SAUCE_PROTEIN_G:
             report.add(
                 "condiment_protein", ERROR, name,

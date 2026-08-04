@@ -91,6 +91,35 @@ class TestNutritionRow:
         )
         assert "protein_exceeds_energy" in error_rules(report)
 
+    def test_a_dairy_drink_may_carry_protein(self) -> None:
+        """McDonald's publishes 11 g for a large caramel frappe.
+
+        Rejecting the chain's own correct number is the false positive that
+        gets a verification layer turned off.
+        """
+        report = check_nutrition_row(
+            {
+                "name": "Frappe Caramel (Large)",
+                "item_kind": "beverage",
+                "is_beverage": True,
+                "calories": 650,
+                "protein_g": 11,
+            }
+        )
+        assert report.ok, report.summary()
+
+    def test_a_black_coffee_may_not(self) -> None:
+        report = check_nutrition_row(
+            {
+                "name": "Premium Roast Coffee",
+                "item_kind": "beverage",
+                "is_beverage": True,
+                "calories": 270,
+                "protein_g": 13.49,
+            }
+        )
+        assert "beverage_protein" in error_rules(report)
+
     def test_diet_soda_is_fine(self) -> None:
         report = check_nutrition_row(
             {

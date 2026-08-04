@@ -1,0 +1,94 @@
+{
+ "big_mac": {
+  "item_id": "200463",
+  "item": {
+   "item_name": "Big Mac",
+   "default_size_serving": null,
+   "nutrient_facts": {
+    "nutrient": [
+     {
+      "nutrient_name_id": "calories",
+      "name": "Calories",
+      "value": "580",
+      "hundred_g_per_product": "267.8",
+      "uom": " Cal."
+     },
+     {
+      "nutrient_name_id": "protein",
+      "name": "Protein",
+      "value": "25",
+      "hundred_g_per_product": "11.5",
+      "uom": "g"
+     },
+     {
+      "nutrient_name_id": "fat",
+      "name": "Total Fat",
+      "value": "34",
+      "hundred_g_per_product": "15.7",
+      "uom": "g"
+     },
+     {
+      "nutrient_name_id": "sodium",
+      "name": "Sodium",
+      "value": "1060",
+      "hundred_g_per_product": "489.4",
+      "uom": "mg"
+     },
+     {
+      "nutrient_name_id": "saturated_fat",
+      "name": "Saturated Fat",
+      "value": "11",
+      "hundred_g_per_product": "5.1",
+      "uom": "g"
+     }
+    ]
+   }
+  }
+ },
+ "frappe_caramel_large": {
+  "item_id": "200464",
+  "item": {
+   "item_name": "Frappe Caramel (Large)",
+   "default_size_serving": null,
+   "nutrient_facts": {
+    "nutrient": [
+     {
+      "nutrient_name_id": "calories",
+      "name": "Calories",
+      "value": "650",
+      "hundred_g_per_product": "113.8",
+      "uom": " Cal."
+     },
+     {
+      "nutrient_name_id": "protein",
+      "name": "Protein",
+      "value": "11",
+      "hundred_g_per_product": "1.9",
+      "uom": "g"
+     },
+     {
+      "nutrient_name_id": "fat",
+      "name": "Total Fat",
+      "value": "26",
+      "hundred_g_per_product": "4.6",
+      "uom": "g"
+     },
+     {
+      "nutrient_name_id": "sodium",
+      "name": "Sodium",
+      "value": "115",
+      "hundred_g_per_product": "20.1",
+      "uom": "mg"
+     },
+     {
+      "nutrient_name_id": "saturated_fat",
+      "name": "Saturated Fat",
+      "value": "17",
+      "hundred_g_per_product": "3",
+      "uom": "g"
+     }
+    ]
+   }
+  }
+ }
+}

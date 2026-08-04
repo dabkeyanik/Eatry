@@ -19,3 +19,8 @@ scrapers/data/raw/*
 scrapers/data/normalized/*
 !scrapers/data/normalized/.gitkeep
 .DS_Store
+
+# Pre-change snapshots of live table data, written by the audit tooling
+# before it modifies anything. Local safety net, not source.
+.phase0-restore-point.json
+*-restore-point.json
