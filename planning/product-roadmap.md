@@ -14,12 +14,16 @@ has been revised twice: implementing the fix proved the nutrition problem was
 worse than this document first described, and applying it proved parts of the
 description were themselves out of date. Progress is marked per step in §4.
 
-**The plan took a hit and then mostly recovered.** §2.2 assumed chain
-nutrition is public because the FDA requires chains to publish it. That does
-not follow. Probing all five: McDonald's and Taco Bell are done, Burger King
-has a public route, Jack in the Box probably does — and **Wendy's has none at
-all**. So §6.2's five-brand scope survives as four, with Wendy's needing a
-different method entirely. §2.5 has the evidence; decision §8 has the choice.
+**The five-brand scope in §6.2 does not survive contact.** §2.2 assumed chain
+nutrition is public because the FDA requires chains to publish it. It does not
+follow, and having now probed all five: McDonald's and Taco Bell are done,
+Jack in the Box probably can be, **Wendy's publishes nothing to the open web,
+and Burger King's only public data is the UK menu under a dataset named for
+the US** (§2.5). So the realistic scope is three brands, not five. §6.2 needs
+rewriting against what exists rather than what was assumed.
+
+Wendy's is **skipped**, decided 2026-08-04: hidden and blocked until either a
+route appears or someone transcribes it from the chain's own disclosure.
 
 Direction was settled on 2026-08-04 — see §6, which now records the answers
 rather than the questions.
@@ -331,25 +335,54 @@ available. What the probing found on 2026-08-04:
 | **McDonald's** | `/dnaapp/itemDetails`, public JSON, both bases labelled | ✅ done — 100 items |
 | **Taco Bell** | `__NEXT_DATA__` on every product page → a linked Nutritionix label | ✅ done — 37 items |
 | **Wendy's** | none | ⛔ **blocked** |
-| **Burger King** | RBI's public Sanity dataset `prod_bk_us`, full macros | ✅ available |
+| **Burger King** | RBI Sanity datasets exist and are public — but none is a US menu | ⛔ **blocked** |
 | **Jack in the Box** | `api.jackintheboxdigital.com`, unauthenticated | 🔍 probably available |
 
-**So four of five are reachable, and the scope in §6.2 survives — barely.**
+**So two of five are done, two are blocked, and one is probably reachable.**
 
-**Burger King** turned out to be the easiest of all, from an unexpected
-direction. `bk.com` is a React Native Web shell that renders everything
-client-side and returns the same 3.4 KB of HTML for every path, including
-made-up ones — so it has no 404s and looks like a dead end. But its parent
-(Restaurant Brands International) publishes the menu from a **public Sanity
-dataset**, read-only and unauthenticated:
+**Burger King: a false positive, caught by reading the data.** `bk.com` is a
+React Native Web shell that renders client-side and returns the same 3.4 KB
+of HTML for every path including invented ones, so it has no 404s. Its parent
+(Restaurant Brands International) does publish menus from **public, read-only
+Sanity datasets**, and one is named for the US:
 
 ```
-https://czqk28jt.api.sanity.io/v1/data/query/prod_bk_us?query=*[_type=="item"]
+https://czqk28jt.api.sanity.io/v1/data/query/prod_bk_us
 ```
 
-Every item carries full macros and a weight. **There is a trap in it**, and
-it is the same shape as everything else in this document — the wrong field
-looks fine:
+82 items, every one with full macros and a weight. It looked finished. Then
+the item names:
+
+```
+UK Kids Toys · Chicken Royale · Vegan Royale · Semi-skimmed Milk
+Capri Sun Blackcurrant & Apple · Chilli Cheese Bites · 6 / 9 / 20 Nuggets
+```
+
+No Impossible Whopper. No Croissan'wich. No Rodeo. "Semi-skimmed", "Chilli",
+blackcurrant, and a `salt` field in grams next to sodium in milligrams —
+which is a European labelling convention. **The dataset named `prod_bk_us`
+contains the Burger King UK menu.**
+
+That is §1.3 exactly: Burger King, wrong country, plausible-looking data.
+And nothing automated would have caught it — the domain is `sanity.io`, the
+dataset name says `_us`, the macros are internally consistent, and a Whopper
+at 601 kcal is entirely believable. What caught it was reading eighty item
+names.
+
+The sibling dataset `prod_bk_gb` is worse, not better: 1,793 items mixing US
+(`Impossible Whopper`, `Croissan'wich`, `Rodeo King`) with UK (`Chicken
+Royale`, `Chilli Cheese Bites`), plus development records —
+`TEST Chilli Jam & Bacon Double Whopper`, `Impossible Whopper Non-Broiler`,
+`Loaded Croissanwich - BHS`. Choosing the real US menu out of that is
+guessing, which is the one thing this pipeline may not do.
+
+`bk.com`'s own bundle is 2.1 MB with **zero** literal URLs in it, so the API
+it really calls is assembled at runtime and was not recoverable by reading
+the source.
+
+There was also a genuine trap inside the data, worth recording for whenever
+a real BK source is found, because it is the same shape as everything else
+here — the wrong field looks fine:
 
 ```
                      nutrition            nutritionWithModifiers
@@ -357,9 +390,11 @@ WHOPPER              476.5 kcal  29.9 g   601.5 kcal  30.7 g   287 g
 Double WHOPPER       319.5 kcal   6.9 g   840.4 kcal  51.6 g   372 g
 ```
 
-`nutrition` is the unassembled base — 6.9 g of protein for a Double Whopper,
-which is the patty and not much else. `nutritionWithModifiers` is the product
-as sold. Read the wrong one and Burger King's burgers rank below its coffee.
+`nutrition` is the unassembled base — 6.9 g of protein for a Double Whopper
+is the patty alone. `nutritionWithModifiers` is the product as sold. Both
+fields are *internally* consistent under an Atwater check (4·protein +
+4·carbs + 9·fat versus calories; median error 2.9% for both), so an energy
+rule would not separate them either.
 
 **Jack in the Box** is a Next.js app whose data comes from
 `api.jackintheboxdigital.com/digital-account/menu-experience-api/v2/menu/`.
@@ -484,7 +519,7 @@ ranking of that brand is correct, including the deal ranking that ships today.
 
 | Step | Status | Detail |
 | --- | --- | --- |
-| 1.1 | 🔨 **two of five brands done** | `scrapers/foodeals/nutrition/` — sources, linker, writer, CLI. McDonald's **100 items**, Taco Bell **37**, both per serving. Wendy's is blocked with no public route (§2.5, decision §8). Burger King and Jack in the Box not yet probed. |
+| 1.1 | 🔨 **two done, two blocked, one to go** | `scrapers/foodeals/nutrition/` — sources, linker, writer, CLI. McDonald's **100 items**, Taco Bell **37**, both per serving. Wendy's and Burger King are blocked for lack of any public *US* nutrition (§2.5). Jack in the Box is next. |
 | 1.2 | ✅ done | `scrapers/foodeals/verification.py` — plausibility rules, fan-out detection, per-100 g detection, domain allowlist, source-yield deltas. `foodeals.cli audit` runs it over the live database read-only and exits non-zero on error. |
 | 1.3 | ⬜ not started | Manually verify the top ~30 items per brand (§2.4). Start with the four rows 0.2 caught for the wrong reason — see below. |
 | 1.4 | ⬜ not started | Record price provenance: source, observed date, national-average vs location-specific. |
