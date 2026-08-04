@@ -164,39 +164,67 @@ Build and unit-test in isolation before touching screens:
 rule (520px centred column for app screens, full width for marketing), so it
 carries over unchanged.
 
-### Phase 2 — Screens
+### Phase 2 — Screens — **done**
 
-Ordered by value. Each is independently shippable.
+Ordered by value. Each was independently shippable, and each shipped as one
+commit.
 
-1. **Home — Search.** The main event. New header, coral hero card with embedded
-   search + ranking chips, quick-search row, `N deals ranked by X` count, list of
-   `DealCard`s. Wire the third ranking mode.
-2. **Deal Detail.** Header with brand/title + save/share, hero price card with
+1. ✅ **Home — Search.** New header, coral hero card with embedded search +
+   ranking chips, quick-search row, `N deals ranked by X` count, list of
+   `DealCard`s. All three ranking modes wired.
+2. ✅ **Deal Detail.** Header with brand/title + save/share, hero price card with
    savings % and large rank numeral, three `StatBlock`s, lean-score bar,
    evaluated-options list, then actions (Claim, DoorDash/Uber Eats, Share).
-3. **Saved / Activity.** Four tabs (Saved, Activity, Claimed, Archived) with a
-   designed empty state each.
-4. **Landing.** Restyle to the new type scale; the two-column desktop layout
-   already built stays.
-5. **Login / Signup.** New inputs and buttons; the desktop card already exists.
-6. **Profile Setup.** Restyle the 4-step wizard, emoji tag grid, goal cards.
-7. **More Hub.** Grouped settings list in the new card style.
-8. **Home — Map.** Last: pins carry rank badges, and the bottom sheet uses the
-   compact card. Most fiddly, least changed by the redesign.
+3. ✅ **Saved / Activity.** Four tabs (Saved, Activity, Claimed, Archived) with a
+   designed empty state each. Archived became a real list rather than a count in
+   a banner. Entries are a library card, not a `DealCard`: `saved_deals` and its
+   siblings carry a title and a brand but no price or macros, so there is no
+   rank or metric to lead with.
+4. ✅ **Landing.** New type scale, and the food photograph replaced by the
+   design's coral panel — a ranked bar chart, a `#1` badge and two metric chips,
+   drawn in Flutter rather than shipped as an asset.
+5. ✅ **Login / Signup.** `AppTextField` (with a password reveal) and
+   `PillButton`; the shared shell moved to `widgets/auth_form.dart`.
+6. ✅ **Profile Setup.** Restyled wizard, food tags became wrapping chips, goal
+   cards take a coral border when chosen. Gained a Back control, which the
+   one-way `PageView` never had.
+7. ✅ **More Hub.** Grouped settings list. Dropped the saved and activity
+   previews the Saved tab now owns, which also removed two calls per visit.
+   Log Out moved here from inside Settings.
+8. ✅ **Home — Map.** Pins carry rank badges — the best position that brand's
+   deals hold in the list below — and the sheet uses the compact card.
 
-### Phase 3 — States
+Not covered by this phase: the sub-screens behind More (edit profile,
+preferences, friends, settings) still use the legacy constants, which forward to
+the tokens, so they inherit the palette without being redesigned.
 
-The prototype designs loading, empty and error explicitly. Apply across all data
-screens: skeletons instead of spinners, designed empties, and a real error state
-(the Supabase outage on 2026-08-03 showed what users would otherwise get).
+### Phase 3 — States — **done with phase 2**
+
+The prototype designs loading, empty and error explicitly, and each screen took
+its states with it rather than waiting for a pass of its own: skeletons instead
+of spinners, designed empties, and a retry instead of raw exception text (the
+Supabase outage on 2026-08-03 showed what users would otherwise get).
+
+Two places take a note rather than a full-page error, because only part of the
+page failed: the More hub's profile card, and the map sheet's deal list.
 
 ### Phase 4 — Verification
 
-- Widget tests per component (rank colours, metric formatting, badge derivation).
+Done:
+
+- Widget tests per component (`test/components_test.dart`).
+- `test/saved_feed_screen_test.dart` and `test/profile_setup_screen_test.dart`
+  are new; the home, detail and auth suites were extended.
+- `flutter analyze` clean and `flutter test` green at every commit.
+
+Still open:
+
 - Golden tests for `DealCard` in all three ranking modes.
-- Extend `test/responsive_layout_test.dart` to the rebuilt screens.
-- Re-check every screen at 390×844 and 1440×900.
-- Full `flutter analyze` + `flutter test` before each phase merges.
+- Extend `test/responsive_layout_test.dart` past the landing page to the other
+  rebuilt screens.
+- Re-check every screen by eye at 390×844 and 1440×900. The map in particular
+  has no widget-test coverage — `enableMap: false` in tests — so its pins and
+  sheet have only been verified by reading.
 
 ---
 
@@ -208,7 +236,15 @@ worth doing, since the app is live on Render and each merge auto-deploys.
 
 ## 6. Open questions
 
-1. **Lean score bounds** (§3.1) — blocking for the ranking mode and detail bar.
-2. **Filter** — build it, or drop it from the design?
-3. **City name** — add reverse geocoding, or use "Deals near you"?
-4. **Dark theme** — the prototype is light-only. In scope?
+1. **Lean score bounds** (§3.1) — still open. Shipped on the provisional
+   `0.02 → 0`, `0.10 → 100` scale in `lib/theme/lean_score.dart`, behind one
+   function so the bounds are a one-line change and can move server-side. The
+   numbers on the ranking chip and the detail bar are only as meaningful as
+   those bounds, so this still wants a product decision.
+2. ~~**Filter**~~ — built, client-side over the already-ranked list (price,
+   app-only, brand). `get_top_deals` takes no filter parameters, so filtering
+   server-side is still open if the result set outgrows one page.
+3. ~~**City name**~~ — using "📍 Deals near you". No reverse geocoding.
+4. **Dark theme** — the prototype is light-only, and the app is still
+   light-only. `buildAppTheme()` is structured so a dark scheme can be added
+   there without touching screens.
