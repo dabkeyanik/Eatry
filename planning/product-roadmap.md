@@ -7,13 +7,18 @@ about whether it works.
 Everything in §1 is measured, not estimated — read-only queries against the live
 Supabase database on 2026-08-03, plus the checked-in scraper output.
 
-**Status 2026-08-04 (second pass).** Phase 0 is **applied in full**. Phase 1.1
-is **done for McDonald's, end to end** — 100 of the 115 items McDonald's
-publishes are now in the database per serving, and McDonald's is the first
-brand to pass `foodeals.cli audit` with zero errors. §1.4 has been revised
-twice: implementing the fix proved the nutrition problem was worse than this
-document first described, and applying it proved parts of the description
-were themselves out of date. Progress is marked per step in §4.
+**Status 2026-08-04 (third pass).** Phase 0 is **applied in full**. Phase 1.1
+is done for **two of the five brands, end to end** — McDonald's (100 items)
+and Taco Bell (37), both per serving, both passing `foodeals.cli audit`. §1.4
+has been revised twice: implementing the fix proved the nutrition problem was
+worse than this document first described, and applying it proved parts of the
+description were themselves out of date. Progress is marked per step in §4.
+
+**The plan has taken its first real hit.** §2.2 assumed chain nutrition is
+public because the FDA requires chains to publish it. That does not follow,
+and **Wendy's has no public US nutrition route at all** — §2.5. The five-brand
+scope in §6.2 was written before anyone checked, so it may be five, or it may
+be however many chains happen to publish. Decision §8.
 
 Direction was settled on 2026-08-04 — see §6, which now records the answers
 rather than the questions.
@@ -223,9 +228,16 @@ publish calories and full nutrition for standard menu items. That makes chain
 nutrition:
 
 - authoritative — it is the operator's own number for their own product;
-- public — no login, no app;
+- ~~public — no login, no app;~~ **overstated — see below;**
 - stable — legally mandated, so it does not disappear in a redesign;
 - exactly aligned to menu item identity — no fuzzy matching, ever.
+
+**Correction, 2026-08-04.** "Public" was wishful. The rule (21 CFR 101.11)
+requires calories on the menu board and full nutrition *available on request
+in the restaurant*. It says nothing about a scrapable web route. That it was
+true for McDonald's does not make it a property of the rule, and building the
+five-brand plan on it was building on an assumption nobody had tested. It
+holds for two of the five so far and fails for one — §2.5.
 
 USDA FoodData Central is the wrong tool. It is a generic-foods database, and
 using it forces a name-matching step that is the direct cause of §1.4. Replacing
@@ -272,6 +284,31 @@ it, and it catches all three of §1.2, §1.3 and §1.4 automatically:
 - a scrape returning 0 deals for a chain that had 9 last week is a failure, not
   an empty result.
 
+**It earned its keep on the second brand, 2026-08-04.** Taco Bell's own
+product pages link four unrelated products — Fajita Veggies, Crispy Chicken
+Strips 4pk, an avocado ranch burrito and an avocado ranch soft taco — to the
+*same* nutrition label:
+
+```
+Soft Taco                               page 183.1 kcal   label 183.1  "Soft Taco - Beef"
+Avocado Ranch Crispy Chicken Burrito    page   0.0 kcal   label 183.1  "Soft Taco - Beef"
+Crispy Chicken Strips 4pk               page   0.0 kcal   label 183.1  "Soft Taco - Beef"
+Fajita Veggies                          page   0.0 kcal   label 183.1  "Soft Taco - Beef"
+```
+
+That is §1.4's bug #2 — one nutrition record sprayed across everything —
+arriving from a completely different source than the one that caused it, and
+this time it is the chain's own site doing it. Eleven items were refused in
+all. Without the check they would have been written, and they would have
+looked entirely reasonable: 183 kcal and 9 g of protein is a perfectly
+plausible thing for a taco to be.
+
+The check that caught it is not a plausibility rule. It is a **second
+opinion**: the label is fetched from a vendor by id, so it is compared
+against the calorie figure Taco Bell prints on the same page for the same
+product. One source cannot check itself. That is the general lesson — USDA
+was never contradicted by anything either.
+
 ### 2.4 Alternatives considered
 
 | Option | Verdict |
@@ -282,6 +319,61 @@ it, and it catches all three of §1.2, §1.3 and §1.4 automatically:
 | **LLM extraction instead of per-chain parsers** | **Worth adopting.** `parser/` is ~60KB of hand-written CSS selectors across 6 chains, and `menu_scrapers/` another ~180KB across 16. Selectors break silently on redesign. Fetch the page, extract against a fixed schema, validate the result. Fewer files, survives redesigns, and the validator in §2.3 is what makes it safe. |
 | **Crowdsourced prices** | **Worth adopting later, for prices only.** Price is the one datum that is genuinely local and genuinely stale, and a web app can collect a correction in one tap with no install. Needs users first — Phase 5. |
 | **Manual curation of the top of the ranking** | **Worth adopting now.** You do not need 1,124 correct items. You need the ~30 highest-ranked items per brand to be right, because that is all anyone sees. That is ~500 rows: one focused day of work, and the product becomes trustworthy immediately. |
+
+### 2.5 Not every chain publishes on the open web
+
+Each of the five brands needs its own source, and they are not equally
+available. What the probing found on 2026-08-04:
+
+| Brand | Route | Verdict |
+| --- | --- | --- |
+| **McDonald's** | `/dnaapp/itemDetails`, public JSON, both bases labelled | ✅ done — 100 items |
+| **Taco Bell** | `__NEXT_DATA__` on every product page → a linked Nutritionix label | ✅ done — 37 items |
+| **Wendy's** | none | ⛔ **blocked** |
+| Burger King | not yet probed | ⬜ |
+| Jack in the Box | not yet probed | ⬜ |
+
+Taco Bell is a weaker source than McDonald's in two ways worth naming. It
+does not host its own panel — it links to `nutritionix.com` by item id, so
+there is a vendor in the path. And its published menu has moved on further
+than ours: of 168 products it lists, 40 are items our April menu scrape has
+never heard of (the whole Cantina Chicken line, Breakfast Crunchwraps, Nacho
+Fries), so they have nowhere to land. The 37 that do land are the core menu —
+Crunchwrap Supreme, Crunchy Taco, Nachos BellGrande, Doritos Locos Tacos,
+Mexican Pizza, Bean Burrito — which is what a value ranking is made of.
+
+**Wendy's has no public US nutrition.** In order:
+
+- `wendys.com/nutrition`, `/menu`, `/en-us/nutrition` — all 404.
+- `wendys.com/nutrition-allergens` — the only nutrition page in the sitemap.
+  It contains **zero** nutrition values and links out to the ordering app.
+- `order.wendys.com` renders from `api.app.prd.wendys.digital`, whose
+  `/menu` returns **401**. The server-rendered pages carry the *labels*
+  ("Protein", "Total Fat") and none of the numbers.
+- No nutrition PDF anywhere in the sitemap.
+- The one open nutrition page is `wendys.com/en-gb/nutrition` — **the UK
+  site** — and it too renders its values client-side.
+
+Two ways past that, and both are refused:
+
+1. **Authenticate against the ordering API.** That is the "behind app auth"
+   case §2.4 already ruled out, and it is a different kind of access than
+   reading a public page.
+2. **Use the UK data.** This is §1.3 verbatim — a scraper quietly serving one
+   country's numbers to another. It took months to notice with Burger King
+   Malaysia, and it would be worse here: UK portions differ, so the figures
+   would be wrong in a way that looks entirely plausible. `verification.py`
+   already rejects foreign domains for deals; doing this for nutrition would
+   be walking around a rule this project wrote for itself.
+
+So Wendy's is **deferred, not skipped**, and the honest options are: leave it
+on the estimated-nutrition list and hidden from ranking (§6.2 already says
+un-verified brands stay hidden); transcribe its top ~30 items by hand under
+§2.4's manual curation; or find a disclosure route not yet tried. Recorded as
+open decision §8.
+
+Ordering changed as a result: **Taco Bell was done second**, because it has a
+route and Wendy's does not.
 
 ---
 
@@ -350,7 +442,7 @@ ranking of that brand is correct, including the deal ranking that ships today.
 
 | Step | Status | Detail |
 | --- | --- | --- |
-| 1.1 | ✅ **McDonald's done**; four brands to go | `scrapers/foodeals/nutrition/` — source, linker, writer, CLI. **100 of 115 published items written per serving.** Next: Wendy's, Burger King, Taco Bell, Jack in the Box. |
+| 1.1 | 🔨 **two of five brands done** | `scrapers/foodeals/nutrition/` — sources, linker, writer, CLI. McDonald's **100 items**, Taco Bell **37**, both per serving. Wendy's is blocked with no public route (§2.5, decision §8). Burger King and Jack in the Box not yet probed. |
 | 1.2 | ✅ done | `scrapers/foodeals/verification.py` — plausibility rules, fan-out detection, per-100 g detection, domain allowlist, source-yield deltas. `foodeals.cli audit` runs it over the live database read-only and exits non-zero on error. |
 | 1.3 | ⬜ not started | Manually verify the top ~30 items per brand (§2.4). Start with the four rows 0.2 caught for the wrong reason — see below. |
 | 1.4 | ⬜ not started | Record price provenance: source, observed date, national-average vs location-specific. |
@@ -382,9 +474,14 @@ patch.
 dry-run by default:
 
 ```
-python3 -m foodeals.cli nutrition --chain mcdonalds --verbose
+python3 -m foodeals.cli nutrition --chain mcdonalds --verbose   # dry run
 python3 -m foodeals.cli nutrition --chain mcdonalds --apply
+python3 -m foodeals.cli nutrition --chain taco_bell --apply
 ```
+
+A brand needs a `ChainNutritionSource` in `nutrition/`; everything after the
+fetch — linking, verification, writing, the stale-row sweep — is shared, and
+adding Taco Bell needed no change to any of it.
 
 It fetches, **links**, **verifies**, then writes. The middle two steps are the
 point:
@@ -429,25 +526,34 @@ overwrite a `confirmed` row.
 **Audit result, before and after** (`foodeals.cli audit`):
 
 ```
-                          2026-08-03    now
-errors                        94         37
-warnings                      33         25
-classification changes       462          0
-items that stop being rankable 63          0
-brands failing per-100 g   11 of 16   10 of 16
+                               2026-08-03   after McD    now
+errors                              94          37        36
+warnings                            33          25        22
+classification changes             462           0         0
+items that stop being rankable      63           0         0
+brands failing per-100 g        11 of 16    10 of 16   9 of 16
 ```
 
-McDonald's is the first brand to report **zero errors**. Its four remaining
-warnings are `nutrition_all_zero` on water, diet soda and unsweetened tea,
-which is correct.
+Two brands now report **zero errors**. Their remaining warnings are
+`nutrition_all_zero` on water, diet soda and unsweetened tea, and
+`condiment_calories` on Taco Bell's sauces — both correct.
 
 ```
 mcdonald_s   items=113   ok   errors=0   warnings=4
+taco_bell    items= 89   ok   errors=0   warnings=3
 ```
+
+Taco Bell after the write: 37 rows per serving and confirmed, 31 of them
+priced and therefore rankable; 30 rows that held per-100 g values blanked;
+the rest still empty. That is a brand going from 50 wrong numbers to 37 right
+ones, and it is a trade this project should keep making — the 50 were not
+half-right, they were a per-100 g numerator over a per-item price.
 
 **Done when:** the five chosen brands pass the harness, and a spot check of 20
 random items against the chain's own published nutrition agrees. Scope is five
-brands, not sixteen — see §6.2. One brand of five is done.
+brands, not sixteen — see §6.2. Two of five are done, and one of the remaining
+three has no route to be done by (§2.5), so the criterion itself is now in
+question — decision §8.
 
 Note the spot check is weaker than it sounds while the source *is* the
 published nutrition — it confirms we transcribed correctly, not that the
@@ -575,3 +681,24 @@ The honest fix for §1.5, and only worth doing once someone is looking.
    Phase 2 hides them they are invisible but still stored. Either they get
    sources eventually, or they should be marked as not-for-ranking so nobody
    later mistakes stored-and-hidden for stored-and-fine.
+
+8. **What happens to Wendy's?** §2.5: there is no public US nutrition route,
+   and the two ways past it are both refused — authenticating against the
+   ordering API, or serving UK figures to US users, which is §1.3 again. The
+   options, in the order I would rank them:
+
+   1. **Hand-transcribe the top ~30 items.** §2.4 already endorses manual
+      curation, and 30 rows is an afternoon. It is also the only option that
+      produces correct data rather than an absence of it. Recorded per row as
+      `nutrition_source_name = 'Wendy''s (transcribed)'` with the date, so it
+      is never mistaken for something automated.
+   2. **Leave it hidden.** Costs nothing, and §6.2 already hides un-verified
+      brands. But Wendy's supplies two of the three deals currently on the
+      site, so hiding it is close to hiding the site.
+   3. **Keep probing.** In-store PDFs, the mobile app's API, a franchise
+      nutrition portal. Might find something; might spend a day and not.
+
+   This decides whether the five-brand scope in §6.2 survives contact, so it
+   wants answering before Burger King and Jack in the Box are attempted —
+   they may have the same problem, and if two of five are blocked then the
+   scope is really "however many publish", which is a different plan.
