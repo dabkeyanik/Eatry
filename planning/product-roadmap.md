@@ -14,11 +14,12 @@ has been revised twice: implementing the fix proved the nutrition problem was
 worse than this document first described, and applying it proved parts of the
 description were themselves out of date. Progress is marked per step in §4.
 
-**The plan has taken its first real hit.** §2.2 assumed chain nutrition is
-public because the FDA requires chains to publish it. That does not follow,
-and **Wendy's has no public US nutrition route at all** — §2.5. The five-brand
-scope in §6.2 was written before anyone checked, so it may be five, or it may
-be however many chains happen to publish. Decision §8.
+**The plan took a hit and then mostly recovered.** §2.2 assumed chain
+nutrition is public because the FDA requires chains to publish it. That does
+not follow. Probing all five: McDonald's and Taco Bell are done, Burger King
+has a public route, Jack in the Box probably does — and **Wendy's has none at
+all**. So §6.2's five-brand scope survives as four, with Wendy's needing a
+different method entirely. §2.5 has the evidence; decision §8 has the choice.
 
 Direction was settled on 2026-08-04 — see §6, which now records the answers
 rather than the questions.
@@ -330,8 +331,49 @@ available. What the probing found on 2026-08-04:
 | **McDonald's** | `/dnaapp/itemDetails`, public JSON, both bases labelled | ✅ done — 100 items |
 | **Taco Bell** | `__NEXT_DATA__` on every product page → a linked Nutritionix label | ✅ done — 37 items |
 | **Wendy's** | none | ⛔ **blocked** |
-| Burger King | not yet probed | ⬜ |
-| Jack in the Box | not yet probed | ⬜ |
+| **Burger King** | RBI's public Sanity dataset `prod_bk_us`, full macros | ✅ available |
+| **Jack in the Box** | `api.jackintheboxdigital.com`, unauthenticated | 🔍 probably available |
+
+**So four of five are reachable, and the scope in §6.2 survives — barely.**
+
+**Burger King** turned out to be the easiest of all, from an unexpected
+direction. `bk.com` is a React Native Web shell that renders everything
+client-side and returns the same 3.4 KB of HTML for every path, including
+made-up ones — so it has no 404s and looks like a dead end. But its parent
+(Restaurant Brands International) publishes the menu from a **public Sanity
+dataset**, read-only and unauthenticated:
+
+```
+https://czqk28jt.api.sanity.io/v1/data/query/prod_bk_us?query=*[_type=="item"]
+```
+
+Every item carries full macros and a weight. **There is a trap in it**, and
+it is the same shape as everything else in this document — the wrong field
+looks fine:
+
+```
+                     nutrition            nutritionWithModifiers
+WHOPPER              476.5 kcal  29.9 g   601.5 kcal  30.7 g   287 g
+Double WHOPPER       319.5 kcal   6.9 g   840.4 kcal  51.6 g   372 g
+```
+
+`nutrition` is the unassembled base — 6.9 g of protein for a Double Whopper,
+which is the patty and not much else. `nutritionWithModifiers` is the product
+as sold. Read the wrong one and Burger King's burgers rank below its coffee.
+
+**Jack in the Box** is a Next.js app whose data comes from
+`api.jackintheboxdigital.com/digital-account/menu-experience-api/v2/menu/`.
+That endpoint answers unauthenticated — it returns a structured **404**, not
+a 401 — so it wants a path parameter (a store or menu id) rather than a
+credential. Worth finishing; not blocked.
+
+**Searching for a nutrition PDF was a dead end for all three,** and worth
+recording because the search results looked authoritative and were not.
+`company.bk.com/pdfs/nutrition.pdf` does not resolve. Both Jack in the Box
+asset hosts fail TLS with a hostname mismatch. Every Wendy's "official PDF"
+result is Scribd or an SEO menu-price site. This document's own §1.3 is about
+trusting a source nobody checked; a search engine's summary of a PDF is not
+evidence the PDF exists.
 
 Taco Bell is a weaker source than McDonald's in two ways worth naming. It
 does not host its own panel — it links to `nutritionix.com` by item id, so
