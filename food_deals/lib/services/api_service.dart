@@ -915,6 +915,7 @@ class DealOptionResult {
     required this.overallRank,
     required this.brandRank,
     required this.items,
+    required this.discountedItem,
   });
 
   final String optionId;
@@ -930,6 +931,7 @@ class DealOptionResult {
   final int overallRank;
   final int brandRank;
   final List<DealOptionItem> items;
+  final DiscountedItemRef? discountedItem;
 
   factory DealOptionResult.fromJson(Map<String, dynamic> json) {
     final metrics = (json['metrics'] as Map<String, dynamic>? ?? const {});
@@ -966,6 +968,64 @@ class DealOptionResult {
           .whereType<Map<String, dynamic>>()
           .map(DealOptionItem.fromJson)
           .toList(),
+      discountedItem: json['discounted_item'] is Map<String, dynamic>
+          ? DiscountedItemRef.fromJson(
+              json['discounted_item'] as Map<String, dynamic>,
+            )
+          : null,
+    );
+  }
+}
+
+/// The one menu item a deal option's discount actually targets (Phase 2.5),
+/// when the evaluator resolved a single `discounted_item` row to a real
+/// `menu_items` row. Bundle-shaped options — several `basket_item` rows, no
+/// one thing being discounted — carry no [DiscountedItemRef] at all.
+///
+/// [proteinPerDollar]/[caloriesPerDollar]/[proteinPerCalorie] are this item's
+/// own standalone numbers at its regular base-menu price, computed with the
+/// same `confirmed`/`per_serving` gate `get_top_items` uses — not every
+/// resolved item clears that gate yet, so all three are frequently null. The
+/// name and [regularPrice] are independent of that gate and show whenever
+/// the item resolved at all.
+class DiscountedItemRef {
+  DiscountedItemRef({
+    required this.itemId,
+    required this.canonicalKey,
+    required this.title,
+    required this.brandSlug,
+    required this.brandName,
+    required this.regularPrice,
+    required this.regularPriceIsEstimated,
+    required this.proteinPerDollar,
+    required this.caloriesPerDollar,
+    required this.proteinPerCalorie,
+  });
+
+  final String itemId;
+  final String canonicalKey;
+  final String title;
+  final String brandSlug;
+  final String brandName;
+  final double? regularPrice;
+  final bool regularPriceIsEstimated;
+  final double? proteinPerDollar;
+  final double? caloriesPerDollar;
+  final double? proteinPerCalorie;
+
+  factory DiscountedItemRef.fromJson(Map<String, dynamic> json) {
+    final metrics = (json['metrics'] as Map<String, dynamic>? ?? const {});
+    return DiscountedItemRef(
+      itemId: (json['item_id'] ?? '').toString(),
+      canonicalKey: (json['canonical_key'] ?? '').toString(),
+      title: (json['title'] ?? '').toString(),
+      brandSlug: (json['brand_slug'] ?? '').toString(),
+      brandName: (json['brand_name'] ?? '').toString(),
+      regularPrice: (json['regular_price'] as num?)?.toDouble(),
+      regularPriceIsEstimated: json['regular_price_is_estimated'] == true,
+      proteinPerDollar: (metrics['protein_per_dollar'] as num?)?.toDouble(),
+      caloriesPerDollar: (metrics['calories_per_dollar'] as num?)?.toDouble(),
+      proteinPerCalorie: (metrics['protein_per_calorie'] as num?)?.toDouble(),
     );
   }
 }

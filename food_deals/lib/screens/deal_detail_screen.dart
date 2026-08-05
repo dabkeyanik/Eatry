@@ -13,6 +13,8 @@ import 'package:food_deals/widgets/states.dart';
 import 'package:food_deals/widgets/stats.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'brand_screen.dart';
+
 class DealDetailScreen extends StatefulWidget {
   const DealDetailScreen({
     required this.deal,
@@ -741,6 +743,10 @@ class _DealDetailScreenState extends State<DealDetailScreen> {
         const SizedBox(height: AppSpacing.md),
         LeanScoreBar(score: score),
       ],
+      if (topOption?.discountedItem != null) ...[
+        const SizedBox(height: AppSpacing.md),
+        _discountedItemCard(topOption!),
+      ],
       if (detail.summary != null && detail.summary!.trim().isNotEmpty) ...[
         const SizedBox(height: AppSpacing.md),
         Text(
@@ -1042,6 +1048,113 @@ class _DealDetailScreenState extends State<DealDetailScreen> {
           ),
         ],
       ),
+    );
+  }
+
+  /// The item the deal's top option actually discounts, and what that
+  /// discount does to it — its regular standalone number next to the
+  /// option's own (deal price already applied). Omitted entirely when the
+  /// option is bundle-shaped and no single item is "the" discount (Phase 2.5).
+  Widget _discountedItemCard(DealOptionResult option) {
+    final item = option.discountedItem!;
+    final mode = RankMode.fromApiMetric(widget.metric);
+    final regularValue = mode.valueOfDiscountedItem(item);
+    final dealValue = mode.valueOfOption(option);
+    final hasComparison = regularValue != null && dealValue != null;
+
+    return _sectionCard(
+      title: 'What this deal is on',
+      subtitle: '${item.title} at ${item.brandName}',
+      children: [
+        if (hasComparison) ...[
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text('NORMALLY', style: AppText.micro),
+                      const SizedBox(height: 4),
+                      MetricValue(
+                        value: mode.formatDiscountedItem(item),
+                        unit: mode.unit,
+                        size: 20,
+                        color: AppColors.inkSecondary,
+                        alignment: CrossAxisAlignment.start,
+                      ),
+                      if (item.regularPrice != null) ...[
+                        const SizedBox(height: 2),
+                        Text(
+                          item.regularPriceIsEstimated
+                              ? '\$${item.regularPrice!.toStringAsFixed(2)} (national average)'
+                              : '\$${item.regularPrice!.toStringAsFixed(2)}',
+                          style: AppText.caption,
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+                const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: AppSpacing.sm),
+                  child: Icon(Icons.arrow_forward, color: AppColors.inkFaint),
+                ),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text('WITH THIS DEAL', style: AppText.micro),
+                      const SizedBox(height: 4),
+                      MetricValue(
+                        value: mode.formatOption(option),
+                        unit: mode.unit,
+                        size: 20,
+                        color: AppColors.green,
+                      ),
+                      if (option.price != null) ...[
+                        const SizedBox(height: 2),
+                        Text(
+                          '\$${option.price!.toStringAsFixed(2)}',
+                          style: AppText.caption,
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: AppSpacing.md),
+        ] else
+          Padding(
+            padding: const EdgeInsets.only(bottom: AppSpacing.md),
+            child: Text(
+              'Not enough data yet to compare ${item.title}\'s normal value '
+              '— its nutrition or national price is not on file.',
+              style: AppText.caption,
+            ),
+          ),
+        if (item.brandSlug.isNotEmpty)
+          PillButton(
+            label: 'See ${item.title} on its own',
+            variant: PillVariant.secondary,
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute<void>(
+                settings: RouteSettings(name: brandPath(item.brandSlug)),
+                builder: (_) => BrandScreen(
+                  brandSlug: item.brandSlug,
+                  brandName: item.brandName,
+                  accessToken: widget.accessToken,
+                  apiService: _apiService,
+                ),
+              ),
+            ),
+          ),
+      ],
     );
   }
 

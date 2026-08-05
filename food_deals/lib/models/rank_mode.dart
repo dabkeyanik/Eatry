@@ -70,4 +70,42 @@ enum RankMode {
       RankMode.caloriesPerDollar => value.round().toString(),
     };
   }
+
+  /// [valueOf], for a [DealOptionResult] — the option's own metric, deal
+  /// price already applied (Phase 2.5).
+  double? valueOfOption(DealOptionResult option) => switch (this) {
+    RankMode.leanProtein => leanScore(option.proteinPerCalorie)?.toDouble(),
+    RankMode.proteinPerDollar => option.proteinPerDollar,
+    RankMode.caloriesPerDollar => option.caloriesPerDollar,
+  };
+
+  /// [format], for a [DealOptionResult] (Phase 2.5).
+  String formatOption(DealOptionResult option) {
+    final value = valueOfOption(option);
+    if (value == null) return '—';
+    return switch (this) {
+      RankMode.leanProtein => value.round().toString(),
+      RankMode.proteinPerDollar => value.toStringAsFixed(1),
+      RankMode.caloriesPerDollar => value.round().toString(),
+    };
+  }
+
+  /// [valueOf], for a [DiscountedItemRef] — that item's own standalone
+  /// number at its regular, non-deal price (Phase 2.5).
+  double? valueOfDiscountedItem(DiscountedItemRef item) => switch (this) {
+    RankMode.leanProtein => leanScore(item.proteinPerCalorie)?.toDouble(),
+    RankMode.proteinPerDollar => item.proteinPerDollar,
+    RankMode.caloriesPerDollar => item.caloriesPerDollar,
+  };
+
+  /// [format], for a [DiscountedItemRef] (Phase 2.5).
+  String formatDiscountedItem(DiscountedItemRef item) {
+    final value = valueOfDiscountedItem(item);
+    if (value == null) return '—';
+    return switch (this) {
+      RankMode.leanProtein => value.round().toString(),
+      RankMode.proteinPerDollar => value.toStringAsFixed(1),
+      RankMode.caloriesPerDollar => value.round().toString(),
+    };
+  }
 }

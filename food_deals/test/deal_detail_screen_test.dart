@@ -72,6 +72,18 @@ void main() {
       expect(find.text('LEAN SCORE'), findsOneWidget);
       expect(find.text('35/100'), findsOneWidget);
 
+      // The item this deal discounts, and what the deal does to its metric
+      // (Phase 2.5): 4.9 g/$ on its own vs 16.0 g/$ with the deal applied.
+      expect(find.text('What this deal is on'), findsOneWidget);
+      expect(find.text('NORMALLY'), findsOneWidget);
+      expect(find.text('4.9'), findsOneWidget);
+      expect(find.text('WITH THIS DEAL'), findsOneWidget);
+      expect(find.text('16.0'), findsOneWidget);
+      expect(
+        find.text('See Ranch Snack Wrap on its own'),
+        findsOneWidget,
+      );
+
       expect(
         find.text(
           "New users in the McDonald's app can unlock a free Snack Wrap with a minimum purchase.",
