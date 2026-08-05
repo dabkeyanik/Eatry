@@ -45,6 +45,11 @@ _NON_ALNUM_RE = re.compile(r"[^a-z0-9]+")
 _PRICE_RE = re.compile(r"\$(\d+(?:\.\d{1,2})?)")
 _TRADEMARK_RE = re.compile(r"[®™]")
 
+# Every chain's price observations come from this one aggregator today
+# (roadmap §1.5) — recorded here rather than only in a code comment so it
+# reaches the database (step 1.4).
+_PRICE_SOURCE_NAME = "fastfoodmenuprices.com"
+
 
 @dataclass
 class WriteResult:
@@ -199,7 +204,12 @@ class DBWriter:
         self.con.commit()
         return result
 
-    def write_menu_items(self, chain_name: str, items: list[MenuItem]) -> WriteResult:
+    def write_menu_items(
+        self,
+        chain_name: str,
+        items: list[MenuItem],
+        price_source_url: str | None = None,
+    ) -> WriteResult:
         result = WriteResult(chain_name=chain_name)
         with self.con.cursor() as cur:
             brand_id = self._get_or_create_brand(cur, chain_name, result)
@@ -216,7 +226,10 @@ class DBWriter:
                 if item.calories is not None:
                     self._upsert_menu_item_nutrition(cur, item_id, item, result)
                 if item.price is not None:
-                    self._insert_price_observation(cur, item_id, item.price, result)
+                    self._insert_price_observation(
+                        cur, item_id, item.price, result,
+                        price_source_url=price_source_url,
+                    )
                 else:
                     result.skipped_no_price += 1
 
@@ -447,6 +460,7 @@ class DBWriter:
         item_id: int,
         price_amount: float,
         result: WriteResult,
+        price_source_url: str | None = None,
     ) -> None:
         cur.execute(
             """
@@ -456,11 +470,21 @@ class DBWriter:
                 price_amount,
                 currency_code,
                 observed_at,
-                is_estimated
+                is_estimated,
+                price_source_name,
+                price_source_url
             )
-            VALUES (%s, %s, %s, %s, NOW(), %s)
+            VALUES (%s, %s, %s, %s, NOW(), %s, %s, %s)
             """,
-            (item_id, "base_menu", price_amount, "USD", True),
+            (
+                item_id,
+                "base_menu",
+                price_amount,
+                "USD",
+                True,
+                _PRICE_SOURCE_NAME if price_source_url else None,
+                price_source_url,
+            ),
         )
         result.price_observations_inserted += 1
 

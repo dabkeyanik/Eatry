@@ -23,7 +23,7 @@ import psycopg2.extras
 from dotenv import load_dotenv
 
 from .classification import classify_menu_item
-from .verification import Report, verify_brand_menu
+from .verification import Report, check_price_provenance, verify_brand_menu
 
 _REPO_ROOT = Path(__file__).resolve().parents[2]
 
@@ -52,6 +52,25 @@ def _fetch_menu(cur, brand: str | None) -> dict[str, list[dict[str, Any]]]:
         FROM menu_items mi
         JOIN brands b ON b.id = mi.brand_id
         LEFT JOIN menu_item_nutrition n ON n.menu_item_id = mi.id
+    """
+    params: tuple[Any, ...] = ()
+    if brand:
+        sql += " WHERE b.slug = %s"
+        params = (brand,)
+    cur.execute(sql, params)
+
+    by_brand: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    for row in cur.fetchall():
+        by_brand[row["brand_slug"]].append(dict(row))
+    return by_brand
+
+
+def _fetch_price_provenance(cur, brand: str | None) -> dict[str, list[dict[str, Any]]]:
+    sql = """
+        SELECT b.slug AS brand_slug, p.price_source_url
+        FROM menu_item_price_observations p
+        JOIN menu_items mi ON mi.id = p.menu_item_id
+        JOIN brands b ON b.id = mi.brand_id
     """
     params: tuple[Any, ...] = ()
     if brand:
@@ -97,6 +116,7 @@ def run_audit(brand: str | None = None, verbose: bool = False) -> int:
     try:
         with conn.cursor() as cur:
             by_brand = _fetch_menu(cur, brand)
+            prices_by_brand = _fetch_price_provenance(cur, brand)
 
             print("=" * 72)
             print("MENU DATA AUDIT — read-only, nothing is written")
@@ -109,6 +129,9 @@ def run_audit(brand: str | None = None, verbose: bool = False) -> int:
             for slug in sorted(by_brand):
                 items = by_brand[slug]
                 report = verify_brand_menu(slug, items)
+                report.extend(
+                    check_price_provenance(prices_by_brand.get(slug, []), slug)
+                )
                 changed = _reclassification_diff(items)
                 reclassified_total += len(changed)
                 newly_ineligible = [

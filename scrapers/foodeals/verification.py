@@ -365,6 +365,29 @@ def check_deal_is_rankable(deal: dict[str, Any]) -> Report:
     return report
 
 
+def check_price_provenance(prices: Sequence[dict[str, Any]], brand: str) -> Report:
+    """A price with no recorded source cannot be traced, re-fetched, or aged
+    out by machine (roadmap step 1.4).
+
+    WARN, not ERROR: an untraceable price still ranks fine today — this flags
+    a bookkeeping gap, not a wrong number. It exists so a brand added later
+    without a `price_source_url` wired up (see `cli._menu_scraper_registry`)
+    shows up here instead of silently repeating the gap this check was
+    written to close.
+    """
+    report = Report()
+    if not prices:
+        return report
+    missing = [p for p in prices if not p.get("price_source_url")]
+    if missing:
+        report.add(
+            "price_missing_source", WARN, brand,
+            f"{len(missing)}/{len(prices)} price observations carry no "
+            "price_source_url — untraceable if the source page changes",
+        )
+    return report
+
+
 def check_source_yield(
     *, source: str, current_count: int, previous_count: int | None
 ) -> Report:
