@@ -12,6 +12,7 @@ import 'package:food_deals/theme/tokens.dart';
 import 'package:food_deals/widgets/controls.dart';
 import 'package:food_deals/widgets/deal_card.dart';
 import 'package:food_deals/widgets/item_card.dart';
+import 'package:food_deals/widgets/item_detail_sheet.dart';
 import 'package:food_deals/widgets/responsive.dart';
 import 'package:food_deals/widgets/states.dart';
 import 'package:geolocator/geolocator.dart';
@@ -704,91 +705,23 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   /// Opens an item: its deal detail if it has one right now, otherwise a
-  /// lightweight nutrition/price sheet. There is no standalone item detail
-  /// screen yet (§2.4/§2.5) — this is the minimum that does not dead-end a
-  /// tap on an item without a deal.
+  /// lightweight nutrition/price sheet (shared with the brand page — see
+  /// `widgets/item_detail_sheet.dart`). There is no standalone item detail
+  /// screen yet (§2.5) — this is the minimum that does not dead-end a tap on
+  /// an item without a deal, and offers a way into that item's brand page
+  /// (§2.4).
   Future<void> _openItemDetail(ItemSummary item) async {
     final deal = item.toDealSummary();
     if (deal == null) {
-      await _showItemDetailSheet(item);
+      await showItemDetailSheet(
+        context,
+        item,
+        accessToken: widget.accessToken,
+        apiService: _apiService,
+      );
       return;
     }
     await _openDealDetail(deal);
-  }
-
-  Future<void> _showItemDetailSheet(ItemSummary item) {
-    return showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      builder: (sheetContext) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.xl),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(item.brandName.toUpperCase(), style: AppText.micro),
-              const SizedBox(height: 4),
-              Text(item.title, style: AppText.heading),
-              const SizedBox(height: AppSpacing.md),
-              Text(
-                item.priceIsEstimated
-                    ? '\$${item.price.toStringAsFixed(2)} (estimated)'
-                    : '\$${item.price.toStringAsFixed(2)}',
-                style: AppText.subhead,
-              ),
-              const SizedBox(height: AppSpacing.lg),
-              Wrap(
-                spacing: AppSpacing.md,
-                runSpacing: AppSpacing.sm,
-                children: [
-                  if (item.calories != null)
-                    _itemStatChip('${item.calories!.round()} kcal'),
-                  if (item.proteinG != null)
-                    _itemStatChip('${item.proteinG!.round()}g protein'),
-                  if (item.carbsG != null)
-                    _itemStatChip('${item.carbsG!.round()}g carbs'),
-                  if (item.fatG != null)
-                    _itemStatChip('${item.fatG!.round()}g fat'),
-                ],
-              ),
-              if (item.nutritionSourceName?.isNotEmpty == true) ...[
-                const SizedBox(height: AppSpacing.lg),
-                Text(
-                  'Nutrition from ${item.nutritionSourceName}',
-                  style: AppText.caption,
-                ),
-              ],
-              const SizedBox(height: AppSpacing.lg),
-              Text(
-                'No active deal for this item right now.',
-                style: AppText.caption.copyWith(
-                  color: AppColors.inkSecondary,
-                ),
-              ),
-              SizedBox(
-                height: MediaQuery.of(sheetContext).padding.bottom +
-                    AppSpacing.md,
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _itemStatChip(String label) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: BoxDecoration(
-        color: AppColors.lilac,
-        borderRadius: AppRadius.pill,
-      ),
-      child: Text(
-        label,
-        style: AppText.caption.copyWith(fontWeight: FontWeight.w600),
-      ),
-    );
   }
 
   Future<void> _openDealDetail(DealSummary deal) async {
