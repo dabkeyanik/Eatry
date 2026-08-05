@@ -613,7 +613,7 @@ ranking of that brand is correct, including the deal ranking that ships today.
 | 1.1 | ✅ **done, at three brands not five** | `scrapers/foodeals/nutrition/` — sources, linker, writer, CLI. McDonald's **100 items**, Taco Bell **37**, Jack in the Box **20**, all per serving. Wendy's and Burger King are blocked for lack of any public *US* nutrition (§2.5), so the five-brand scope closes at three. |
 | 1.2 | ✅ done | `scrapers/foodeals/verification.py` — plausibility rules, fan-out detection, per-100 g detection, domain allowlist, source-yield deltas. `foodeals.cli audit` runs it over the live database read-only and exits non-zero on error. |
 | 1.3 | ⬜ not started | Manually verify the top ~30 items per brand (§2.4). Start with the four rows 0.2 caught for the wrong reason — see below. |
-| 1.4 | ⬜ **escalated, next up** | Record price provenance: source, observed date, national-average vs location-specific. Moved ahead of 1.3/1.5 on 2026-08-04 — see §1.5. |
+| 1.4 | ✅ **applied** | Record price provenance: source, observed date, national-average vs location-specific. Moved ahead of 1.3/1.5 on 2026-08-04 — see §1.5. |
 | 1.5 | ⬜ not started | Backfill or mark ineligible the items with no nutrition. |
 
 **A classifier miss that 1.3 needs to fix, found while applying 0.2.** Of the
@@ -732,7 +732,59 @@ and Double Quarter Pounder 740/48 all agree with McDonald's public figures. A
 genuinely independent check would read the number off the product page HTML
 rather than the JSON the page fetches.
 
-### Phase 2 — Ship the menu ranking (1–2 weeks) — **in progress**
+#### What step 1.4 shipped
+
+**Two of the three asks already existed.** `observed_at` was already populated
+correctly on every row (every one of the 3,234 carries a real April 2026
+timestamp) and already exposed to the app via `get_top_items`'s
+`price_observed_at`. National-average vs location-specific was already
+representable too: `location_id IS NULL` means national average,
+`location_id` populated means location-specific, per the FK the schema
+already had — no price row happens to use it yet (that's Phase 5), but the
+column needed no change. The actual gap, once read against the live schema
+rather than assumed, was narrower than the step's three-part name suggested:
+**source** was the only one of the three missing.
+
+**`source_document_id` already existed too — and was, and remains, dead.** It
+is a real FK to `raw_source_documents`, itself fed by `source_definitions`.
+Grepping the whole repo turns up zero INSERTs into `raw_source_documents` for
+*any* table, price or deals, ever — the four-table provenance chain
+(brand → source_definition → raw_source_document → observation) was designed
+and never wired up. Standing it up now, for price alone, would have been a
+bigger and riskier change than this step asked for, so it was left alone and
+documented in place (`backend/schema.sql`'s column comment) rather than
+silently ignored — the same "not fixed, on purpose" treatment 2.3 gave the
+RLS-with-no-policies finding.
+
+**What shipped instead mirrors `menu_item_nutrition`'s already-working
+pattern:** two plain columns, `price_source_name` and `price_source_url`,
+added by migration `20260804000007` and populated by
+`db_writer._insert_price_observation` from here on. The source URL comes
+from each chain scraper's own `PRICES_URL` constant — already fetched from,
+never previously recorded — surfaced once through a new
+`cli._menu_scraper_registry()` shared by the write path and the backfill, so
+the two cannot name a different URL for the same chain.
+
+**The backfill ran clean, live, in one pass.** `foodeals.cli
+backfill-price-provenance --apply` tagged all 3,234 existing rows across all
+16 brands with zero left over — the dry run's per-brand counts summed to
+exactly 3,234 before anything was written, which is what let it run with a
+plain UPDATE rather than needing a restore point: every column touched was
+NULL beforehand, so there was nothing to lose.
+
+**Verification gets the same treatment as everything else in Phase 0–2:** a
+new `check_price_provenance` rule in `verification.py`, wired into
+`foodeals.cli audit`, WARNs on any price row missing a source. It reports
+clean today; its job is to catch a seventeenth chain added later without its
+`PRICES_URL` wired into the registry, rather than to catch anything that
+exists now.
+
+**What this does not fix:** the prices are still national averages from
+April 2026 — step 1.4 was about knowing *where a number came from and
+whether it's local*, not about the number being fresh or local yet. That
+remains §1.5 / Phase 5's job.
+
+### Phase 2 — Ship the menu ranking (1–2 weeks) — **all five steps applied, done-when bar not met**
 
 This is where the product becomes useful.
 
@@ -741,11 +793,15 @@ This is where the product becomes useful.
 | 2.1 | ✅ **applied** | `get_top_items` (migration `20260804000004`). Ranks by protein/$, calories/$ and protein/kcal over **69 → 66 items** (see 2.3's McCafe fix) from the three confirmed brands. Gated on `nutrition_confidence = 'confirmed' AND serving_basis = 'per_serving'`, so §6.2's rule is enforced in SQL rather than remembered. Brand join yes; **location join no** — see below. |
 | 2.2 | ✅ **applied, Search tab only** | Home's Search tab now calls `get_top_items` by default; `ItemCard` replaces `DealCard` there. A deal shows as a chip and opens the existing deal detail screen unchanged. The Map tab was deliberately left deal-ranked — see below. |
 | 2.3 | ✅ **applied** | `search_aliases` populated (migration `20260804000006`) and given a reader — `get_search_aliases()`, called from `ApiService._expandFoodQuery`, expands a query before it hits the existing scorer. Found a real gap (Taco Bell's "DLT") and a much bigger one along the way — see below. |
-| 2.4 | ⬜ not started | Brand pages: "Best value at Taco Bell", ranked, linkable. `ranks.brand` is already in the payload. |
-| 2.5 | ⬜ not started | Deal detail keeps working; a deal now shows the item it discounts and what that does to the metric. |
+| 2.4 | ✅ **applied** | Brand pages: "Best value at Taco Bell", ranked, linkable. `ranks.brand` is already in the payload. |
+| 2.5 | ✅ **applied** | Deal detail keeps working; a deal now shows the item it discounts and what that does to the metric. |
 
 **Done when:** searching "chicken" returns a ranked list of real chicken items
 across 16 brands with correct numbers, and every screen has content on it.
+**Not met.** All five steps are shipped; the ranking itself still only covers
+three of sixteen brands (§1.1's nutrition-harness ceiling). That is a data
+problem the code side of Phase 2 cannot close — widening it is more brands
+passing Phase 1, not more work here.
 
 #### What 2.1 turned up
 
@@ -872,17 +928,233 @@ resolve nothing yet: Burger King and Wendy's still have no confirmed
 per-serving nutrition (§1.1), so they only reach `get_top_deals`, not
 `get_top_items`, until that changes.
 
-### Phase 3 — Kill the laptop dependency (3–5 days)
+#### What 2.4 shipped
 
-| Step | Detail |
-| --- | --- |
-| 3.1 | Scheduled ingestion in GitHub Actions (free, already where the code is). Menu scrapers weekly, deal scrapers daily. |
-| 3.2 | Every run writes a `parser_runs` row: source, counts, duration, pass/fail against the Phase 1 harness. The table already exists. |
-| 3.3 | Alert on failure and on silence — a source that returns zero twice running is broken, not empty. |
-| 3.4 | Fixture tests: saved HTML per source, so a parser breaking is a red build rather than an empty database. |
+**`/brand/<slug>` is a real route, not a new endpoint.** `BrandScreen` calls
+`getTopItems(brandSlug: ...)`, which was already a named parameter on the
+Phase 2.2 method and was already threaded into `get_top_items`'s
+`p_brand_slugs`. Nothing changed in `api_service.dart` or the RPC. The only
+new thing is a screen that calls it with one slug instead of none, and a
+route — `dealPath`/`dealShareUrl` in `routing.dart` got a sibling
+`brandPath`/`brandShareUrl`, `onGenerateInitialRoutes`/`generateRoute` got a
+second regex, and `BrandLinkScreen` mirrors `DealLinkScreen`'s session gate
+exactly: no session, no RPC call, straight to onboarding. Public browsing
+without an account is Phase 4.1, not this step, so a signed-out visitor
+hitting a shared brand link hits the same wall a shared deal link already
+does.
+
+**The rank shown is `ranks.brand`, not list position.** `get_top_items`
+computes `rank_brand` with `RANK() ... PARTITION BY brand_slug` over every
+confirmed item before any `LIMIT`/`OFFSET` or brand filter is applied (see
+the migration's `ranked` CTE), so passing a single slug returns that brand's
+true top N in true rank order — position in the returned list and
+`item.brandRank` agree by construction, but the card renders the field
+instead of the loop index, so a future change to paging or sorting cannot
+make them drift apart silently.
+
+**One link in, deliberately not more.** The Search tab's item-detail sheet —
+the "no active deal" bottom sheet from Phase 2.2 — is now extracted into
+`widgets/item_detail_sheet.dart` and shared between the Search tab and
+`BrandScreen`, and it grew a "See full menu at {brand}" button, hidden when
+the sheet is already showing an item from the brand page you're on. That is
+the one entry point built. It was chosen over a brand directory or a tap
+target on `ItemCard`'s brand label because it needed no new UI surface and no
+judgment call about which of the sixteen brands to list — the sheet already
+knows the one brand relevant to what you just tapped, and only three brands
+have anywhere to send you.
+
+**Two of three confirmed brands have nothing to promote to yet.** Only
+McDonald's, Taco Bell and Jack in the Box pass the harness, and only items
+that surface in the Search tab or a deal detail can reach the "see full menu"
+link — so the practical entry point today is narrower than the three-brand
+scope suggests, in the same shape as 2.3's alias seeding landing on one
+brand. Widening this is a matter of more brands passing Phase 1.1, not more
+code here.
+
+**A brand with zero eligible items shows the harness gap, not an error.**
+`BrandScreen`'s empty state reads "This brand has not been verified against
+the nutrition harness yet" rather than a generic "nothing found" — the same
+distinction 2.1 drew in SQL (absent rather than wrong) now has words on
+screen for the case where someone reaches `/brand/burger_king` directly.
+
+**The Dart test suite was not run**, for the same reason as 2.1 and 2.2:
+Flutter is not installed on this machine. No test file exists yet for
+`BrandScreen`, `BrandLinkScreen`, or the extracted `item_detail_sheet.dart` —
+`home_screen_test.dart`'s existing coverage of the item-detail sheet's happy
+path was preserved by keeping the exact same widget tree, just relocated, but
+nothing new was added to assert the brand-link button appears/hides
+correctly or that the route resolves `/brand/taco_bell` to the right screen.
+
+#### What 2.5 shipped
+
+**The data was already there; nothing needed to be linked.**
+`deal_evaluated_option_items` already tags the one line item a discount
+targets with `item_role = 'discounted_item'` and resolves it to a real
+`menu_items.id` when the linker matched one — checked live before writing
+any SQL: every option today carries either exactly one such row or none
+(bundle-shaped options, several `basket_item` rows, no single thing being
+discounted). `get_deal_detail` (migration `20260804000008`) now surfaces
+that row per option, plus that item's own standalone price and — when it
+passes the same `confirmed`/`per_serving` gate `get_top_items` already
+enforces — its regular protein/$, calories/$ and protein/kcal, for
+comparison against the option's own numbers (deal price already applied,
+already returned). `DealOptionResult.discountedItem` carries it into
+Flutter; a new card on the deal-detail screen, "What this deal is on,"
+shows the item's name, a before/after of whichever metric the screen is
+currently ranked by, and a button to it that just opens `BrandScreen`
+(§2.4) rather than inventing a second item-detail surface.
+
+**Checked against live data, and the honest number is small.** 11 resolved
+`discounted_item` rows across 8 active deals at the time of checking, behind
+7 distinct menu items. Two of those seven are McDonald's items that pass the
+nutrition gate — and neither has a `base_menu` price on file, so the
+before/after numbers are null for both. The other five belong to Wendy's and
+Sonic, neither of which has confirmed per-serving nutrition (§1.1's
+three-brand ceiling). So today, live, the item name and the "see it on its
+own" link always render when a discount resolves to one item; the actual
+before/after comparison renders for zero of them. That is not a bug in this
+step — it is §1.1's and §1.4's gaps surfacing in a second place, the same
+way 2.1's condiment problem and 2.3's McCafe problem were each a Phase 1
+issue caught by a Phase 2 screen. The card is written to show the comparison
+the moment an item clears both gates, with no further code change.
+
+**Bundle-shaped options show nothing extra, on purpose.** `$3 Off $20+
+Purchase`-style deals evaluate several `basket_item` rows and no single
+`discounted_item` — there is no one item those deals are "on," so
+`get_deal_detail` returns `discounted_item: null` for those options and the
+Flutter card does not render, same as before this step shipped.
+
+**"With this deal" is the option's existing number, not a new
+recomputation.** `deal_evaluated_options.protein_per_dollar` already divides
+the *option's* total protein by the *option's* total out-of-pocket spend —
+for a "free item with $5 purchase" deal that denominator is the full $5
+basket, not an isolated price for the free item. This step does not change
+that methodology; it places the already-computed option metric next to the
+item's own solo metric so the gap between them is visible, the same two
+numbers that were already on screen separately (the option tile's per-row
+figure, and nothing for the item alone) now shown together.
+
+**The Dart test suite was not run**, for the same reason as every prior
+phase: Flutter is not installed on this machine. `deal_detail_screen_test.dart`
+and its `deal_detail.json` fixture were both updated — the fixture's existing
+McDonald's Ranch Snack Wrap option grew a `discounted_item` block with
+synthetic-but-realistic numbers (4.9 g/$ standalone vs. 16.0 g/$ with the
+deal), and new assertions check the card's title, both labels, both values,
+and the link button's text — checked by hand against the widget tree, not by
+`flutter test`.
+
+### Phase 3 — Kill the laptop dependency (3–5 days) — **applied, not yet turned on**
+
+| Step | Status | Detail |
+| --- | --- | --- |
+| 3.1 | ✅ **applied** | Scheduled ingestion in GitHub Actions (free, already where the code is). Menu scrapers weekly, deal scrapers daily. |
+| 3.2 | ✅ **applied** | Every run writes a `parser_runs` row: source, counts, duration, pass/fail against the Phase 1 harness. The table already existed, but not in a shape anything could write to — see below. |
+| 3.3 | ✅ **applied** | Alert on failure and on silence — a source that returns zero twice running is broken, not empty. |
+| 3.4 | ✅ **applied, two of eight sources** | Fixture tests: saved HTML per source, so a parser breaking is a red build rather than an empty database. |
 
 **Done when:** you can not touch the repo for a month and the data stays fresh,
-or you find out why within a day.
+or you find out why within a day. **Not yet testable as written** — the two
+scheduled workflows exist and pass locally, but nobody has added
+`DATABASE_URL`/`USDA_API_KEY` as GitHub repository secrets yet, so on GitHub
+they will run on schedule and fail immediately at the first step until that
+five-minute setup happens. See below.
+
+#### What Phase 3 shipped
+
+**`parser_runs` had the same dead-FK problem as price provenance, one table
+over.** `raw_source_document_id BIGINT NOT NULL` assumes every run first
+stores its raw body in `raw_source_documents`, which nothing in this
+codebase does — the same gap step 1.4 hit and declined to fix for price
+observations (migration `20260804000007`). Standing it up for real here
+would mean seeding a `source_definitions` row per brand per source kind and
+writing a full HTML/JSON body to `raw_source_documents` on every run, i.e.
+Phase 3's own version of that bigger, separate job. Migration
+`20260804000009` takes the same path 1.4 took instead: drop the `NOT NULL`,
+leave the FK permanently NULL, and add the two columns queries actually
+need — `brand_slug`, `run_kind` — so "how did `mcdonald_s`'s `menu_scrape`
+do over its last two runs" is a `WHERE` clause. The raw HTML already has a
+free home that cost nothing new: `scrapers/data/raw/`, gitignored, one
+folder per crawl.
+
+**`scrape --chain all` and `menu --chain all` could not previously survive
+one bad chain.** Neither loop had a `try`/`except` around each chain — one
+exception anywhere in the batch killed every chain after it, silently, with
+no record of which ones never ran. (`smoke-test` already isolated per-chain
+failures, but only for the no-database dry-run path; the two commands an
+unattended cron job actually calls did not.) Both now catch per-chain,
+record success or failure to `parser_runs` either way, and return exit code
+1 if anything failed — the mechanism step 3.3's alerting and step 3.1's
+"red build" both depend on.
+
+**That fix had a bug, caught by running it for real rather than by
+reasoning about it.** First live test: `menu --chain sonic --write-db`
+against production. Sonic's ~90 items each cost a serial USDA lookup;
+somewhere past the ten-minute mark the connection sat idle long enough that
+Supabase's side closed it, and the very `except` block written to log that
+failure called `writer.con.rollback()` on a connection that was no longer
+there — `psycopg2.InterfaceError`, uncaught, and the whole batch died anyway,
+exactly the failure mode step 3.2 exists to prevent. Fixed with two small
+helpers, `_reset_writer_after_failure` (rolls back; if the connection itself
+is dead, closes it and opens a fresh one) and `_record_run_safely` (never
+raises past a logging attempt), verified by killing a live connection out
+from under a `DBWriter` and confirming the failure gets logged instead of
+crashing. Left in the roadmap as the reason this run was worth doing live
+instead of trusting the design on paper — the exact failure a scheduled,
+unattended job would have hit alone at 3 a.m. with nobody around to see the
+traceback.
+
+**`nutrition` did not get a `--chain all`.** `run_scrape`/`run_menu` both
+got resilient loops; `run_nutrition_cmd` only got a `try`/`except` around
+its existing single-chain body plus a `parser_runs` write on `--apply`. The
+three confirmed chains (§1.1 — McDonald's, Taco Bell, Jack in the Box) are
+called as three explicit steps in the weekly workflow instead. Nutrition
+writes are the one thing this pipeline already treats with restore-point
+caution (`audit-fix`'s pattern) — widening its blast radius to "whatever is
+in `NUTRITION_SOURCES` today" without a second look felt like the wrong
+place to save one YAML step.
+
+**Both workflows exist; neither can run yet.** `scrape-deals.yml` (daily,
+09:17 UTC) and `scrape-menu.yml` (weekly, Sunday 08:41 UTC) both do
+`pip install -e .` then call the CLI exactly as documented, ending with
+`check-freshness` so a broken or silent source turns the run red — GitHub's
+own failure notification is the alert, on purpose, rather than a new Slack
+or email integration nobody asked for. Both need `DATABASE_URL` and
+`USDA_API_KEY` added under the repo's Settings → Secrets and variables →
+Actions before their first scheduled run; that is a repo-settings action,
+not a code change, so it is left for whoever has access to do it.
+
+**`check-freshness` needed a reference list of "sources that should exist,"
+and there wasn't one anywhere.** Built from three registries the codebase
+already has — `iter_scrapers()`, `_menu_scraper_registry()`,
+`NUTRITION_SOURCES` — rather than a new hardcoded list that could drift from
+them. Run cold against production before anything had ever written a
+`parser_runs` row: correctly flagged all 27 known sources (8 deal, 16 menu,
+3 nutrition) as SILENT, exit code 1. After a real Wendy's `scrape --write-db`
+run, `deal_scrape:wendy_s` dropped out of the SILENT list on the next check,
+confirming the whole loop — write, then read back — works end to end.
+
+**Fixture tests exist for two of eight deal-scraper sources, not all
+eight.** Wendy's and McDonald's, chosen for using different parsing
+strategies (Wendy's: CSS card selectors with a JSON-LD fallback;
+McDonald's: a single teaser-card selector) so the pattern is demonstrated
+twice, not once. Both fixtures are real pages a live scrape actually saved
+to `scrapers/data/raw/` (gitignored) on 2026-07-08, copied into
+`scrapers/tests/fixtures/` and frozen — the same technique
+`test_nutrition_taco_bell.py` already used for a nutrition label, just not
+previously applied to the deal-parser layer at all. Widening this to the
+other six sources (and to menu scrapers, untouched by this step) is copying
+that pattern and saving a fixture from the next `foodeals scrape` run, not
+new test infrastructure — same shape as 1.1's "adding a brand is a data
+change" and 2.4's "adding a brand page is a data change."
+
+**No Slack/email alert channel was built.** The roadmap says "alert on
+failure and on silence"; this ships that as a workflow going red rather than
+a page to a phone, because no channel was specified and inventing one (whose
+webhook, whose inbox) is a product decision, not a technical one. GitHub
+already emails repo watchers on a scheduled-workflow failure by default,
+which clears the Done-when bar ("find out why within a day") without a new
+integration. Documented here the same way the RLS-policy gap was in 2.3 —
+noticed, not fixed, because the fix is someone else's call.
 
 ### Phase 4 — Make the web app act like a website (1–2 weeks)
 

@@ -1,0 +1,65 @@
+name: Scrape menu
+
+# Roadmap step 3.1 — menu scrapers run weekly without anyone at a laptop.
+#
+# Same shape as scrape-deals.yml: `menu --chain all --write-db` is per-chain
+# isolated and logs every chain's outcome to `parser_runs` (step 3.2), then
+# `check-freshness` (step 3.3) reads that log and fails the job on anything
+# broken or quiet.
+#
+# The three chains with a published-nutrition source (§1.1 — McDonald's,
+# Taco Bell, Jack in the Box) get re-sourced here too, one `nutrition --apply`
+# call each. That command is untouched from its Phase 1.1 form — no `--chain
+# all` was added to it, on purpose: nutrition writes are the one thing this
+# pipeline treats with restore-point-level caution (`audit-fix`'s pattern),
+# and three explicit steps are safer to read in a run log than one loop
+# silently iterating a list that could grow without anyone noticing here.
+#
+# Requires the same two repository secrets as scrape-deals.yml: DATABASE_URL
+# and USDA_API_KEY.
+
+on:
+  schedule:
+    - cron: "41 8 * * 0" # 08:41 UTC every Sunday — off the hour, ahead of the daily deal run
+  workflow_dispatch: {}
+
+jobs:
+  scrape:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install foodeals
+        run: pip install -e .
+
+      - name: Scrape all menu chains and write to the database
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          USDA_API_KEY: ${{ secrets.USDA_API_KEY }}
+        run: python -m foodeals.cli menu --chain all --write-db
+
+      - name: Re-source published nutrition (McDonald's)
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: python -m foodeals.cli nutrition --chain mcdonalds --apply
+
+      - name: Re-source published nutrition (Taco Bell)
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: python -m foodeals.cli nutrition --chain taco_bell --apply
+
+      - name: Re-source published nutrition (Jack in the Box)
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: python -m foodeals.cli nutrition --chain jack_in_the_box --apply
+
+      - name: Check ingestion freshness
+        if: always()
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: python -m foodeals.cli check-freshness

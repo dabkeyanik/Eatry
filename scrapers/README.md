@@ -168,3 +168,30 @@ python3 -m foodeals.cli smoke-test
 - Every parse writes a normalized JSON file in `data/normalized/`
 - Every franchise can evolve independently without breaking others
 - All DB writes are upserts — safe to re-run without creating duplicates
+
+## Scheduled ingestion (roadmap Phase 3)
+
+`.github/workflows/scrape-deals.yml` runs `scrape --chain all --write-db`
+daily; `scrape-menu.yml` runs `menu --chain all --write-db` weekly, followed
+by a `nutrition --apply` re-source for the three chains with a
+published-nutrition source. Both need `DATABASE_URL` and `USDA_API_KEY` set
+as repository secrets (Settings → Secrets and variables → Actions) — without
+them the workflow runs and fails immediately on `DATABASE_URL not set`.
+
+`scrape --chain all` and `menu --chain all` are per-chain isolated: one
+chain raising does not stop the rest, and (with `--write-db`) every chain's
+outcome — success or failure, and how many records it found — is written to
+`parser_runs`.
+
+### Check what's broken or gone quiet
+
+```bash
+python3 -m foodeals.cli check-freshness
+```
+
+Read-only. Flags a source BROKEN if its latest run failed or its last two
+runs both parsed zero records, and SILENT if it has no run on file at all or
+its latest run is older than its expected cadence. Exits 1 if anything is
+flagged — both scheduled workflows run this as their last step, so a
+scheduled run going red *is* the alert (GitHub's own failure notification,
+no separate integration).

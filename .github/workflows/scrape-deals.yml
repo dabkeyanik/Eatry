@@ -1,0 +1,46 @@
+name: Scrape deals
+
+# Roadmap step 3.1 — deal scrapers run daily without anyone at a laptop.
+#
+# `foodeals scrape --chain all --write-db` is already per-chain isolated
+# (step 3.2): one broken chain does not stop the rest, and every chain's
+# outcome — success or failure, and how many deals it found — is written to
+# `parser_runs`. `check-freshness` (step 3.3) then reads that log and fails
+# the job if anything is broken or has gone quiet, so a red run here *is*
+# the alert — via GitHub's own workflow-failure notifications, not a
+# separate integration. See the roadmap for why.
+#
+# Requires two repository secrets, added under Settings → Secrets and
+# variables → Actions: DATABASE_URL (Supabase connection string) and
+# USDA_API_KEY (only actually used by menu scraping, but harmless to set
+# once for both workflows).
+
+on:
+  schedule:
+    - cron: "17 9 * * *" # 09:17 UTC daily — off the hour, per GitHub's own guidance
+  workflow_dispatch: {}
+
+jobs:
+  scrape:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install foodeals
+        run: pip install -e .
+
+      - name: Scrape all deal chains and write to the database
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: python -m foodeals.cli scrape --chain all --write-db
+
+      - name: Check ingestion freshness
+        if: always()
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: python -m foodeals.cli check-freshness

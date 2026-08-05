@@ -124,17 +124,28 @@ CREATE TABLE IF NOT EXISTS raw_source_documents (
     CHECK (fetch_method IN ('http', 'browser', 'manual'))
 );
 
+-- `raw_source_document_id` is nullable and stays NULL on every row written
+-- today: the FK assumes a raw-HTML-per-crawl pipeline nothing here
+-- implements (same dead-FK call as `source_document_id` on price
+-- observations, migration `20260804000007`). `brand_slug`/`run_kind`
+-- (migration `20260804000009`, Phase 3.2) are what queries actually key off.
 CREATE TABLE IF NOT EXISTS parser_runs (
     id                      BIGSERIAL PRIMARY KEY,
-    raw_source_document_id  BIGINT NOT NULL REFERENCES raw_source_documents(id) ON DELETE CASCADE,
+    raw_source_document_id  BIGINT REFERENCES raw_source_documents(id) ON DELETE CASCADE,
+    brand_slug              TEXT,
+    run_kind                TEXT,
     parser_name             TEXT NOT NULL,
     parser_version          TEXT,
     success                 BOOLEAN NOT NULL DEFAULT TRUE,
     error_message           TEXT,
     parsed_deal_count       INTEGER NOT NULL DEFAULT 0,
     started_at              TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    completed_at            TIMESTAMPTZ
+    completed_at            TIMESTAMPTZ,
+    CHECK (run_kind IS NULL OR run_kind IN ('deal_scrape', 'menu_scrape', 'nutrition_scrape'))
 );
+
+CREATE INDEX IF NOT EXISTS idx_parser_runs_brand_kind_started
+    ON parser_runs (brand_slug, run_kind, started_at DESC);
 
 
 -- =============================================================================
@@ -341,7 +352,14 @@ CREATE TABLE IF NOT EXISTS menu_item_price_observations (
     price_amount            NUMERIC(10, 2) NOT NULL,
     currency_code           TEXT NOT NULL DEFAULT 'USD',
     observed_at             TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    -- `source_document_id` is unused: nothing in the pipeline writes
+    -- `raw_source_documents` rows for any table, price included, so the FK is
+    -- always NULL. `price_source_name`/`price_source_url` are the inline
+    -- alternative that actually gets populated, mirroring
+    -- `menu_item_nutrition.nutrition_source_name/url` (roadmap step 1.4).
     source_document_id      BIGINT REFERENCES raw_source_documents(id) ON DELETE SET NULL,
+    price_source_name       TEXT,
+    price_source_url        TEXT,
     is_estimated            BOOLEAN NOT NULL DEFAULT FALSE,
     created_at              TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     CHECK (price_kind IN (
@@ -1386,6 +1404,12 @@ FROM filtered;
 $$;
 
 
+-- `discounted_item` (Phase 2.5, migration `20260804000008`) is the one line
+-- item a discount targets (`deal_evaluated_option_items.item_role =
+-- 'discounted_item'`), resolved to a real menu item when the linker matched
+-- one, plus that item's own standalone price/metrics for comparison against
+-- the option's deal-adjusted numbers. Bundle-shaped options with no single
+-- discounted item return NULL here rather than guessing.
 CREATE OR REPLACE FUNCTION get_deal_detail(
     p_deal_id BIGINT,
     p_metric TEXT DEFAULT 'protein_per_dollar'
@@ -1456,28 +1480,97 @@ option_rows AS (
     JOIN deal_evaluated_options deo ON deo.id = gr.option_id
     WHERE gr.deal_id = p_deal_id
 ),
+discounted_item AS (
+    -- At most one per option: checked live, every option currently has 0 or
+    -- 1 `discounted_item` rows, never more. DISTINCT ON is the tiebreak for
+    -- if that ever stops holding, not the expected path.
+    SELECT DISTINCT ON (deoi.deal_evaluated_option_id)
+        deoi.deal_evaluated_option_id AS option_id,
+        mi.id                         AS item_id,
+        mi.canonical_key,
+        mi.name                       AS item_title,
+        b.slug                        AS brand_slug,
+        b.name                        AS brand_name,
+        lp.price_amount               AS regular_price,
+        lp.is_estimated                AS regular_price_is_estimated,
+        metric.protein_per_dollar,
+        metric.calories_per_dollar,
+        metric.protein_per_calorie
+    FROM deal_evaluated_option_items deoi
+    JOIN option_rows opt ON opt.option_id = deoi.deal_evaluated_option_id
+    JOIN menu_items mi ON mi.id = deoi.menu_item_id
+    JOIN brands b ON b.id = mi.brand_id
+    LEFT JOIN LATERAL (
+        SELECT p.price_amount, p.is_estimated
+        FROM menu_item_price_observations p
+        WHERE p.menu_item_id = mi.id
+          AND p.price_kind = 'base_menu'
+          AND p.price_amount > 0
+        ORDER BY p.observed_at DESC, p.id DESC
+        LIMIT 1
+    ) lp ON TRUE
+    LEFT JOIN LATERAL (
+        -- Same rankable gate as `get_top_items`: only a `confirmed`,
+        -- `per_serving` item with a real base-menu price gets a number here.
+        SELECT
+            n.protein_g / NULLIF(lp.price_amount, 0) AS protein_per_dollar,
+            n.calories  / NULLIF(lp.price_amount, 0) AS calories_per_dollar,
+            n.protein_g / NULLIF(n.calories, 0)      AS protein_per_calorie
+        FROM menu_item_nutrition n
+        WHERE n.menu_item_id = mi.id
+          AND n.nutrition_confidence = 'confirmed'
+          AND n.serving_basis = 'per_serving'
+          AND n.calories IS NOT NULL
+          AND n.protein_g IS NOT NULL
+          AND lp.price_amount IS NOT NULL
+          AND mi.is_food
+          AND mi.protein_ranking_eligible
+          AND NOT mi.is_beverage
+    ) metric ON TRUE
+    WHERE deoi.item_role = 'discounted_item'
+    ORDER BY deoi.deal_evaluated_option_id, deoi.id
+),
 option_json AS (
     SELECT jsonb_agg(
         jsonb_build_object(
-            'option_id', option_id::TEXT,
-            'option_label', option_label,
-            'out_of_pocket', out_of_pocket,
-            'regular_price', regular_price,
-            'savings', savings,
-            'total_calories', total_calories,
-            'total_protein_g', total_protein_g,
+            'option_id', opt.option_id::TEXT,
+            'option_label', opt.option_label,
+            'out_of_pocket', opt.out_of_pocket,
+            'regular_price', opt.regular_price,
+            'savings', opt.savings,
+            'total_calories', opt.total_calories,
+            'total_protein_g', opt.total_protein_g,
             'metrics', jsonb_build_object(
-                'protein_per_dollar', protein_per_dollar,
-                'calories_per_dollar', calories_per_dollar,
-                'protein_per_calorie', protein_per_calorie
+                'protein_per_dollar', opt.protein_per_dollar,
+                'calories_per_dollar', opt.calories_per_dollar,
+                'protein_per_calorie', opt.protein_per_calorie
             ),
             'ranks', jsonb_build_object(
-                'overall', rank_overall,
-                'brand', rank_brand
+                'overall', opt.rank_overall,
+                'brand', opt.rank_brand
             ),
-            'items', COALESCE(items.items, '[]'::JSONB)
+            'items', COALESCE(items.items, '[]'::JSONB),
+            'discounted_item', CASE WHEN di.item_id IS NULL THEN NULL ELSE jsonb_build_object(
+                'item_id', di.item_id::TEXT,
+                'canonical_key', di.canonical_key,
+                'title', di.item_title,
+                'brand_slug', di.brand_slug,
+                'brand_name', di.brand_name,
+                'regular_price', di.regular_price,
+                'regular_price_is_estimated', di.regular_price_is_estimated,
+                'metrics', CASE
+                    WHEN di.protein_per_dollar IS NULL
+                     AND di.calories_per_dollar IS NULL
+                     AND di.protein_per_calorie IS NULL THEN NULL
+                    ELSE jsonb_build_object(
+                        'protein_per_dollar', di.protein_per_dollar,
+                        'calories_per_dollar', di.calories_per_dollar,
+                        'protein_per_calorie', di.protein_per_calorie
+                    )
+                END
+            ) END
         )
-        ORDER BY rank_overall
+        ORDER BY opt.rank_overall
     ) AS options
     FROM option_rows opt
     LEFT JOIN LATERAL (
@@ -1496,6 +1589,7 @@ option_json AS (
         LEFT JOIN menu_items mi ON mi.id = deoi.menu_item_id
         WHERE deoi.deal_evaluated_option_id = opt.option_id
     ) items ON TRUE
+    LEFT JOIN discounted_item di ON di.option_id = opt.option_id
 )
 SELECT jsonb_build_object(
     'deal_id', deal_row.id::TEXT,

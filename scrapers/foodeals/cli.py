@@ -1,12 +1,53 @@
 from __future__ import annotations
 
 import argparse
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from .registry import SCRAPER_REGISTRY, get_scraper, iter_scrapers
 from .storage import DealDataStore
 
 DEFAULT_STORAGE_ROOT = Path(__file__).resolve().parents[1]
+
+
+def _reset_writer_after_failure(writer):
+    """Roll back, and if the connection itself died, reopen it.
+
+    Called from inside an `except` block, so nothing here may raise past it.
+    A long chain (dozens of serial USDA lookups) can leave a connection idle
+    long enough for the server or a pooler to close it — confirmed live
+    during Phase 3 testing (Sonic's menu scrape), where a plain
+    `writer.con.rollback()` on a closed connection raised `InterfaceError`
+    and took the whole `--chain all` batch down with it. Returns a usable
+    writer (possibly a fresh one) or None if reconnecting also failed.
+    """
+    from .db_writer import DBWriter
+
+    try:
+        writer.con.rollback()
+        return writer
+    except Exception:
+        pass
+    try:
+        writer.close()
+    except Exception:
+        pass
+    try:
+        return DBWriter()
+    except Exception:
+        return None
+
+
+def _record_run_safely(writer, /, **kwargs) -> None:
+    """`run_tracking.record_run`, but a logging failure is never fatal."""
+    if writer is None:
+        return
+    try:
+        from .run_tracking import record_run
+
+        record_run(writer.con, **kwargs)
+    except Exception as exc:
+        print(f"  (failed to record parser_runs: {exc})")
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -127,17 +168,38 @@ def build_parser() -> argparse.ArgumentParser:
     )
     fix_parser.set_defaults(func=run_audit_fix_cmd)
 
+    backfill_parser = subparsers.add_parser(
+        "backfill-price-provenance",
+        help="Tag existing price observations with their source (roadmap step 1.4)",
+    )
+    backfill_parser.add_argument(
+        "--apply",
+        action="store_true",
+        help="Actually write. Without this the command is a dry run.",
+    )
+    backfill_parser.set_defaults(func=run_backfill_price_provenance_cmd)
+
+    freshness_parser = subparsers.add_parser(
+        "check-freshness",
+        help="Flag ingestion sources that are broken or have gone quiet (roadmap step 3.3)",
+    )
+    freshness_parser.set_defaults(func=run_check_freshness_cmd)
+
     return parser
 
 
 def run_nutrition_cmd(args: argparse.Namespace) -> int:
     """Fetch a chain's published nutrition and put it in the database.
 
-    Dry run unless `--apply`. Roadmap phase 1.1.
+    Dry run unless `--apply`. Roadmap phase 1.1. `--apply` runs are logged to
+    `parser_runs` (step 3.2), including failures — a bad run should show up
+    in the freshness check, not just in whoever happened to be watching the
+    terminal.
     """
     from .db_writer import _slugify
     from .nutrition import NUTRITION_SOURCES
     from .nutrition.writer import apply_facts
+    from .run_tracking import record_standalone_run
 
     source_class = NUTRITION_SOURCES.get(args.chain)
     if source_class is None:
@@ -145,44 +207,70 @@ def run_nutrition_cmd(args: argparse.Namespace) -> int:
         print(f"ERROR: no published-nutrition source for {args.chain!r}. Have: {known}")
         return 2
 
-    source = source_class(limit=args.limit)
-    print(f"Fetching {source.chain_name} published nutrition…")
-    fetched = source.fetch()
-    print(
-        f"  {len(fetched.facts)} items, {fetched.rankable_count} rankable, "
-        f"{len(fetched.errors)} errors"
-    )
-    for message in fetched.errors[:5]:
-        print(f"    {message}")
+    started_at = datetime.now(timezone.utc)
+    brand_slug = _slugify(source_class.chain_name)
 
-    report = apply_facts(
-        brand_slug=_slugify(source.chain_name),
-        source_name=f"{source.chain_name} (published)",
-        facts=fetched.facts,
-        apply=args.apply,
-    )
-    print(f"\n{report.summary()}")
-    if report.link_result:
-        print(f"  links: {report.link_result.summary()}")
-    if report.findings.findings:
-        print(f"  checks: {report.findings.summary()}")
+    try:
+        source = source_class(limit=args.limit)
+        print(f"Fetching {source.chain_name} published nutrition…")
+        fetched = source.fetch()
+        print(
+            f"  {len(fetched.facts)} items, {fetched.rankable_count} rankable, "
+            f"{len(fetched.errors)} errors"
+        )
+        for message in fetched.errors[:5]:
+            print(f"    {message}")
 
-    if args.verbose and report.link_result:
-        print("\nlinked:")
-        for link in sorted(report.link_result.links, key=lambda l: l.menu_item_name):
-            print(
-                f"  {link.fact.item_name[:38]:40} -> {link.menu_item_name[:34]:36}"
-                f" {link.method}"
+        report = apply_facts(
+            brand_slug=brand_slug,
+            source_name=f"{source.chain_name} (published)",
+            facts=fetched.facts,
+            apply=args.apply,
+        )
+        print(f"\n{report.summary()}")
+        if report.link_result:
+            print(f"  links: {report.link_result.summary()}")
+        if report.findings.findings:
+            print(f"  checks: {report.findings.summary()}")
+
+        if args.verbose and report.link_result:
+            print("\nlinked:")
+            for link in sorted(report.link_result.links, key=lambda l: l.menu_item_name):
+                print(
+                    f"  {link.fact.item_name[:38]:40} -> {link.menu_item_name[:34]:36}"
+                    f" {link.method}"
+                )
+            print("\nunlinked:")
+            for miss in sorted(report.link_result.unlinked, key=lambda u: u.fact.item_name):
+                print(f"  {miss.fact.item_name[:38]:40} {miss.reason}: {miss.detail}")
+            for finding in report.findings.errors:
+                print(f"  {finding}")
+
+        if not args.apply:
+            print("\nDRY RUN — nothing written. Re-run with --apply to commit.")
+        else:
+            record_standalone_run(
+                brand_slug=brand_slug,
+                run_kind="nutrition_scrape",
+                parser_name=f"nutrition_scrape:{args.chain}",
+                success=not report.findings.errors,
+                count=len(fetched.facts),
+                started_at=started_at,
             )
-        print("\nunlinked:")
-        for miss in sorted(report.link_result.unlinked, key=lambda u: u.fact.item_name):
-            print(f"  {miss.fact.item_name[:38]:40} {miss.reason}: {miss.detail}")
-        for finding in report.findings.errors:
-            print(f"  {finding}")
-
-    if not args.apply:
-        print("\nDRY RUN — nothing written. Re-run with --apply to commit.")
-    return 1 if report.findings.errors else 0
+        return 1 if report.findings.errors else 0
+    except Exception as exc:
+        print(f"ERROR {args.chain}: {exc}")
+        if args.apply:
+            record_standalone_run(
+                brand_slug=brand_slug,
+                run_kind="nutrition_scrape",
+                parser_name=f"nutrition_scrape:{args.chain}",
+                success=False,
+                count=0,
+                started_at=started_at,
+                error_message=str(exc),
+            )
+        return 1
 
 
 def run_audit_cmd(args: argparse.Namespace) -> int:
@@ -204,6 +292,16 @@ def run_list(_: argparse.Namespace) -> int:
 
 
 def run_scrape(args: argparse.Namespace) -> int:
+    """Scrape one or all deal chains.
+
+    Each chain is isolated: one chain raising does not stop the rest from
+    running, and (with `--write-db`) each chain's outcome is logged to
+    `parser_runs` regardless of whether it succeeded — roadmap step 3.2. The
+    exit code is 1 if any chain failed, so a scheduled run (step 3.1) shows
+    up red instead of silently skipping the rest of the batch.
+    """
+    from .db_writer import _slugify
+
     store = DealDataStore(Path(args.root).resolve())
     scrapers = iter_scrapers() if args.chain == "all" else [get_scraper(args.chain)]
 
@@ -212,62 +310,131 @@ def run_scrape(args: argparse.Namespace) -> int:
         from .db_writer import DBWriter
         writer = DBWriter()
 
+    had_failure = False
     try:
         for scraper in scrapers:
-            result = scraper.scrape(store)
-            print(
-                f"{result.chain_slug}: sources={result.source_count} "
-                f"deals={result.deal_count} normalized={result.normalized_path}"
-            )
-            if writer and result.deals:
-                write_result = writer.write_deals(result.chain_name, result.deals)
-                print(f"  -> db: {write_result}")
+            brand_slug = _slugify(scraper.chain_name)
+            started_at = datetime.now(timezone.utc)
+            try:
+                result = scraper.scrape(store)
+                print(
+                    f"{result.chain_slug}: sources={result.source_count} "
+                    f"deals={result.deal_count} normalized={result.normalized_path}"
+                )
+                if writer and result.deals:
+                    write_result = writer.write_deals(result.chain_name, result.deals)
+                    print(f"  -> db: {write_result}")
+                if writer:
+                    _record_run_safely(
+                        writer,
+                        brand_slug=brand_slug,
+                        run_kind="deal_scrape",
+                        parser_name=f"deal_scrape:{scraper.chain_slug}",
+                        success=True,
+                        count=result.deal_count,
+                        started_at=started_at,
+                    )
+            except Exception as exc:
+                had_failure = True
+                print(f"ERROR {scraper.chain_slug}: {exc}")
+                if writer:
+                    writer = _reset_writer_after_failure(writer)
+                    _record_run_safely(
+                        writer,
+                        brand_slug=brand_slug,
+                        run_kind="deal_scrape",
+                        parser_name=f"deal_scrape:{scraper.chain_slug}",
+                        success=False,
+                        count=0,
+                        started_at=started_at,
+                        error_message=str(exc),
+                    )
     finally:
         if writer:
             writer.close()
 
-    return 0
+    return 1 if had_failure else 0
+
+
+def _menu_scraper_registry() -> tuple[dict[str, type], dict[str, str]]:
+    """(cli-arg-name -> scraper class, cli-arg-name -> its PRICES_URL).
+
+    One place to add a seventeenth chain. Shared by `menu --write-db` (tags
+    new price rows as they're written) and `backfill-price-provenance` (tags
+    the rows written before that existed) so the two mappings cannot drift
+    apart — roadmap step 1.4.
+    """
+    from .scrapers.franchises.menu_scrapers import (
+        burger_king_menu,
+        carls_jr_menu,
+        chick_fil_a_menu,
+        dominos_menu,
+        hardees_menu,
+        jack_in_the_box_menu,
+        kfc_menu,
+        mcdonalds_menu,
+        panda_express_menu,
+        panera_menu,
+        popeyes_menu,
+        raising_canes_menu,
+        sonic_menu,
+        taco_bell_menu,
+        wendys_menu,
+        whataburger_menu,
+    )
+
+    scrapers: dict[str, type] = {
+        "mcdonalds": mcdonalds_menu.McDonaldsMenuScraper,
+        "burger_king": burger_king_menu.BurgerKingMenuScraper,
+        "wendys": wendys_menu.WendysMenuScraper,
+        "jack_in_the_box": jack_in_the_box_menu.JackInTheBoxMenuScraper,
+        "whataburger": whataburger_menu.WhataburgerMenuScraper,
+        "sonic": sonic_menu.SonicMenuScraper,
+        "carls_jr": carls_jr_menu.CarlsJrMenuScraper,
+        "hardees": hardees_menu.HardeesMenuScraper,
+        "dominos": dominos_menu.DominosMenuScraper,
+        "chick_fil_a": chick_fil_a_menu.ChickFilAMenuScraper,
+        "taco_bell": taco_bell_menu.TacoBellMenuScraper,
+        "popeyes": popeyes_menu.PopeyesMenuScraper,
+        "kfc": kfc_menu.KFCMenuScraper,
+        "panera": panera_menu.PaneraMenuScraper,
+        "panda_express": panda_express_menu.PandaExpressMenuScraper,
+        "raising_canes": raising_canes_menu.RaisingCanesMenuScraper,
+    }
+    price_sources: dict[str, str] = {
+        "mcdonalds": mcdonalds_menu.PRICES_URL,
+        "burger_king": burger_king_menu.PRICES_URL,
+        "wendys": wendys_menu.PRICES_URL,
+        "jack_in_the_box": jack_in_the_box_menu.PRICES_URL,
+        "whataburger": whataburger_menu.PRICES_URL,
+        "sonic": sonic_menu.PRICES_URL,
+        "carls_jr": carls_jr_menu.PRICES_URL,
+        "hardees": hardees_menu.PRICES_URL,
+        "dominos": dominos_menu.PRICES_URL,
+        "chick_fil_a": chick_fil_a_menu.PRICES_URL,
+        "taco_bell": taco_bell_menu.PRICES_URL,
+        "popeyes": popeyes_menu.PRICES_URL,
+        "kfc": kfc_menu.PRICES_URL,
+        "panera": panera_menu.PRICES_URL,
+        "panda_express": panda_express_menu.PRICES_URL,
+        "raising_canes": raising_canes_menu.PRICES_URL,
+    }
+    return scrapers, price_sources
 
 
 def run_menu(args: argparse.Namespace) -> int:
+    """Scrape one or all menu chains.
+
+    Same per-chain isolation and `parser_runs` logging as `run_scrape` —
+    roadmap step 3.2. One chain's USDA lookup or site change failing does not
+    stop the rest of the batch, and the exit code reflects whether anything
+    failed.
+    """
+    from .db_writer import _slugify
     from .usda_client import USDAClient
-    from .scrapers.franchises.menu_scrapers.mcdonalds_menu import McDonaldsMenuScraper
-    from .scrapers.franchises.menu_scrapers.burger_king_menu import BurgerKingMenuScraper
-    from .scrapers.franchises.menu_scrapers.wendys_menu import WendysMenuScraper
-    from .scrapers.franchises.menu_scrapers.jack_in_the_box_menu import JackInTheBoxMenuScraper
-    from .scrapers.franchises.menu_scrapers.whataburger_menu import WhataburgerMenuScraper
-    from .scrapers.franchises.menu_scrapers.sonic_menu import SonicMenuScraper
-    from .scrapers.franchises.menu_scrapers.carls_jr_menu import CarlsJrMenuScraper
-    from .scrapers.franchises.menu_scrapers.hardees_menu import HardeesMenuScraper
-    from .scrapers.franchises.menu_scrapers.dominos_menu import DominosMenuScraper
-    from .scrapers.franchises.menu_scrapers.chick_fil_a_menu import ChickFilAMenuScraper
-    from .scrapers.franchises.menu_scrapers.taco_bell_menu import TacoBellMenuScraper
-    from .scrapers.franchises.menu_scrapers.popeyes_menu import PopeyesMenuScraper
-    from .scrapers.franchises.menu_scrapers.kfc_menu import KFCMenuScraper
-    from .scrapers.franchises.menu_scrapers.panera_menu import PaneraMenuScraper
-    from .scrapers.franchises.menu_scrapers.panda_express_menu import PandaExpressMenuScraper
-    from .scrapers.franchises.menu_scrapers.raising_canes_menu import RaisingCanesMenuScraper
 
-    MENU_SCRAPERS = {
-        "mcdonalds": McDonaldsMenuScraper,
-        "burger_king": BurgerKingMenuScraper,
-        "wendys": WendysMenuScraper,
-        "jack_in_the_box": JackInTheBoxMenuScraper,
-        "whataburger": WhataburgerMenuScraper,
-        "sonic": SonicMenuScraper,
-        "carls_jr": CarlsJrMenuScraper,
-        "hardees": HardeesMenuScraper,
-        "dominos": DominosMenuScraper,
-        "chick_fil_a": ChickFilAMenuScraper,
-        "taco_bell": TacoBellMenuScraper,
-        "popeyes": PopeyesMenuScraper,
-        "kfc": KFCMenuScraper,
-        "panera": PaneraMenuScraper,
-        "panda_express": PandaExpressMenuScraper,
-        "raising_canes": RaisingCanesMenuScraper,
-    }
-
-    chains = list(MENU_SCRAPERS.keys()) if args.chain == "all" else [args.chain]
+    menu_scrapers, price_sources = _menu_scraper_registry()
+    chains = list(menu_scrapers.keys()) if args.chain == "all" else [args.chain]
 
     try:
         usda = USDAClient()
@@ -280,23 +447,247 @@ def run_menu(args: argparse.Namespace) -> int:
         from .db_writer import DBWriter
         writer = DBWriter()
 
+    had_failure = False
     try:
         for chain in chains:
-            scraper = MENU_SCRAPERS[chain]()
-            print(f"Scraping {scraper.chain_name} menu...")
-            items = scraper.scrape(usda)
-            enriched = sum(1 for i in items if i.calories is not None)
-            priced = sum(1 for i in items if i.price is not None)
-            print(f"  {len(items)} items, {enriched} with nutrition, {priced} with price")
+            brand_slug = _slugify(menu_scrapers[chain].chain_name)
+            started_at = datetime.now(timezone.utc)
+            try:
+                scraper = menu_scrapers[chain]()
+                print(f"Scraping {scraper.chain_name} menu...")
+                items = scraper.scrape(usda)
+                enriched = sum(1 for i in items if i.calories is not None)
+                priced = sum(1 for i in items if i.price is not None)
+                print(f"  {len(items)} items, {enriched} with nutrition, {priced} with price")
 
-            if writer:
-                write_result = writer.write_menu_items(scraper.chain_name, items)
-                print(f"  -> db: {write_result}")
+                if writer:
+                    write_result = writer.write_menu_items(
+                        scraper.chain_name,
+                        items,
+                        price_source_url=price_sources.get(chain),
+                    )
+                    print(f"  -> db: {write_result}")
+                if writer:
+                    _record_run_safely(
+                        writer,
+                        brand_slug=brand_slug,
+                        run_kind="menu_scrape",
+                        parser_name=f"menu_scrape:{chain}",
+                        success=True,
+                        count=len(items),
+                        started_at=started_at,
+                    )
+            except Exception as exc:
+                had_failure = True
+                print(f"ERROR {chain}: {exc}")
+                if writer:
+                    writer = _reset_writer_after_failure(writer)
+                    _record_run_safely(
+                        writer,
+                        brand_slug=brand_slug,
+                        run_kind="menu_scrape",
+                        parser_name=f"menu_scrape:{chain}",
+                        success=False,
+                        count=0,
+                        started_at=started_at,
+                        error_message=str(exc),
+                    )
     finally:
         if writer:
             writer.close()
 
+    return 1 if had_failure else 0
+
+
+def run_backfill_price_provenance_cmd(args: argparse.Namespace) -> int:
+    """Tag price observations written before step 1.4 existed.
+
+    Dry run unless `--apply`. Purely additive — sets two columns that are
+    NULL today to a value derived from a scraper module constant that
+    already existed, so there is nothing here to undo via a restore point.
+    """
+    from .db_writer import DBWriter, _slugify
+
+    scrapers, price_sources = _menu_scraper_registry()
+    by_brand_slug = {
+        _slugify(cls.chain_name): price_sources[key]
+        for key, cls in scrapers.items()
+    }
+
+    writer = DBWriter()
+    total_pending = 0
+    total_tagged = 0
+    try:
+        with writer.con.cursor() as cur:
+            for brand_slug, source_url in sorted(by_brand_slug.items()):
+                cur.execute(
+                    """
+                    SELECT COUNT(*) AS n
+                    FROM menu_item_price_observations p
+                    JOIN menu_items mi ON mi.id = p.menu_item_id
+                    JOIN brands b ON b.id = mi.brand_id
+                    WHERE b.slug = %s AND p.price_source_url IS NULL
+                    """,
+                    (brand_slug,),
+                )
+                pending = cur.fetchone()["n"]
+                if pending == 0:
+                    continue
+                total_pending += pending
+                print(f"{brand_slug:20} {pending:5} rows -> {source_url}")
+
+                if args.apply:
+                    cur.execute(
+                        """
+                        UPDATE menu_item_price_observations p
+                        SET price_source_name = %s,
+                            price_source_url = %s
+                        FROM menu_items mi
+                        JOIN brands b ON b.id = mi.brand_id
+                        WHERE p.menu_item_id = mi.id
+                          AND b.slug = %s
+                          AND p.price_source_url IS NULL
+                        """,
+                        ("fastfoodmenuprices.com", source_url, brand_slug),
+                    )
+                    total_tagged += cur.rowcount
+
+        if args.apply:
+            writer.con.commit()
+            print(f"\nAPPLIED: tagged {total_tagged} rows.")
+        else:
+            print(
+                f"\nDRY RUN — {total_pending} rows would be tagged. "
+                "Re-run with --apply to commit."
+            )
+    finally:
+        writer.close()
+
     return 0
+
+
+def _expected_sources() -> dict[str, set[str]]:
+    """Every source `foodeals.cli` knows how to run, by run kind.
+
+    The reference set for the SILENT check: a source that has never once
+    written a `parser_runs` row is a source the scheduled pipeline has never
+    successfully (or unsuccessfully) reached, which is worse than one that
+    ran and failed — a failure at least leaves a record.
+    """
+    from .db_writer import _slugify
+    from .nutrition import NUTRITION_SOURCES
+
+    menu_scrapers, _ = _menu_scraper_registry()
+    return {
+        "deal_scrape": {_slugify(s.chain_name) for s in iter_scrapers()},
+        "menu_scrape": {_slugify(cls.chain_name) for cls in menu_scrapers.values()},
+        "nutrition_scrape": {_slugify(cls.chain_name) for cls in NUTRITION_SOURCES.values()},
+    }
+
+
+# How long a source can go without a recorded run before its silence is the
+# story, rather than its last result. Weekly cadences (menu, nutrition) get a
+# two-day grace window past a week; daily (deals) gets twelve hours past a day.
+_EXPECTED_CADENCE = {
+    "deal_scrape": timedelta(days=1, hours=12),
+    "menu_scrape": timedelta(days=9),
+    "nutrition_scrape": timedelta(days=9),
+}
+
+
+def run_check_freshness_cmd(_: argparse.Namespace) -> int:
+    """Flag ingestion sources that are broken or have gone quiet (step 3.3).
+
+    Two read-only checks against `parser_runs`:
+
+      BROKEN — the source's latest run failed, or its last two runs both
+      parsed zero records. One zero can be a chain genuinely running no
+      promotions right now; two in a row, the roadmap's own bar, is not.
+
+      SILENT — a source `foodeals.cli` knows how to run has no `parser_runs`
+      row at all, or its latest run is older than that source's expected
+      cadence (see `_EXPECTED_CADENCE`).
+
+    Exit code 1 if anything is flagged. There is no Slack/email hook here —
+    a scheduled workflow (step 3.1) going red is the alert, via GitHub's own
+    failure notifications. See the roadmap writeup for why that is the
+    chosen channel rather than a new integration.
+    """
+    from .db_writer import DBWriter
+
+    writer = DBWriter()
+    try:
+        with writer.con.cursor() as cur:
+            cur.execute(
+                """
+                SELECT brand_slug, run_kind, success, parsed_deal_count, started_at
+                FROM (
+                    SELECT brand_slug, run_kind, success, parsed_deal_count, started_at,
+                           ROW_NUMBER() OVER (
+                               PARTITION BY brand_slug, run_kind
+                               ORDER BY started_at DESC
+                           ) AS rn
+                    FROM parser_runs
+                    WHERE brand_slug IS NOT NULL AND run_kind IS NOT NULL
+                ) recent
+                WHERE rn <= 2
+                ORDER BY brand_slug, run_kind, started_at DESC
+                """
+            )
+            rows = cur.fetchall()
+    finally:
+        writer.close()
+
+    by_source: dict[tuple[str, str], list[dict]] = {}
+    for row in rows:
+        by_source.setdefault((row["brand_slug"], row["run_kind"]), []).append(row)
+
+    now = datetime.now(timezone.utc)
+    broken: list[str] = []
+    silent: list[str] = []
+
+    for run_kind, expected_slugs in _expected_sources().items():
+        for brand_slug in sorted(expected_slugs):
+            runs = by_source.get((brand_slug, run_kind), [])
+            label = f"{run_kind}:{brand_slug}"
+
+            if not runs:
+                silent.append(f"{label} — no run ever recorded")
+                continue
+
+            latest = runs[0]
+            age = now - latest["started_at"]
+            if age > _EXPECTED_CADENCE[run_kind]:
+                silent.append(
+                    f"{label} — last run {age.days}d ago, expected within "
+                    f"{_EXPECTED_CADENCE[run_kind].days}d"
+                )
+                continue
+
+            if not latest["success"]:
+                broken.append(f"{label} — latest run failed")
+            elif (
+                latest["parsed_deal_count"] == 0
+                and len(runs) >= 2
+                and runs[1]["parsed_deal_count"] == 0
+            ):
+                broken.append(f"{label} — last two runs both parsed zero")
+
+    print("=" * 72)
+    print("INGESTION FRESHNESS — read-only, nothing is written")
+    print("=" * 72)
+    if broken:
+        print(f"\nBROKEN ({len(broken)}):")
+        for line in broken:
+            print(f"  {line}")
+    if silent:
+        print(f"\nSILENT ({len(silent)}):")
+        for line in silent:
+            print(f"  {line}")
+    if not broken and not silent:
+        print("\nEverything within cadence and none flat at zero. Clean.")
+
+    return 1 if (broken or silent) else 0
 
 
 def run_smoke_test(args: argparse.Namespace) -> int:
