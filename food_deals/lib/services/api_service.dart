@@ -764,6 +764,31 @@ class ItemDealBadge {
   }
 }
 
+/// The nearest active physical location of an item's brand, when a search
+/// was made with a location. Availability, not a checked-nearby price — see
+/// the `get_top_items_location` migration's header comment: every price is
+/// still a national-average estimate regardless of this field.
+class ItemNearestLocation {
+  ItemNearestLocation({required this.distanceM, required this.name, this.address});
+
+  final double distanceM;
+  final String name;
+  final String? address;
+
+  factory ItemNearestLocation.fromJson(Map<String, dynamic> json) {
+    return ItemNearestLocation(
+      distanceM: (json['distance_m'] as num?)?.toDouble() ?? 0,
+      name: (json['name'] ?? '').toString(),
+      address: (json['address'] as String?)?.trim(),
+    );
+  }
+
+  /// Matches the km/m convention already used for map distances in this app.
+  String get label => distanceM >= 1000
+      ? '${(distanceM / 1000).toStringAsFixed(1)} km away'
+      : '${distanceM.round()} m away';
+}
+
 /// A ranked menu item from `get_top_items` (Phase 2.2).
 ///
 /// This, not [DealSummary], is what the home screen ranks by default now.
@@ -795,6 +820,7 @@ class ItemSummary {
     required this.overallRank,
     required this.brandRank,
     required this.deal,
+    this.nearestLocation,
   });
 
   final String itemId;
@@ -821,6 +847,7 @@ class ItemSummary {
   final int overallRank;
   final int brandRank;
   final ItemDealBadge? deal;
+  final ItemNearestLocation? nearestLocation;
 
   factory ItemSummary.fromJson(Map<String, dynamic> json) {
     final brand = (json['brand'] as Map<String, dynamic>? ?? const {});
@@ -829,6 +856,8 @@ class ItemSummary {
     final nutrition =
         (json['nutrition'] as Map<String, dynamic>? ?? const {});
     final dealJson = json['deal'] as Map<String, dynamic>?;
+    final nearestLocationJson =
+        json['nearest_location'] as Map<String, dynamic>?;
 
     return ItemSummary(
       itemId: (json['item_id'] ?? '').toString(),
@@ -859,6 +888,9 @@ class ItemSummary {
       overallRank: (ranks['overall'] as num?)?.toInt() ?? 0,
       brandRank: (ranks['brand'] as num?)?.toInt() ?? 0,
       deal: dealJson != null ? ItemDealBadge.fromJson(dealJson) : null,
+      nearestLocation: nearestLocationJson != null
+          ? ItemNearestLocation.fromJson(nearestLocationJson)
+          : null,
     );
   }
 
@@ -1676,6 +1708,9 @@ class ApiService {
     required int offset,
     String? brandSlug,
     double? maxPrice,
+    double? latitude,
+    double? longitude,
+    int? radiusMeters,
   }) async {
     final expandedFood = await _expandFoodQuery(food);
     final normalizedFood = normalizeSearchText(expandedFood);
@@ -1702,6 +1737,16 @@ class ApiService {
     }
     if (maxPrice != null) {
       params['p_max_price'] = maxPrice;
+    }
+    // Availability filter, not a location-specific price — see the
+    // `get_top_items_location` migration. Only sent when both coordinates
+    // are known; the RPC treats a missing pair as "no location requested".
+    if (latitude != null && longitude != null) {
+      params['p_latitude'] = latitude;
+      params['p_longitude'] = longitude;
+      if (radiusMeters != null) {
+        params['p_radius_m'] = radiusMeters;
+      }
     }
 
     try {

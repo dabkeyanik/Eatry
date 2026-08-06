@@ -34,6 +34,11 @@
         "deal_type": "free_item",
         "requires_app": true,
         "requires_loyalty": true
+      },
+      "nearest_location": {
+        "distance_m": 640,
+        "name": "McDonald's",
+        "address": "5th Ave & Main St"
       }
     },
     {

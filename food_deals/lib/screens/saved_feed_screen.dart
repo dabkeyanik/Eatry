@@ -6,6 +6,8 @@ import '../widgets/controls.dart';
 import '../widgets/responsive.dart';
 import '../widgets/states.dart';
 import 'deal_link_screen.dart';
+import 'login_screen.dart';
+import 'signup_screen.dart';
 
 /// The four things a signed-in user has accumulated.
 ///
@@ -76,10 +78,20 @@ class _SavedFeedScreenState extends State<SavedFeedScreen> {
   List<ClaimedDeal> _claimedDeals = const [];
   List<ArchivedDeal> _archivedDeals = const [];
 
+  /// No session — same check as `MoreHubScreen`'s. A real Supabase access
+  /// token is never an empty string, so `widget.accessToken.isEmpty` is a
+  /// reliable "anonymous" signal without reaching into `Supabase.instance`
+  /// directly (which throws if never initialized, as in a widget test).
+  bool get _isAnonymous => widget.accessToken.isEmpty;
+
   @override
   void initState() {
     super.initState();
-    _load();
+    if (!_isAnonymous) {
+      _load();
+    } else {
+      _isLoading = false;
+    }
   }
 
   @override
@@ -308,9 +320,51 @@ class _SavedFeedScreenState extends State<SavedFeedScreen> {
     }
   }
 
+  void _openSignup() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => SignupScreen(apiService: widget.apiService),
+      ),
+    );
+  }
+
+  void _openLogin() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => LoginScreen(apiService: widget.apiService),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final gutter = pageGutter(MediaQuery.of(context).size.width);
+
+    if (_isAnonymous) {
+      // The four tabs' own empty states ("Tap the bookmark...") would be
+      // actively misleading here — tapping save without a session throws.
+      // One prompt instead of four empty lists that imply saving would work.
+      return Scaffold(
+        backgroundColor: AppColors.lilac,
+        body: SafeArea(
+          child: ListView(
+            padding: EdgeInsets.fromLTRB(
+              gutter,
+              AppSpacing.lg,
+              gutter,
+              AppSpacing.xl,
+            ),
+            children: [
+              _header(),
+              const SizedBox(height: AppSpacing.lg),
+              _SavedSignInPrompt(onSignup: _openSignup, onLogin: _openLogin),
+            ],
+          ),
+        ),
+      );
+    }
 
     return Scaffold(
       backgroundColor: AppColors.lilac,
@@ -669,6 +723,55 @@ class _SavedFeedScreenState extends State<SavedFeedScreen> {
               alignment: Alignment.center,
               child: Icon(_eventIcon(event.eventType), size: 11, color: tint),
             ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SavedSignInPrompt extends StatelessWidget {
+  const _SavedSignInPrompt({required this.onSignup, required this.onLogin});
+
+  final VoidCallback onSignup;
+  final VoidCallback onLogin;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.lg),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: AppRadius.cardBorder,
+        border: Border.all(color: AppColors.hairline),
+        boxShadow: AppShadows.card,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text('Sign in to see your library', style: AppText.subhead),
+          const SizedBox(height: 2),
+          Text(
+            'Saved, claimed and archived deals — and friend activity —'
+            ' need an account to keep.',
+            style: AppText.caption,
+          ),
+          const SizedBox(height: AppSpacing.lg),
+          Row(
+            children: [
+              Expanded(
+                child: PillButton(label: 'Sign up', onPressed: onSignup),
+              ),
+              const SizedBox(width: AppSpacing.md),
+              Expanded(
+                child: PillButton(
+                  label: 'Log in',
+                  variant: PillVariant.secondary,
+                  onPressed: onLogin,
+                ),
+              ),
+            ],
           ),
         ],
       ),

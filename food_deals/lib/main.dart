@@ -66,15 +66,18 @@ Future<void> main() async {
 /// Resolves the initial screen based on session + profile state.
 ///
 /// Priority:
-///   1. No session              → OnboardingScreen
+///   1. No session              → HomeScreen, browsing anonymously (no login
+///      wall — ranking/search is public; only saving/claiming needs a session)
 ///   2. Session + profile       → HomeScreen
 ///   3. Session + no profile    → ProfileSetupScreen (e.g. pre-migration users)
 Future<Widget> _resolveInitialScreen() async {
   try {
     final session = Supabase.instance.client.auth.currentSession;
     if (session == null) {
-      debugPrint('[${_ts()}] [LaunchRouting] no session → OnboardingScreen');
-      return const OnboardingScreen();
+      debugPrint(
+        '[${_ts()}] [LaunchRouting] no session → HomeScreen (anonymous)',
+      );
+      return const HomeScreen(accessToken: null);
     }
 
     debugPrint(

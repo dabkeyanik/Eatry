@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:food_deals/constants.dart';
+import 'package:food_deals/screens/login_screen.dart';
+import 'package:food_deals/screens/signup_screen.dart';
 import 'package:food_deals/services/api_service.dart';
 import 'package:food_deals/theme/tokens.dart';
 import 'package:food_deals/widgets/controls.dart';
@@ -70,10 +72,24 @@ class _MoreHubScreenState extends State<MoreHubScreen> {
   List<Friendship> _friends = const [];
   List<Friendship> _requests = const [];
 
+  /// An anonymous visitor (no session) reaches this screen the same as a
+  /// signed-in one now that the login wall is gone. `HomeScreen` coerces its
+  /// own nullable `accessToken` to `''` for exactly this case (see its doc
+  /// comment) — a real Supabase access token is never an empty string, so
+  /// this is a reliable signal without reaching into `Supabase.instance`
+  /// directly (which throws if never initialized, as in a widget test).
+  bool get _isAnonymous => widget.accessToken.isEmpty;
+
   @override
   void initState() {
     super.initState();
-    _load();
+    if (_isAnonymous) {
+      // Nothing to fetch — profile/friends RPCs already return null/[] with
+      // no session, so skip the round trip and its loading flash entirely.
+      _isLoading = false;
+    } else {
+      _load();
+    }
   }
 
   Future<void> _load() async {
@@ -116,6 +132,24 @@ class _MoreHubScreenState extends State<MoreHubScreen> {
   Future<void> _openAndRefresh(Widget screen) async {
     await Navigator.push(context, MaterialPageRoute(builder: (_) => screen));
     await _load();
+  }
+
+  void _openSignup(BuildContext context) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => SignupScreen(apiService: widget.apiService),
+      ),
+    );
+  }
+
+  void _openLogin(BuildContext context) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => LoginScreen(apiService: widget.apiService),
+      ),
+    );
   }
 
   Future<void> _copyInviteLink() async {
@@ -217,6 +251,34 @@ class _MoreHubScreenState extends State<MoreHubScreen> {
   Widget build(BuildContext context) {
     final gutter = pageGutter(MediaQuery.of(context).size.width);
     final requests = _requests.length;
+
+    if (_isAnonymous) {
+      // No profile, no friends, nothing to log out of — browsing needs no
+      // account, so the whole Account/Friends section becomes one prompt.
+      return Scaffold(
+        backgroundColor: AppColors.lilac,
+        body: SafeArea(
+          child: ListView(
+            padding: EdgeInsets.fromLTRB(
+              gutter,
+              AppSpacing.lg,
+              gutter,
+              AppSpacing.xl,
+            ),
+            children: [
+              Text('⚙️ YOUR ACCOUNT', style: AppText.micro),
+              const SizedBox(height: 2),
+              Text('More', style: AppText.heading),
+              const SizedBox(height: AppSpacing.lg),
+              _SignInPromptCard(
+                onSignup: () => _openSignup(context),
+                onLogin: () => _openLogin(context),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
 
     return Scaffold(
       backgroundColor: AppColors.lilac,
@@ -1090,6 +1152,54 @@ class _ProfileCard extends StatelessWidget {
                       ),
                     ],
                   ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SignInPromptCard extends StatelessWidget {
+  const _SignInPromptCard({required this.onSignup, required this.onLogin});
+
+  final VoidCallback onSignup;
+  final VoidCallback onLogin;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.lg),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: AppRadius.cardBorder,
+        border: Border.all(color: AppColors.hairline),
+        boxShadow: AppShadows.card,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text('Browsing without an account', style: AppText.subhead),
+          const SizedBox(height: 2),
+          Text(
+            'Sign in to save deals, track brands, and add friends.',
+            style: AppText.caption,
+          ),
+          const SizedBox(height: AppSpacing.lg),
+          Row(
+            children: [
+              Expanded(
+                child: PillButton(label: 'Sign up', onPressed: onSignup),
+              ),
+              const SizedBox(width: AppSpacing.md),
+              Expanded(
+                child: PillButton(
+                  label: 'Log in',
+                  variant: PillVariant.secondary,
+                  onPressed: onLogin,
+                ),
+              ),
+            ],
           ),
         ],
       ),

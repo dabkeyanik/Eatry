@@ -4,7 +4,6 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../constants.dart';
 import '../services/api_service.dart';
 import 'deal_detail_screen.dart';
-import 'onboarding_screen.dart';
 
 /// Resolves `/deals/<id>` — a deal arrived at from a shared link rather than by
 /// tapping a card — into the normal detail screen.
@@ -47,16 +46,14 @@ class _DealLinkScreenState extends State<DealLinkScreen> {
     });
 
     try {
+      // `get_deal_detail` is granted to `anon` — a signed-out visitor gets the
+      // real deal, same as a signed-in one. The empty-string fallback is inert
+      // for this read (see HomeScreen.accessToken's doc comment); only
+      // save/claim actions on the resulting DealDetailScreen require a real
+      // session, and those already throw client-side if attempted anonymously.
       final session = Supabase.instance.client.auth.currentSession;
-      if (session == null) {
-        // Signed-out visitor: fall through to onboarding rather than erroring.
-        if (!mounted) return;
-        setState(() => _loading = false);
-        return;
-      }
-
       final detail = await _apiService.getDealDetail(
-        accessToken: session.accessToken,
+        accessToken: session?.accessToken ?? '',
         dealId: widget.dealId,
         metric: _metric,
       );
@@ -64,7 +61,7 @@ class _DealLinkScreenState extends State<DealLinkScreen> {
       if (!mounted) return;
       setState(() {
         _deal = DealSummary.fromDetail(detail);
-        _accessToken = session.accessToken;
+        _accessToken = session?.accessToken ?? '';
         _loading = false;
       });
     } catch (e) {
@@ -126,7 +123,11 @@ class _DealLinkScreenState extends State<DealLinkScreen> {
       );
     }
 
-    // No session — the link is valid, the visitor just needs an account first.
-    return const OnboardingScreen();
+    // Unreachable in practice: `_load` always sets `_deal` or `_error` before
+    // `_loading` goes false. Kept as a safe fallback for the analyzer's sake.
+    return Scaffold(
+      backgroundColor: white,
+      appBar: AppBar(backgroundColor: white, elevation: 0),
+    );
   }
 }

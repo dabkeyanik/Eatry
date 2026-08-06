@@ -116,6 +116,9 @@ class FakeApiService extends ApiService {
     required int offset,
     String? brandSlug,
     double? maxPrice,
+    double? latitude,
+    double? longitude,
+    int? radiusMeters,
   }) async {
     if (failTopItems) {
       throw Exception('Items unavailable');

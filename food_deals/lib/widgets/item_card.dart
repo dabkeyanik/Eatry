@@ -27,7 +27,7 @@ class ItemCard extends StatelessWidget {
   final RankMode mode;
   final VoidCallback? onTap;
 
-  /// Drops the deal chip and macro chips, for the map's bottom sheet.
+  /// Drops the deal chip and macro chips, for a denser list.
   final bool compact;
 
   @override
@@ -109,10 +109,39 @@ class ItemCard extends StatelessWidget {
         ),
         const SizedBox(height: 6),
         _priceRow(),
+        if (item.nearestLocation != null) ...[
+          const SizedBox(height: 4),
+          _distanceRow(item.nearestLocation!),
+        ],
         if (!compact && (item.proteinG != null || item.calories != null)) ...[
           const SizedBox(height: 6),
           _macroChips(),
         ],
+      ],
+    );
+  }
+
+  /// Availability, not a checked-nearby price — see
+  /// [ItemNearestLocation]'s doc comment. Every price on this card is still
+  /// the same national-average estimate whether or not this row is showing.
+  Widget _distanceRow(ItemNearestLocation location) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const Icon(
+          Icons.location_on_outlined,
+          size: 12,
+          color: AppColors.inkTertiary,
+        ),
+        const SizedBox(width: 4),
+        Flexible(
+          child: Text(
+            '${location.label} · ${location.name}',
+            style: AppText.caption.copyWith(color: AppColors.inkTertiary),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
       ],
     );
   }

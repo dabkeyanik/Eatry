@@ -47,6 +47,12 @@ void main() {
       // The ranking is the point of the screen, so the list leads with it.
       expect(find.byType(ItemCard), findsWidgets);
       expect(find.text('#1'), findsOneWidget);
+
+      // The Search and Map tabs merged into one location-aware screen — the
+      // fixture's #1 item carries a `nearest_location`, so its card shows a
+      // distance line even with `enableLocationLookup: false` (the fake
+      // service doesn't need a real fetch to attach fixture data).
+      expect(find.textContaining('m away'), findsOneWidget);
     });
 
     testWidgets('changing ranking mode re-labels the result count', (
@@ -104,7 +110,9 @@ void main() {
       );
     });
 
-    testWidgets('bottom navigation switches tabs', (tester) async {
+    testWidgets('bottom navigation switches tabs, and Map is gone', (
+      tester,
+    ) async {
       await _pumpHome(
         tester,
         HomeScreen(
@@ -114,6 +122,10 @@ void main() {
           enableMap: false,
         ),
       );
+
+      // The Search and Map tabs merged into one location-aware screen —
+      // there is no separate Map destination to navigate to any more.
+      expect(find.text('Map'), findsNothing);
 
       await tester.tap(find.text('More'));
       await tester.pumpAndSettle();
@@ -125,9 +137,7 @@ void main() {
       expect(find.text('Log Out'), findsOneWidget);
     });
 
-    testWidgets('ranking mode stays in sync with map sheet sort labels', (
-      tester,
-    ) async {
+    testWidgets('ranking mode selector offers every mode', (tester) async {
       await _pumpHome(
         tester,
         HomeScreen(
@@ -144,6 +154,30 @@ void main() {
         find.text(RankMode.proteinPerDollar.label),
         findsAtLeastNWidgets(1),
       );
+    });
+
+    testWidgets('signed out, More offers sign up/log in instead of a profile', (
+      tester,
+    ) async {
+      await _pumpHome(
+        tester,
+        HomeScreen(
+          // Mirrors main.dart's `_resolveInitialScreen` for an anonymous
+          // visitor: no session, so `accessToken` is null.
+          accessToken: null,
+          apiService: FakeApiService(),
+          enableLocationLookup: false,
+          enableMap: false,
+        ),
+      );
+
+      await tester.tap(find.text('More'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Sign up'), findsOneWidget);
+      expect(find.text('Log in'), findsOneWidget);
+      expect(find.text('Aadit'), findsNothing);
+      expect(find.text('Log Out'), findsNothing);
     });
   });
 }
