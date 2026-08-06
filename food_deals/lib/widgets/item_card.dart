@@ -201,11 +201,21 @@ class ItemCard extends StatelessWidget {
     final calories = item.calories;
 
     return Wrap(
+      crossAxisAlignment: WrapCrossAlignment.center,
       spacing: AppSpacing.sm,
       runSpacing: 4,
       children: [
         if (protein != null) _macroChip('${protein.round()}g protein'),
         if (calories != null) _macroChip('${calories.round()} kcal'),
+        // Third-party-sourced, not the chain's own disclosure — see
+        // ApiService's `nutritionIsEstimated` doc comment. Same treatment
+        // `item.priceIsEstimated` already gets next to the price: labeled,
+        // not hidden.
+        if (item.nutritionIsEstimated)
+          Text(
+            'nutrition estimated',
+            style: AppText.caption.copyWith(color: AppColors.inkFaint),
+          ),
       ],
     );
   }

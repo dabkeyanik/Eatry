@@ -34,15 +34,10 @@ from dotenv import load_dotenv
 
 from .. import verification
 from ..verification import Report
-from .base import PER_SERVING, NutritionFact
+from .base import CONFIRMED, PER_SERVING, NutritionFact
 from .linker import Link, LinkResult, link_facts
 
 load_dotenv(Path(__file__).resolve().parents[3] / "backend" / ".env", override=False)
-
-#: Written to `nutrition_confidence`. The chain publishing its own number
-#: under an FDA labelling requirement is as confirmed as this gets, and it is
-#: what stops the USDA path overwriting these rows later.
-CONFIRMED = "confirmed"
 
 
 @dataclass
@@ -272,7 +267,9 @@ def count_stale_per_100g(cur, brand_slug: str) -> int:
     return cur.fetchone()["n"]
 
 
-def write_links(cur, links: Sequence[Link], source_name: str) -> int:
+def write_links(
+    cur, links: Sequence[Link], source_name: str, confidence: str = CONFIRMED
+) -> int:
     for link in links:
         fact: NutritionFact = link.fact
         cur.execute(
@@ -287,7 +284,7 @@ def write_links(cur, links: Sequence[Link], source_name: str) -> int:
                 fact.protein_g,
                 fact.carbs_g,
                 fact.fat_g,
-                CONFIRMED,
+                confidence,
                 psycopg2.extras.Json(
                     {
                         "basis": fact.basis,
@@ -308,8 +305,14 @@ def apply_facts(
     facts: Sequence[NutritionFact],
     apply: bool = False,
     conn=None,
+    confidence: str = CONFIRMED,
 ) -> WriteReport:
-    """Link, verify and (optionally) write one chain's published nutrition."""
+    """Link, verify and (optionally) write one chain's published nutrition.
+
+    `confidence` is written to every row this call writes — CONFIRMED for a
+    chain's own disclosure, ESTIMATED for a source that isn't (see
+    `base.py`). Defaults to CONFIRMED so every existing caller is unchanged.
+    """
     report = WriteReport(brand_slug=brand_slug, fetched=len(facts))
     owned = conn is None
     conn = conn or connect()
@@ -333,7 +336,7 @@ def apply_facts(
 
         if apply:
             with conn.cursor() as cur:
-                report.written = write_links(cur, safe, source_name)
+                report.written = write_links(cur, safe, source_name, confidence)
                 cur.execute(_QUARANTINE_STALE_SQL, (brand_slug,))
                 report.stale_per_100g = cur.rowcount
             conn.commit()

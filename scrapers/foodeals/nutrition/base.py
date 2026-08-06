@@ -35,6 +35,20 @@ from typing import Iterator
 PER_SERVING = "per_serving"
 PER_100G = "per_100g"
 
+#: Written to `menu_item_nutrition.nutrition_confidence`.
+#:
+#: CONFIRMED is the chain publishing its own number under an FDA labelling
+#: requirement — every source in this package except `wendys.py` is this
+#: tier, and it is what stops the USDA path overwriting these rows later.
+#:
+#: ESTIMATED is for a source that is not the chain's own disclosure — a
+#: third-party compilation, used only when no chain-published route exists.
+#: `get_top_items` admits both tiers so the item still ranks, but the JSON
+#: it returns carries the real tier through so the app can label it rather
+#: than presenting it as equally authoritative.
+CONFIRMED = "confirmed"
+ESTIMATED = "estimated"
+
 
 @dataclass(frozen=True)
 class NutritionFact:
@@ -111,6 +125,11 @@ class ChainNutritionSource(ABC):
 
     chain_slug: str = ""
     chain_name: str = ""
+
+    #: Written to every fact this source produces. Override to ESTIMATED on
+    #: a source that is not the chain's own disclosure — see the constants'
+    #: doc comment above.
+    confidence: str = CONFIRMED
 
     user_agent = (
         "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "

@@ -198,6 +198,7 @@ def run_nutrition_cmd(args: argparse.Namespace) -> int:
     """
     from .db_writer import _slugify
     from .nutrition import NUTRITION_SOURCES
+    from .nutrition.base import CONFIRMED
     from .nutrition.writer import apply_facts
     from .run_tracking import record_standalone_run
 
@@ -221,11 +222,13 @@ def run_nutrition_cmd(args: argparse.Namespace) -> int:
         for message in fetched.errors[:5]:
             print(f"    {message}")
 
+        label = "published" if source.confidence == CONFIRMED else "third-party estimate"
         report = apply_facts(
             brand_slug=brand_slug,
-            source_name=f"{source.chain_name} (published)",
+            source_name=f"{source.chain_name} ({label})",
             facts=fetched.facts,
             apply=args.apply,
+            confidence=source.confidence,
         )
         print(f"\n{report.summary()}")
         if report.link_result:

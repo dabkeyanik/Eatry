@@ -339,7 +339,10 @@ CREATE TABLE IF NOT EXISTS menu_item_nutrition (
     created_at              TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at              TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     CHECK (serving_basis IN ('per_item', 'per_serving', 'per_100g', 'unknown')),
-    CHECK (nutrition_confidence IN ('low', 'medium', 'high', 'confirmed'))
+    -- 'estimated' is a third-party-sourced figure (not the chain's own
+    -- disclosure) — see scrapers/foodeals/nutrition/base.py and wendys.py.
+    -- get_top_items admits it alongside 'confirmed', labeled on the card.
+    CHECK (nutrition_confidence IN ('low', 'medium', 'high', 'confirmed', 'estimated'))
 );
 
 CREATE TABLE IF NOT EXISTS menu_item_price_observations (

@@ -813,6 +813,7 @@ class ItemSummary {
     required this.servingSizeG,
     required this.nutritionSourceName,
     required this.nutritionSourceUrl,
+    required this.nutritionIsEstimated,
     required this.nutritionLastVerifiedAt,
     required this.proteinPerDollar,
     required this.proteinPerCalorie,
@@ -840,6 +841,7 @@ class ItemSummary {
   final double? servingSizeG;
   final String? nutritionSourceName;
   final String? nutritionSourceUrl;
+  final bool nutritionIsEstimated;
   final DateTime? nutritionLastVerifiedAt;
   final double? proteinPerDollar;
   final double? proteinPerCalorie;
@@ -879,6 +881,11 @@ class ItemSummary {
       servingSizeG: (json['serving_size_g'] as num?)?.toDouble(),
       nutritionSourceName: (nutrition['source_name'] as String?)?.trim(),
       nutritionSourceUrl: (nutrition['source_url'] as String?)?.trim(),
+      // Anything that isn't the chain's own disclosure — 'estimated' from
+      // wendys.py today, and defensively true for any future non-'confirmed'
+      // value too, so a labeling gap never reads as chain-published by
+      // default.
+      nutritionIsEstimated: nutrition['confidence'] != 'confirmed',
       nutritionLastVerifiedAt: DateTime.tryParse(
         (nutrition['last_verified_at'] ?? '').toString(),
       ),
