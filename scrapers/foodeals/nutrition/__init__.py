@@ -7,6 +7,7 @@ from .base import (
     NutritionFact,
     NutritionFetchResult,
 )
+from .burger_king import BurgerKingNutritionSource
 from .jack_in_the_box import JackInTheBoxNutritionSource
 from .linker import LinkResult, link_facts, token_set
 from .mcdonalds import McDonaldsNutritionSource
@@ -18,6 +19,7 @@ NUTRITION_SOURCES: dict[str, type[ChainNutritionSource]] = {
     TacoBellNutritionSource.chain_slug: TacoBellNutritionSource,
     JackInTheBoxNutritionSource.chain_slug: JackInTheBoxNutritionSource,
     WendysNutritionSource.chain_slug: WendysNutritionSource,
+    BurgerKingNutritionSource.chain_slug: BurgerKingNutritionSource,
 }
 
 __all__ = [
@@ -27,6 +29,7 @@ __all__ = [
     "LinkResult",
     "NutritionFact",
     "NutritionFetchResult",
+    "BurgerKingNutritionSource",
     "JackInTheBoxNutritionSource",
     "McDonaldsNutritionSource",
     "TacoBellNutritionSource",
