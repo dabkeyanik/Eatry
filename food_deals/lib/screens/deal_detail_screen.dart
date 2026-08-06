@@ -4,7 +4,6 @@ import 'package:food_deals/models/rank_mode.dart';
 import 'package:food_deals/routing.dart';
 import 'package:food_deals/services/api_service.dart';
 import 'package:food_deals/services/delivery_app_linker.dart';
-import 'package:food_deals/theme/lean_score.dart';
 import 'package:food_deals/theme/tokens.dart';
 import 'package:food_deals/widgets/controls.dart';
 import 'package:food_deals/widgets/deal_card.dart';
@@ -725,11 +724,7 @@ class _DealDetailScreenState extends State<DealDetailScreen> {
         (regularPrice != null ? regularPrice - effectivePrice : null) ??
         widget.deal.savings;
 
-    final score = leanScore(
-      topOption?.proteinPerCalorie ?? widget.deal.proteinPerCalorie,
-    );
-
-    // What the deal is, and what it scored.
+    // What the deal is, and its numbers.
     final facts = <Widget>[
       _priceHeroCard(
         detail: detail,
@@ -739,10 +734,6 @@ class _DealDetailScreenState extends State<DealDetailScreen> {
       ),
       const SizedBox(height: AppSpacing.md),
       _statRow(topOption),
-      if (score != null) ...[
-        const SizedBox(height: AppSpacing.md),
-        LeanScoreBar(score: score),
-      ],
       if (topOption?.discountedItem != null) ...[
         const SizedBox(height: AppSpacing.md),
         _discountedItemCard(topOption!),
@@ -1020,8 +1011,17 @@ class _DealDetailScreenState extends State<DealDetailScreen> {
     final protein = option?.proteinG ?? widget.deal.proteinG;
     final calories = option?.calories ?? widget.deal.calories;
     final perDollar = option?.proteinPerDollar ?? widget.deal.proteinPerDollar;
+    final proteinPerCalorie =
+        option?.proteinPerCalorie ?? widget.deal.proteinPerCalorie;
+    // Calories needed for 1 g of protein — the reciprocal of
+    // protein-per-calorie. Lower is leaner. Matches `RankMode.leanProtein`'s
+    // own formula so this card and the ranked list read the same number.
+    final caloriesPerGramProtein =
+        (proteinPerCalorie != null && proteinPerCalorie > 0)
+        ? 1 / proteinPerCalorie
+        : null;
 
-    // IntrinsicHeight so the three blocks match height even when one label
+    // IntrinsicHeight so the four blocks match height even when one label
     // wraps. `stretch` alone would ask for infinite height inside the ListView.
     return IntrinsicHeight(
       child: Row(
@@ -1045,6 +1045,15 @@ class _DealDetailScreenState extends State<DealDetailScreen> {
             label: r'Protein/$',
             value: perDollar == null ? '—' : perDollar.toStringAsFixed(1),
             unit: r'g/$',
+          ),
+          const SizedBox(width: AppSpacing.md),
+          StatBlock(
+            label: 'Lean Protein',
+            value: caloriesPerGramProtein == null
+                ? '—'
+                : caloriesPerGramProtein.toStringAsFixed(1),
+            unit: 'cal/g',
+            color: AppColors.blue,
           ),
         ],
       ),

@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../theme/lean_score.dart';
 import '../theme/tokens.dart';
 
 /// A labelled figure on a tinted block — protein, calories, protein-per-dollar
@@ -55,63 +54,6 @@ class StatBlock extends StatelessWidget {
             ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-/// The 0–100 lean score with a peach→coral progress track.
-///
-/// The score is derived, not stored — see [leanScore] for the scale and why it
-/// is fixed rather than relative to the current list.
-class LeanScoreBar extends StatelessWidget {
-  const LeanScoreBar({required this.score, super.key});
-
-  /// 0–100.
-  final int score;
-
-  @override
-  Widget build(BuildContext context) {
-    final clamped = score.clamp(0, 100);
-
-    return Container(
-      padding: const EdgeInsets.all(AppSpacing.lg),
-      decoration: const BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: AppRadius.blockBorder,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text('LEAN SCORE', style: AppText.micro),
-              Text('$clamped/100', style: AppText.metric(18, weight: 700)),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          ClipRRect(
-            borderRadius: AppRadius.pill,
-            child: Stack(
-              children: [
-                Container(height: 8, color: AppColors.chip),
-                LayoutBuilder(
-                  builder: (context, constraints) => Container(
-                    height: 8,
-                    width: constraints.maxWidth * (clamped / 100),
-                    decoration: const BoxDecoration(
-                      gradient: LinearGradient(
-                        colors: [AppColors.peach, AppColors.coral],
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
       ),
     );
   }

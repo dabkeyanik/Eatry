@@ -68,9 +68,10 @@ void main() {
       expect(find.text('16'), findsOneWidget);
       expect(find.text('330'), findsOneWidget);
 
-      // 0.048 g/kcal on the fixed lean scale.
-      expect(find.text('LEAN SCORE'), findsOneWidget);
-      expect(find.text('35/100'), findsOneWidget);
+      // 0.048 g/kcal protein-per-calorie inverts to 1/0.048 ≈ 20.8 calories
+      // needed per gram of protein — lower is leaner.
+      expect(find.text('LEAN PROTEIN'), findsOneWidget);
+      expect(find.text('20.8'), findsOneWidget);
 
       // The item this deal discounts, and what the deal does to its metric
       // (Phase 2.5): 4.9 g/$ on its own vs 16.0 g/$ with the deal applied.
