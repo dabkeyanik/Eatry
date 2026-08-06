@@ -12,6 +12,7 @@ from .dominos import DominosNutritionSource
 from .jack_in_the_box import JackInTheBoxNutritionSource
 from .linker import LinkResult, link_facts, token_set
 from .mcdonalds import McDonaldsNutritionSource
+from .raising_canes import RaisingCanesNutritionSource
 from .taco_bell import TacoBellNutritionSource
 from .whataburger import WhataburgerNutritionSource
 from .wendys import WendysNutritionSource
@@ -24,6 +25,7 @@ NUTRITION_SOURCES: dict[str, type[ChainNutritionSource]] = {
     BurgerKingNutritionSource.chain_slug: BurgerKingNutritionSource,
     WhataburgerNutritionSource.chain_slug: WhataburgerNutritionSource,
     DominosNutritionSource.chain_slug: DominosNutritionSource,
+    RaisingCanesNutritionSource.chain_slug: RaisingCanesNutritionSource,
 }
 
 __all__ = [
@@ -37,6 +39,7 @@ __all__ = [
     "DominosNutritionSource",
     "JackInTheBoxNutritionSource",
     "McDonaldsNutritionSource",
+    "RaisingCanesNutritionSource",
     "TacoBellNutritionSource",
     "WhataburgerNutritionSource",
     "WendysNutritionSource",
