@@ -250,9 +250,10 @@ confirmed to have no such route before falling back to the aggregator.
   of the same Search-tab hero card, toggled via a `ChipTabs` row in
   `home_screen.dart`'s `_buildSearchHomePage` — not a new tab, deliberately,
   since the roadmap already consolidated away from a second tab once (the
-  old Map tab). Every input is optional: a budget (blank = no price
-  ceiling), a `BasketGoal` (`protein` or `calories` — which per-dollar
-  metric the solver maximizes, fetched from `get_top_items` with a matching
+  old Map tab). Budget is required (the whole point is fitting a spend);
+  everything else has a safe default and is optional: a `BasketGoal`
+  (`protein` or `calories` — which per-dollar metric the solver maximizes,
+  fetched from `get_top_items` with a matching
   `p_metric` so the candidate pool is actually sorted right for the goal,
   not just re-sorted client-side from the wrong top-N), and a filter sheet
   (`_openBasketFilterSheet`, a parallel copy of Browse's `_openFilterSheet`

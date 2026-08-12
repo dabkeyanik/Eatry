@@ -106,9 +106,8 @@ class _HomeScreenState extends State<HomeScreen> {
   // Basket builder: a second mode for the Search tab's hero card, alongside
   // the default ranked-browse view — not a separate tab (the roadmap already
   // consolidated away from a second tab once; see the old Map tab's removal).
-  // Every input here is optional — a blank budget means "no price ceiling,"
-  // matching `buildBasket`'s own null-budget handling — so "Build my basket"
-  // is never blocked on filling out a form.
+  // Budget is required — see `_buildBasketFromBudget` — but the goal and
+  // filters below all have safe defaults.
   bool _basketMode = false;
   final _budgetController = TextEditingController();
   BasketGoal _basketGoal = BasketGoal.protein;
@@ -291,33 +290,27 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
-  /// Fetches a fresh protein-per-dollar-ranked pool — independent of
-  /// whatever [_metric] Browse mode is currently sorting by — and greedily
-  /// assembles it into a basket that fits [_budgetController]'s value. See
-  /// `basket_builder.dart` for why the pick is greedy, not an exact
-  /// knapsack, and why it never repeats an item.
   int get _basketActiveFilterCount =>
       (_basketMaxItemPrice != null ? 1 : 0) +
       (_basketDealsOnlyFilter ? 1 : 0) +
       (_basketBrandFilter.isNotEmpty ? 1 : 0);
 
-  /// Budget is the only field with a validation failure mode — a blank box
-  /// means "no ceiling," not an error, matching `buildBasket`'s own
-  /// null-budget handling. Everything else here (goal, max item price,
-  /// deals-only, brands) already has a safe default, so there's nothing
-  /// else to reject before fetching.
+  /// Fetches a pool ranked by whichever metric [_basketGoal] maximizes —
+  /// independent of whatever [_metric] Browse mode is currently sorting by
+  /// — narrows it by the basket filter sheet's brand/deals-only choices,
+  /// then greedily assembles it into a basket that fits
+  /// [_budgetController]'s value. See `basket_builder.dart` for why the
+  /// pick is greedy, not an exact knapsack, and why it never repeats an
+  /// item. Budget is required — everything else here already has a safe
+  /// default, so it's the only field with a validation failure mode.
   Future<void> _buildBasketFromBudget() async {
-    final budgetText = _budgetController.text.trim();
-    double? budget;
-    if (budgetText.isNotEmpty) {
-      budget = double.tryParse(budgetText);
-      if (budget == null || budget <= 0) {
-        setState(() {
-          _basketError = 'Enter a budget greater than \$0, or leave it blank.';
-          _basket = null;
-        });
-        return;
-      }
+    final budget = double.tryParse(_budgetController.text.trim());
+    if (budget == null || budget <= 0) {
+      setState(() {
+        _basketError = 'Enter a budget greater than \$0.';
+        _basket = null;
+      });
+      return;
     }
 
     setState(() {
@@ -924,7 +917,7 @@ class _HomeScreenState extends State<HomeScreen> {
         mainAxisSize: MainAxisSize.min,
         children: [
           Text(
-            'BUDGET (OPTIONAL)',
+            'BUDGET',
             style: AppText.micro.copyWith(
               color: Colors.white.withValues(alpha: 0.7),
             ),
@@ -964,7 +957,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       enabledBorder: InputBorder.none,
                       focusedBorder: InputBorder.none,
                       contentPadding: const EdgeInsets.symmetric(vertical: 14),
-                      hintText: 'No limit if left blank',
+                      hintText: 'e.g. 12',
                       hintStyle: AppText.body.copyWith(
                         color: Colors.white.withValues(alpha: 0.65),
                       ),
@@ -1150,10 +1143,10 @@ class _HomeScreenState extends State<HomeScreen> {
           padding: const EdgeInsets.only(top: AppSpacing.xl),
           child: EmptyState(
             emoji: '🧺',
-            title: basket == null ? 'Ready when you are' : 'No basket yet',
+            title: basket == null ? 'Set a budget above' : 'No basket yet',
             subtitle: _basketError ??
-                "Set a budget, a goal, or filters above — then tap Build "
-                    "my basket, or just tap it as-is for your best picks.",
+                "We'll put together the combination of items that gets "
+                    'you the most out of it.',
           ),
         ),
       ];

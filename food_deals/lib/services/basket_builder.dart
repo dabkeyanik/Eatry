@@ -50,8 +50,7 @@ double? _perDollarValue(ItemSummary item, BasketGoal goal) => switch (goal) {
 
 /// Picks up to [maxItems] distinct items from [candidates] that fit within
 /// [budget], greedily maximizing total protein or total calories (see
-/// [goal]). A null [budget] means no price ceiling at all — [maxItems]
-/// alone bounds the result.
+/// [goal]).
 ///
 /// Greedy, not an exact knapsack: sorted by the goal's per-dollar metric
 /// descending, each item is taken if it still fits in what's left of the
@@ -66,16 +65,16 @@ double? _perDollarValue(ItemSummary item, BasketGoal goal) => switch (goal) {
 /// into "buy N of the single cheapest item," which is a solver artifact,
 /// not a real order. Distinct items produces a basket that reads as one.
 ///
-/// Candidates missing `proteinG`, priced at 0 or below, or (when a budget
-/// is given) priced above it on their own are excluded rather than guessed
-/// around. Every candidate still needs a protein figure even when maximizing
-/// calories — this app never ranks anything without one — but calories is
-/// only required to be present when it's the goal being maximized, since
+/// Candidates missing `proteinG`, priced at 0 or below, or priced above
+/// [budget] on their own are excluded rather than guessed around. Every
+/// candidate still needs a protein figure even when maximizing calories —
+/// this app never ranks anything without one — but calories is only
+/// required to be present when it's the goal being maximized, since
 /// `get_top_items` already guarantees both are non-null on anything it
 /// returns; the check here is defensive, not load-bearing.
 BasketResult buildBasket(
   List<ItemSummary> candidates, {
-  double? budget,
+  required double budget,
   BasketGoal goal = BasketGoal.protein,
   int maxItems = 4,
 }) {
@@ -86,7 +85,7 @@ BasketResult buildBasket(
                 item.proteinG != null &&
                 item.proteinG! > 0 &&
                 item.price > 0 &&
-                (budget == null || item.price <= budget) &&
+                item.price <= budget &&
                 (goal != BasketGoal.calories || item.calories != null),
           )
           .toList()
@@ -103,13 +102,11 @@ BasketResult buildBasket(
     if (picked.length >= maxItems) {
       break;
     }
-    if (remaining != null && item.price > remaining) {
+    if (item.price > remaining) {
       continue;
     }
     picked.add(item);
-    if (remaining != null) {
-      remaining -= item.price;
-    }
+    remaining -= item.price;
   }
 
   return BasketResult(items: picked);

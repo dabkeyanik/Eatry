@@ -186,7 +186,7 @@ void main() {
       expect(find.text('Sausage Croissant'), findsNothing);
     });
 
-    testWidgets('leaving the budget blank still builds a basket', (
+    testWidgets('leaving the budget blank shows a validation error', (
       tester,
     ) async {
       await _pumpHome(
@@ -202,15 +202,13 @@ void main() {
       await tester.tap(find.text('Build a Basket'));
       await tester.pumpAndSettle();
 
-      // No budget entered — only maxItems (4) bounds it, and the fixture
-      // pool has 3 items, so all 3 fit.
+      // No budget entered — budget is required, so this should reject
+      // rather than fetch anything.
       await tester.tap(find.text('Build my basket'));
       await tester.pumpAndSettle();
 
-      expect(find.textContaining('3 items'), findsOneWidget);
-      expect(find.text('McDouble'), findsOneWidget);
-      expect(find.text('Bean Burrito'), findsOneWidget);
-      expect(find.text('Sausage Croissant'), findsOneWidget);
+      expect(find.textContaining('Enter a budget'), findsOneWidget);
+      expect(find.text('McDouble'), findsNothing);
     });
 
     testWidgets('switching to the Calories goal changes the basket headline', (
@@ -232,6 +230,9 @@ void main() {
       await tester.tap(find.text('Calories'));
       await tester.pumpAndSettle();
 
+      // High enough to fit all three fixture items regardless of goal — this
+      // test is only about which headline metric is shown, not membership.
+      await tester.enterText(find.byType(TextField), '10');
       await tester.tap(find.text('Build my basket'));
       await tester.pumpAndSettle();
 
@@ -268,6 +269,7 @@ void main() {
       await tester.tap(find.text('Done'));
       await tester.pumpAndSettle();
 
+      await tester.enterText(find.byType(TextField), '10');
       await tester.tap(find.text('Build my basket'));
       await tester.pumpAndSettle();
 

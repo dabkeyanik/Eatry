@@ -132,18 +132,6 @@ void main() {
     expect(caloriesBasket.items.map((i) => i.title), ['Fries']);
   });
 
-  test('a null budget means no price ceiling, only maxItems bounds it', () {
-    final candidates = List.generate(
-      6,
-      (i) => _testItem(title: 'Item $i', price: 50, proteinG: 10 - i.toDouble()),
-    );
-
-    final basket = buildBasket(candidates, maxItems: 2);
-
-    expect(basket.items, hasLength(2));
-    expect(basket.items.map((i) => i.title), ['Item 0', 'Item 1']);
-  });
-
   test('BasketResult totals sum price, protein, and calories across picks', () {
     final result = BasketResult(
       items: [
