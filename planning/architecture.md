@@ -224,26 +224,31 @@ Unlike the nutrition pipeline (added incrementally, brand by brand, this
 session), the deals pipeline already existed in full before any of this —
 scrapers, a real evaluation engine, and a daily cron
 (`.github/workflows/scrape-deals.yml`, `17 9 * * *`). It just produces very
-little: as of 2026-08-12 (after the `review_state` gate and the JitB
-extraction below), live DB has 31 `deals` rows (26 active), 26
-`deal_evaluated_options`, and only **2 of the ~199 items that pass
-`get_top_items`' ranking gate carry an active, approved deal**. That's the
-actual bottleneck — not missing UI, not missing logic for most deal shapes.
+little: as of 2026-08-12 (after the `review_state` gate, the JitB
+extraction, and Taco Bell below), live DB has 36 `deals` rows (31 active),
+29 `deal_evaluated_options`, and still only **2 of the ~199 items that pass
+`get_top_items`' ranking gate carry an active, approved deal** — Taco
+Bell's 3 new evaluated options are correct but left `'pending'`, so they
+don't move this number yet. That's the actual bottleneck — not missing UI,
+not missing logic for most deal shapes.
 
 - **`parser/foodeals_parser/`** turns one chain's raw deal page into
-  `DealRecord`s. Two tiers: 5 chains (McDonald's, Burger King, Wendy's,
+  `DealRecord`s. Three tiers: 5 chains (McDonald's, Burger King, Wendy's,
   Sonic, Jack in the Box) have bespoke per-chain regex/JSON-LD parsers that
-  extract structured `deal_items` (name, `item_role`, quantity); the other 3
+  extract structured `deal_items` (name, `item_role`, quantity); Taco Bell
+  (added 2026-08-12, see below) is the same bespoke-parser tier but reads a
+  third-party fallback page instead of an official one; the remaining 3
   (Carl's Jr., Hardee's, Whataburger) use `GenericKeywordParser`, which only
   pulls a title/price string with no structure — `deal_type` stays `"other"`
   for anything it finds.
 - **`scrapers/foodeals/scrapers/franchises/`** — one `BaseFranchiseScraper`
-  subclass per chain (8 total, `registry.py`), each a plain `requests.get`
-  against the chain's own official deals/rewards page. `fetch_source`
+  subclass per chain (9 total, `registry.py`), each a plain `requests.get`
+  against a deals/rewards page (the chain's own official one for 8 of the 9;
+  Taco Bell's own page has no real content, see below). `fetch_source`
   retries up to 3 times (3s/6s backoff) on `Timeout`/`ConnectionError` only
   — added 2026-08-12 after McDonald's daily scrape failed 2026-08-11 and
   2026-08-12 on a bare `ReadTimeout` with zero retry logic. That fix is
-  real and applies to all 8 chains, but it did not restore McDonald's: a
+  real and applies to every chain, but it did not restore McDonald's: a
   direct `curl`/`requests` probe shows the TLS connection opening in
   ~0.1s and then zero bytes ever arriving even at 45s — the signature of
   bot-mitigation silently stalling the connection, not a slow response or a
@@ -257,7 +262,7 @@ actual bottleneck — not missing UI, not missing logic for most deal shapes.
   "options" (an option = one legal way to take the deal, e.g. one
   eligible/discounted item pairing), and every option's combined
   price/calories/protein is computed by the shared `_finalize_option`.
-  Only 6 of 8 scraped chains have an engine at all (Carl's Jr./Hardee's
+  Only 7 of 9 scraped chains have an engine at all (Carl's Jr./Hardee's
   don't — moot, see below). Deal types with real handlers: `free_item`,
   `bundle_price`, `bogo`, `add_on_price`, `fixed_price`, `fixed_off`, plus a
   basket-optimization fallback for basket-level "$X off $Y+ purchase" deals
@@ -372,6 +377,279 @@ actual bottleneck — not missing UI, not missing logic for most deal shapes.
   docstring, same discipline as the nutrition pipeline's exclusions —
   don't re-attempt a bespoke parser for these three without first finding a
   different, actually-scrapeable source.
+- **Taco Bell added 2026-08-12 — 9th deal-scraper chain, first added since
+  the original 8.** Every brand already covered by the nutrition pipeline
+  but missing from `registry.py` (Taco Bell, Domino's, Raising Cane's,
+  Popeyes, Chick-fil-A, Panera Bread) was checked for a scrapeable deals
+  source. Taco Bell was the only clean win:
+  - `tacobell.com/offers-and-deals` — same dead end as CKE: static HTML has
+    zero priced offers, only a "join Rewards" loyalty CTA.
+  - Fallback found instead: `brandeating.com/p/current-menu-promotions.html`,
+    a single third-party blog page covering ~25 chains' current promos in a
+    stable per-chain `<div id="{chain}">…</div>` DOM, dated and genuinely
+    updated (checked "Last Updated 8/3/2026" against a 2026-08-12 run).
+    Same trust tier as JITB's fallback — `confidence="medium"` on every
+    `DealRecord`, so `review_state` lands `'pending'`, not auto-visible.
+  - `TacoBellParser` scopes strictly to the `id="tacobell"` section (never
+    reads neighboring chains' `$` text) and structures only the two lines
+    shaped like `"<items> for $<price>"`: "Happier Hour ... Medium Fountain
+    Drink or Freeze for $1" (two `discounted_item` choices, same either/or
+    pattern as `_build_bogo_options`) and "Drinks Party Pack - 4 drinks for
+    $5" (JITB's N-for-price shape, generic item name). "$7 Build Your Own
+    Luxe Cravings Box" / "$15 Meal for 2" / "$25 Meal for 4" are captured
+    for visibility with no `deal_items` — same unresolvable bundle-concept
+    shape as Wendy's "Premium Combo", not worth guessing at.
+  - New `_TACO_BELL_ALIAS_ROWS` in `deal_linker.py`: "medium fountain
+    drink"/"drinks" → `Pepsi`, "freeze" → `MTN DEW Baja Blast Freeze`
+    (flagship flavor, deal copy names no flavor) — both real, priced Taco
+    Bell menu items, representative/medium confidence, same pattern as
+    every other chain's generic-beverage aliases.
+  - **Written live 2026-08-12 (`--write-db`), promoted, and actually
+    verified visible.** All 3 evaluated options resolved correctly (real
+    menu item, real price, sensible savings — e.g. Freeze $3.99 → $1.00,
+    $2.99 saved) but initially came back with `total_calories`/
+    `total_protein_g` both `NULL`: every Taco Bell beverage in this DB
+    (all 25, not just these 2) has a `menu_item_nutrition` row with
+    `calories`/`protein_g` null — because `nutrition/taco_bell.py`'s
+    source (`tacobell.com/food`, 81 products) doesn't itemize fountain
+    drinks/Freezes at all, confirmed by re-running
+    `cli.py nutrition --chain taco_bell --verbose` live rather than
+    assuming. Promoted `review_state` to `'auto_approved'` first, then
+    found via `get_top_deals`'s deployed SQL (`pg_get_functiondef`, not
+    `schema.sql`, which can drift from what's live) that it hard-filters
+    `metric_value IS NOT NULL` where `metric_value` is
+    `protein_per_dollar`/`calories_per_dollar`/`protein_per_calorie` —
+    so promotion alone did nothing observable. Fix scoped to exactly the
+    2 items these deals reference (not all 25 — that's a separate
+    nutrition-pipeline task): hand-entered `Pepsi` (12 fl oz — PepsiCo's
+    own product-facts site) and `MTN DEW Baja Blast Freeze` (Regular/16
+    fl oz — fastfoodnutrition.org, replacing an unattributed 500 g
+    placeholder) at `nutrition_confidence='estimated'`, same
+    `"{chain} (third-party estimate)"` convention `cli.py nutrition`
+    already writes for every other estimated-tier brand. Re-ran
+    `evaluate-deals --chain taco_bell` (added to that command's stale
+    `--chain` choices list, which predates Carl's Jr./Hardee's/this) and
+    confirmed live via `get_top_deals`: both options now surface under
+    `calories_per_dollar` (brand-filtered and unfiltered), and correctly
+    rank last — not excluded — under the default `protein_per_dollar`
+    (0.0, honestly: a soda has no protein, and that's not a bug to route
+    around).
+  - Fixture test: `scrapers/tests/test_deal_parsers_fixtures.py::TestTacoBellDealsPage`,
+    against a frozen real page snapshot (`brandeating_current_menu_promotions.html`).
+  - **Popeyes — thin, not pursued.** brandeating.com has exactly one real
+    Popeyes deal ("Two Chicken Sandwiches + Fries for $12 digital deal"),
+    but Popeyes' own scraped menu (8 usable items, see nutrition pipeline
+    notes above) has no "Chicken Sandwich" or "Fries" item at all — the
+    closest namesake is the unrelated "4 Sandwiches" $19.80 bundle. One
+    deal that can't resolve to anything doesn't justify a whole new
+    scraper/parser/engine.
+  - **Domino's — blocked twice over.** `dominos.com/en/deals` is a pure
+    Angular SPA shell (0 chars of body text after stripping `<script>`),
+    same as Whataburger. brandeating.com *does* carry real, priced Domino's
+    deals ("$7.99 for any 1-topping carryout pizza", "$6.99 each, buy 2+:
+    Specialty Chicken, Stuffed Cheesy Bread, ..."), but Domino's menu in
+    this DB explicitly excludes pizza (see nutrition pipeline notes — "the
+    aggregator reports individual toppings, not assembled pizzas"), and the
+    "$6.99 each, pick any N of these M items" shape is mix-and-match, which
+    `deal_type`/evaluation don't support at all (flagged, not built, in the
+    bogo section above). Two structural gaps stacked, not one parser fix.
+  - **Chick-fil-A — no offers exist, confirmed by the chain itself.**
+    `chick-fil-a.com`'s own customer-support FAQ states outright it doesn't
+    offer coupons; entitlements are loyalty-tier/local-operator discretion
+    inside the app only. Nothing to scrape, not a scraping failure.
+  - **Raising Cane's — not even covered by the fallback.** No static
+    deals feed on `raisingcanes.com` (individual dated promo landing pages,
+    e.g. `/fathers-day-caniac-club-bogo/`, not a stable list); offers live
+    behind the Caniac Club loyalty card. brandeating.com's chain roster
+    doesn't include Cane's at all.
+  - **Panera Bread — bot-blocked.** Both
+    `panerabread.com/en-us/deals.html` and the promo-codes page return
+    `403` to a plain `requests.get` (same signature as McDonald's
+    bot-mitigation issue above, not investigated further). brandeating.com's
+    Panera "Deals" section has no priced text, just a link to "Current
+    Panera promo codes" with no amounts to structure.
+- **Where a user actually sees a deal, and why it matters which item a
+  deal is attached to (2026-08-13).** There is no standalone "browse
+  deals" screen — `get_top_deals`/`ApiService.getTopDeals` exist but no
+  Flutter screen calls them. The only thing that puts a deal in front of a
+  user is `get_top_items`'s embedded `deal` field (`active_deal` CTE) —
+  the badge on an item card in the Home/Search tab and each brand's page,
+  both built on that one RPC. Critically, `get_top_items`'s `rankable` CTE
+  hard-excludes `mi.is_beverage` — a deal attached only to a beverage item
+  can be perfectly correct, `auto_approved`, and even show up via
+  `get_top_deals` directly, and still never appear anywhere a real user
+  looks. (Discovered by promoting Taco Bell's two beverage deals above and
+  finding them invisible despite being correct — see their entry.) Any
+  future deal-coverage work should prefer deals attached to **food**
+  items for this reason, not just deals that evaluate cleanly.
+- **McDonald's meal-deal/free-item parser bug found and fixed
+  2026-08-13 — 6 already-live deals, 0 → 19 evaluated options.**
+  Prompted by the beverage-visibility finding above: went looking for
+  already-scraped-but-unstructured deals across all 9 chains that
+  reference real **food** items, since those are the ones that would
+  actually rank and badge. Found 6 active, `auto_approved` McDonald's
+  deals with zero `deal_items` despite naming specific real menu items —
+  all pre-existing rows from a scrape that succeeded before the bot-
+  mitigation issue (18 also see above) started 2026-08-11, so this is
+  parser logic, not a live scrape:
+  - **`"meal deals" in title` branch was structurally broken.** "Pick a
+    Sausage McMuffin or Sausage Biscuit" / "Get Hash Browns and a small
+    Premium Roast Coffee" (each one `<b>` tag, one full sentence) were
+    taken verbatim as a single nonsense `included_item` — never producing
+    a `choice_item`, so `_build_bundle_options` (which requires at least
+    one) always returned zero options for `$4 Meal Deals: Breakfast` and
+    `Meal Deals starting at $5: Lunch to late night`. Fixed by splitting
+    each bold sentence: `"Pick"/"Choose"` lines → `choice_item`s in one
+    `selection_group`, `"Get"` lines → `included_item`s, deal-level price
+    now read straight from the title's own `"$4"`/`"$5"` instead of a
+    per-choice price this card shape never states. The old
+    `_extract_bundle_items`/`_extract_meal_deal_choices` (dead code after
+    this — the per-item-price path they implemented has apparently never
+    matched a real card) were deleted rather than left unused.
+  - **Three title shapes had no branch at all**, falling to the generic
+    "other" case with zero items: `"The Under $3 Menu: lots of choices"`
+    (10 bold items, each already a bare item name — no "Pick"/"Get"
+    wrapper — structured as `fixed_price` with each as its own
+    `discounted_item`, same either/or pattern as
+    `_build_fixed_price_options` and Taco Bell's Happier Hour above);
+    `"Free Big Mac® w/ $1 min. Purchase"` / `"Free medium Fries with $1
+    minimum purchase"` (single item cleanly bounded by `"Free "` and
+    `"w/"`/`"with"` — a real regex bug here too: `\b` placed *after* the
+    `(?:w/|with)` alternation never matches for `"w/"`, since `/` is a
+    non-word char followed by a space, another non-word char, so there's
+    no word→non-word transition for `\b` to fire on; moving `\b` inside
+    the alternation, onto `with` only, fixed it — caught by a regression
+    test using the real `"with"`-spelled title, not just the `"w/"` one);
+    `"Dream deal: $2 Breakfast Sandwich"` (title names a category, real
+    choices are in the summary — `"Sausage, Egg & Cheese McGriddles®,
+    Bacon, Egg & Cheese Biscuit, Egg McMuffin® and more"` — whose
+    internal commas mean blind comma-splitting produces wrong fragments,
+    since `"Sausage, Egg & Cheese McGriddles"` is itself one name with a
+    comma in it; matched instead against a small hardcoded catalog of
+    McDonald's breakfast sandwiches — a genuinely stable list — via
+    longest-match-first substring matching so `"...with Egg"` doesn't
+    also register a false shorter hit, never inventing an item not
+    literally named in the text).
+  - **Latent mislabeling fixed as a side effect:** `Free Big Mac`/`Free
+    medium Fries` had `headline_price_amount: 1.00` in the DB — an
+    artifact of the generic `extract_price_text` grabbing the first `$`
+    in the text (`"purchase of $1+"`), not an actual price for the free
+    item — now explicitly `0.0`. `Dream deal: $2 Breakfast Sandwich` had
+    `deal_type: 'free_item'` (db_writer's generic `_infer_deal_type`
+    fallback matched `"free"` inside the terms text, `"...redeemable for
+    free food"`) for a deal that is not free — now explicitly
+    `fixed_price`.
+  - **New McDonald's aliases** (`deal_linker.py`): `"fries"`/`"medium
+    fries"` → `Small World Famous Fries`, `"soft drink"` →
+    `Coca-Cola` (representative), `"premium roast coffee"` →
+    `McCafé Premium Roast Coffee` (deal copy drops the McCafé prefix).
+  - **Applied live 2026-08-13 without a normal scrape** (McDonald's is
+    still bot-blocked — see above): reconstructed exactly what the fixed
+    parser now produces for these 6 already-stored deals (68, 69, 70
+    verified byte-for-byte against the frozen `mcdonalds_deals.html`
+    fixture; 118, 160, 161 verified against synthetic HTML matching the
+    real card DOM, since they postdate that fixture) and wrote it
+    directly — `deals.deal_type/headline_price_amount/
+    effective_price_amount/price_text` plus a full `deal_menu_items`
+    replace per deal, reusing `DBWriter._upsert_menu_item` for correct
+    classification/placeholder handling. Deliberately *not* run through
+    `DBWriter.write_deals()`, which would mark every other active
+    McDonald's deal not in this hand-built batch `'expired'`. Then
+    `evaluate-deals --chain mcdonalds` (added to that command's
+    `--chain` choices, which had never included `mcdonalds` itself —
+    a pre-existing gap, not one this session introduced) for real
+    evaluated options against live price/nutrition data.
+  - **Result, verified against the live `get_top_deals`/`get_top_items`
+    functions, not assumed:** `Free Big Mac` is now the #1 deal
+    system-wide by `protein_per_dollar` (25 g/$ — free 25 g protein
+    burger for a $1 minimum purchase), with `Dream deal` (8.5–9.5 g/$),
+    `Under $3 Menu` (McDouble 7.3 g/$, McChicken/Sausage McMuffin
+    4.7 g/$), and the two meal-deal bundles filling most of the rest of
+    the global top 7. Confirmed via `get_top_items` that Big Mac,
+    McDouble, McChicken, and 4pc Nuggets — all non-beverage, all with
+    real prices — now carry a live badge a user would actually see. The
+    breakfast-sandwich options (`Dream deal`, `$4 Meal Deals: Breakfast`)
+    evaluate correctly and appear via `get_top_deals`, but won't badge on
+    their own item cards yet: every McDonald's breakfast-category item
+    has `price = NULL` in this DB (a pre-existing, separate gap —
+    `get_top_items`'s `latest_price` join is a `JOIN`, not a
+    `LEFT JOIN`, so a priceless item is excluded from ranking entirely,
+    badge or not) — fixable by re-sourcing McDonald's breakfast item
+    prices, not attempted this session.
+- **Audited every chain for the same "scraped fine, never structured"
+  pattern (2026-08-13) — Wendy's had two more, everything else is a
+  closed dead end.**
+  - **Wendy's: fixed, same shape as McDonald's.** `"$1 Off Crispy Chicken
+    or 4-piece Nuggets w/ $5 Purchase"` and `"Free Small Chili w/ $5
+    Purchase"` — real, `auto_approved`, correctly typed (`fixed_off`/
+    `free_item`, correct `discount_amount`/`min_purchase_amount`) but zero
+    `deal_items`, because `wendys.py`'s hardcoded keyword checks
+    (`"6pc nuggs"`, `"any size fry"`, `"combo"`) simply didn't cover these
+    two phrasings. Added two more regex-based extractors (`_OFF_ITEMS_RE`,
+    an either/or item pair; `_FREE_ITEM_NAME_RE`, anchored at the start of
+    the title so it can't shadow the two existing hardcoded "Free ..."
+    titles that don't start with "Free") plus 3 new aliases
+    (`"crispy chicken"` → `Crispy Chicken Sandwich`, `"4-piece nuggets"` →
+    `4 Pc. Chicken Nuggets`, `"small chili"` → `Chili`). Applied via a real
+    `scrape --chain wendys --write-db` (Wendy's scraping isn't broken, so
+    no manual-reconstruction workaround needed here) — confirmed live:
+    `"$1 Off Crispy Chicken or 4-piece Nuggets"` now ranks **#6 globally**
+    by `protein_per_dollar` (6.13 g/$).
+  - **New instance of the beverage-visibility problem, this time on
+    nutrition tier rather than `is_beverage` — found, then fixed
+    2026-08-13.** Of the 3 items these two Wendy's deals reference, only
+    `6 Pc. Regular or Spicy Chicken Nuggets` badged in `get_top_items`.
+    `4 Pc. Chicken Nuggets`, `Chili`, and `Crispy Chicken Sandwich` were
+    all still on the old USDA per-100g-fallback tier
+    (`nutrition_confidence='medium'`, `serving_basis='per_100g'`) rather
+    than `confirmed`/`estimated` + `per_serving`, which `get_top_items`
+    requires. Turned out `nutrition/wendys.py` — a hand-transcribed,
+    `ESTIMATED`-tier source already covering all three by exact name —
+    had simply never been applied: `cli.py nutrition --chain wendy_s`
+    (dry run) linked all 25 of its rows via `exact_key`, zero unlinked,
+    so `--apply` was safe and immediate. Re-ran `evaluate-deals --chain
+    wendys` after. Verified live: Wendy's ranked items went from 15 to
+    25, badged items from 1 to 4, and both fixed deals now place in the
+    global top 8 by `protein_per_dollar` (`$1 Off Crispy Chicken or
+    4-piece Nuggets` at 3.35 g/$, `Free Small Chili` at 3.2 g/$).
+  - **Side effect surfaced a bigger, pre-existing issue: Wendy's price
+    data looks bucketed, not scraped per-item.** `Crispy Chicken
+    Sandwich` now ranks **#3 system-wide** by `protein_per_dollar` — not
+    because the sandwich is exceptional, but because its stored price is
+    `$0.99`. Checked further: `4 Pc. Regular or Spicy Chicken Nuggets`
+    and `Jr. Cheeseburger` are *also* exactly `$0.99`; separately, 8
+    unrelated entrées (`Asian Cashew Chicken`, `BBQ Ranch Chicken`,
+    `Spicy Chicken Caesar`, `Son of Baconator`, `Spicy Chicken`,
+    `Homestyle Chicken`, `Ultimate Chicken Grill`, `Apple Pecan Chicken`
+    — a salad and a burger among them) are *all* priced at exactly
+    `$4.69`. Every one of these rows has `is_estimated=TRUE` from
+    `fastfoodmenuprices.com` — the one price source every chain in this
+    app uses (`db_writer.py`'s `_PRICE_SOURCE_NAME`) — which looks like
+    it's falling back to a category-typical price rather than reading a
+    real per-item one, at least for Wendy's. Not investigated further or
+    touched this session: this is a pricing-pipeline question, a third
+    pipeline again distinct from both deals and nutrition, and — because
+    every chain shares this one price source — plausibly not
+    Wendy's-only.
+  - **Sonic, Jack in the Box: nothing to fix.** Sonic's 2 priced deals
+    already evaluate fully; its 3rd (`free_delivery`) only ever produces
+    `basket_optimization` options by nature (a delivery-fee waiver has no
+    single item to name) — already excluded from ranking by design, not a
+    gap. Jack in the Box's zero-item deals were already investigated and
+    deliberately left unstructured in an earlier session (no price, or an
+    explicitly-ended promo) — re-checked, that conclusion still holds.
+  - **Burger King, Whataburger: confirmed still zero, both already
+    documented dead ends.** Neither has ever had a single `deals` row —
+    re-ran both scrapers live to check for drift, not just trusting old
+    docs: Whataburger's `/rewards` fetch is still the same empty JS-SPA
+    shell as before. Burger King's `offers`/`offerterms`/`terms` are
+    still 3.4 KB client-rendered shells; `royal_perks` fetches 39 KB but
+    still yields zero parseable deals — `burger_king.py`'s own source
+    comments already record that a previous session found and removed
+    the only source that ever returned data (`burgerking.com.my` — BK
+    *Malaysia*, ringgit pricing, no US relevance) and concluded zero is
+    the real state of a plain-fetch BK scrape. Carl's Jr./Hardee's remain
+    moot (no deal engine — see above, unrelated to this check).
 
 ## Flutter app structure
 

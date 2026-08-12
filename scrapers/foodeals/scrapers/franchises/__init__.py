@@ -4,6 +4,7 @@ from .hardees import HardeesScraper
 from .jack_in_the_box import JackInTheBoxScraper
 from .mcdonalds import McDonaldsScraper
 from .sonic import SonicScraper
+from .taco_bell import TacoBellScraper
 from .wendys import WendysScraper
 from .whataburger import WhataburgerScraper
 
@@ -14,6 +15,7 @@ __all__ = [
     "JackInTheBoxScraper",
     "McDonaldsScraper",
     "SonicScraper",
+    "TacoBellScraper",
     "WendysScraper",
     "WhataburgerScraper",
 ]

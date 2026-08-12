@@ -17,6 +17,28 @@ class McDonaldsParser(BaseChainParser):
 
     _TRADEMARK_RE = re.compile(r"[®™]")
     _DOLLAR_RE = re.compile(r"\$(\d+(?:\.\d{1,2})?)")
+    _SIZE_PREFIX_RE = re.compile(r"^(a|an|small|medium|large)\s+", re.IGNORECASE)
+    _PICK_RE = re.compile(r"^(?:pick|choose)\s+(?:a|an|between)?\s*(.+)$", re.IGNORECASE)
+    _GET_RE = re.compile(r"^get\s+(.+)$", re.IGNORECASE)
+    _FREE_ITEM_RE = re.compile(r"^Free\s+(.+?)\s+(?:w/|with\b)")
+    _UNDER_PRICE_RE = re.compile(r"under\s+\$(\d+(?:\.\d{1,2})?)", re.IGNORECASE)
+
+    # A small, known-stable set — McDonald's breakfast sandwich lineup barely
+    # changes. Used only to recognize which of these a "Dream deal"-style
+    # summary actually names, never to invent one that isn't literally
+    # present in the text (see `_match_catalog_items`).
+    _BREAKFAST_SANDWICH_CATALOG = [
+        "Sausage, Egg & Cheese McGriddles",
+        "Bacon, Egg & Cheese McGriddles",
+        "Sausage, Egg & Cheese Bagel",
+        "Bacon, Egg & Cheese Bagel",
+        "Bacon, Egg & Cheese Biscuit",
+        "Sausage Biscuit with Egg",
+        "Sausage McMuffin with Egg",
+        "Egg McMuffin",
+        "Sausage McMuffin",
+        "Sausage Biscuit",
+    ]
 
     def parse_document(self, document: RawSourceDocument) -> list[DealRecord]:
         soup = self.make_soup(document.body)
@@ -256,6 +278,18 @@ class McDonaldsParser(BaseChainParser):
                     )
                 )
         elif "meal deals" in title_lower:
+            # "Pick a Sausage McMuffin or Sausage Biscuit" / "Get Hash Browns
+            # and a small Premium Roast Coffee" -- each bold line is a whole
+            # sentence, not an item name. Previously taken verbatim as a
+            # single `included_item`, which created a nonsense placeholder
+            # menu item and never produced a `choice_item` at all -- so
+            # `_build_bundle_options` (which requires at least one) always
+            # produced zero options. Split each sentence into its real items
+            # instead: "Pick"/"Choose" lines become `choice_item`s sharing
+            # one selection_group (the customer picks one), "Get" lines
+            # become `included_item`s (always in the bundle). Deal-level
+            # price now comes straight from the title's own "$4"/"$5", not a
+            # per-choice price this card shape never states.
             parsed["deal_type"] = "bundle_price"
             parsed["meal_deal"] = True
             conditions.append(
@@ -266,30 +300,90 @@ class McDonaldsParser(BaseChainParser):
                     raw_text=summary,
                 )
             )
-            prices: list[float] = []
-            for item_name in self._extract_bundle_items(bold_items):
+            for phrase in bold_items:
+                if self._PICK_RE.match(phrase):
+                    for item_name in self._extract_pick_choices(phrase):
+                        deal_items.append(
+                            self._deal_item(
+                                item_name_text=item_name,
+                                item_role="choice_item",
+                                selection_group="meal_deal_choice",
+                                notes="Choose one for the meal deal bundle.",
+                            )
+                        )
+                elif self._GET_RE.match(phrase):
+                    for item_name in self._extract_included_items(phrase):
+                        deal_items.append(
+                            self._deal_item(item_name_text=item_name, item_role="included_item")
+                        )
+            price = self._extract_first_price(title)
+            if price is not None:
+                parsed["headline_price_amount"] = price
+                parsed["effective_price_amount"] = price
+                parsed["price_text"] = self._format_price(price)
+        elif self._UNDER_PRICE_RE.search(title):
+            # "The Under $3 Menu: lots of choices" -- unlike the meal-deal
+            # cards above, every bold item here already *is* a bare item
+            # name (no "Pick"/"Get" sentence wrapper), each independently
+            # available at the one stated price. Mirrors
+            # `_build_fixed_price_options` iterating multiple
+            # `discounted_item` components into separate options, same
+            # pattern as Taco Bell's Happier Hour deal.
+            parsed["deal_type"] = "fixed_price"
+            price = float(self._UNDER_PRICE_RE.search(title).group(1))
+            parsed["headline_price_amount"] = price
+            parsed["effective_price_amount"] = price
+            parsed["price_text"] = self._format_price(price)
+            for item_name in bold_items:
+                deal_items.append(
+                    self._deal_item(
+                        item_name_text=self._strip_size_prefix(item_name),
+                        item_role="discounted_item",
+                    )
+                )
+        elif self._FREE_ITEM_RE.match(title):
+            # "Free Big Mac® w/ $1 min. Purchase" / "Free medium Fries with
+            # $1 minimum purchase" -- a single free item, name bounded
+            # cleanly by "Free " and "w/"/"with". `min_purchase_amount` is
+            # already picked up by the generic "purchase of $X+" regex above;
+            # `_build_free_item_options` falls back to it for out-of-pocket
+            # cost when `effective_price_amount` is unset, so it isn't
+            # duplicated here.
+            match = self._FREE_ITEM_RE.match(title)
+            item_name = self._strip_size_prefix(self._clean_item_name(match.group(1)))
+            if item_name:
+                parsed["deal_type"] = "free_item"
+                parsed["headline_price_amount"] = 0.0
+                parsed["price_text"] = "$0"
                 deal_items.append(
                     self._deal_item(
                         item_name_text=item_name,
-                        item_role="included_item",
+                        item_role="discounted_item",
+                        discount_kind="free",
+                        benefit_price_amount=0.0,
                     )
                 )
-            for choice_name, price in self._extract_meal_deal_choices(list_items):
-                prices.append(price)
-                deal_items.append(
-                    self._deal_item(
-                        item_name_text=choice_name,
-                        item_role="choice_item",
-                        selection_group="meal_deal_choice",
-                        discount_kind="bundle_price",
-                        benefit_price_amount=price,
-                        notes="Choose one sandwich for the meal deal bundle",
+        elif "dream deal" in title_lower and "sandwich" in title_lower:
+            # "Dream deal: $2 Breakfast Sandwich" -- title names a category,
+            # not one item; the real choices are named in the summary
+            # ("Sausage, Egg & Cheese McGriddles®, Bacon, Egg & Cheese
+            # Biscuit, Egg McMuffin® and more"). That sentence's internal
+            # commas ("Sausage, Egg & Cheese McGriddles" is itself one name)
+            # make blind comma-splitting produce wrong fragments, so this
+            # matches against a known McDonald's breakfast-sandwich catalog
+            # instead of parsing the sentence structure -- never invents an
+            # item that isn't literally named in the text.
+            price = self._extract_first_price(title)
+            matched = self._match_catalog_items(summary, self._BREAKFAST_SANDWICH_CATALOG)
+            if price is not None and matched:
+                parsed["deal_type"] = "fixed_price"
+                parsed["headline_price_amount"] = price
+                parsed["effective_price_amount"] = price
+                parsed["price_text"] = self._format_price(price)
+                for item_name in matched:
+                    deal_items.append(
+                        self._deal_item(item_name_text=item_name, item_role="discounted_item")
                     )
-                )
-            if prices:
-                parsed["headline_price_amount"] = min(prices)
-                parsed["effective_price_amount"] = min(prices)
-                parsed["price_text"] = self._format_price(min(prices))
         elif "buy one, add one $1" in title_lower:
             parsed["deal_type"] = "add_on_price"
             parsed["headline_price_amount"] = 1.0
@@ -385,29 +479,67 @@ class McDonaldsParser(BaseChainParser):
             ]
         return [self._clean_item_name(option) for option in phrase.split(" or ") if option.strip()]
 
-    def _extract_bundle_items(self, bold_items: list[str]) -> list[str]:
-        bundle_items: list[str] = []
-        for item in bold_items:
-            if "meal deal" in item.lower():
-                continue
-            bundle_items.append(self._clean_item_name(item))
-        return bundle_items[:3]
+    def _strip_size_prefix(self, text: str) -> str:
+        """"a small Coca-Cola" -> "Coca-Cola". Applied at most twice so "a
+        small X" loses both words but a genuine name starting with one of
+        these tokens (there are none among McDonald's item names today)
+        isn't stripped indefinitely."""
+        stripped = text
+        for _ in range(2):
+            replaced = self._SIZE_PREFIX_RE.sub("", stripped)
+            if replaced == stripped:
+                break
+            stripped = replaced
+        return stripped
 
-    def _extract_meal_deal_choices(self, list_items: list[str]) -> list[tuple[str, float]]:
-        choices: list[tuple[str, float]] = []
-        for item in list_items:
-            price = self._extract_first_price(item)
-            if price is None:
+    def _split_list_phrase(self, body: str, joiner_re: re.Pattern[str]) -> list[str]:
+        parts = joiner_re.split(body)
+        cleaned = []
+        for part in parts:
+            name = self._strip_size_prefix(part.strip())
+            name = self._clean_item_name(name)
+            if name:
+                cleaned.append(name)
+        return cleaned
+
+    _OR_SPLIT_RE = re.compile(r",\s*or\s+|\s+or\s+|,\s+", re.IGNORECASE)
+    _AND_SPLIT_RE = re.compile(r",\s*and\s+|\s+and\s+|,\s+", re.IGNORECASE)
+
+    def _extract_pick_choices(self, phrase: str) -> list[str]:
+        """"Pick a Sausage McMuffin or Sausage Biscuit" -> ["Sausage
+        McMuffin", "Sausage Biscuit"]."""
+        match = self._PICK_RE.match(phrase)
+        if not match:
+            return []
+        return self._split_list_phrase(match.group(1), self._OR_SPLIT_RE)
+
+    def _extract_included_items(self, phrase: str) -> list[str]:
+        """"Get a 4 piece Chicken McNuggets, small Fries and a small
+        Coca-Cola" -> ["4 piece Chicken McNuggets", "Fries", "Coca-Cola"]."""
+        match = self._GET_RE.match(phrase)
+        if not match:
+            return []
+        return self._split_list_phrase(match.group(1), self._AND_SPLIT_RE)
+
+    def _match_catalog_items(self, text: str, catalog: list[str]) -> list[str]:
+        """Which known item names are literally present in `text`, longest
+        first so "Sausage McMuffin with Egg" doesn't also register a false
+        "Sausage McMuffin" hit, ordered by where they appear in the text."""
+        haystack = self._clean_item_name(text).lower()
+        covered: list[tuple[int, int]] = []
+        hits: list[tuple[int, str]] = []
+        for name in sorted(catalog, key=len, reverse=True):
+            needle = self._clean_item_name(name).lower()
+            start = haystack.find(needle)
+            if start == -1:
                 continue
-            clean_name = re.sub(r"\bfor \$\d+(?:\.\d{1,2})?\b", "", item, flags=re.IGNORECASE)
-            clean_name = re.sub(r"\bstarting at \$\d+(?:\.\d{1,2})?\*?", "", clean_name, flags=re.IGNORECASE)
-            clean_name = re.sub(r"\bthe new\b", "", clean_name, flags=re.IGNORECASE)
-            clean_name = re.sub(r"\bthe\b", "", clean_name, flags=re.IGNORECASE)
-            clean_name = re.sub(r"\bmeal deal\b", "", clean_name, flags=re.IGNORECASE)
-            clean_name = self._clean_item_name(clean_name)
-            if clean_name:
-                choices.append((clean_name, price))
-        return choices
+            end = start + len(needle)
+            if any(start < c_end and end > c_start for c_start, c_end in covered):
+                continue
+            covered.append((start, end))
+            hits.append((start, name))
+        hits.sort(key=lambda pair: pair[0])
+        return [name for _, name in hits]
 
     def _extract_mcvalue_suboffers(self, text: str) -> list[str]:
         patterns = [

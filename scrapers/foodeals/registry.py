@@ -8,6 +8,7 @@ from .scrapers.franchises import (
     JackInTheBoxScraper,
     McDonaldsScraper,
     SonicScraper,
+    TacoBellScraper,
     WendysScraper,
     WhataburgerScraper,
 )
@@ -24,6 +25,7 @@ SCRAPER_REGISTRY: dict[str, BaseFranchiseScraper] = {
         HardeesScraper(),
         SonicScraper(),
         WhataburgerScraper(),
+        TacoBellScraper(),
     ]
 }
 

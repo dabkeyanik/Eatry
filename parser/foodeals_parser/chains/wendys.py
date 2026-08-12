@@ -16,6 +16,15 @@ class WendysParser(BaseChainParser):
     _DOLLAR_RE = re.compile(r"\$(\d+(?:\.\d{1,2})?)")
     _PURCHASE_RE = re.compile(r"w/\s*\$(\d+(?:\.\d{1,2})?)\s*purchase", re.IGNORECASE)
     _WEEKDAY_RE = re.compile(r"\b(monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b", re.IGNORECASE)
+    # "$1 Off Crispy Chicken or 4-piece Nuggets w/ $5 Purchase" -- an
+    # either/or discount, same shape as "6pc nuggs"/"any size fry" below but
+    # naming items those hardcoded phrases don't catch.
+    _OFF_ITEMS_RE = re.compile(r"\boff\s+(.+?)\s+w/", re.IGNORECASE)
+    # "Free Small Chili w/ $5 Purchase" -- anchored at the start so it never
+    # matches "Wendy's Wednesday - Free 6pc Nuggs w/..." (that's the
+    # "6pc nuggs" branch's job); a title starting with "Free " names exactly
+    # one item, this one.
+    _FREE_ITEM_NAME_RE = re.compile(r"^free\s+(.+?)\s+w/", re.IGNORECASE)
 
     def parse_document(self, document: RawSourceDocument) -> list[DealRecord]:
         soup = self.make_soup(document.body)
@@ -259,6 +268,23 @@ class WendysParser(BaseChainParser):
 
         if "any size fry" in lowered:
             deal_items.append(self._deal_item("Any Size Fry", "discounted_item"))
+
+        # "$1 Off Crispy Chicken or 4-piece Nuggets w/ $5 Purchase" -- title
+        # names an either/or pair; each becomes its own `discounted_item`,
+        # same pattern `_build_fixed_off_options`/`_build_free_item_options`
+        # already use elsewhere (one option per component, best one wins).
+        off_match = self._OFF_ITEMS_RE.search(title)
+        if off_match:
+            for item_name in off_match.group(1).split(" or "):
+                clean = item_name.strip()
+                if clean:
+                    deal_items.append(self._deal_item(clean, "discounted_item"))
+
+        free_match = self._FREE_ITEM_NAME_RE.match(title)
+        if free_match:
+            clean = free_match.group(1).strip()
+            if clean:
+                deal_items.append(self._deal_item(clean, "discounted_item"))
 
         parsed["deal_items"] = deal_items
         parsed["conditions"] = conditions

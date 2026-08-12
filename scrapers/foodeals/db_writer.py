@@ -24,6 +24,7 @@ from .deal_linker import (
     JackInTheBoxDealEngine,
     McDonaldsDealEngine,
     SonicDealEngine,
+    TacoBellDealEngine,
     WendysDealEngine,
     WhataburgerDealEngine,
 )
@@ -36,6 +37,7 @@ _DEAL_ENGINES: dict[str, BaseDealEngine] = {
     "wendy_s": WendysDealEngine(),
     "sonic_drive_in": SonicDealEngine(),
     "whataburger": WhataburgerDealEngine(),
+    "taco_bell": TacoBellDealEngine(),
 }
 
 _BACKEND_ENV = Path(__file__).resolve().parents[2] / "backend" / ".env"

@@ -89,6 +89,34 @@ _MCDONALDS_ALIAS_ROWS: tuple[dict[str, str], ...] = (
         "confidence": "medium",
         "notes": "Representative fountain soft drink for price modeling only; nutrition varies by drink choice.",
     },
+    {
+        "alias_text": "fries",
+        "target_name": "Small World Famous Fries",
+        "alias_type": "manual",
+        "confidence": "confirmed",
+        "notes": "Bare 'Fries' after the deal parser strips a leading size word (small/medium/large).",
+    },
+    {
+        "alias_text": "medium fries",
+        "target_name": "Small World Famous Fries",
+        "alias_type": "manual",
+        "confidence": "confirmed",
+        "notes": "'Free medium Fries' deal copy; menu pricing uses the branded fries name.",
+    },
+    {
+        "alias_text": "soft drink",
+        "target_name": "Coca-Cola",
+        "alias_type": "representative",
+        "confidence": "medium",
+        "notes": "Bare 'Soft Drink' (e.g. Under $3 Menu) after size-word stripping; representative fountain drink only.",
+    },
+    {
+        "alias_text": "premium roast coffee",
+        "target_name": "McCafé Premium Roast Coffee",
+        "alias_type": "manual",
+        "confidence": "confirmed",
+        "notes": "Deal copy drops the McCafé branding prefix; same coffee.",
+    },
 )
 
 _JITB_ALIAS_ROWS: tuple[dict[str, str], ...] = (
@@ -141,6 +169,27 @@ _WENDYS_ALIAS_ROWS: tuple[dict[str, str], ...] = (
         "alias_type": "manual",
         "confidence": "confirmed",
         "notes": "Deal copy uses '6 piece' while menu uses '6 Pc. Regular or Spicy' full name.",
+    },
+    {
+        "alias_text": "crispy chicken",
+        "target_name": "Crispy Chicken Sandwich",
+        "alias_type": "manual",
+        "confidence": "confirmed",
+        "notes": "Deal copy shorthand for the full sandwich name.",
+    },
+    {
+        "alias_text": "4-piece nuggets",
+        "target_name": "4 Pc. Chicken Nuggets",
+        "alias_type": "manual",
+        "confidence": "confirmed",
+        "notes": "Deal copy doesn't distinguish regular/spicy; maps to the plain 4 Pc. Chicken Nuggets combo item.",
+    },
+    {
+        "alias_text": "small chili",
+        "target_name": "Chili",
+        "alias_type": "manual",
+        "confidence": "confirmed",
+        "notes": "Deal copy size shorthand; menu lists the base Chili item.",
     },
 )
 
@@ -1463,3 +1512,33 @@ _BURGER_KING_ALIAS_ROWS: tuple[dict[str, str], ...] = (
 class BurgerKingDealEngine(BaseDealEngine):
     chain_slug = "burger_king"
     _ALIAS_ROWS = _BURGER_KING_ALIAS_ROWS
+
+
+_TACO_BELL_ALIAS_ROWS: tuple[dict[str, str], ...] = (
+    {
+        "alias_text": "medium fountain drink",
+        "target_name": "Pepsi",
+        "alias_type": "representative",
+        "confidence": "medium",
+        "notes": "Representative fountain soft drink for price modeling only; nutrition varies by drink choice.",
+    },
+    {
+        "alias_text": "drinks",
+        "target_name": "Pepsi",
+        "alias_type": "representative",
+        "confidence": "medium",
+        "notes": "Deal copy just says 'drinks' (Party Pack); representative fountain soft drink for price modeling only.",
+    },
+    {
+        "alias_text": "freeze",
+        "target_name": "MTN DEW Baja Blast Freeze",
+        "alias_type": "representative",
+        "confidence": "medium",
+        "notes": "Deal copy says 'Freeze' with no flavor specified; Taco Bell's flagship Freeze used as representative.",
+    },
+)
+
+
+class TacoBellDealEngine(BaseDealEngine):
+    chain_slug = "taco_bell"
+    _ALIAS_ROWS = _TACO_BELL_ALIAS_ROWS
