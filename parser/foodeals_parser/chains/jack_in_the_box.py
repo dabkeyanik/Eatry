@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import re
+
 from bs4 import Tag
 
 from foodeals.models import RawSourceDocument
@@ -10,6 +12,21 @@ from ..base import BaseChainParser
 class JackInTheBoxParser(BaseChainParser):
     chain_slug = "jack_in_the_box"
     chain_name = "Jack in the Box"
+
+    # "2 for $5.50 Sausage Croissants" — the only title shape on this page
+    # precise enough to trust: an exact quantity, an exact total price, one
+    # named item. Everything else here (bundle descriptions with no stated
+    # price, "typically around $X-$Y" ranges, recaps of promos that have
+    # already ended) stays unparsed on purpose — see planning/architecture.md.
+    _N_FOR_PRICE_RE = re.compile(r"^(\d+)\s+for\s+\$(\d+(?:\.\d{1,2})?)\s+(.+)$", re.I)
+    _PLURAL_SINGULAR = [
+        ("Croissants", "Croissant"),
+        ("Wraps", "Wrap"),
+        ("Tacos", "Taco"),
+        ("Sandwiches", "Sandwich"),
+        ("Cheeseburgers", "Cheeseburger"),
+        ("Burgers", "Burger"),
+    ]
 
     def parse_document(self, document: RawSourceDocument) -> list:
         soup = self.make_soup(document.body)
@@ -29,6 +46,7 @@ class JackInTheBoxParser(BaseChainParser):
                 continue
 
             seen_titles.add(title)
+            extra = self._interpret_fixed_price_multi(title)
             deals.append(
                 self.build_structured_deal(
                     document=document,
@@ -39,10 +57,33 @@ class JackInTheBoxParser(BaseChainParser):
                     confidence="medium",
                     redemption_channels=["web", "app"],
                     raw_attributes={"selector": "h2/h3 + following paragraph"},
+                    **extra,
                 )
             )
 
         return deals
+
+    def _interpret_fixed_price_multi(self, title: str) -> dict:
+        match = self._N_FOR_PRICE_RE.match(title)
+        if not match:
+            return {}
+        quantity = int(match.group(1))
+        price = float(match.group(2))
+        item_name = self._singularize_item(match.group(3).strip())
+        return {
+            "deal_type": "fixed_price",
+            "headline_price_amount": price,
+            "effective_price_amount": price,
+            "deal_items": [
+                {"item_name_text": item_name, "item_role": "discounted_item", "quantity": quantity}
+            ],
+        }
+
+    def _singularize_item(self, name: str) -> str:
+        for plural, singular in self._PLURAL_SINGULAR:
+            if name.endswith(plural):
+                return name[: -len(plural)] + singular
+        return name
 
     def _looks_like_candidate_title(self, title: str) -> bool:
         lowered = title.lower()

@@ -21,6 +21,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from foodeals.models import RawSourceDocument
+from foodeals_parser.chains.jack_in_the_box import JackInTheBoxParser
 from foodeals_parser.chains.mcdonalds import McDonaldsParser
 from foodeals_parser.chains.wendys import WendysParser
 
@@ -102,3 +103,72 @@ class TestMcDonaldsDealsPage:
         )
 
         assert McDonaldsParser().parse_document(document) == []
+
+
+class TestJackInTheBoxDealsPage:
+    """
+    Fixture captured live 2026-08-12 from the third-party fallback source
+    (`jackinthebox-menuus.com/deals/`) — flagged lower-trust in
+    `SourceDefinition.notes`. Only the two "N for $X <single item>" titles
+    get structured `deal_items`/`deal_type='fixed_price'`; everything else
+    on this page is either missing a price entirely, an approximate range,
+    or (the "Jack Wraps Expansion" heading) a menu-news recap that says its
+    own referenced promo "has ended" — none of that is precise enough to
+    turn into a dollar-value claim. See planning/architecture.md.
+    """
+
+    def _parse(self):
+        body = (FIXTURES / "jackinthebox_deals.html").read_text(encoding="utf-8")
+        document = _document(
+            chain_slug="jack_in_the_box",
+            chain_name="Jack in the Box",
+            source_name="deals_fallback",
+            source_url="https://jackinthebox-menuus.com/deals/",
+            body=body,
+        )
+        return JackInTheBoxParser().parse_document(document)
+
+    def test_structures_the_two_clean_fixed_price_deals(self) -> None:
+        deals = self._parse()
+        by_title = {deal.title: deal for deal in deals}
+
+        croissants = by_title["2 for $5.50 Sausage Croissants"]
+        assert croissants.deal_type == "fixed_price"
+        assert croissants.headline_price_amount == 5.50
+        assert croissants.effective_price_amount == 5.50
+        assert croissants.deal_items == [
+            {"item_name_text": "Sausage Croissant", "item_role": "discounted_item", "quantity": 2}
+        ]
+
+        wraps = by_title["2 for $6 Breakfast Jack Wraps"]
+        assert wraps.deal_type == "fixed_price"
+        assert wraps.headline_price_amount == 6.0
+        assert wraps.deal_items == [
+            {"item_name_text": "Breakfast Jack Wrap", "item_role": "discounted_item", "quantity": 2}
+        ]
+
+    def test_leaves_imprecise_or_priceless_titles_unstructured(self) -> None:
+        deals = self._parse()
+        by_title = {deal.title: deal for deal in deals}
+
+        # No price anywhere in the source text — nothing to structure.
+        assert by_title["Jumbo Jack Meal Deal for Two"].deal_items == []
+        assert by_title["Jumbo Meal Deal"].deal_items == []
+        assert by_title["Jack’s Meal Deal for Four"].deal_items == []
+
+        # "typically around $1.29-$1.99" is a range, not a fixed price.
+        assert by_title["Two Tacos"].deal_items == []
+
+        # Explicitly says its own referenced promo "has ended" — not a live deal.
+        assert by_title["Jack Wraps Expansion"].deal_items == []
+
+    def test_an_empty_page_yields_no_deals_not_an_exception(self) -> None:
+        document = _document(
+            chain_slug="jack_in_the_box",
+            chain_name="Jack in the Box",
+            source_name="deals_fallback",
+            source_url="https://jackinthebox-menuus.com/deals/",
+            body="<html><body>nothing here</body></html>",
+        )
+
+        assert JackInTheBoxParser().parse_document(document) == []

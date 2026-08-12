@@ -224,10 +224,11 @@ Unlike the nutrition pipeline (added incrementally, brand by brand, this
 session), the deals pipeline already existed in full before any of this —
 scrapers, a real evaluation engine, and a daily cron
 (`.github/workflows/scrape-deals.yml`, `17 9 * * *`). It just produces very
-little: as of 2026-08-12, live DB has 31 `deals` rows (26 active), 24
-`deal_evaluated_options`, and only **1 of the 199 items that pass
-`get_top_items`' ranking gate carries an active deal**. That's the actual
-bottleneck — not missing UI, not missing logic for most deal shapes.
+little: as of 2026-08-12 (after the `review_state` gate and the JitB
+extraction below), live DB has 31 `deals` rows (26 active), 26
+`deal_evaluated_options`, and only **2 of the ~199 items that pass
+`get_top_items`' ranking gate carry an active, approved deal**. That's the
+actual bottleneck — not missing UI, not missing logic for most deal shapes.
 
 - **`parser/foodeals_parser/`** turns one chain's raw deal page into
   `DealRecord`s. Two tiers: 5 chains (McDonald's, Burger King, Wendy's,
@@ -300,32 +301,63 @@ bottleneck — not missing UI, not missing logic for most deal shapes.
   same way. `quantity == 1` on every fixed_price deal live today, so this
   bug had never actually fired in production; it's a latent-bug fix, not
   a behavior change to anything currently visible.
-- **Deliberately not parsing these two deals into `deal_items` yet.** Both
-  come from `jackinthebox-menuus.com/deals/`, a third-party page the
-  scraper's own `SourceDefinition.notes` already calls "lower-trust than
-  official sources" — and "Two Tacos" on that same page is worded as an
-  approximate range ("typically around $1.29–$1.99"), a real signal the
-  source itself isn't precise. Given that, building "N for $M" title
-  parsing now would surface computed dollar-value claims from a source
-  flagged as unreliable — deliberately deferred until there's a reason to
-  revisit it.
 - **`review_state` gate wired into the serving RPCs, 2026-08-12**
-  (`supabase/migrations/20260812000001_review_state_gate.sql`). Previously
-  `review_state` (`'auto_approved'` if `confidence in {'high','confirmed'}`
-  else `'pending'`) was written by `db_writer.py` but never read anywhere
-  — a `'pending'` deal was exactly as visible as an `'auto_approved'` one.
-  `get_top_deals`'s `all_options` CTE and `get_deal_detail`'s `deal_row`
-  and `global_ranks` CTEs now all require `review_state = 'auto_approved'`
-  (an allowlist, not a `<> 'pending'` blocklist, so any future third state
-  defaults to hidden too). `get_deal_detail` on a `'pending'` deal now
-  returns `NULL` rather than the deal. Checked live before and after: all
-  9 currently-`'pending'` deals are the Jack in the Box ones above, none
-  have any `deal_evaluated_options` rows yet, so this changed zero
-  currently-visible ranked results — pure no-op today, and now a real gate
-  the moment extraction is built for those deals, or for any other
-  medium/low-confidence source added later. There is still no reviewer
-  workflow that flips a deal from `'pending'` to anything else — that
-  remains a manual `UPDATE` until one exists.
+  (`supabase/migrations/20260812000001_review_state_gate.sql`), *before*
+  building any new extraction from this lower-trust source — deliberately
+  in that order. Previously `review_state` (`'auto_approved'` if
+  `confidence in {'high','confirmed'}` else `'pending'`) was written by
+  `db_writer.py` but never read anywhere — a `'pending'` deal was exactly
+  as visible as an `'auto_approved'` one. `get_top_deals`'s `all_options`
+  CTE and `get_deal_detail`'s `deal_row` and `global_ranks` CTEs now all
+  require `review_state = 'auto_approved'` (an allowlist, not a
+  `<> 'pending'` blocklist, so any future third state defaults to hidden
+  too). `get_deal_detail` on a `'pending'` deal now returns `NULL` rather
+  than the deal. Checked live before wiring it in: all 9 then-`'pending'`
+  deals were the Jack in the Box ones below, none had any
+  `deal_evaluated_options` rows yet, so turning the gate on changed zero
+  currently-visible ranked results — pure no-op at the time, and the
+  thing that made it safe to build the extraction below without it
+  shipping straight to the rankings unreviewed.
+- **JitB "N for $M" extraction built 2026-08-12, narrowly** —
+  `JackInTheBoxParser._interpret_fixed_price_multi` (`parser/foodeals_parser/
+  chains/jack_in_the_box.py`) only structures a title matching
+  `"<N> for $<price> <item>"` into `deal_type = 'fixed_price'` +
+  `deal_items`; nothing else on the page gets touched. Checked all 9 then-
+  `'pending'` JitB deals individually against the live page before writing
+  any regex: 4 (`Jumbo Jack Meal Deal for Two`, `Jumbo Meal Deal`, `Build
+  Your Own Munchie Meal`, `Jack's Meal Deal for Four`) state no price
+  anywhere in the source text at all; `Two Tacos` gives an explicit range
+  ("typically around $1.29–$1.99"), not a fixed price; `T-Pain Munchie
+  Meal Collaboration` has no end date, and this same page carries other
+  Munchie Meal promos already expired (`Coca-Cola Starlight Munchie
+  Meal`, stated to run "until September 2025") sitting next to current
+  ones, so its currency can't be trusted; `Jack Wraps Expansion` isn't a
+  deal at all — its own text says the wrap bundle promo it references
+  "has ended," and the parser's keyword-only title match (`"wrap"`) had
+  mistakenly pulled in this menu-news recap. Only the two exact-quantity,
+  exact-price, single-item titles — `2 for $5.50 Sausage Croissants` and
+  `2 for $6 Breakfast Jack Wraps` — got structured. Each of the 7 others
+  got a `review_notes` entry recording the reason, so this investigation
+  doesn't have to be redone. Fixture test at
+  `scrapers/tests/test_deal_parsers_fixtures.py::TestJackInTheBoxDealsPage`
+  covers both the two structured deals and the seven left alone, against
+  a frozen real page snapshot.
+- **Promote path, manual, 2026-08-12: 1 of 2 promoted.** Re-ran the
+  scraper with the new extraction, then checked the resulting
+  `deal_evaluated_options` row for each: the Sausage Croissant deal
+  resolved to the existing `Sausage Croissant` menu item (confirmed
+  nutrition, $3.29 base price) and computed 1620 cal / 80 g protein /
+  14.55 g protein per $ for $5.50 — checks out, so `review_state` was
+  hand-flipped to `'auto_approved'` (it now ranks #1 overall). The
+  Breakfast Jack Wrap deal resolved to a *newly created* `menu_items` row
+  — JitB's wraps have never been scraped into the menu catalog at all, so
+  `_upsert_menu_item` inserted a nameless-nutrition placeholder and the
+  option came back with every metric `NULL`. Left `'pending'`: not wrong,
+  just nothing to verify against yet, and a `NULL`-metric option can't
+  rank regardless of `review_state`. There is still no reviewer *tool* —
+  both of these were a direct `UPDATE deals SET review_state = ...` against
+  the live DB, documented here rather than built as a CLI command, since
+  today's volume (9 deals, one brand) doesn't justify one yet.
 - **Carl's Jr., Hardee's, Whataburger investigated 2026-08-12, all three
   structurally blocked, not a parser-effort gap:** Carl's Jr.'s and
   Hardee's' `myrewards` pages (both CKE brands, same template) are pure
