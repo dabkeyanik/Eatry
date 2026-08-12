@@ -156,6 +156,36 @@ void main() {
       );
     });
 
+    testWidgets('basket builder picks the best-fitting items for a budget', (
+      tester,
+    ) async {
+      await _pumpHome(
+        tester,
+        HomeScreen(
+          accessToken: 'token',
+          apiService: FakeApiService(),
+          enableLocationLookup: false,
+          enableMap: false,
+        ),
+      );
+
+      await tester.tap(find.text('Build a Basket'));
+      await tester.pumpAndSettle();
+
+      // Fixture pool (top_items.json): McDouble $2.19/22g (10.05 g/$), Bean
+      // Burrito $1.29/12.9g (10.0 g/$), Sausage Croissant $3.29/15g (4.56
+      // g/$). A $5 budget greedily fits the two best-ranked items but not
+      // the third — $2.19 + $1.29 leaves $1.52, short of $3.29.
+      await tester.enterText(find.byType(TextField), '5');
+      await tester.tap(find.text('Build my basket'));
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('2 items'), findsOneWidget);
+      expect(find.text('McDouble'), findsOneWidget);
+      expect(find.text('Bean Burrito'), findsOneWidget);
+      expect(find.text('Sausage Croissant'), findsNothing);
+    });
+
     testWidgets('signed out, More offers sign up/log in instead of a profile', (
       tester,
     ) async {

@@ -6,8 +6,10 @@ import 'package:food_deals/screens/onboarding_screen.dart';
 import 'package:food_deals/screens/saved_feed_screen.dart';
 import 'package:food_deals/models/rank_mode.dart';
 import 'package:food_deals/services/api_service.dart';
+import 'package:food_deals/services/basket_builder.dart';
 import 'package:food_deals/theme/tokens.dart';
 import 'package:food_deals/widgets/controls.dart';
+import 'package:food_deals/widgets/deal_card.dart' show MetricValue;
 import 'package:food_deals/widgets/item_card.dart';
 import 'package:food_deals/widgets/item_detail_sheet.dart';
 import 'package:food_deals/widgets/responsive.dart';
@@ -101,6 +103,15 @@ class _HomeScreenState extends State<HomeScreen> {
   bool _dealsOnlyFilter = false;
   final Set<String> _brandFilter = {};
 
+  // Basket builder: a second mode for the Search tab's hero card, alongside
+  // the default ranked-browse view — not a separate tab (the roadmap already
+  // consolidated away from a second tab once; see the old Map tab's removal).
+  bool _basketMode = false;
+  final _budgetController = TextEditingController();
+  bool _isBasketLoading = false;
+  String? _basketError;
+  BasketResult? _basket;
+
   int _selectedTab = 0;
   bool _isItemsLoading = false;
   bool _isLocationLoading = false;
@@ -140,6 +151,7 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void dispose() {
     _searchController.dispose();
+    _budgetController.dispose();
     super.dispose();
   }
 
@@ -267,6 +279,65 @@ class _HomeScreenState extends State<HomeScreen> {
       if (mounted) {
         setState(() {
           _isItemsLoading = false;
+        });
+      }
+    }
+  }
+
+  /// Fetches a fresh protein-per-dollar-ranked pool — independent of
+  /// whatever [_metric] Browse mode is currently sorting by — and greedily
+  /// assembles it into a basket that fits [_budgetController]'s value. See
+  /// `basket_builder.dart` for why the pick is greedy, not an exact
+  /// knapsack, and why it never repeats an item.
+  Future<void> _buildBasketFromBudget() async {
+    final budget = double.tryParse(_budgetController.text.trim());
+    if (budget == null || budget <= 0) {
+      setState(() {
+        _basketError = 'Enter a budget greater than \$0.';
+        _basket = null;
+      });
+      return;
+    }
+
+    setState(() {
+      _isBasketLoading = true;
+      _basketError = null;
+    });
+
+    try {
+      final candidates = await _apiService.getTopItems(
+        accessToken: widget.accessToken ?? '',
+        food: '',
+        metric: 'protein',
+        topN: 50,
+        offset: 0,
+        latitude: _latitude,
+        longitude: _longitude,
+        radiusMeters: _latitude != null ? _defaultRadiusMeters : null,
+      );
+
+      if (!mounted) {
+        return;
+      }
+
+      final basket = buildBasket(candidates, budget: budget);
+      setState(() {
+        _basket = basket;
+        _basketError = basket.isEmpty
+            ? 'Nothing in range fits that budget yet.'
+            : null;
+      });
+    } catch (e) {
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _basketError = e.toString().replaceFirst('Exception: ', '');
+      });
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isBasketLoading = false;
         });
       }
     }
@@ -493,13 +564,26 @@ class _HomeScreenState extends State<HomeScreen> {
         children: [
           _searchHeader(),
           const SizedBox(height: AppSpacing.md),
-          _rankingHeroCard(),
-          const SizedBox(height: AppSpacing.lg),
-          _quickSearchRow(),
-          const SizedBox(height: AppSpacing.lg),
-          _resultsHeader(visible.length),
+          ChipTabs(
+            labels: const ['Browse', 'Build a Basket'],
+            selectedIndex: _basketMode ? 1 : 0,
+            onChanged: (index) =>
+                setState(() => _basketMode = index == 1),
+          ),
           const SizedBox(height: AppSpacing.md),
-          ..._itemResults(visible),
+          if (_basketMode) ...[
+            _basketHeroCard(),
+            const SizedBox(height: AppSpacing.lg),
+            ..._basketResults(),
+          ] else ...[
+            _rankingHeroCard(),
+            const SizedBox(height: AppSpacing.lg),
+            _quickSearchRow(),
+            const SizedBox(height: AppSpacing.lg),
+            _resultsHeader(visible.length),
+            const SizedBox(height: AppSpacing.md),
+            ..._itemResults(visible),
+          ],
         ],
       ),
     );
@@ -667,6 +751,171 @@ class _HomeScreenState extends State<HomeScreen> {
         ],
       ),
     );
+  }
+
+  /// The "Build a Basket" hero: a budget instead of a search box, styled to
+  /// match [_rankingHeroCard]'s coral card (same white-on-coral input
+  /// treatment) since it's a sibling mode of the same hero, not a different
+  /// screen.
+  Widget _basketHeroCard() {
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.lg),
+      decoration: const BoxDecoration(
+        color: AppColors.coral,
+        borderRadius: AppRadius.cardBorder,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            'BUDGET',
+            style: AppText.micro.copyWith(
+              color: Colors.white.withValues(alpha: 0.7),
+            ),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.2),
+              borderRadius: AppRadius.blockBorder,
+            ),
+            child: Row(
+              children: [
+                Text(
+                  r'$',
+                  style: AppText.body.copyWith(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.sm),
+                Expanded(
+                  child: TextField(
+                    controller: _budgetController,
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
+                    ),
+                    onSubmitted: (_) => _buildBasketFromBudget(),
+                    style: AppText.body.copyWith(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w500,
+                    ),
+                    cursorColor: Colors.white,
+                    decoration: InputDecoration(
+                      filled: false,
+                      border: InputBorder.none,
+                      enabledBorder: InputBorder.none,
+                      focusedBorder: InputBorder.none,
+                      contentPadding: const EdgeInsets.symmetric(vertical: 14),
+                      hintText: 'e.g. 12',
+                      hintStyle: AppText.body.copyWith(
+                        color: Colors.white.withValues(alpha: 0.65),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          Text(
+            'The combination of items that gets you the most protein for '
+            'what you spend.',
+            style: AppText.caption.copyWith(
+              color: Colors.white.withValues(alpha: 0.85),
+            ),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          PillButton(
+            label: 'Build my basket',
+            variant: PillVariant.secondary,
+            loading: _isBasketLoading,
+            onPressed: _buildBasketFromBudget,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _basketSummaryCard(BasketResult basket) {
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.lg),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: AppRadius.cardBorder,
+        border: Border.all(color: AppColors.hairline),
+        boxShadow: AppShadows.card,
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text('YOUR BASKET', style: AppText.micro),
+                const SizedBox(height: 4),
+                Text(
+                  '${basket.items.length} '
+                  '${basket.items.length == 1 ? 'item' : 'items'} · '
+                  '\$${basket.totalPrice.toStringAsFixed(2)}',
+                  style: AppText.bodyStrong,
+                ),
+              ],
+            ),
+          ),
+          MetricValue(
+            value: basket.totalProteinG.round().toString(),
+            unit: 'g protein',
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Mirrors [_itemResults]' loading/error/empty states, for the basket
+  /// results instead of the ranked list.
+  List<Widget> _basketResults() {
+    if (_isBasketLoading && _basket == null) {
+      return const [
+        CardGrid(children: [SkeletonDealCard(), SkeletonDealCard()]),
+      ];
+    }
+
+    final basket = _basket;
+
+    if (basket == null || basket.isEmpty) {
+      return [
+        Padding(
+          padding: const EdgeInsets.only(top: AppSpacing.xl),
+          child: EmptyState(
+            emoji: '🧺',
+            title: basket == null ? 'Set a budget above' : 'No basket yet',
+            subtitle: _basketError ??
+                "We'll put together the combination of items that gets "
+                    'you the most protein for it.',
+          ),
+        ),
+      ];
+    }
+
+    return [
+      _basketSummaryCard(basket),
+      const SizedBox(height: AppSpacing.lg),
+      CardGrid(
+        children: [
+          for (var i = 0; i < basket.items.length; i++)
+            ItemCard(
+              item: basket.items[i],
+              rank: i + 1,
+              mode: RankMode.proteinPerDollar,
+              onTap: () => _openItemDetail(basket.items[i]),
+            ),
+        ],
+      ),
+    ];
   }
 
   Widget _quickSearchRow() {

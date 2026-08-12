@@ -246,6 +246,22 @@ confirmed to have no such route before falling back to the aggregator.
   `api_service.dart` from `nutrition.confidence != 'confirmed'` — the same
   labeled-not-hidden treatment `item.priceIsEstimated` already gets next
   to the price.
+- **Basket builder** (`lib/services/basket_builder.dart`) is a second mode
+  of the same Search-tab hero card, toggled via a `ChipTabs` row in
+  `home_screen.dart`'s `_buildSearchHomePage` — not a new tab, deliberately,
+  since the roadmap already consolidated away from a second tab once (the
+  old Map tab). Given a budget, `buildBasket()` fetches a fresh
+  protein-per-dollar-ranked pool via the existing `get_top_items` (no new
+  RPC, no new table) and greedily picks up to 4 *distinct* items that fit —
+  sorted by `protein_per_dollar` descending, skipping (not stopping at) an
+  item that doesn't fit so a cheaper one further down can still be taken.
+  Not an exact knapsack; explicitly documented in the module as the
+  simplest thing that's still explainable, with an exact DP flagged as the
+  upgrade path if greedy is ever shown to leave real protein on the table.
+  No repeats, on purpose — an unbounded pick degenerates into "buy N of the
+  single cheapest high-protein item," a solver artifact rather than a real
+  order. Stateless: nothing is persisted, so it needed no accounts and
+  didn't touch the no-login decision above.
 
 ## Environment specifics (this dev machine)
 
