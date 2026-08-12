@@ -305,17 +305,27 @@ bottleneck — not missing UI, not missing logic for most deal shapes.
   scraper's own `SourceDefinition.notes` already calls "lower-trust than
   official sources" — and "Two Tacos" on that same page is worded as an
   approximate range ("typically around $1.29–$1.99"), a real signal the
-  source itself isn't precise. Checked whether `review_state` (deals at
-  `confidence != 'confirmed'/'high'` get `'pending'`) already gates this —
-  it doesn't: `review_state` is written by `db_writer.py` but never read
-  by `get_top_deals`/`get_deal_detail` or anywhere else, so a `'pending'`
-  deal is exactly as visible as an `'auto_approved'` one today. Given that
-  gap, building "N for $M" title parsing now would surface computed
-  dollar-value claims from a source flagged as unreliable, with no visibility
-  gate to catch it — deliberately deferred. If this comes up again, wiring
-  `review_state` into the serving RPCs first is the more foundational fix,
-  and would de-risk every medium-confidence deal across all chains, not
-  just these two.
+  source itself isn't precise. Given that, building "N for $M" title
+  parsing now would surface computed dollar-value claims from a source
+  flagged as unreliable — deliberately deferred until there's a reason to
+  revisit it.
+- **`review_state` gate wired into the serving RPCs, 2026-08-12**
+  (`supabase/migrations/20260812000001_review_state_gate.sql`). Previously
+  `review_state` (`'auto_approved'` if `confidence in {'high','confirmed'}`
+  else `'pending'`) was written by `db_writer.py` but never read anywhere
+  — a `'pending'` deal was exactly as visible as an `'auto_approved'` one.
+  `get_top_deals`'s `all_options` CTE and `get_deal_detail`'s `deal_row`
+  and `global_ranks` CTEs now all require `review_state = 'auto_approved'`
+  (an allowlist, not a `<> 'pending'` blocklist, so any future third state
+  defaults to hidden too). `get_deal_detail` on a `'pending'` deal now
+  returns `NULL` rather than the deal. Checked live before and after: all
+  9 currently-`'pending'` deals are the Jack in the Box ones above, none
+  have any `deal_evaluated_options` rows yet, so this changed zero
+  currently-visible ranked results — pure no-op today, and now a real gate
+  the moment extraction is built for those deals, or for any other
+  medium/low-confidence source added later. There is still no reviewer
+  workflow that flips a deal from `'pending'` to anything else — that
+  remains a manual `UPDATE` until one exists.
 - **Carl's Jr., Hardee's, Whataburger investigated 2026-08-12, all three
   structurally blocked, not a parser-effort gap:** Carl's Jr.'s and
   Hardee's' `myrewards` pages (both CKE brands, same template) are pure
