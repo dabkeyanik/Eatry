@@ -630,6 +630,19 @@ class BaseDealEngine:
         return options
 
     def _build_fixed_price_options(self, deal: dict[str, Any], components: list[DealComponent]) -> list[dict[str, Any]]:
+        """
+        `fixed_price` is the option's whole cost, not a per-unit price. For
+        every fixed_price deal live today (`quantity` == 1 — single-item
+        deals like "$1.99 JR DOUBLE CHEESEBURGERS"), those are the same
+        number, so this bug has never fired in production. But nothing
+        stops a `quantity` > 1 component from reaching here (a "2 for
+        $5.50" style deal, once something upstream can produce one) — and
+        without dividing by quantity first, `_component_payload` would
+        re-multiply the full fixed price by quantity, pricing "2 for $5.50"
+        at $11. Regular price is scaled by quantity the same way, so
+        `savings` compares "N units at the deal price" against "N units at
+        menu price," not against a single unit's price.
+        """
         discounted = [c for c in components if c.item_role == "discounted_item"]
         if not discounted:
             return []
@@ -639,21 +652,31 @@ class BaseDealEngine:
         )
         options: list[dict[str, Any]] = []
         for component in discounted:
-            item_payload = self._component_payload(component, override_price=fixed_price)
-            regular_price = component.snapshot.price_amount if component.snapshot else None
+            quantity = component.quantity or 1
+            unit_price = fixed_price / quantity if fixed_price is not None else None
+            item_payload = self._component_payload(component, override_price=unit_price)
+            regular_unit_price = component.snapshot.price_amount if component.snapshot else None
+            regular_total = (
+                round(regular_unit_price * quantity, 2) if regular_unit_price is not None else None
+            )
             savings = None
-            if regular_price is not None and fixed_price is not None and regular_price > fixed_price:
-                savings = round(regular_price - fixed_price, 2)
+            if regular_total is not None and fixed_price is not None and regular_total > fixed_price:
+                savings = round(regular_total - fixed_price, 2)
+            option_label = (
+                f"{quantity:g}x {component.item_name_text} at fixed price"
+                if quantity != 1
+                else f"{component.item_name_text} at fixed price"
+            )
             options.append(
                 self._finalize_option(
                     option_key=normalize_menu_text(component.item_name_text).replace(" ", "_"),
-                    option_label=f"{component.item_name_text} at fixed price",
+                    option_label=option_label,
                     evaluation_method="fixed_price_item",
                     pricing_basis="fixed_price",
                     nutrition_basis="discounted_item_only",
                     items=[item_payload],
                     estimated_out_of_pocket_amount=fixed_price,
-                    regular_menu_total_amount=regular_price,
+                    regular_menu_total_amount=regular_total,
                     estimated_savings_amount=savings,
                     notes=None,
                 )

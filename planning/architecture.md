@@ -278,11 +278,44 @@ bottleneck — not missing UI, not missing logic for most deal shapes.
   (`scrapers/tests/test_deal_bogo_evaluation.py`) built directly against
   `DealComponent`/`MenuItemSnapshot`, not a live scrape.
 - **Mix-and-match ("N items from a list for $M") does not exist anywhere**
-  — not in `deal_type`, not in parsing, not in evaluation. Not attempted
-  this session. Structurally it's close to `buildBasket()` (the Flutter
-  basket builder) — pick the best legal combination from an eligible pool
-  under a price constraint — just running at scrape time against one deal's
-  item list instead of at request time against the whole menu.
+  — not in `deal_type`, not in parsing, not in evaluation. Structurally
+  it's close to `buildBasket()` (the Flutter basket builder) — pick the
+  best legal combination from an eligible pool under a price constraint —
+  just running at scrape time against one deal's item list instead of at
+  request time against the whole menu.
+- **Checked for real examples 2026-08-12 — found two, and they turned out
+  to be the simpler shape, not true mix-and-match.** Jack in the Box has
+  two live deals titled "2 for $5.50 Sausage Croissants" and "2 for $6
+  Breakfast Jack Wraps." Checking the actual menu first (own established
+  discipline — never guess from a title): both are 2 units of *one* named
+  item, not a pick-any-N-from-a-list bundle (JitB does have 3 distinct
+  taco SKUs and 2 distinct croissant SKUs at different prices, which is
+  what made this worth checking rather than assuming). So the real gap
+  wasn't a missing combinatorial evaluator — it was a real bug:
+  `_build_fixed_price_options` treated `fixed_price` as a *per-unit*
+  price it then re-multiplied by `quantity` inside `_component_payload`,
+  which would have priced "2 for $5.50" at $11. Fixed 2026-08-12 —
+  `fixed_price` is now divided by `quantity` before the per-unit
+  multiplication happens, and the regular/savings comparison scales the
+  same way. `quantity == 1` on every fixed_price deal live today, so this
+  bug had never actually fired in production; it's a latent-bug fix, not
+  a behavior change to anything currently visible.
+- **Deliberately not parsing these two deals into `deal_items` yet.** Both
+  come from `jackinthebox-menuus.com/deals/`, a third-party page the
+  scraper's own `SourceDefinition.notes` already calls "lower-trust than
+  official sources" — and "Two Tacos" on that same page is worded as an
+  approximate range ("typically around $1.29–$1.99"), a real signal the
+  source itself isn't precise. Checked whether `review_state` (deals at
+  `confidence != 'confirmed'/'high'` get `'pending'`) already gates this —
+  it doesn't: `review_state` is written by `db_writer.py` but never read
+  by `get_top_deals`/`get_deal_detail` or anywhere else, so a `'pending'`
+  deal is exactly as visible as an `'auto_approved'` one today. Given that
+  gap, building "N for $M" title parsing now would surface computed
+  dollar-value claims from a source flagged as unreliable, with no visibility
+  gate to catch it — deliberately deferred. If this comes up again, wiring
+  `review_state` into the serving RPCs first is the more foundational fix,
+  and would de-risk every medium-confidence deal across all chains, not
+  just these two.
 - **Carl's Jr., Hardee's, Whataburger investigated 2026-08-12, all three
   structurally blocked, not a parser-effort gap:** Carl's Jr.'s and
   Hardee's' `myrewards` pages (both CKE brands, same template) are pure
