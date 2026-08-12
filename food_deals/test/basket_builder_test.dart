@@ -30,7 +30,7 @@ ItemSummary _testItem({
     nutritionLastVerifiedAt: null,
     proteinPerDollar: proteinG != null ? proteinG / price : null,
     proteinPerCalorie: null,
-    caloriesPerDollar: null,
+    caloriesPerDollar: calories != null ? calories / price : null,
     overallRank: 0,
     brandRank: 0,
     deal: null,
@@ -104,6 +104,44 @@ void main() {
     expect(basket.isEmpty, isTrue);
     expect(basket.totalPrice, 0);
     expect(basket.proteinPerDollar, isNull);
+  });
+
+  test('goal: calories maximizes calories-per-dollar instead of protein', () {
+    // Both fit the budget individually; maxItems: 1 forces a choice between
+    // them, so which one wins isolates the sort order the goal drives.
+    final candidates = [
+      // Best protein/$ (6.0) but worst calories/$ (60).
+      _testItem(title: 'Grilled Chicken', price: 5, proteinG: 30, calories: 300),
+      // Worst protein/$ (2.0) but best calories/$ (400).
+      _testItem(title: 'Fries', price: 2, proteinG: 4, calories: 800),
+    ];
+
+    final proteinBasket = buildBasket(
+      candidates,
+      budget: 10,
+      maxItems: 1,
+    );
+    expect(proteinBasket.items.map((i) => i.title), ['Grilled Chicken']);
+
+    final caloriesBasket = buildBasket(
+      candidates,
+      budget: 10,
+      maxItems: 1,
+      goal: BasketGoal.calories,
+    );
+    expect(caloriesBasket.items.map((i) => i.title), ['Fries']);
+  });
+
+  test('a null budget means no price ceiling, only maxItems bounds it', () {
+    final candidates = List.generate(
+      6,
+      (i) => _testItem(title: 'Item $i', price: 50, proteinG: 10 - i.toDouble()),
+    );
+
+    final basket = buildBasket(candidates, maxItems: 2);
+
+    expect(basket.items, hasLength(2));
+    expect(basket.items.map((i) => i.title), ['Item 0', 'Item 1']);
   });
 
   test('BasketResult totals sum price, protein, and calories across picks', () {

@@ -250,18 +250,25 @@ confirmed to have no such route before falling back to the aggregator.
   of the same Search-tab hero card, toggled via a `ChipTabs` row in
   `home_screen.dart`'s `_buildSearchHomePage` — not a new tab, deliberately,
   since the roadmap already consolidated away from a second tab once (the
-  old Map tab). Given a budget, `buildBasket()` fetches a fresh
-  protein-per-dollar-ranked pool via the existing `get_top_items` (no new
-  RPC, no new table) and greedily picks up to 4 *distinct* items that fit —
-  sorted by `protein_per_dollar` descending, skipping (not stopping at) an
-  item that doesn't fit so a cheaper one further down can still be taken.
-  Not an exact knapsack; explicitly documented in the module as the
-  simplest thing that's still explainable, with an exact DP flagged as the
-  upgrade path if greedy is ever shown to leave real protein on the table.
-  No repeats, on purpose — an unbounded pick degenerates into "buy N of the
-  single cheapest high-protein item," a solver artifact rather than a real
-  order. Stateless: nothing is persisted, so it needed no accounts and
-  didn't touch the no-login decision above.
+  old Map tab). Every input is optional: a budget (blank = no price
+  ceiling), a `BasketGoal` (`protein` or `calories` — which per-dollar
+  metric the solver maximizes, fetched from `get_top_items` with a matching
+  `p_metric` so the candidate pool is actually sorted right for the goal,
+  not just re-sorted client-side from the wrong top-N), and a filter sheet
+  (`_openBasketFilterSheet`, a parallel copy of Browse's `_openFilterSheet`
+  with its own state — max price per item passed server-side via
+  `p_max_price`, deals-only and brand narrowed client-side same as Browse,
+  since neither is a `get_top_items` param). `buildBasket()` then greedily
+  picks up to 4 *distinct* items that fit — sorted by the goal's per-dollar
+  metric descending, skipping (not stopping at) an item that doesn't fit so
+  a cheaper one further down can still be taken. Not an exact knapsack;
+  explicitly documented in the module as the simplest thing that's still
+  explainable, with an exact DP flagged as the upgrade path if greedy is
+  ever shown to leave real value on the table. No repeats, on purpose — an
+  unbounded pick degenerates into "buy N of the single cheapest item," a
+  solver artifact rather than a real order. Stateless: nothing is
+  persisted, so it needed no accounts and didn't touch the no-login
+  decision above. No new RPC or table either way.
 
 ## Environment specifics (this dev machine)
 

@@ -106,8 +106,15 @@ class _HomeScreenState extends State<HomeScreen> {
   // Basket builder: a second mode for the Search tab's hero card, alongside
   // the default ranked-browse view — not a separate tab (the roadmap already
   // consolidated away from a second tab once; see the old Map tab's removal).
+  // Every input here is optional — a blank budget means "no price ceiling,"
+  // matching `buildBasket`'s own null-budget handling — so "Build my basket"
+  // is never blocked on filling out a form.
   bool _basketMode = false;
   final _budgetController = TextEditingController();
+  BasketGoal _basketGoal = BasketGoal.protein;
+  double? _basketMaxItemPrice;
+  bool _basketDealsOnlyFilter = false;
+  final Set<String> _basketBrandFilter = {};
   bool _isBasketLoading = false;
   String? _basketError;
   BasketResult? _basket;
@@ -289,14 +296,28 @@ class _HomeScreenState extends State<HomeScreen> {
   /// assembles it into a basket that fits [_budgetController]'s value. See
   /// `basket_builder.dart` for why the pick is greedy, not an exact
   /// knapsack, and why it never repeats an item.
+  int get _basketActiveFilterCount =>
+      (_basketMaxItemPrice != null ? 1 : 0) +
+      (_basketDealsOnlyFilter ? 1 : 0) +
+      (_basketBrandFilter.isNotEmpty ? 1 : 0);
+
+  /// Budget is the only field with a validation failure mode — a blank box
+  /// means "no ceiling," not an error, matching `buildBasket`'s own
+  /// null-budget handling. Everything else here (goal, max item price,
+  /// deals-only, brands) already has a safe default, so there's nothing
+  /// else to reject before fetching.
   Future<void> _buildBasketFromBudget() async {
-    final budget = double.tryParse(_budgetController.text.trim());
-    if (budget == null || budget <= 0) {
-      setState(() {
-        _basketError = 'Enter a budget greater than \$0.';
-        _basket = null;
-      });
-      return;
+    final budgetText = _budgetController.text.trim();
+    double? budget;
+    if (budgetText.isNotEmpty) {
+      budget = double.tryParse(budgetText);
+      if (budget == null || budget <= 0) {
+        setState(() {
+          _basketError = 'Enter a budget greater than \$0, or leave it blank.';
+          _basket = null;
+        });
+        return;
+      }
     }
 
     setState(() {
@@ -308,9 +329,10 @@ class _HomeScreenState extends State<HomeScreen> {
       final candidates = await _apiService.getTopItems(
         accessToken: widget.accessToken ?? '',
         food: '',
-        metric: 'protein',
+        metric: _basketGoal == BasketGoal.protein ? 'protein' : 'calories',
         topN: 50,
         offset: 0,
+        maxPrice: _basketMaxItemPrice,
         latitude: _latitude,
         longitude: _longitude,
         radiusMeters: _latitude != null ? _defaultRadiusMeters : null,
@@ -320,11 +342,27 @@ class _HomeScreenState extends State<HomeScreen> {
         return;
       }
 
-      final basket = buildBasket(candidates, budget: budget);
+      // Brand and deals-only aren't `get_top_items` params (see
+      // `_openFilterSheet`'s identical reasoning for Browse mode) — narrowed
+      // here, before the solver ever sees the pool.
+      final filteredCandidates = candidates.where((item) {
+        if (_basketDealsOnlyFilter && item.deal == null) return false;
+        if (_basketBrandFilter.isNotEmpty &&
+            !_basketBrandFilter.contains(item.brandSlug)) {
+          return false;
+        }
+        return true;
+      }).toList();
+
+      final basket = buildBasket(
+        filteredCandidates,
+        budget: budget,
+        goal: _basketGoal,
+      );
       setState(() {
         _basket = basket;
         _basketError = basket.isEmpty
-            ? 'Nothing in range fits that budget yet.'
+            ? 'Nothing matches those filters yet.'
             : null;
       });
     } catch (e) {
@@ -341,6 +379,123 @@ class _HomeScreenState extends State<HomeScreen> {
         });
       }
     }
+  }
+
+  /// Mirrors [_openFilterSheet] — same shape (max price / deals-only /
+  /// brand chips), kept as its own sheet with its own state rather than
+  /// reusing Browse's filters, so switching modes never silently changes
+  /// the other one's results.
+  Future<void> _openBasketFilterSheet() async {
+    final brands = <String, String>{
+      for (final item in _items)
+        if (item.brandSlug.isNotEmpty) item.brandSlug: item.brandName,
+    };
+
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (sheetContext) => StatefulBuilder(
+        builder: (sheetContext, setSheetState) {
+          void update(VoidCallback change) {
+            setSheetState(change);
+            setState(change);
+          }
+
+          return SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.all(AppSpacing.xl),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text('Basket filters', style: AppText.subhead),
+                      if (_basketActiveFilterCount > 0)
+                        TextButton(
+                          onPressed: () => update(() {
+                            _basketMaxItemPrice = null;
+                            _basketDealsOnlyFilter = false;
+                            _basketBrandFilter.clear();
+                          }),
+                          child: const Text('Clear all'),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: AppSpacing.lg),
+                  Text('MAX PRICE PER ITEM', style: AppText.micro),
+                  const SizedBox(height: AppSpacing.sm),
+                  Wrap(
+                    spacing: AppSpacing.sm,
+                    children: [
+                      for (final price in <double?>[null, 3, 5, 10])
+                        ChoiceChip(
+                          label: Text(
+                            price == null
+                                ? 'Any'
+                                : '≤ \$${price.toStringAsFixed(0)}',
+                          ),
+                          selected: _basketMaxItemPrice == price,
+                          onSelected: (_) =>
+                              update(() => _basketMaxItemPrice = price),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: AppSpacing.lg),
+                  SwitchListTile.adaptive(
+                    contentPadding: EdgeInsets.zero,
+                    value: _basketDealsOnlyFilter,
+                    onChanged: (value) =>
+                        update(() => _basketDealsOnlyFilter = value),
+                    title: Text('Only items with a deal', style: AppText.body),
+                    subtitle: Text(
+                      'Only consider items that are currently discounted',
+                      style: AppText.caption,
+                    ),
+                  ),
+                  if (brands.isNotEmpty) ...[
+                    const SizedBox(height: AppSpacing.sm),
+                    Text('BRANDS', style: AppText.micro),
+                    const SizedBox(height: AppSpacing.sm),
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(maxHeight: 180),
+                      child: SingleChildScrollView(
+                        child: Wrap(
+                          spacing: AppSpacing.sm,
+                          runSpacing: AppSpacing.sm,
+                          children: [
+                            for (final entry in brands.entries)
+                              FilterChip(
+                                label: Text(entry.value),
+                                selected: _basketBrandFilter.contains(
+                                  entry.key,
+                                ),
+                                onSelected: (selected) => update(() {
+                                  if (selected) {
+                                    _basketBrandFilter.add(entry.key);
+                                  } else {
+                                    _basketBrandFilter.remove(entry.key);
+                                  }
+                                }),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: AppSpacing.xl),
+                  PillButton(
+                    label: 'Done',
+                    onPressed: () => Navigator.pop(sheetContext),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
   }
 
   Future<void> _submitSearch(String value) async {
@@ -769,7 +924,7 @@ class _HomeScreenState extends State<HomeScreen> {
         mainAxisSize: MainAxisSize.min,
         children: [
           Text(
-            'BUDGET',
+            'BUDGET (OPTIONAL)',
             style: AppText.micro.copyWith(
               color: Colors.white.withValues(alpha: 0.7),
             ),
@@ -809,7 +964,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       enabledBorder: InputBorder.none,
                       focusedBorder: InputBorder.none,
                       contentPadding: const EdgeInsets.symmetric(vertical: 14),
-                      hintText: 'e.g. 12',
+                      hintText: 'No limit if left blank',
                       hintStyle: AppText.body.copyWith(
                         color: Colors.white.withValues(alpha: 0.65),
                       ),
@@ -821,25 +976,124 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
           const SizedBox(height: AppSpacing.md),
           Text(
-            'The combination of items that gets you the most protein for '
-            'what you spend.',
+            'MAXIMIZE',
+            style: AppText.micro.copyWith(
+              color: Colors.white.withValues(alpha: 0.7),
+            ),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          Wrap(
+            spacing: AppSpacing.sm,
+            runSpacing: AppSpacing.sm,
+            children: [
+              for (final goal in BasketGoal.values) _basketGoalChip(goal),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.md),
+          Text(
+            _basketGoal == BasketGoal.protein
+                ? 'The combination of items that gets you the most protein '
+                    'for what you spend.'
+                : 'The combination of items that gets you the most '
+                    'calories for what you spend.',
             style: AppText.caption.copyWith(
               color: Colors.white.withValues(alpha: 0.85),
             ),
           ),
           const SizedBox(height: AppSpacing.md),
-          PillButton(
-            label: 'Build my basket',
-            variant: PillVariant.secondary,
-            loading: _isBasketLoading,
-            onPressed: _buildBasketFromBudget,
+          Row(
+            children: [
+              Expanded(
+                child: PillButton(
+                  label: 'Build my basket',
+                  variant: PillVariant.secondary,
+                  loading: _isBasketLoading,
+                  onPressed: _buildBasketFromBudget,
+                ),
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              _basketFiltersButton(),
+            ],
           ),
         ],
       ),
     );
   }
 
+  /// One of [BasketGoal]'s two on-dark chips — the same visual language as
+  /// [RankModeSelector]'s `onDark` chips, but for a two-value enum this app
+  /// has no shared selector widget for yet (`RankModeSelector` is fixed to
+  /// three [RankMode] values with item/deal-specific formatting it doesn't
+  /// need here).
+  Widget _basketGoalChip(BasketGoal goal) {
+    final isSelected = goal == _basketGoal;
+    return Material(
+      color: isSelected ? Colors.white : Colors.white.withValues(alpha: 0.2),
+      borderRadius: AppRadius.pill,
+      child: InkWell(
+        onTap: () => setState(() => _basketGoal = goal),
+        borderRadius: AppRadius.pill,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          child: Text(
+            goal.label,
+            style: AppText.caption.copyWith(
+              color: isSelected ? AppColors.coral : Colors.white,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Opens [_openBasketFilterSheet]. A plain icon button rather than an
+  /// [ActionChip] like Browse's — this sits on the coral card next to a
+  /// full-width [PillButton], not on the neutral page background.
+  Widget _basketFiltersButton() {
+    final active = _basketActiveFilterCount > 0;
+    return Semantics(
+      button: true,
+      label: active
+          ? 'Basket filters, $_basketActiveFilterCount active'
+          : 'Basket filters',
+      child: InkWell(
+        onTap: _openBasketFilterSheet,
+        customBorder: const CircleBorder(),
+        child: Container(
+          height: 52,
+          width: 52,
+          decoration: BoxDecoration(
+            color: active
+                ? Colors.white
+                : Colors.white.withValues(alpha: 0.2),
+            shape: BoxShape.circle,
+          ),
+          alignment: Alignment.center,
+          child: Icon(
+            Icons.tune,
+            size: 20,
+            color: active ? AppColors.coral : Colors.white,
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// The headline number matches [_basketGoal] — whichever total the solver
+  /// was actually maximizing — with the other total still shown as a macro
+  /// chip below, same labeled-not-hidden approach [ItemCard] already uses.
   Widget _basketSummaryCard(BasketResult basket) {
+    final headline = _basketGoal == BasketGoal.protein
+        ? MetricValue(
+            value: basket.totalProteinG.round().toString(),
+            unit: 'g protein',
+          )
+        : MetricValue(
+            value: basket.totalCalories.round().toString(),
+            unit: 'kcal',
+          );
+
     return Container(
       padding: const EdgeInsets.all(AppSpacing.lg),
       decoration: BoxDecoration(
@@ -863,13 +1117,17 @@ class _HomeScreenState extends State<HomeScreen> {
                   '\$${basket.totalPrice.toStringAsFixed(2)}',
                   style: AppText.bodyStrong,
                 ),
+                const SizedBox(height: 4),
+                Text(
+                  _basketGoal == BasketGoal.protein
+                      ? '${basket.totalCalories.round()} kcal total'
+                      : '${basket.totalProteinG.round()}g protein total',
+                  style: AppText.caption,
+                ),
               ],
             ),
           ),
-          MetricValue(
-            value: basket.totalProteinG.round().toString(),
-            unit: 'g protein',
-          ),
+          headline,
         ],
       ),
     );
@@ -892,14 +1150,18 @@ class _HomeScreenState extends State<HomeScreen> {
           padding: const EdgeInsets.only(top: AppSpacing.xl),
           child: EmptyState(
             emoji: '🧺',
-            title: basket == null ? 'Set a budget above' : 'No basket yet',
+            title: basket == null ? 'Ready when you are' : 'No basket yet',
             subtitle: _basketError ??
-                "We'll put together the combination of items that gets "
-                    'you the most protein for it.',
+                "Set a budget, a goal, or filters above — then tap Build "
+                    "my basket, or just tap it as-is for your best picks.",
           ),
         ),
       ];
     }
+
+    final basketMode = _basketGoal == BasketGoal.protein
+        ? RankMode.proteinPerDollar
+        : RankMode.caloriesPerDollar;
 
     return [
       _basketSummaryCard(basket),
@@ -910,7 +1172,7 @@ class _HomeScreenState extends State<HomeScreen> {
             ItemCard(
               item: basket.items[i],
               rank: i + 1,
-              mode: RankMode.proteinPerDollar,
+              mode: basketMode,
               onTap: () => _openItemDetail(basket.items[i]),
             ),
         ],

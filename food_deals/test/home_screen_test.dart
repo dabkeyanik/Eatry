@@ -186,6 +186,97 @@ void main() {
       expect(find.text('Sausage Croissant'), findsNothing);
     });
 
+    testWidgets('leaving the budget blank still builds a basket', (
+      tester,
+    ) async {
+      await _pumpHome(
+        tester,
+        HomeScreen(
+          accessToken: 'token',
+          apiService: FakeApiService(),
+          enableLocationLookup: false,
+          enableMap: false,
+        ),
+      );
+
+      await tester.tap(find.text('Build a Basket'));
+      await tester.pumpAndSettle();
+
+      // No budget entered — only maxItems (4) bounds it, and the fixture
+      // pool has 3 items, so all 3 fit.
+      await tester.tap(find.text('Build my basket'));
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('3 items'), findsOneWidget);
+      expect(find.text('McDouble'), findsOneWidget);
+      expect(find.text('Bean Burrito'), findsOneWidget);
+      expect(find.text('Sausage Croissant'), findsOneWidget);
+    });
+
+    testWidgets('switching to the Calories goal changes the basket headline', (
+      tester,
+    ) async {
+      await _pumpHome(
+        tester,
+        HomeScreen(
+          accessToken: 'token',
+          apiService: FakeApiService(),
+          enableLocationLookup: false,
+          enableMap: false,
+        ),
+      );
+
+      await tester.tap(find.text('Build a Basket'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Calories'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Build my basket'));
+      await tester.pumpAndSettle();
+
+      // The headline metric follows the selected goal — "kcal" instead of
+      // "g protein" — while the other total still shows as a caption.
+      expect(find.text('kcal'), findsOneWidget);
+      expect(find.text('g protein'), findsNothing);
+      expect(find.textContaining('protein total'), findsOneWidget);
+    });
+
+    testWidgets('basket filters narrow the candidate pool before building', (
+      tester,
+    ) async {
+      await _pumpHome(
+        tester,
+        HomeScreen(
+          accessToken: 'token',
+          apiService: FakeApiService(),
+          enableLocationLookup: false,
+          enableMap: false,
+        ),
+      );
+
+      await tester.tap(find.text('Build a Basket'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byIcon(Icons.tune));
+      await tester.pumpAndSettle();
+
+      // Excludes Sausage Croissant ($3.29) before the solver ever sees it —
+      // only McDouble ($2.19) and Bean Burrito ($1.29) remain.
+      await tester.tap(find.text('≤ \$3'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Done'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Build my basket'));
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('2 items'), findsOneWidget);
+      expect(find.text('McDouble'), findsOneWidget);
+      expect(find.text('Bean Burrito'), findsOneWidget);
+      expect(find.text('Sausage Croissant'), findsNothing);
+    });
+
     testWidgets('signed out, More offers sign up/log in instead of a profile', (
       tester,
     ) async {
