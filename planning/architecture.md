@@ -125,8 +125,9 @@ carry an inconsistent brand-prefix label, same as `chick_fil_a` did.
   aggregator (`fastfoodnutrition.org`) is used instead, hand-transcribed
   into a static list rather than scraped live. `wendys.py`,
   `burger_king.py`, `whataburger.py`, `dominos.py`, `raising_canes.py`,
-  `popeyes.py` — each sets `confidence = ESTIMATED` and overrides nothing
-  else; `writer.py` threads the tier through instead of hardcoding it.
+  `popeyes.py`, `panera_bread.py` — each sets `confidence = ESTIMATED` and
+  overrides nothing else; `writer.py` threads the tier through instead of
+  hardcoding it.
 
 `chick_fil_a.py` is `CONFIRMED` but fetched differently from the other three
 `CONFIRMED` sources: one request to `/nutrition-allergens`, a WordPress page
@@ -208,7 +209,8 @@ Ground truth is `scrapers/foodeals/nutrition/__init__.py`'s
 | Domino's | `domino_s` | estimated | 17 (no pizza — see above) |
 | Raising Cane's | `raising_cane_s` | estimated | 9 |
 | Popeyes | `popeyes` | estimated | 8 (no family packs or "Dinner" plates — see above) |
-| Sonic, Carl's Jr., Hardee's, KFC, Panera, Panda Express | — | untried — checked 2026-08-12, only image-based/PDF or unfetchable official nutrition found, all would need `fastfoodnutrition.org` fallback | — |
+| Panera Bread | `panera_bread` | estimated | 30 of 151 eligible (widest stored menu of any brand, and the messiest match — most of the real menu is Half/Full or Cup/Bowl/Bread Bowl sized with no size in the stored rows; see module docstring) |
+| Sonic, Carl's Jr., Hardee's, KFC, Panda Express | — | untried — checked 2026-08-12, only image-based/PDF or unfetchable official nutrition found, all would need `fastfoodnutrition.org` fallback | — |
 
 Confirmed-tier brands were only ever attempted where the chain has a
 genuine public, unauthenticated, US-specific route (checked per brand —
