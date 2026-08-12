@@ -110,8 +110,11 @@ secondary, deal-ranked surface — unchanged by any of the above, still
 
 `scrapers/foodeals/nutrition/` — one module per brand, all sharing
 `fetch → link → verify → write` (`base.py`, `linker.py`, `verification.py`
-one level up, `writer.py`). Adding a brand is a data change; none of the
-shared code needs touching.
+one level up, `writer.py`). Adding a brand is normally a data change with
+no shared code touched — the one exception so far is `linker.py`'s
+`SUB_BRAND_TOKENS`, a small per-brand config dict (not scraping/writing
+logic) that a brand can add an entry to when the chain's own item names
+carry an inconsistent brand-prefix label, same as `chick_fil_a` did.
 
 **Two confidence tiers**, both defined in `base.py`:
 
@@ -124,6 +127,17 @@ shared code needs touching.
   `burger_king.py`, `whataburger.py`, `dominos.py`, `raising_canes.py`,
   `popeyes.py` — each sets `confidence = ESTIMATED` and overrides nothing
   else; `writer.py` threads the tier through instead of hardcoding it.
+
+`chick_fil_a.py` is `CONFIRMED` but fetched differently from the other three
+`CONFIRMED` sources: one request to `/nutrition-allergens`, a WordPress page
+whose Block-Interactivity-API table is also serialized server-side into a
+`<script type="application/json" id="wp-script-module-data-@wordpress/
+interactivity">` block — no per-product crawl, no JS rendering. It also
+needed one addition to shared code: `linker.py`'s `SUB_BRAND_TOKENS` (till
+now McDonald's-only, for "McCafé") gained a `chick_fil_a` entry, because
+Chick-fil-A's own published names carry the "Chick-fil-A" brand prefix
+inconsistently against the stored rows. Same mechanism, extended per its
+existing design, not new logic.
 
 **The linker** (`linker.py`) never scores similarity — only exact
 canonical-key match, a DB-recorded alias, or exact token-set equality.
@@ -187,13 +201,14 @@ Ground truth is `scrapers/foodeals/nutrition/__init__.py`'s
 | McDonald's | `mcdonald_s` | confirmed | ~100 |
 | Taco Bell | `taco_bell` | confirmed | 37 |
 | Jack in the Box | `jack_in_the_box` | confirmed | 20 |
+| Chick-fil-A | `chick_fil_a` | confirmed | 23 of 55 eligible (auto-linked, not hand-curated — most of the rest is real menu the source just doesn't name the same way our rows do; see module docstring) |
 | Wendy's | `wendy_s` | estimated | 25 |
 | Burger King | `burger_king` | estimated | 22 |
 | Whataburger | `whataburger` | estimated | 27 |
 | Domino's | `domino_s` | estimated | 17 (no pizza — see above) |
 | Raising Cane's | `raising_cane_s` | estimated | 9 |
 | Popeyes | `popeyes` | estimated | 8 (no family packs or "Dinner" plates — see above) |
-| Sonic, Carl's Jr., Hardee's, Chick-fil-A, KFC, Panera, Panda Express | — | untried | — |
+| Sonic, Carl's Jr., Hardee's, KFC, Panera, Panda Express | — | untried — checked 2026-08-12, only image-based/PDF or unfetchable official nutrition found, all would need `fastfoodnutrition.org` fallback | — |
 
 Confirmed-tier brands were only ever attempted where the chain has a
 genuine public, unauthenticated, US-specific route (checked per brand —

@@ -80,6 +80,14 @@ _CONNECTIVES = frozenset({"and", "the", "a", "an", "of"})
 # nothing anywhere else.
 SUB_BRAND_TOKENS: dict[str, frozenset[str]] = {
     "mcdonald_s": frozenset({"mccafe"}),
+    # Chick-fil-A's own published names carry the "Chick-fil-A" brand
+    # prefix inconsistently ("Chick-fil-A Chick-n-Strips®" vs. our stored
+    # "Chick-n-Strips"; "Chick-fil-A® Nuggets" vs. our stored "Chick-fil-A
+    # Nuggets", which already carries it and still needs no help). Same
+    # mechanism, same reasoning as McCafé: a label repeated onto some of a
+    # chain's own item names but not others is noise, not part of what
+    # food the row identifies.
+    "chick_fil_a": frozenset({"chick", "fil", "a"}),
 }
 
 
