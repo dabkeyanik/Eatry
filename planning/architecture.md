@@ -218,6 +218,86 @@ Burger King's own site is a trap: its only public dataset that looks like
 a US menu is secretly the UK menu). Everything now estimated-tier was
 confirmed to have no such route before falling back to the aggregator.
 
+## The deals pipeline
+
+Unlike the nutrition pipeline (added incrementally, brand by brand, this
+session), the deals pipeline already existed in full before any of this —
+scrapers, a real evaluation engine, and a daily cron
+(`.github/workflows/scrape-deals.yml`, `17 9 * * *`). It just produces very
+little: as of 2026-08-12, live DB has 31 `deals` rows (26 active), 24
+`deal_evaluated_options`, and only **1 of the 199 items that pass
+`get_top_items`' ranking gate carries an active deal**. That's the actual
+bottleneck — not missing UI, not missing logic for most deal shapes.
+
+- **`parser/foodeals_parser/`** turns one chain's raw deal page into
+  `DealRecord`s. Two tiers: 5 chains (McDonald's, Burger King, Wendy's,
+  Sonic, Jack in the Box) have bespoke per-chain regex/JSON-LD parsers that
+  extract structured `deal_items` (name, `item_role`, quantity); the other 3
+  (Carl's Jr., Hardee's, Whataburger) use `GenericKeywordParser`, which only
+  pulls a title/price string with no structure — `deal_type` stays `"other"`
+  for anything it finds.
+- **`scrapers/foodeals/scrapers/franchises/`** — one `BaseFranchiseScraper`
+  subclass per chain (8 total, `registry.py`), each a plain `requests.get`
+  against the chain's own official deals/rewards page. `fetch_source`
+  retries up to 3 times (3s/6s backoff) on `Timeout`/`ConnectionError` only
+  — added 2026-08-12 after McDonald's daily scrape failed 2026-08-11 and
+  2026-08-12 on a bare `ReadTimeout` with zero retry logic. That fix is
+  real and applies to all 8 chains, but it did not restore McDonald's: a
+  direct `curl`/`requests` probe shows the TLS connection opening in
+  ~0.1s and then zero bytes ever arriving even at 45s — the signature of
+  bot-mitigation silently stalling the connection, not a slow response or a
+  page redesign. Likely this pipeline's scraping IPs got flagged. Not
+  pursued further (no fingerprint/proxy evasion attempted) — flagged as a
+  live, open issue, not a closed one.
+- **`scrapers/foodeals/deal_linker.py`** (`BaseDealEngine`, one thin
+  subclass per chain) is pure Python, invoked automatically inside
+  `--write-db` — no SQL function/trigger. `evaluate_deals` dispatches by
+  `deal_type` to a `_build_*_options` method; each emits one or more
+  "options" (an option = one legal way to take the deal, e.g. one
+  eligible/discounted item pairing), and every option's combined
+  price/calories/protein is computed by the shared `_finalize_option`.
+  Only 6 of 8 scraped chains have an engine at all (Carl's Jr./Hardee's
+  don't — moot, see below). Deal types with real handlers: `free_item`,
+  `bundle_price`, `bogo`, `add_on_price`, `fixed_price`, `fixed_off`, plus a
+  basket-optimization fallback for basket-level "$X off $Y+ purchase" deals
+  (`_build_basket_discount_options`, capped at small realistic baskets so it
+  can't invent "21 nuggets" to hit a spend threshold). Anything else falls
+  to `_build_discounted_item_options`, a single-item catch-all.
+- **`bogo` fixed 2026-08-12.** It was parsed correctly (Burger King's
+  parser already splits a BOGO into `eligible_item` + `discounted_item`
+  components) but had no dispatch branch, so it fell to the single-item
+  catch-all above and silently dropped the eligible item from both price
+  and nutrition. `_build_bogo_options` now mirrors `_build_add_on_options`
+  exactly (same `equal_or_lesser_value`-filtered eligible × discounted
+  pairing) except the discounted item defaults to free ($0) rather than a
+  $1 add-on. Every legal pairing becomes its own option — "best legal
+  pairing" isn't decided in this function, it falls out of the same
+  best-option selection every other deal type already goes through. No
+  live `bogo` deals exist right now to verify end-to-end against (see
+  below), so this is covered by unit tests
+  (`scrapers/tests/test_deal_bogo_evaluation.py`) built directly against
+  `DealComponent`/`MenuItemSnapshot`, not a live scrape.
+- **Mix-and-match ("N items from a list for $M") does not exist anywhere**
+  — not in `deal_type`, not in parsing, not in evaluation. Not attempted
+  this session. Structurally it's close to `buildBasket()` (the Flutter
+  basket builder) — pick the best legal combination from an eligible pool
+  under a price constraint — just running at scrape time against one deal's
+  item list instead of at request time against the whole menu.
+- **Carl's Jr., Hardee's, Whataburger investigated 2026-08-12, all three
+  structurally blocked, not a parser-effort gap:** Carl's Jr.'s and
+  Hardee's' `myrewards` pages (both CKE brands, same template) are pure
+  loyalty-program marketing copy — no specific priced offer ever appears in
+  the raw HTML, so `GenericKeywordParser` finds nothing because there is
+  nothing to find; their real deals live inside the mobile app, which has
+  no public web equivalent this pipeline can reach. Whataburger's
+  `/rewards` is an Angular SPA — the raw HTML is an empty shell with real
+  content injected by client-side JS this pipeline never executes; fixable
+  only with a headless-browser fetch, a materially bigger infrastructure
+  change than a parser fix. Documented in each scraper module's own
+  docstring, same discipline as the nutrition pipeline's exclusions —
+  don't re-attempt a bespoke parser for these three without first finding a
+  different, actually-scrapeable source.
+
 ## Flutter app structure
 
 - **No login wall.** `main.dart`'s `_resolveInitialScreen` sends an

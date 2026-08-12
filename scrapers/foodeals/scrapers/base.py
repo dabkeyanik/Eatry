@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import time
 from abc import ABC
 
 import requests
@@ -8,6 +9,13 @@ from foodeals_parser.base import BaseChainParser
 
 from ..models import DealRecord, RawSourceDocument, ScrapeRunResult, SourceDefinition, utc_now_iso
 from ..storage import DealDataStore
+
+# Only network-transient failures are worth retrying — a timeout or a
+# refused/reset connection is plausibly a one-off blip, so retrying is
+# likely to succeed. An HTTPError (404, 429, 500, ...) is a real signal
+# about the request itself and retrying it 3x just delays the same failure
+# — that should surface immediately so `check-freshness` catches it.
+_RETRYABLE_EXCEPTIONS = (requests.exceptions.Timeout, requests.exceptions.ConnectionError)
 
 
 class BaseFranchiseScraper(ABC):
@@ -72,23 +80,41 @@ class BaseFranchiseScraper(ABC):
             deals=all_deals,
         )
 
+    # 3 attempts total, growing delay between retries — enough to ride out
+    # a transient timeout (this is what actually killed the McDonald's daily
+    # scrape on 2026-08-11/12: a single `ReadTimeout`, no site change) without
+    # turning a genuinely-down page into a multi-minute hang.
+    fetch_attempts = 3
+    fetch_retry_delay_seconds = 3
+
     def fetch_source(self, source: SourceDefinition) -> tuple[str, str, str]:
-        try:
-            response = requests.get(
-                source.url,
-                headers={
-                    "User-Agent": self.user_agent,
-                    "Accept-Language": "en-US,en;q=0.9",
-                },
-                timeout=source.timeout_seconds,
-            )
-            response.raise_for_status()
-            return (
-                response.text,
-                response.headers.get("Content-Type", "text/html"),
-                response.url,
-            )
-        except requests.RequestException as exc:
-            raise RuntimeError(
-                f"Failed to fetch {source.url} for {self.chain_slug}: {exc}"
-            ) from exc
+        last_exc: requests.RequestException | None = None
+        for attempt in range(self.fetch_attempts):
+            try:
+                response = requests.get(
+                    source.url,
+                    headers={
+                        "User-Agent": self.user_agent,
+                        "Accept-Language": "en-US,en;q=0.9",
+                    },
+                    timeout=source.timeout_seconds,
+                )
+                response.raise_for_status()
+                return (
+                    response.text,
+                    response.headers.get("Content-Type", "text/html"),
+                    response.url,
+                )
+            except _RETRYABLE_EXCEPTIONS as exc:
+                last_exc = exc
+                if attempt < self.fetch_attempts - 1:
+                    time.sleep(self.fetch_retry_delay_seconds * (attempt + 1))
+            except requests.RequestException as exc:
+                raise RuntimeError(
+                    f"Failed to fetch {source.url} for {self.chain_slug}: {exc}"
+                ) from exc
+
+        raise RuntimeError(
+            f"Failed to fetch {source.url} for {self.chain_slug} after "
+            f"{self.fetch_attempts} attempts: {last_exc}"
+        ) from last_exc

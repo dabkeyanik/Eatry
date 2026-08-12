@@ -421,6 +421,8 @@ class BaseDealEngine:
             return self._build_free_item_options(deal, components)
         if deal_type == "bundle_price":
             return self._build_bundle_options(deal, components)
+        if deal_type == "bogo":
+            return self._build_bogo_options(deal, components)
         if deal_type == "add_on_price":
             return self._build_add_on_options(deal, components)
         if deal_type == "fixed_price":
@@ -541,6 +543,88 @@ class BaseDealEngine:
                     regular_menu_total_amount=regular_total,
                     estimated_savings_amount=savings,
                     notes="Second item is evaluated at the promotional add-on price.",
+                )
+            )
+        return options
+
+    def _build_bogo_options(self, deal: dict[str, Any], components: list[DealComponent]) -> list[dict[str, Any]]:
+        """
+        "Buy X, get Y" — was previously falling through to
+        `_build_discounted_item_options`, which only ever priced the
+        discounted item and silently dropped the eligible (purchased) item
+        from both price and nutrition. Structurally identical to
+        `_build_add_on_options` below (same eligible/discounted pairing,
+        same `equal_or_lesser_value` constraint), except the discounted
+        item's benefit price defaults to free (0.0) rather than a $1
+        add-on — "bogo" with no stated fraction means buy-one-get-one-FREE,
+        not a guess at some other discount. `component.benefit_price_amount`
+        still overrides that default when a parser has one (e.g. a future
+        "BOGO 50% off" deal).
+
+        Every eligible x discounted pairing that survives the
+        `equal_or_lesser_value` filter becomes its own option — the same
+        approach `_build_add_on_options` already uses — so "which pairing is
+        best" is answered by the existing best-option selection every other
+        deal type already goes through, not decided here. In practice
+        today's only BOGO parser (Burger King) always names the same item as
+        both eligible and discounted, so there is usually exactly one
+        pairing; the general case is handled anyway since nothing about the
+        schema restricts it to that.
+        """
+        eligible = [component for component in components if component.item_role == "eligible_item"]
+        discounted = [component for component in components if component.item_role == "discounted_item"]
+        options: list[dict[str, Any]] = []
+
+        for first, second in itertools.product(eligible, discounted):
+            if first.selection_group and second.selection_group and first.selection_group != second.selection_group:
+                continue
+            if (
+                deal.get("equal_or_lesser_value")
+                and first.snapshot
+                and second.snapshot
+                and first.snapshot.price_amount is not None
+                and second.snapshot.price_amount is not None
+                and second.snapshot.price_amount > first.snapshot.price_amount
+            ):
+                continue
+
+            benefit_price = (
+                second.benefit_price_amount if second.benefit_price_amount is not None else 0.0
+            )
+            item_a = self._component_payload(first)
+            item_b = self._component_payload(second, override_price=benefit_price)
+            option_price = None
+            if item_a["unit_price_amount"] is not None and item_b["unit_price_amount"] is not None:
+                option_price = round(item_a["total_price_amount"] + item_b["total_price_amount"], 2)
+
+            regular_total = self._sum_regular_prices([item_a, self._component_payload(second)])
+            savings = None
+            if regular_total is not None and option_price is not None:
+                savings = round(regular_total - option_price, 2)
+
+            same_item = normalize_menu_text(first.item_name_text) == normalize_menu_text(second.item_name_text)
+            option_label = (
+                f"Buy one {first.item_name_text}, get one free"
+                if same_item
+                else f"{first.item_name_text} + {second.item_name_text} (BOGO)"
+            )
+
+            options.append(
+                self._finalize_option(
+                    option_key=(
+                        normalize_menu_text(first.item_name_text).replace(" ", "_")
+                        + "__"
+                        + normalize_menu_text(second.item_name_text).replace(" ", "_")
+                    ),
+                    option_label=option_label,
+                    evaluation_method="bogo_pair",
+                    pricing_basis="eligible_plus_bogo_benefit_pair",
+                    nutrition_basis="pair_components_only",
+                    items=[item_a, item_b],
+                    estimated_out_of_pocket_amount=option_price,
+                    regular_menu_total_amount=regular_total,
+                    estimated_savings_amount=savings,
+                    notes="Second item priced at its BOGO benefit price — free unless the deal specifies otherwise.",
                 )
             )
         return options

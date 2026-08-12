@@ -1,3 +1,10 @@
+"""
+Investigated 2026-08-12: same finding as `carls_jr.py` (both CKE brands,
+near-identical page template) — `myrewards` is loyalty-program marketing
+copy, not a current-deals listing, so it has nothing for
+`GenericKeywordParser` to find. Real deals live inside the mobile app.
+"""
+
 from __future__ import annotations
 
 from foodeals_parser.chains import GenericKeywordParser
