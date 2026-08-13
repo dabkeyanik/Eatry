@@ -772,6 +772,81 @@ remaining question is whether $0.99 is a real, current Wendy's price at
 all — unverifiable the same way every other Wendy's number is (§2.5: no
 public US route, no second source). Left as-is rather than guessed at.
 
+**McDonald's breakfast items had no price at all, fixed 2026-08-13 —
+two independent bugs stacked, only one of them fixable live.**
+`get_top_items` requires a `base_menu` price, and every one of
+McDonald's ~23 breakfast items had never had one, despite each already
+carrying `confirmed`-tier nutrition — this was the reason the two
+already-evaluated deals from the McDonald's audit above (`Dream deal`,
+`$4 Meal Deals: Breakfast`) evaluated correctly but never badged on an
+item card (§ "Where a user actually sees a deal").
+
+- **Bug 1: `BREAKFAST_PRICES_URL` 404s.** `mcdonalds_menu.py` fetches
+  breakfast prices from a URL the aggregator has since moved off of
+  (`/mcdonalds-breakfast-prices/`); the failure is caught and logged as
+  a warning, not fatal, so the scraper had been silently returning zero
+  breakfast prices ever since the aggregator restructured its site.
+  Found the live replacement by reading the main McDonald's price
+  page's own outbound links (`/mcdonalds-breakfast-mccafe-menu/`),
+  confirmed it 200s and lists real per-item prices (`fetch_prices()`
+  now returns 146 entries, up from ~116). Constant repointed.
+- **Bug 2, independent, found while verifying bug 1's fix:**
+  `_fuzzy_price_lookup` used `difflib.get_close_matches(..., n=1)` — the
+  single character-sequence-closest candidate — which is order-
+  sensitive and was silently preferring the *wrong* item for any
+  "X with egg" name: `"sausage mcmuffin with egg"` matched `"sausage
+  mcmuffin"` ($2.89, no egg) over `"sausage egg mcmuffin"` ($6.29, the
+  item actually named), because reordering costs more edit distance
+  than dropping a word outright. Fixed by checking for a same-words-
+  different-order candidate (token-set equality, ignoring stopwords)
+  first, and preferring it outright over raw closeness when exactly one
+  exists — the same "exact key beats fuzzy score" precedence
+  `nutrition/linker.py` already uses. Fixes `Sausage Biscuit with Egg`
+  (→ $5.99, was $3.49) and `Sausage McMuffin with Egg` (→ $6.29, was
+  $2.89) specifically.
+- **A third, related bug was found and deliberately left unfixed.** The
+  raw-closeness fallback this token-set check sits in front of has its
+  own separate defect — it accepts a match whose words are a *superset*
+  of the query's (`"egg and cheese bagel"` matching `"steak egg cheese
+  bagel"`, $8.39, an item with meat the query never asked for). Tried
+  tightening the fallback to reject superset matches, checked against
+  every McDonald's item already in the live database before deciding:
+  it does catch that case (and `Vanilla Cone`→`vanilla shake`,
+  `Chocolate Chip Cookie`→`chocolate shake`), but it also flips 8
+  *currently-correct* matches to refused — every McCafé flavor variant,
+  `DASANI Water`, `Sweet Tea` — because their real match just adds a
+  genuinely interchangeable qualifier word ("bottled", "iced"), not a
+  different product. Net negative for a fix scoped to breakfast prices,
+  so reverted; documented (with the full list) in
+  `scrapers/tests/test_mcdonalds_menu_prices.py`'s module docstring so
+  it isn't rediscovered from scratch. `Egg and Cheese Bagel` itself
+  stays unpriced — excluded by hand from the live write below, not
+  trusted to the fallback.
+- **Applied live 2026-08-13 as a direct, hand-verified write, not a
+  full `menu --write-db` run** — `mcdonalds.com/us/en-us/full-menu.html`
+  (`fetch_menu_items()`'s source) is still bot-blocked (confirmed again
+  live: TLS opens, then a bare read timeout with zero bytes, same
+  signature as the deals-scraper block above), so the item-enumeration
+  half of a full re-scrape can't run at all right now. Since the 23
+  breakfast items already exist in `menu_items` from an earlier,
+  unblocked scrape, this only needed `fetch_prices()` — which hits
+  fastfoodmenuprices.com, not mcdonalds.com, so it's unaffected by the
+  block. Matched each existing item's name against the corrected price
+  list (19 resolved: 17 exact, 2 via the token-set fix above) and
+  inserted one `base_menu` price observation per match, sourced to the
+  corrected breakfast URL. `Bagel (plain)`, `Fruit & Maple Oatmeal`, and
+  a garbled `Limited Time OnlyHoney Brown Butter Bacon, Egg & Cheese
+  Biscuit` row (a pre-existing, separate name-concatenation scrape
+  artifact — several other items share the same "Limited Time Only"-
+  glued-to-name shape, e.g. `Limited Time OnlyDemon Sauce` — not
+  investigated further here) had no price-page match at all and stayed
+  unpriced, alongside `Egg and Cheese Bagel` above.
+- **Verified live via `get_top_items`:** McDonald's rankable items went
+  from 25 to 43. Both deals now badge on real cards: `Dream deal: $2
+  Breakfast Sandwich` on Sausage/Egg/Cheese McGriddles, Egg McMuffin,
+  and Bacon/Egg/Cheese Biscuit (all $2, 8.5–9.5 g/$); `$4 Meal Deals:
+  Breakfast` on Sausage McMuffin, Sausage Biscuit, and Hash Browns.
+
 ## Flutter app structure
 
 - **No login wall.** `main.dart`'s `_resolveInitialScreen` sends an

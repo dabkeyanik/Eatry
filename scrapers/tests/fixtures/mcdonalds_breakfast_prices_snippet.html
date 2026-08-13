@@ -1,0 +1,23 @@
+<!--
+Reduced snippet of
+https://www.fastfoodmenuprices.com/mcdonalds-breakfast-mccafe-menu/,
+frozen 2026-08-13 (the page BREAKFAST_PRICES_URL now points at, after the
+old /mcdonalds-breakfast-prices/ URL started 404ing). Trimmed to the rows
+that matter for the fuzzy-match word-order bug: "Sausage McMuffin" and
+"Sausage Egg McMuffin" both exist as distinct, differently-priced rows, so
+a query for "sausage mcmuffin with egg" must resolve to the egg version
+($6.29), not the character-sequence-closest one without egg ($2.89).
+-->
+<table>
+  <tbody>
+    <tr><td>FOOD</td><td>PRICE</td><td>CAL</td></tr>
+    <tr><td>Egg McMuffin&reg;</td><td>$6.29</td><td>310 Cal.</td></tr>
+    <tr><td>Sausage McMuffin</td><td>$2.89</td><td>400 Cal.</td></tr>
+    <tr><td>Sausage Egg McMuffin&reg;</td><td>$6.29</td><td>480 Cal.</td></tr>
+    <tr><td>Sausage Biscuit</td><td>$3.49</td><td>460 Cal.</td></tr>
+    <tr><td>Sausage Egg Biscuit</td><td>$5.99</td><td>530 Cal.</td></tr>
+    <tr><td>Bacon Egg Cheese Bagel</td><td>$7.09</td><td>590 Cal.</td></tr>
+    <tr><td>Sausage Egg Cheese Bagel</td><td>$7.09</td><td>710 Cal.</td></tr>
+    <tr><td>Steak Egg Cheese Bagel</td><td>$8.39</td><td>680 Cal.</td></tr>
+  </tbody>
+</table>

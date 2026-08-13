@@ -27,7 +27,7 @@ _FUZZY_THRESHOLD = 0.72
 
 MENU_URL            = "https://www.mcdonalds.com/us/en-us/full-menu.html"
 PRICES_URL          = "https://www.fastfoodmenuprices.com/mcdonalds-prices/"
-BREAKFAST_PRICES_URL = "https://www.fastfoodmenuprices.com/mcdonalds-breakfast-prices/"
+BREAKFAST_PRICES_URL = "https://www.fastfoodmenuprices.com/mcdonalds-breakfast-mccafe-menu/"
 
 # Words that always indicate a combo/bundle — skip the whole row
 _SKIP_ALWAYS = {"meal", "pack", "box", "tote", "strip", "strips"}
@@ -65,13 +65,37 @@ def _normalize(name: str) -> str:
     return " ".join(s.split())
 
 
+_FUZZY_STOP_WORDS = {"with", "and", "the", "a", "an", "of", "n", "in", "sauce", "dipping"}
+
+
 def _fuzzy_price_lookup(normalized_name: str, price_lookup: dict[str, float]) -> float | None:
     """
     Return a price by fuzzy name match if exact match fails.
-    Uses difflib SequenceMatcher; only accepts matches above _FUZZY_THRESHOLD.
-    Requires the best fuzzy match to share at least one non-trivial word with the
-    query to avoid cross-category false positives (e.g. "cookie" matching "shake").
+
+    A same-words-different-order candidate ("sausage egg mcmuffin" for a query
+    of "sausage mcmuffin with egg") is a stronger, unambiguous match than
+    difflib's character-sequence closeness, which is order-sensitive and — for
+    exactly this "with <ingredient>" shape — was silently preferring "sausage
+    mcmuffin" ($2.89, no egg) over "sausage egg mcmuffin" ($6.29, the item the
+    name actually describes), because difflib only ever looks at the single
+    closest string and reordering costs more edit distance than dropping a
+    word entirely. Token-set equality wins outright when exactly one candidate
+    has it, before falling back to difflib's closeness ranking.
     """
+    query_words = set(normalized_name.split()) - _FUZZY_STOP_WORDS
+    if query_words:
+        token_set_matches = [
+            key for key in price_lookup
+            if (set(key.split()) - _FUZZY_STOP_WORDS) == query_words
+        ]
+        if len(token_set_matches) == 1:
+            matched_key = token_set_matches[0]
+            log.debug(
+                "Token-set match: %r -> %r ($%.2f)",
+                normalized_name, matched_key, price_lookup[matched_key],
+            )
+            return price_lookup[matched_key]
+
     candidates = list(price_lookup.keys())
     matches = difflib.get_close_matches(normalized_name, candidates, n=1, cutoff=_FUZZY_THRESHOLD)
     if not matches:
@@ -80,9 +104,7 @@ def _fuzzy_price_lookup(normalized_name: str, price_lookup: dict[str, float]) ->
     matched_key = matches[0]
 
     # Reject matches where no content word overlaps (avoids e.g. "vanilla cone" → "vanilla shake")
-    _STOP = {"with", "and", "the", "a", "an", "of", "n", "in", "sauce", "dipping"}
-    query_words = set(normalized_name.split()) - _STOP
-    match_words = set(matched_key.split()) - _STOP
+    match_words = set(matched_key.split()) - _FUZZY_STOP_WORDS
     if not (query_words & match_words):
         return None
 
