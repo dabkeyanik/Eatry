@@ -71,8 +71,12 @@ get_top_items(
 ) RETURNS SETOF JSONB
 ```
 
-Latest definition: `supabase/migrations/20260806000001_estimated_nutrition_ranking.sql`
-(built on `20260805000001_get_top_items_location.sql`).
+Latest definition: `supabase/migrations/20260812000002_deal_adjusted_item_ranking.sql`
+(built on `20260806000001_estimated_nutrition_ranking.sql`, which was
+built on `20260805000001_get_top_items_location.sql`). Not yet mirrored
+into `backend/schema.sql` before this migration — that was a pre-existing
+gap (every one of `get_top_items`' migrations predates it being added
+there), fixed as part of this one rather than left missing.
 
 Gate (an item only ranks if all of this holds):
 
@@ -81,12 +85,49 @@ n.nutrition_confidence IN ('confirmed', 'estimated')
 AND n.serving_basis = 'per_serving'
 AND n.calories IS NOT NULL AND n.protein_g IS NOT NULL
 AND mi.is_active AND mi.is_food AND mi.protein_ranking_eligible AND NOT mi.is_beverage
+AND price IS NOT NULL  -- see "deal-adjusted price" below — regular OR deal, not just regular
 ```
 
 A brand that has no nutrition passing that gate returns nothing — silently
 absent, not shown wrong. That's deliberate (roadmap §6.2's "hidden until
 harness-passed" principle), and it's the whole reason the nutrition
 pipeline below exists.
+
+**Deal-adjusted price (2026-08-12).** Every metric used to be computed
+from an item's regular menu price only (`latest_price`); an active deal
+on that item showed as a decorative badge (`active_deal` CTE) but never
+changed the number. Checked live before fixing this: McDonald's Free Big
+Mac (25 g protein for a $1 minimum purchase) was the best value in the
+whole database and ranked at Big Mac's $8.29 regular price (3.0 g/$)
+instead — the app's own "best value" sort couldn't see its own best deal.
+Now each item's `price` is `LEAST(regular_price, deal_price)` — the
+cheaper of its regular price and its best **qualifying single-item** deal
+option (`deal_evaluated_options.price_component_count = 1`: a
+`free_item`/`fixed_price`/`fixed_off` option naming exactly one
+`discounted_item`, on an `auto_approved`, active, non-`basket_optimization`
+deal, priced `> 0`). Deliberately excludes `bogo`/`add_on_price` (a
+two-item purchase, not "this item got cheaper") and `bundle_price`/basket
+options (multi-item, no single substitutable price) — those still only
+surface via `get_top_deals`/the badge, not an item's own ranking. An item
+with no regular price at all (a real, separate, pre-existing gap — several
+McDonald's breakfast items have never had a price observation) can now
+still rank if it has a qualifying deal price — Egg McMuffin, invisible
+before this migration, now ranks at 8.5 g/$ via "Dream deal: $2 Breakfast
+Sandwich".
+
+New JSON fields, additive: `regular_price` (nullable now — an item can
+rank on deal price alone), `price_is_deal`, `price_deal` (`{deal_id,
+title}`, null unless `price_is_deal`). The existing `deal` badge field is
+unchanged — it's a different question ("does this item have *a* deal
+right now") from `price_is_deal` ("is the ranking price *from* a deal") —
+an item can be badged without `price_is_deal` being true, if its deal
+exists but isn't actually cheaper than the regular price.
+
+No Flutter code changes needed for the ranking fix — the app renders
+whatever this RPC returns, so the corrected numbers show up automatically.
+Verified live: 189 items now rankable (up from before), 13 of them
+deal-priced, zero regression on the other ~176 (bit-identical to their
+pre-migration `protein_per_dollar`).
 
 Location: when `p_latitude`/`p_longitude` are given, the RPC additionally
 requires the brand to have an active `brand_locations` row within
