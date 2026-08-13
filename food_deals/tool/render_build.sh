@@ -12,6 +12,11 @@ FLUTTER_DIR="${FLUTTER_DIR:-$HOME/flutter}"
 
 if [ ! -x "$FLUTTER_DIR/bin/flutter" ]; then
   echo "==> Fetching Flutter $FLUTTER_VERSION"
+  # A prior interrupted/failed fetch can leave $FLUTTER_DIR non-empty but
+  # without a working flutter binary -- git then refuses to clone into it
+  # ("destination path already exists and is not an empty directory"),
+  # which would otherwise wedge every subsequent deploy the same way.
+  rm -rf "$FLUTTER_DIR"
   git clone --depth 1 --branch "$FLUTTER_VERSION" \
     https://github.com/flutter/flutter.git "$FLUTTER_DIR"
 else
@@ -20,9 +25,14 @@ fi
 
 export PATH="$FLUTTER_DIR/bin:$PATH"
 
-# Render clones the repo without ownership matching the build user, which
-# makes git refuse to run inside the Flutter checkout.
-git config --global --add safe.directory "$FLUTTER_DIR" || true
+# Render clones both this repo and the Flutter SDK above without ownership
+# matching the build user, which makes git refuse to run inside either
+# checkout ("detected dubious ownership") -- and Flutter's own tooling
+# (`flutter --version`, `flutter pub get`) shells out to git against both.
+# `*` rather than listing each path: this is a single-tenant, ephemeral
+# build container recreated per deploy, so there's no other repo on it whose
+# ownership this could meaningfully mis-trust.
+git config --global --add safe.directory '*' || true
 
 flutter --version
 

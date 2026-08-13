@@ -1434,12 +1434,17 @@ class ApiService {
   /// Where Google returns the user after consent.
   ///
   /// Mobile bounces through the app's custom URL scheme. A browser has no such
-  /// scheme, so web returns to `/app/` on the origin it started from — the
-  /// app's own mount point now that `/` is the marketing site (see
-  /// `routing.dart`) — which must also be listed under Supabase → Auth →
-  /// URL Configuration → Redirect URLs.
+  /// scheme, so web returns to the bare origin -- deliberately NOT `/app/`,
+  /// even though that's the app's own mount point now that `/` is the
+  /// marketing site (see `routing.dart`). Supabase only redirects to URLs on
+  /// its allowlist, and the bare origin is the one already there from before
+  /// that split (adding `/app/` requires a Supabase dashboard change this
+  /// project can't always make on demand). The marketing homepage forwards
+  /// the OAuth callback on to `/app/` itself -- see the inline script in
+  /// `website/generate.py`'s `render_homepage()` -- so no allowlist change is
+  /// needed at all.
   static String get _googleCallbackUrl =>
-      kIsWeb ? '${Uri.base.origin}/app/' : 'com.foodeals.app://login-callback/';
+      kIsWeb ? '${Uri.base.origin}/' : 'com.foodeals.app://login-callback/';
 
   static String _ts() => DateTime.now().toIso8601String();
 

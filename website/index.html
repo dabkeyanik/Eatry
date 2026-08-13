@@ -32,6 +32,19 @@
   </div>
 </header>
 
+<script>
+(function () {
+  // supabase_flutter defaults to PKCE, which appends "?code=...&state=..."
+  // to the query string (GoTrue's own _isAuthCallbackDeeplink check). The
+  // implicit-flow "#access_token=..." hash is also handled in case that
+  // default ever changes; error_description covers a failed/denied consent.
+  var isAuthCallback = /[?&]code=/.test(location.search) ||
+    /access_token=|error_description=/.test(location.hash);
+  if (isAuthCallback) {
+    location.replace('/app/' + location.search + location.hash);
+  }
+})();
+</script>
 <main id="top">
   <section class="hero">
     <div class="hero-inner">

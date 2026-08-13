@@ -56,27 +56,48 @@ before the build command runs.
 
 First deploy takes a few minutes, most of it cloning the Flutter SDK.
 
-**After the first deploy, add the Render URL's `/app/` path to Supabase's
-redirect allowlist** (see below) or Google sign-in will fail on the deployed
-site.
+Google sign-in on web needs no extra setup beyond what a plain Flutter web
+deploy already required (see below) — deliberately, since a Supabase
+dashboard change isn't always something this project can make on demand.
 
-## Required Supabase change for Google sign-in
+## Google sign-in and Supabase's redirect allowlist
 
-Google OAuth returns to a URL, and Supabase only honours URLs on its allowlist.
-Until the web origin is added there, Google sign-in fails on web (email/password
-is unaffected).
+Google OAuth returns to a URL, and Supabase only honours URLs on its
+allowlist. `_googleCallbackUrl` in `api_service.dart` deliberately sends web
+users back to the **bare origin** (`Uri.base.origin` + `/`), not `/app/` —
+even though `/app/` is where the app actually lives now. Two reasons:
 
-In **Supabase → Authentication → URL Configuration → Redirect URLs**, add the
-origins you serve from, with the `/app/` suffix this app is mounted at:
+1. The bare origin is the URL that was already on the allowlist from before
+   the marketing site took over `/` — nothing new to add for an existing
+   deploy.
+2. Adding `/app/` requires a Supabase dashboard change, which isn't always
+   available to make on demand.
+
+Instead, the marketing homepage (`website/generate.py`'s
+`OAUTH_FORWARD_SCRIPT`, inlined into `website/index.html`) detects an OAuth
+callback landing on it — `?code=...` in the query string, since
+`supabase_flutter` defaults to the PKCE flow (GoTrue's own
+`_isAuthCallbackDeeplink` check) — and forwards to `/app/` client-side,
+preserving the query string/hash. The Flutter app's own Supabase client
+picks up the session there exactly as it would have if Google had redirected
+directly to `/app/`.
+
+If the allowlist is empty or wrong (e.g. a fresh Supabase project, or a new
+custom domain), add the **bare origins**, no `/app/` suffix, in
+**Supabase → Authentication → URL Configuration → Redirect URLs**:
 
 ```
-http://localhost:PORT/app/          # whatever port `flutter run -d chrome` picks
-https://eatry-web.onrender.com/app/ # your actual Render URL
-https://your-domain.com/app/        # any custom domain
+http://localhost:PORT/          # whatever port `flutter run -d chrome` picks
+https://eatry-web.onrender.com/ # your actual Render URL
+https://your-domain.com/        # any custom domain
 ```
+
+(Local dev has no marketing site in front of it — `flutter run -d chrome`
+serves the app at the bare origin directly, so the forward script isn't
+needed there; the callback lands on the running app either way.)
 
 The mobile builds keep using `com.foodeals.app://login-callback/`; the app picks
-the right one per platform, so adding these does not affect iOS or Android.
+the right one per platform, so this does not affect iOS or Android.
 
 ## Behaviour that differs from mobile
 

@@ -429,6 +429,7 @@ def render_homepage(
     deal_panels_html = "".join(metric_panel(key) for _, key, _, _ in METRICS)
 
     body = f"""
+{OAUTH_FORWARD_SCRIPT}
 <main id="top">
   <section class="hero">
     <div class="hero-inner">
@@ -868,6 +869,26 @@ def render_terms(generated_at: str) -> str:
         body_html=body_html,
         generated_at=generated_at,
     )
+
+
+# Inline (not deferred) and placed first in <body> on the homepage only --
+# see api_service.dart's _googleCallbackUrl comment for why Google OAuth
+# lands here instead of directly on /app/. Runs synchronously before the
+# rest of the homepage renders, so a real OAuth callback never gets far
+# enough to show the marketing content behind it.
+OAUTH_FORWARD_SCRIPT = """<script>
+(function () {
+  // supabase_flutter defaults to PKCE, which appends "?code=...&state=..."
+  // to the query string (GoTrue's own _isAuthCallbackDeeplink check). The
+  // implicit-flow "#access_token=..." hash is also handled in case that
+  // default ever changes; error_description covers a failed/denied consent.
+  var isAuthCallback = /[?&]code=/.test(location.search) ||
+    /access_token=|error_description=/.test(location.hash);
+  if (isAuthCallback) {
+    location.replace('/app/' + location.search + location.hash);
+  }
+})();
+</script>"""
 
 
 DEALS_JS = """// Client-side metric toggle. All three metrics' tables are already
