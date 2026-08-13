@@ -4,6 +4,10 @@ __pycache__/
 venv/
 *.egg-info/
 
+# Combined build output (tool/render_build.sh) — website/ + food_deals's
+# Flutter build assembled together for the eatry-web Render deploy.
+/dist/
+
 # generated database — run init_db.py to create locally
 foodeals.db
 

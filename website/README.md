@@ -1,16 +1,21 @@
 # website/
 
 Eatry's marketing + SEO site. Static HTML/CSS, generated from the live
-database by `generate.py` — no build step, no framework. Deployed as its
-own Render static site (`eatry-site` in `render.yaml`), separate from the
-Flutter app (`eatry-web`).
+database by `generate.py` — no build step, no framework. Deployed as the
+root (`/`) of the combined `eatry-web` Render service, alongside the
+Flutter app (`food_deals/`), which is mounted at `/app`. The repo-root
+[`tool/render_build.sh`](../tool/render_build.sh) assembles both into one
+`dist/` — see `render.yaml`.
 
-## Why this exists as a separate service
+## Why this exists as a separate site from the Flutter app
 
 `food_deals/` (the Flutter app) renders to canvas, so it isn't crawlable and
 its link previews are generic — see `food_deals/WEB.md`. This site exists to
 be the crawlable, shareable surface: real HTML a search engine and a link
-preview can read, sourced from the same ranking data the app shows.
+preview can read, sourced from the same ranking data the app shows. It's a
+separate static site generated independently of the Flutter build, just no
+longer a separate Render *service* — both now ship from one deploy so a
+single URL works for both.
 
 ## Current state
 

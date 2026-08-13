@@ -30,6 +30,11 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  # Path-based URLs on web (usePathUrlStrategy in main.dart) instead of the
+  # default #/hash routes. Safe to import unconditionally -- ignored on
+  # non-web platforms, not just tree-shaken.
+  flutter_web_plugins:
+    sdk: flutter
   http: ^1.2.2
   supabase_flutter: ^2.8.4
   url_launcher: ^6.3.1

@@ -1434,10 +1434,12 @@ class ApiService {
   /// Where Google returns the user after consent.
   ///
   /// Mobile bounces through the app's custom URL scheme. A browser has no such
-  /// scheme, so web returns to the origin it started from — which must also be
-  /// listed under Supabase → Auth → URL Configuration → Redirect URLs.
+  /// scheme, so web returns to `/app/` on the origin it started from — the
+  /// app's own mount point now that `/` is the marketing site (see
+  /// `routing.dart`) — which must also be listed under Supabase → Auth →
+  /// URL Configuration → Redirect URLs.
   static String get _googleCallbackUrl =>
-      kIsWeb ? '${Uri.base.origin}/' : 'com.foodeals.app://login-callback/';
+      kIsWeb ? '${Uri.base.origin}/app/' : 'com.foodeals.app://login-callback/';
 
   static String _ts() => DateTime.now().toIso8601String();
 

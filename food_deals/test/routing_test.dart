@@ -14,28 +14,28 @@ class _Root extends StatelessWidget {
 void main() {
   group('deal paths', () {
     test('dealPath matches the link the share sheet emits', () {
-      expect(dealPath('1234'), '/deals/1234');
-      expect(dealShareUrl('1234'), endsWith('/deals/1234'));
+      expect(dealPath('1234'), '/app/deals/1234');
+      expect(dealShareUrl('1234'), endsWith('/app/deals/1234'));
     });
   });
 
   group('generateRoute', () {
     test('resolves a deal path to the deep-link loader', () {
       final route =
-          generateRoute(const RouteSettings(name: '/deals/1234'), const _Root())
+          generateRoute(const RouteSettings(name: '/app/deals/1234'), const _Root())
               as MaterialPageRoute<void>;
 
-      expect(route.settings.name, '/deals/1234');
+      expect(route.settings.name, '/app/deals/1234');
     });
 
     test('ignores query strings when matching', () {
       final route = generateRoute(
-        const RouteSettings(name: '/deals/1234?utm_source=sms'),
+        const RouteSettings(name: '/app/deals/1234?utm_source=sms'),
         const _Root(),
       );
 
       expect(route, isNotNull);
-      expect(route!.settings.name, '/deals/1234?utm_source=sms');
+      expect(route!.settings.name, '/app/deals/1234?utm_source=sms');
     });
 
     test('falls back to the root screen for unknown paths', () {
@@ -53,17 +53,17 @@ void main() {
     });
 
     test('a deal link seeds the root screen underneath it', () {
-      final routes = buildInitialRoutes('/deals/1234', const _Root());
+      final routes = buildInitialRoutes('/app/deals/1234', const _Root());
 
       // Two entries means back from a shared link lands on the app rather
       // than on an empty navigator with nothing to pop.
       expect(routes, hasLength(2));
       expect(routes.first.settings.name, '/');
-      expect(routes.last.settings.name, '/deals/1234');
+      expect(routes.last.settings.name, '/app/deals/1234');
     });
 
     test('a non-numeric deal id is not treated as a deal link', () {
-      expect(buildInitialRoutes('/deals/abc', const _Root()), hasLength(1));
+      expect(buildInitialRoutes('/app/deals/abc', const _Root()), hasLength(1));
     });
   });
 
@@ -75,7 +75,7 @@ void main() {
         onGenerateInitialRoutes: (initialRoute) =>
             buildInitialRoutes(initialRoute, const _Root()),
         onGenerateRoute: (settings) => generateRoute(settings, const _Root()),
-        initialRoute: '/deals/1234',
+        initialRoute: '/app/deals/1234',
       ),
     );
     await tester.pump();

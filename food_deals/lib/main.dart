@@ -1,6 +1,7 @@
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_web_plugins/url_strategy.dart';
 import 'package:food_deals/routing.dart';
 import 'package:food_deals/screens/home_screen.dart';
 import 'package:food_deals/screens/onboarding_screen.dart';
@@ -13,6 +14,11 @@ String _ts() => DateTime.now().toIso8601String();
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  // Path-based URLs (/app/deals/1234) instead of the default #/hash routes
+  // -- required for the server-side rewrite in render.yaml to have a real
+  // path to redirect/rewrite. No-op on non-web platforms.
+  usePathUrlStrategy();
 
   FlutterError.onError = (details) {
     debugPrint('[${_ts()}] [FlutterError] ${details.exceptionAsString()}');
@@ -154,8 +160,9 @@ class MyApp extends StatelessWidget {
       // Width is handled per screen rather than clamped app-wide here, so the
       // landing and auth screens can use the full window on desktop while the
       // phone-shaped app screens stay in a PhoneColumn.
-      // No `initialRoute`: Flutter web defaults it to the browser's current
-      // path, which is what makes `/deals/<id>` links resolve on a cold load.
+      // No `initialRoute`: with `usePathUrlStrategy()` above, Flutter web's
+      // default route name comes from the browser's current path, which is
+      // what makes `/app/deals/<id>` links resolve on a cold load.
       onGenerateInitialRoutes: (initialRoute) =>
           buildInitialRoutes(initialRoute, root),
       onGenerateRoute: (settings) => generateRoute(settings, root),

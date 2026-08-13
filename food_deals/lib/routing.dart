@@ -4,23 +4,27 @@ import 'package:flutter/material.dart';
 import 'screens/brand_link_screen.dart';
 import 'screens/deal_link_screen.dart';
 
-/// Shareable deal path, e.g. `/deals/1234`.
+/// Shareable deal path, e.g. `/app/deals/1234`.
 ///
-/// This deliberately matches the link the deal share sheet has always emitted
-/// (`https://foodeals.app/deals/<id>`), so links shared before the web build
-/// existed now resolve instead of 404-ing.
-final RegExp _dealPath = RegExp(r'^/deals/(\d+)/?$');
+/// Lives under `/app` because the site root now serves the marketing site
+/// (`website/`) — the Flutter app itself is mounted at `/app`
+/// (`--base-href=/app/`, see `render.yaml`). A bare `/deals/<id>` link
+/// (from before this split, or already shared) 302s to this path server-side
+/// — see `render.yaml`'s `/deals/:id` rewrite rule — rather than needing to
+/// be understood here too.
+final RegExp _dealPath = RegExp(r'^/app/deals/(\d+)/?$');
 
-/// Brand page path, e.g. `/brand/taco_bell` (Phase 2.4). The slug is the same
-/// one `get_top_items`/`ItemSummary.brandSlug` already use, so no separate
-/// slugification step exists to drift out of sync with the database.
-final RegExp _brandPath = RegExp(r'^/brand/([a-z0-9_-]+)/?$');
+/// Brand page path, e.g. `/app/brand/taco_bell` (Phase 2.4). The slug is the
+/// same one `get_top_items`/`ItemSummary.brandSlug` already use, so no
+/// separate slugification step exists to drift out of sync with the
+/// database.
+final RegExp _brandPath = RegExp(r'^/app/brand/([a-z0-9_-]+)/?$');
 
 /// Builds the shareable path for a deal.
-String dealPath(String dealId) => '/deals/$dealId';
+String dealPath(String dealId) => '/app/deals/$dealId';
 
 /// Builds the shareable path for a brand page.
-String brandPath(String brandSlug) => '/brand/$brandSlug';
+String brandPath(String brandSlug) => '/app/brand/$brandSlug';
 
 /// Absolute share URL for a deal.
 ///

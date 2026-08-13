@@ -329,7 +329,7 @@ def render_homepage(
         <p class="hero-sub">Protein-per-dollar. Calories-per-dollar. Lean score. We run the numbers on every deal so you don't have to.</p>
         <div class="hero-actions">
           <a class="btn btn-on-coral" href="/deals">Browse deals</a>
-          <a class="btn btn-ghost-coral" href="https://eatry-web.onrender.com">📱 Download app</a>
+          <a class="btn btn-ghost-coral" href="/app">📱 Download app</a>
         </div>
       </div>
       <div class="stat-grid">{stats_html}
@@ -382,7 +382,7 @@ def render_homepage(
     <h2>Stop guessing which combo is worth it.</h2>
     <p>Eatry ranks the whole menu, so you don't have to do the math at the counter.</p>
     <div class="cta-actions">
-      <a class="btn btn-cta-primary" href="https://eatry-web.onrender.com">📱 Download the app</a>
+      <a class="btn btn-cta-primary" href="/app">📱 Download the app</a>
       <a class="btn btn-cta-secondary" href="/deals">Browse deals first</a>
     </div>
   </section>
@@ -425,7 +425,7 @@ PAGE_HEAD = """<!DOCTYPE html>
       <li><a href="/deals/mcdonalds">McDonald's</a></li>
       <li><a href="/about">About</a></li>
     </ul>
-    <a class="btn btn-ink" href="https://eatry-web.onrender.com">Open app ↗</a>
+    <a class="btn btn-ink" href="/app">Open app ↗</a>
   </div>
 </header>
 """
@@ -632,7 +632,7 @@ def render_about(generated_at: str) -> str:
       <h2>What we don't do</h2>
       <p>We don't rank every deal a chain runs. Vague bundles, "build your own" offers, and promos with no stated price aren't structured into the ranking &mdash; we'd rather leave a number out than make one up.</p>
 
-      <p>Want the full experience &mdash; location-aware search, saved deals, nearby restaurants? <a href="https://eatry-web.onrender.com">Open the app</a>.</p>
+      <p>Want the full experience &mdash; location-aware search, saved deals, nearby restaurants? <a href="/app">Open the app</a>.</p>
 """
     return render_prose_page(
         title="How Eatry Ranks Fast Food Deals | Eatry",

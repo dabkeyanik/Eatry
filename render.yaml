@@ -1,44 +1,43 @@
-# Render Blueprint — hosts the Flutter web build and the marketing/SEO site
-# as two separate static sites.
+# Render Blueprint — one static site serving the marketing/SEO site
+# (website/) at "/" and the Flutter app (food_deals/) at "/app".
 #
 # Apply via Render Dashboard → New → Blueprint, pointed at this repo.
 services:
-  # Marketing + SEO site (website/) — plain static HTML, crawlable, separate
-  # from the Flutter app (see food_deals/WEB.md: Flutter renders to canvas
-  # and isn't crawlable, which is why this exists as its own service rather
-  # than a route inside eatry-web).
-  - name: eatry-site
-    type: web
-    runtime: static
-    branch: main
-    staticPublishPath: ./website
-    # No buildCommand: website/ is committed as plain, already-final HTML/CSS
-    # and self-hosted font files, nothing to compile.
-
   - name: eatry-web
     type: web
     runtime: static
     branch: main
     # Invoked through bash so the script's executable bit (unreliable in a repo
-    # authored on Windows) does not matter.
-    buildCommand: bash ./food_deals/tool/render_build.sh
-    staticPublishPath: ./food_deals/build/web
+    # authored on Windows) does not matter. This orchestrator builds the
+    # Flutter app (delegating to food_deals/tool/render_build.sh) and the
+    # marketing site into one combined dist/ — see tool/render_build.sh.
+    buildCommand: bash ./tool/render_build.sh
+    staticPublishPath: ./dist
 
     routes:
-      # Deal links like /deals/1234 are client-side routes with no file on
-      # disk. Without this every shared link 404s. (Render does not read the
-      # web/_redirects file — that one only covers Cloudflare Pages/Netlify.)
+      # Old, already-shared links (no /app prefix) redirect to their new
+      # location. Render only falls through to a rewrite when no static file
+      # exists at the requested path, so these never shadow the marketing
+      # site's own /deals/mcdonalds/ etc. pages.
       - type: rewrite
-        source: /*
-        destination: /index.html
+        source: /deals/:id
+        destination: /app/deals/:id
+      - type: rewrite
+        source: /brand/:slug
+        destination: /app/brand/:slug
+      # The Flutter SPA's own client-side routes (e.g. /app/deals/1234) have
+      # no file on disk — fall through to the app shell.
+      - type: rewrite
+        source: /app/*
+        destination: /app/index.html
 
     headers:
       # index.html must not be cached, or browsers keep loading an old build's
       # bootstrap after a deploy and the site appears not to update.
-      - path: /index.html
+      - path: /app/index.html
         name: Cache-Control
         value: no-cache, no-store, must-revalidate
-      - path: /flutter_service_worker.js
+      - path: /app/flutter_service_worker.js
         name: Cache-Control
         value: no-cache, no-store, must-revalidate
 

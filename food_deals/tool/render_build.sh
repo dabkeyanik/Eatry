@@ -42,6 +42,10 @@ if [ -n "${SUPABASE_ANON_KEY:-}" ]; then
 fi
 
 echo "==> Building web bundle (${#DEFINES[@]} dart-define(s) supplied)"
-flutter build web --release "${DEFINES[@]}"
+# --base-href=/app/: the site root now serves the marketing site
+# (website/, see tool/render_build.sh at the repo root, which calls this
+# script and then assembles both into one deploy) -- the app itself is
+# mounted at /app.
+flutter build web --release --base-href=/app/ "${DEFINES[@]}"
 
 echo "==> Built food_deals/build/web"
