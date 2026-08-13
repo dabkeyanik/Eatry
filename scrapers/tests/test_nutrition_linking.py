@@ -356,11 +356,15 @@ class TestTheAuditAgreesWithTheWriter:
 
 
 class TestUSDACannotOverwriteChainData:
-    def test_the_fallback_write_skips_confirmed_rows(self) -> None:
-        """One `menu --write-db` run must not undo phase 1.1.
+    def test_the_fallback_write_skips_confirmed_and_estimated_rows(self) -> None:
+        """One `menu --write-db` run must not undo phase 1.1 or nutrition/.
 
         The USDA path stores per-100 g values. Without the guard it would put
-        257 kcal back on the Big Mac the next time anyone refreshed a menu.
+        257 kcal back on the Big Mac the next time anyone refreshed a menu —
+        and, since the guard originally only excluded 'confirmed', it would
+        just as silently have put USDA's per-100g guess back on every
+        estimated-tier brand (Wendy's, Burger King, ...) the next time their
+        menu (not just their nutrition) was re-scraped.
         """
         from foodeals.db_writer import DBWriter, WriteResult
         from foodeals.models import MenuItem
@@ -383,5 +387,5 @@ class TestUSDACannotOverwriteChainData:
             protein_g=11.8,
         )
         DBWriter._upsert_menu_item_nutrition(None, cur, 1, item, result)
-        assert "nutrition_confidence <> 'confirmed'" in cur.sql
+        assert "nutrition_confidence NOT IN ('confirmed', 'estimated')" in cur.sql
         assert result.nutrition_upserted == 0

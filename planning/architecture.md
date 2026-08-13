@@ -692,6 +692,86 @@ not missing logic for most deal shapes.
     the real state of a plain-fetch BK scrape. Carl's Jr./Hardee's remain
     moot (no deal engine — see above, unrelated to this check).
 
+## The price pipeline
+
+Every chain's prices come from one source, `fastfoodmenuprices.com`
+(`db_writer.py`'s `_PRICE_SOURCE_NAME`), scraped per brand by each
+`menu_scrapers/<chain>_menu.py`. The "Wendy's price data looks bucketed"
+question the deals-pipeline audit above left open (2026-08-13) was
+investigated live the same day.
+
+**Most of what looked like bucketing across brands turned out to be
+real, uniform tier pricing — not a bug.** Checked live before assuming
+otherwise: Domino's prices 69 distinct pizza toppings identically at
+$7.99 (a real large/hand-tossed tier), McDonald's prices 12 different
+McCafé drinks at $4.19, Panera prices 19 different soups/smoothies at
+$4.39. Chains genuinely charge one price across a whole product tier;
+many items sharing one price is the expected shape, not evidence of a
+scraper defect.
+
+**Wendy's had one real bug, found by reading the live source page rather
+than trusting the symptom.** Four salads — Apple Pecan Chicken, Asian
+Cashew Chicken, BBQ Ranch Chicken, Spicy Chicken Caesar — are each
+listed *twice* on `fastfoodmenuprices.com/wendys-prices/`, split by a
+"Half"/"Full" size column: Half $4.69, Full $6.69.
+`WendysMenuScraper._fetch_price_page`
+(`scrapers/foodeals/scrapers/franchises/menu_scrapers/wendys_menu.py`)
+only ever read the name and price cells, never the size cell between
+them, so first-seen-wins kept the cheaper Half row and silently dropped
+the Full one. Meanwhile `nutrition/wendys.py` — built independently, by
+hand, from `fastfoodnutrition.org` — already used the full/whole-size
+figure for all four (its own `-full`/`-whole` source paths: 520/39,
+210/33, 390/40, 470/37 kcal/protein). Two independently-built pipelines
+disagreeing about which size a shared name refers to, with nothing
+reconciling them, is the same shape of bug as every numerator/
+denominator mismatch already fixed elsewhere in this project (§1.4's
+per-100g bug, the `fixed_price` quantity bug) — this time in the price
+pipeline instead of nutrition.
+
+Fixed in `_fetch_price_page`: the size cell is now read, and a "Full"
+row is allowed to overwrite an already-seen "Half" price for the same
+name — never the reverse, and every other size split on the page
+(Regular/Large coffee, Small/Medium iced coffee) is untouched, since
+first-seen-wins choosing the smaller a-la-carte size is already correct
+there. Covered by `scrapers/tests/test_wendys_menu_prices.py` against a
+frozen snippet of the real page (`fixtures/wendys_prices_snippet.html`).
+
+**A second, independent landmine found while fixing the first:**
+`db_writer._upsert_menu_item_nutrition`'s guard against the USDA
+fallback overwriting a chain's real nutrition only excluded
+`nutrition_confidence = 'confirmed'`, not `'estimated'` — so the very
+`menu --chain wendys --write-db` run needed to apply the price fix above
+would have silently put USDA's per-100g guess back on all 25 of Wendy's
+`estimated`-tier items, and by the same code path, every other
+estimated-tier brand's (Burger King, Whataburger, Domino's, Raising
+Cane's, Popeyes, Panera Bread) the next time any of them had its menu
+re-scraped. Widened to `NOT IN ('confirmed', 'estimated')` before
+running the scrape, not after — caught by reading the write path, not by
+triggering the regression and noticing afterward.
+
+**Applied live 2026-08-13** via a real `menu --chain wendys --write-db`
+run (56 items, 55 priced) — not a hand SQL patch, so it's what anyone
+re-running this chain later will get too. Verified after:
+`menu_item_nutrition` for `wendy_s` is unchanged (still 25 `estimated` +
+30 `medium` rows, same calorie/protein figures on all four salads), and
+each salad's latest `base_menu` price observation is now $6.69.
+Confirmed via `get_top_items`: all four dropped 30–40 overall-rank spots
+(BBQ Ranch Chicken 36→77, Apple Pecan Chicken 43→80, Spicy Chicken
+Caesar 49→84, Asian Cashew Chicken 63→88), each now reflecting the price
+a customer would actually pay for the protein figure shown.
+
+**What's still unresolved, on purpose.** `Crispy Chicken Sandwich` and
+`Jr. Cheeseburger` at $0.99 — the two that originally prompted this
+investigation — are untouched. Each appears exactly once on the source
+page, inside a "Right Price Right Size Menu" section, with no competing
+row to prefer instead, so there's no half/full mismatch to fix the way
+there was for the salads: `nutrition/wendys.py`'s Crispy Chicken
+Sandwich figure is explicitly "1 sandwich" per
+`fastfoodnutrition.org`, matching the one price on offer. The only
+remaining question is whether $0.99 is a real, current Wendy's price at
+all — unverifiable the same way every other Wendy's number is (§2.5: no
+public US route, no second source). Left as-is rather than guessed at.
+
 ## Flutter app structure
 
 - **No login wall.** `main.dart`'s `_resolveInitialScreen` sends an

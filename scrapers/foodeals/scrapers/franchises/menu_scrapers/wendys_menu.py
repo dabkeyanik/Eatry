@@ -146,6 +146,7 @@ class WendysMenuScraper:
         soup = BeautifulSoup(resp.text, "html.parser")
 
         skip_section = False
+        half_priced: set[str] = set()
 
         for row in soup.find_all("tr"):
             tds = row.find_all(["td", "th"])
@@ -164,6 +165,7 @@ class WendysMenuScraper:
                 continue
 
             name_raw = tds[0].get_text(strip=True)
+            size_raw = tds[1].get_text(strip=True)
             price_raw = tds[2].get_text(strip=True)
 
             m = re.search(r"\$(\d+\.\d{2})", price_raw)
@@ -191,8 +193,25 @@ class WendysMenuScraper:
                     continue
 
             norm = _normalize(name)
-            if norm and norm not in prices:
+            if not norm:
+                continue
+
+            # The chicken salads appear twice under one name, split by this
+            # size column into "Half" and "Full" rows. nutrition/wendys.py's
+            # figures are always the full/whole-size product (its own
+            # "-full"/"-whole" source paths), so a half price must never win
+            # over a full one once both are seen for the same name — first-
+            # seen-wins is still correct for every other size split on this
+            # page (e.g. "Regular"/"Large" coffee), where the smaller,
+            # a-la-carte size is the intended default.
+            is_half = size_raw.strip().lower() == "half"
+            if norm not in prices:
                 prices[norm] = price
+                if is_half:
+                    half_priced.add(norm)
+            elif norm in half_priced and not is_half:
+                prices[norm] = price
+                half_priced.discard(norm)
 
     def fetch_menu_items(self) -> list[tuple[str, str]]:
         """

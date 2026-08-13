@@ -409,10 +409,14 @@ class DBWriter:
         labels it honestly as such. It is a fallback, and it must lose to
         `nutrition/` — a chain publishing its own per-serving figure under the
         FDA labelling rule beats a fuzzy match against a generic food, always.
+        That includes the `estimated` tier (a hand-transcribed third-party
+        figure): still a real per-serving number for the right product, and
+        still strictly better than a generic 100 g USDA guess.
 
         Without the WHERE clause below, one `menu --write-db` run would put
-        the per-100 g numbers back on top of every item Phase 1.1 re-sourced,
-        silently, and the Big Mac would go back to reading 257 kcal.
+        the per-100 g numbers back on top of every item Phase 1.1 (or the
+        nutrition/ pipeline's estimated-tier brands) re-sourced, silently,
+        and the Big Mac would go back to reading 257 kcal.
         """
         cur.execute(
             """
@@ -440,7 +444,7 @@ class DBWriter:
                     nutrition_confidence = EXCLUDED.nutrition_confidence,
                     last_verified_at = NOW(),
                     updated_at = NOW()
-            WHERE menu_item_nutrition.nutrition_confidence <> 'confirmed'
+            WHERE menu_item_nutrition.nutrition_confidence NOT IN ('confirmed', 'estimated')
             """,
             (
                 item_id,
