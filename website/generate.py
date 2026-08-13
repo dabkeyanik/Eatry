@@ -406,7 +406,7 @@ def render_homepage(
                 href=f'/deals/{lean_top["brand_url_slug"]}/{lean_top["deal_url_slug"]}/',
             ) if lean_top else "",
             f"""
-        <a class="stat-card" href="/deals">
+        <a class="stat-card" href="/deals/">
           <div class="stat-value mono">{total_deals}</div>
           <p class="stat-label">Deals ranked</p>
           <p class="stat-caption">Across {brand_count} chains</p>
@@ -438,8 +438,8 @@ def render_homepage(
         <h1>Find the best&#8209;value fast food, ranked.</h1>
         <p class="hero-sub">Protein-per-dollar. Calories-per-dollar. Lean score. We run the numbers on every deal so you don't have to.</p>
         <div class="hero-actions">
-          <a class="btn btn-on-coral" href="/deals">Browse deals</a>
-          <a class="btn btn-ghost-coral" href="/app">📱 Download app</a>
+          <a class="btn btn-on-coral" href="/deals/">Browse deals</a>
+          <a class="btn btn-ghost-coral" href="/app/">📱 Download app</a>
         </div>
       </div>
       <div class="stat-grid">{stats_html}
@@ -460,7 +460,7 @@ def render_homepage(
       {deal_panels_html}
 
       <div class="view-all-row">
-        <a class="link-more" href="/deals">View all {total_deals} ranked deals &rarr;</a>
+        <a class="link-more" href="/deals/">View all {total_deals} ranked deals &rarr;</a>
       </div>
     </div>
   </section>
@@ -492,8 +492,8 @@ def render_homepage(
     <h2>Stop guessing which combo is worth it.</h2>
     <p>Eatry ranks the whole menu, so you don't have to do the math at the counter.</p>
     <div class="cta-actions">
-      <a class="btn btn-cta-primary" href="/app">📱 Download the app</a>
-      <a class="btn btn-cta-secondary" href="/deals">Browse deals first</a>
+      <a class="btn btn-cta-primary" href="/app/">📱 Download the app</a>
+      <a class="btn btn-cta-secondary" href="/deals/">Browse deals first</a>
     </div>
   </section>
 </main>
@@ -531,11 +531,11 @@ PAGE_HEAD = """<!DOCTYPE html>
   <div class="header-inner">
     <a class="wordmark" href="/">eat<span>ry</span></a>
     <ul class="main-nav">
-      <li><a href="/deals">Deals</a></li>
-      <li><a href="/items">Items</a></li>
-      <li><a href="/about">About</a></li>
+      <li><a href="/deals/">Deals</a></li>
+      <li><a href="/items/">Items</a></li>
+      <li><a href="/about/">About</a></li>
     </ul>
-    <a class="btn btn-ink" href="/app">Open app ↗</a>
+    <a class="btn btn-ink" href="/app/">Open app ↗</a>
   </div>
 </header>
 """
@@ -545,11 +545,11 @@ PAGE_FOOT = """
   <div class="footer-inner">
     <a class="wordmark" href="/">eat<span>ry</span></a>
     <ul class="footer-links">
-      <li><a href="/deals">Deals</a></li>
-      <li><a href="/items">Items</a></li>
-      <li><a href="/about">How it works</a></li>
-      <li><a href="/privacy">Privacy</a></li>
-      <li><a href="/terms">Terms</a></li>
+      <li><a href="/deals/">Deals</a></li>
+      <li><a href="/items/">Items</a></li>
+      <li><a href="/about/">How it works</a></li>
+      <li><a href="/privacy/">Privacy</a></li>
+      <li><a href="/terms/">Terms</a></li>
     </ul>
     <p class="footer-note">Nutrition data sourced from each chain's own disclosures. Prices and deals checked daily &mdash; last updated {generated_at}.</p>
   </div>
@@ -569,7 +569,7 @@ def render_deals_index(deals_by_metric: dict[str, list[dict]], generated_at: str
     <div class="page-hero-inner">
       <p class="hero-eyebrow">Updated daily</p>
       <h1>Every deal we can rank, in one list.</h1>
-      <p class="hero-sub">Sorted by what you actually get for your money &mdash; not what's advertised as a "deal." <a href="/items">Browse the full menu instead? &rarr;</a></p>
+      <p class="hero-sub">Sorted by what you actually get for your money &mdash; not what's advertised as a "deal." <a href="/items/">Browse the full menu instead? &rarr;</a></p>
       {render_toggle()}
     </div>
   </section>
@@ -626,7 +626,7 @@ def render_items_index(items_by_metric: dict[str, list[dict]], generated_at: str
     <div class="page-hero-inner">
       <p class="hero-eyebrow">Updated daily</p>
       <h1>Every item we can rank, deal or no deal.</h1>
-      <p class="hero-sub">The full menu, not just what's on promotion right now. <a href="/deals">Looking for today's deals instead? &rarr;</a></p>
+      <p class="hero-sub">The full menu, not just what's on promotion right now. <a href="/deals/">Looking for today's deals instead? &rarr;</a></p>
       {render_toggle()}
     </div>
   </section>
@@ -800,7 +800,7 @@ def render_about(generated_at: str) -> str:
       <h2>What we don't do</h2>
       <p>We don't rank every deal a chain runs. Vague bundles, "build your own" offers, and promos with no stated price aren't structured into the ranking &mdash; we'd rather leave a number out than make one up.</p>
 
-      <p>Want the full experience &mdash; location-aware search, saved deals, nearby restaurants? <a href="/app">Open the app</a>.</p>
+      <p>Want the full experience &mdash; location-aware search, saved deals, nearby restaurants? <a href="/app/">Open the app</a>.</p>
 """
     return render_prose_page(
         title="How Eatry Ranks Fast Food Deals | Eatry",
