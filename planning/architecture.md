@@ -237,9 +237,12 @@ always the brand's DB slug (`mcdonalds` vs `mcdonald_s`, for instance).
 
 Ground truth is `scrapers/foodeals/nutrition/__init__.py`'s
 `NUTRITION_SOURCES` dict — this table is a snapshot, not a live query.
-**All 16 brands in the database now have a nutrition source, as of
-2026-08-13** — Sonic, Carl's Jr., Hardee's, KFC, and Panda Express (all
-estimated-tier) were the last five without one:
+**All 16 brands present as of 2026-08-13 morning had a nutrition source
+by that afternoon** — Sonic, Carl's Jr., Hardee's, KFC, and Panda Express
+(all estimated-tier) were the last five without one — and the same day a
+**17th brand, Subway, was added from scratch** (menu scraper + prices +
+nutrition, not just nutrition for an existing brand — see below the
+table):
 
 | Brand | DB slug | Tier | Items |
 |---|---|---|---|
@@ -259,6 +262,7 @@ estimated-tier) were the last five without one:
 | Sonic Drive-In | `sonic_drive_in` | estimated | 24 of 49 eligible (most misses are flavor/size selectors with no stated default, or items discontinued on the source despite still being active, priced rows in our own scrape) |
 | Carl's Jr. | `carl_s_jr` | estimated | 9 of 46 eligible — see below, this brand's low yield is a real, separate finding |
 | Hardee's | `hardee_s` | estimated | 25 of 46 eligible |
+| Subway | `subway` | estimated | 40 of 81 eligible — 17th brand, added whole (menu + prices + nutrition) 2026-08-13, see below |
 
 **Carl's Jr. and Hardee's share one identical stored menu — and it's
 Hardee's menu, mislabeled onto both brands.** Found 2026-08-13 while
@@ -284,6 +288,82 @@ genuine public, unauthenticated, US-specific route (checked per brand —
 Burger King's own site is a trap: its only public dataset that looks like
 a US menu is secretly the UK menu). Everything now estimated-tier was
 confirmed to have no such route before falling back to the aggregator.
+
+### Adding a 17th brand: Subway (2026-08-13)
+
+First new brand added since the original sixteen — everything else this
+session widened nutrition for a brand that already had a menu, prices,
+and (wrong) USDA-fallback nutrition in the database. Subway needed all
+three built: `scrapers/foodeals/scrapers/franchises/menu_scrapers/
+subway_menu.py`, registered in `cli.py`'s `_menu_scraper_registry()` (now
+genuinely the "one place to add a seventeenth chain" its own docstring
+already described) and the `menu` subcommand's `--chain` choices list
+(a second, separately-hardcoded list the registry doesn't drive — a
+pre-existing drift risk between the two, not something this session
+introduced or fixed), plus `nutrition/subway.py`.
+
+**Chipotle was the first candidate, and was rejected for a real
+structural reason, not passed over arbitrarily.** It fits this app's
+"protein per dollar" framing better on paper — high-protein bowls are
+core to its own marketing — but `fastfoodmenuprices.com`'s Chipotle page
+prices each *protein type* against the calories of *just that protein
+component* (a "Chicken" row: $10.70, 180 kcal — the chicken alone, not
+the ~900 kcal assembled burrito it's actually a component of). Pairing
+that price with that calorie figure would be the same numerator/
+denominator mismatch `dominos.py` already refuses for assembled pizza.
+Confirmed before ruling it out, not assumed. Subway's per-sandwich
+pricing and per-sandwich nutrition both describe one complete product,
+which is what every other brand in this pipeline needs.
+
+**The Half/Full lesson from `wendys.py` (this same session) was applied
+proactively instead of relearned.** Subway sandwiches list Footlong
+before Six Inch in the source's own row order; `subway_menu.py`
+explicitly prefers Six Inch (matching `fastfoodnutrition.org`'s own
+"6"-prefixed naming for the same products) rather than trusting
+first-seen-wins, which would have silently priced every sandwich at its
+Footlong price against Six Inch nutrition — the identical shape of bug,
+caught before it shipped rather than after.
+
+**A second real naming collision, specific to Subway's menu shape, also
+had to be handled up front:** Chopped Salads share bare product names
+with All Sandwiches ("Black Forest Ham" is both), so the salad rows are
+suffixed " Salad" at scrape time — confirmed against the nutrition
+source too, which lists `black-forest-ham`, `black-forest-ham-salad`,
+and `black-forest-ham-protein-bowl` as three distinct products, not
+naming variants of one.
+
+**Nutrition yield: 40 of 81 stored, priced, food items** — 13
+sandwiches, 11 salads, 4 sliders, 5 cookies, 4 Flatizzas, 1 melt, and 2
+of 18 stored "Signature Wrap" rows. The other 16 Signature Wraps have no
+dedicated source page — the source only publishes specifically-flavored
+wraps (a Chipotle Southwest Steak & Cheese, not the plain "Steak &
+Cheese Signature Wrap" stored here) plus one generic `wrap` page that
+reads like an empty tortilla shell; assigning any of the 16 to a
+differently-flavored or empty-shell page would be the same kind of guess
+this pipeline refuses elsewhere. Full reasoning, including several
+near-misses checked and rejected (`Chicken & Bacon Ranch Salad` only has
+a *Melt* Salad on the source; `Apple Sauce` only has Apple *Slices*),
+is in the module docstring.
+
+**Found and fixed a real classification bug along the way, not just a
+linking gap.** `Turkey, Bacon & Guacamole Signature Wrap` (and its salad
+and plain-sandwich siblings) linked correctly but was rejected by
+`verify_links`'s `condiment_protein` check — 43 g of protein "in a
+condiment." `classification.py`'s `_SAUCE` keyword list correctly
+treats "guacamole" as a condiment word (a standalone side of guacamole
+genuinely is one), but has no way to tell a condiment *word* from a
+condiment *dish* when it's a modifier on a real entree name — the same
+"no head-noun rule" gap the roadmap already documents for "Spicy Ranch"
+vs "Avocado Ranch Sauce" and deliberately left unfixed generally, since
+the obvious fix regresses "Big Mac Sauce" into an entree. Same treatment
+here as those: three rows hand-corrected directly
+(`item_kind='entree'`, `is_food=true`, `classification_source='manual'`
+so a future menu re-scrape can't silently revert it), not a change to
+the shared classifier.
+
+**Verified live via `get_top_items`:** 40 Subway items rank, led by the
+Rotisserie-Style Chicken Caesar wrap (7.87 g/$) and the Sunrise Subway
+Melt (7.46 g/$).
 
 ## The deals pipeline
 

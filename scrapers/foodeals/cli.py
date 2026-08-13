@@ -91,7 +91,7 @@ def build_parser() -> argparse.ArgumentParser:
     menu_parser.add_argument(
         "--chain",
         required=True,
-        choices=["all", "mcdonalds", "burger_king", "wendys", "jack_in_the_box", "whataburger", "sonic", "carls_jr", "hardees", "dominos", "chick_fil_a", "taco_bell", "popeyes", "kfc", "panera", "panda_express", "raising_canes"],
+        choices=["all", "mcdonalds", "burger_king", "wendys", "jack_in_the_box", "whataburger", "sonic", "carls_jr", "hardees", "dominos", "chick_fil_a", "taco_bell", "popeyes", "kfc", "panera", "panda_express", "raising_canes", "subway"],
         help="Chain to scrape, or 'all'",
     )
     menu_parser.add_argument(
@@ -381,6 +381,7 @@ def _menu_scraper_registry() -> tuple[dict[str, type], dict[str, str]]:
         popeyes_menu,
         raising_canes_menu,
         sonic_menu,
+        subway_menu,
         taco_bell_menu,
         wendys_menu,
         whataburger_menu,
@@ -403,6 +404,7 @@ def _menu_scraper_registry() -> tuple[dict[str, type], dict[str, str]]:
         "panera": panera_menu.PaneraMenuScraper,
         "panda_express": panda_express_menu.PandaExpressMenuScraper,
         "raising_canes": raising_canes_menu.RaisingCanesMenuScraper,
+        "subway": subway_menu.SubwayMenuScraper,
     }
     price_sources: dict[str, str] = {
         "mcdonalds": mcdonalds_menu.PRICES_URL,
@@ -421,6 +423,7 @@ def _menu_scraper_registry() -> tuple[dict[str, type], dict[str, str]]:
         "panera": panera_menu.PRICES_URL,
         "panda_express": panda_express_menu.PRICES_URL,
         "raising_canes": raising_canes_menu.PRICES_URL,
+        "subway": subway_menu.PRICES_URL,
     }
     return scrapers, price_sources
 
