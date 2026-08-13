@@ -204,7 +204,22 @@ def stat_card(*, value: str, unit: str, label: str, caption: str, href: str) -> 
         </a>"""
 
 
-def homepage_featured_card(deal: dict) -> str:
+METRIC_LABELS = {"protein": "Protein per dollar", "calories": "Calories per dollar", "lean": "Lean score"}
+
+
+def secondary_metrics_html(deal: dict, primary_key: str) -> str:
+    """The two metrics *not* currently primary, always in protein/calories/lean
+    order, so a card reads consistently regardless of which panel it's in."""
+    css_class = {"protein": "amber", "calories": "amber", "lean": "neutral"}
+    parts = []
+    for _, key, _, _ in METRICS:
+        if key == primary_key:
+            continue
+        parts.append(f'<span class="{css_class[key]}">{metric_value(deal, key)}</span>')
+    return "".join(parts)
+
+
+def homepage_featured_card(deal: dict, metric_key: str) -> str:
     emoji = BRAND_EMOJI.get(deal["brand_slug"], "")
     href = f'/deals/{deal["brand_url_slug"]}/{deal["deal_url_slug"]}/'
     return f"""
@@ -216,17 +231,15 @@ def homepage_featured_card(deal: dict) -> str:
             <h3 class="featured-title">{esc(truncate(deal["title"], 48))}</h3>
           </div>
           <div class="featured-metric">
-            <div class="value mono">{deal["protein_per_dollar"]:.1f}<span class="unit">g/$</span></div>
-            <p class="label">Protein per dollar</p>
+            <div class="value mono">{metric_value(deal, metric_key)}</div>
+            <p class="label">{METRIC_LABELS[metric_key]}</p>
           </div>
         </article>"""
 
 
-def homepage_compact_card(deal: dict, rank: int) -> str:
+def homepage_compact_card(deal: dict, rank: int, metric_key: str) -> str:
     emoji = BRAND_EMOJI.get(deal["brand_slug"], "")
     href = f'/deals/{deal["brand_url_slug"]}/{deal["deal_url_slug"]}/'
-    lean = f'{deal["lean"]:.1f}c/g' if deal.get("lean") else "&mdash;"
-    calories = f'{deal["calories_per_dollar"]:.0f}cal/$' if deal.get("calories_per_dollar") else "&mdash;"
     return f"""
         <article class="deal-card compact">
           <a href="{href}" class="card-link-cover" aria-label="{esc(deal['title'])}"></a>
@@ -242,11 +255,10 @@ def homepage_compact_card(deal: dict, rank: int) -> str:
           </div>
           <div class="compact-divider"></div>
           <div class="compact-metric">
-            <div class="value mono">{deal["protein_per_dollar"]:.1f}<span class="unit">g/$</span></div>
-            <p class="label">Protein per dollar</p>
+            <div class="value mono">{metric_value(deal, metric_key)}</div>
+            <p class="label">{METRIC_LABELS[metric_key]}</p>
             <div class="compact-sub mono">
-              <span class="amber">{calories}</span>
-              <span class="neutral">{lean}</span>
+              {secondary_metrics_html(deal, metric_key)}
             </div>
           </div>
         </article>"""
@@ -293,10 +305,19 @@ def render_homepage(
         ]
     )
 
-    top4 = top_deals["protein"][:4]
-    deal_cards_html = "".join(
-        [homepage_featured_card(top4[0])] + [homepage_compact_card(d, i) for i, d in enumerate(top4[1:], start=2)]
-    ) if top4 else '<p class="empty-state">No evaluated deals right now &mdash; check back tomorrow.</p>'
+    def metric_panel(metric_key: str) -> str:
+        top4 = top_deals[metric_key][:4]
+        if not top4:
+            cards = '<p class="empty-state">No evaluated deals for this metric right now &mdash; check back tomorrow.</p>'
+        else:
+            cards = "".join(
+                [homepage_featured_card(top4[0], metric_key)]
+                + [homepage_compact_card(d, i, metric_key) for i, d in enumerate(top4[1:], start=2)]
+            )
+        active = "active" if metric_key == "protein" else ""
+        return f'<div class="metric-panel {active}" data-metric="{metric_key}"><div class="deal-grid">{cards}</div></div>'
+
+    deal_panels_html = "".join(metric_panel(key) for _, key, _, _ in METRICS)
 
     body = f"""
 <main id="top">
@@ -321,12 +342,12 @@ def render_homepage(
       <div class="deals-head">
         <div>
           <h2>Today's top deals</h2>
-          <p>Ranked by protein per dollar</p>
+          <p>Ranked by the metric you care about</p>
         </div>
+        {render_toggle()}
       </div>
 
-      <div class="deal-grid">{deal_cards_html}
-      </div>
+      {deal_panels_html}
 
       <div class="view-all-row">
         <a class="link-more" href="/deals">View all {total_deals} ranked deals &rarr;</a>

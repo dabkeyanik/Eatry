@@ -28,13 +28,11 @@ stale until someone re-runs and commits.
 
 Pages:
 - `/` — homepage. Implements the design from the Eatry Figma Make file,
-  but its stat cards and "Today's top deals" now pull real numbers
-  (`render_homepage()`), not the original design's placeholder values.
-  One deliberate gap vs. that design: the homepage doesn't have the
-  Protein/$ | Cals/$ | Lean metric toggle `/deals` has — it always shows
-  protein/$. Embedding all three metrics' card sets for a card-grid
-  layout (vs. `/deals`' table, where it was easy) was more scope than
-  this pass needed.
+  with its stat cards and "Today's top deals" pulling real numbers
+  (`render_homepage()`). Has the same Protein/$ | Cals/$ | Lean toggle as
+  `/deals` — all three metrics' top-4 card sets are embedded in the page
+  (`.metric-panel[data-metric]`, same `deals.js` that drives `/deals`'
+  table toggle), so a crawler sees all three regardless of JS.
 - `/deals` — every real evaluated deal, all three metrics, live.
 - `/deals/<brand>/` — per-brand version of the above. A brand only gets a
   page if it has at least one real (non-basket, `auto_approved`)
@@ -47,7 +45,6 @@ Pages:
 
 Planned next (not built yet):
 - Per-brand *item* rankings (not just deals) for brands with no deal coverage yet
-- The homepage metric toggle (see gap above)
 - Regenerating automatically (e.g. as a step in the daily scrape cron) instead of by hand
 
 ## Assets

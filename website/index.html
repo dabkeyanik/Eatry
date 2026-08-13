@@ -74,11 +74,14 @@
       <div class="deals-head">
         <div>
           <h2>Today's top deals</h2>
-          <p>Ranked by protein per dollar</p>
+          <p>Ranked by the metric you care about</p>
         </div>
+        <div class="metric-toggle" role="group" aria-label="Rank by metric"><button type="button" data-metric="protein" class="active">Protein/$</button>
+<button type="button" data-metric="calories" class="">Cals/$</button>
+<button type="button" data-metric="lean" class="">Lean</button></div>
       </div>
 
-      <div class="deal-grid">
+      <div class="metric-panel active" data-metric="protein"><div class="deal-grid">
         <article class="deal-card featured">
           <a href="/deals/mcdonalds/free-big-mac-w-1-min-purchase/" class="card-link-cover" aria-label="Free Big Mac® w/ $1 min. Purchase"></a>
           <span class="rank-watermark mono" aria-hidden="true">1</span>
@@ -108,8 +111,7 @@
             <div class="value mono">14.5<span class="unit">g/$</span></div>
             <p class="label">Protein per dollar</p>
             <div class="compact-sub mono">
-              <span class="amber">295cal/$</span>
-              <span class="neutral">20.2c/g</span>
+              <span class="amber">295<span class="unit">cal/$</span></span><span class="neutral">20.2<span class="unit">cal/g</span></span>
             </div>
           </div>
         </article>
@@ -130,8 +132,7 @@
             <div class="value mono">9.5<span class="unit">g/$</span></div>
             <p class="label">Protein per dollar</p>
             <div class="compact-sub mono">
-              <span class="amber">275cal/$</span>
-              <span class="neutral">28.9c/g</span>
+              <span class="amber">275<span class="unit">cal/$</span></span><span class="neutral">28.9<span class="unit">cal/g</span></span>
             </div>
           </div>
         </article>
@@ -152,12 +153,160 @@
             <div class="value mono">7.3<span class="unit">g/$</span></div>
             <p class="label">Protein per dollar</p>
             <div class="compact-sub mono">
-              <span class="amber">130cal/$</span>
-              <span class="neutral">17.7c/g</span>
+              <span class="amber">130<span class="unit">cal/$</span></span><span class="neutral">17.7<span class="unit">cal/g</span></span>
+            </div>
+          </div>
+        </article></div></div><div class="metric-panel " data-metric="calories"><div class="deal-grid">
+        <article class="deal-card featured">
+          <a href="/deals/mcdonalds/free-big-mac-w-1-min-purchase/" class="card-link-cover" aria-label="Free Big Mac® w/ $1 min. Purchase"></a>
+          <span class="rank-watermark mono" aria-hidden="true">1</span>
+          <div>
+            <p class="featured-eyebrow">#1 ranked &middot; 🍔 McDonald&#x27;s</p>
+            <h3 class="featured-title">Free Big Mac® w/ $1 min. Purchase</h3>
+          </div>
+          <div class="featured-metric">
+            <div class="value mono">580<span class="unit">cal/$</span></div>
+            <p class="label">Calories per dollar</p>
+          </div>
+        </article>
+        <article class="deal-card compact">
+          <a href="/deals/jack-in-the-box/2-for-5-50-sausage-croissants/" class="card-link-cover" aria-label="2 for $5.50 Sausage Croissants"></a>
+          <div class="compact-top">
+            <div>
+              <p class="compact-rank">#2 &middot; 🌮 Jack in the Box</p>
+              <h3 class="compact-title">2 for $5.50 Sausage Croissants</h3>
+            </div>
+            <div class="compact-price">
+              <div class="now mono">$5.50</div>
+              <div class="save mono">&minus;$1.08</div>
+            </div>
+          </div>
+          <div class="compact-divider"></div>
+          <div class="compact-metric">
+            <div class="value mono">295<span class="unit">cal/$</span></div>
+            <p class="label">Calories per dollar</p>
+            <div class="compact-sub mono">
+              <span class="amber">14.5<span class="unit">g/$</span></span><span class="neutral">20.2<span class="unit">cal/g</span></span>
             </div>
           </div>
         </article>
-      </div>
+        <article class="deal-card compact">
+          <a href="/deals/mcdonalds/dream-deal-2-breakfast-sandwich/" class="card-link-cover" aria-label="Dream deal: $2 Breakfast Sandwich"></a>
+          <div class="compact-top">
+            <div>
+              <p class="compact-rank">#3 &middot; 🍔 McDonald&#x27;s</p>
+              <h3 class="compact-title">Dream deal: $2 Breakfast Sandwich</h3>
+            </div>
+            <div class="compact-price">
+              <div class="now mono">$2.00</div>
+              
+            </div>
+          </div>
+          <div class="compact-divider"></div>
+          <div class="compact-metric">
+            <div class="value mono">275<span class="unit">cal/$</span></div>
+            <p class="label">Calories per dollar</p>
+            <div class="compact-sub mono">
+              <span class="amber">9.5<span class="unit">g/$</span></span><span class="neutral">28.9<span class="unit">cal/g</span></span>
+            </div>
+          </div>
+        </article>
+        <article class="deal-card compact">
+          <a href="/deals/mcdonalds/free-medium-fries-with-1-minimum-purchase/" class="card-link-cover" aria-label="Free medium Fries with $1 minimum purchase"></a>
+          <div class="compact-top">
+            <div>
+              <p class="compact-rank">#4 &middot; 🍔 McDonald&#x27;s</p>
+              <h3 class="compact-title">Free medium Fries with $1 minimum&amp;hellip;</h3>
+            </div>
+            <div class="compact-price">
+              <div class="now mono">$1.00</div>
+              
+            </div>
+          </div>
+          <div class="compact-divider"></div>
+          <div class="compact-metric">
+            <div class="value mono">230<span class="unit">cal/$</span></div>
+            <p class="label">Calories per dollar</p>
+            <div class="compact-sub mono">
+              <span class="amber">3.0<span class="unit">g/$</span></span><span class="neutral">76.7<span class="unit">cal/g</span></span>
+            </div>
+          </div>
+        </article></div></div><div class="metric-panel " data-metric="lean"><div class="deal-grid">
+        <article class="deal-card featured">
+          <a href="/deals/wendys/free-small-chili-w-5-purchase/" class="card-link-cover" aria-label="Free Small Chili w/ $5 Purchase"></a>
+          <span class="rank-watermark mono" aria-hidden="true">1</span>
+          <div>
+            <p class="featured-eyebrow">#1 ranked &middot; 🍔 Wendy&#x27;s</p>
+            <h3 class="featured-title">Free Small Chili w/ $5 Purchase</h3>
+          </div>
+          <div class="featured-metric">
+            <div class="value mono">15.0<span class="unit">cal/g</span></div>
+            <p class="label">Lean score</p>
+          </div>
+        </article>
+        <article class="deal-card compact">
+          <a href="/deals/mcdonalds/the-under-3-menu-lots-of-choices/" class="card-link-cover" aria-label="The Under $3 Menu: lots of choices"></a>
+          <div class="compact-top">
+            <div>
+              <p class="compact-rank">#2 &middot; 🍔 McDonald&#x27;s</p>
+              <h3 class="compact-title">The Under $3 Menu: lots of choices</h3>
+            </div>
+            <div class="compact-price">
+              <div class="now mono">$3.00</div>
+              <div class="save mono">&minus;$0.89</div>
+            </div>
+          </div>
+          <div class="compact-divider"></div>
+          <div class="compact-metric">
+            <div class="value mono">17.7<span class="unit">cal/g</span></div>
+            <p class="label">Lean score</p>
+            <div class="compact-sub mono">
+              <span class="amber">7.3<span class="unit">g/$</span></span><span class="amber">130<span class="unit">cal/$</span></span>
+            </div>
+          </div>
+        </article>
+        <article class="deal-card compact">
+          <a href="/deals/mcdonalds/dream-deal-2-breakfast-sandwich/" class="card-link-cover" aria-label="Dream deal: $2 Breakfast Sandwich"></a>
+          <div class="compact-top">
+            <div>
+              <p class="compact-rank">#3 &middot; 🍔 McDonald&#x27;s</p>
+              <h3 class="compact-title">Dream deal: $2 Breakfast Sandwich</h3>
+            </div>
+            <div class="compact-price">
+              <div class="now mono">$2.00</div>
+              
+            </div>
+          </div>
+          <div class="compact-divider"></div>
+          <div class="compact-metric">
+            <div class="value mono">18.2<span class="unit">cal/g</span></div>
+            <p class="label">Lean score</p>
+            <div class="compact-sub mono">
+              <span class="amber">8.5<span class="unit">g/$</span></span><span class="amber">155<span class="unit">cal/$</span></span>
+            </div>
+          </div>
+        </article>
+        <article class="deal-card compact">
+          <a href="/deals/wendys/1-off-crispy-chicken-or-4-piece-nuggets/" class="card-link-cover" aria-label="$1 Off Crispy Chicken or 4-piece Nuggets w/ $5 Purchase"></a>
+          <div class="compact-top">
+            <div>
+              <p class="compact-rank">#4 &middot; 🍔 Wendy&#x27;s</p>
+              <h3 class="compact-title">$1 Off Crispy Chicken or 4-piece&amp;hellip;</h3>
+            </div>
+            <div class="compact-price">
+              <div class="now mono">$2.69</div>
+              <div class="save mono">&minus;$1.00</div>
+            </div>
+          </div>
+          <div class="compact-divider"></div>
+          <div class="compact-metric">
+            <div class="value mono">18.9<span class="unit">cal/g</span></div>
+            <p class="label">Lean score</p>
+            <div class="compact-sub mono">
+              <span class="amber">3.3<span class="unit">g/$</span></span><span class="amber">63<span class="unit">cal/$</span></span>
+            </div>
+          </div>
+        </article></div></div>
 
       <div class="view-all-row">
         <a class="link-more" href="/deals">View all 13 ranked deals &rarr;</a>
