@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fast Food Deals Ranked by Value | Eatry</title>
+<meta name="description" content="Every active fast-food deal we can evaluate, ranked by protein-per-dollar, calories-per-dollar, and lean score. Real prices, real nutrition, updated daily.">
+<meta name="theme-color" content="#F67754">
+
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Eatry">
+<meta property="og:title" content="Fast Food Deals Ranked by Value | Eatry">
+<meta property="og:description" content="Every active fast-food deal we can evaluate, ranked by protein-per-dollar, calories-per-dollar, and lean score. Real prices, real nutrition, updated daily.">
+<meta property="og:image" content="/og-image.png">
+<meta name="twitter:card" content="summary_large_image">
+
+<link rel="icon" type="image/png" href="/favicon.png">
+<link rel="preload" href="/fonts/DMSans-Variable.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="preload" href="/fonts/JetBrainsMono-Variable.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<header class="site-header">
+  <div class="header-inner">
+    <a class="wordmark" href="/">eat<span>ry</span></a>
+    <ul class="main-nav">
+      <li><a href="/deals">Deals</a></li>
+      <li><a href="/deals/mcdonalds">McDonald's</a></li>
+      <li><a href="/about">About</a></li>
+    </ul>
+    <a class="btn btn-ink" href="https://eatry-web.onrender.com">Open app ↗</a>
+  </div>
+</header>
+
+<main>
+  <section class="page-hero">
+    <div class="page-hero-inner">
+      <p class="hero-eyebrow">Updated daily</p>
+      <h1>Every deal we can rank, in one list.</h1>
+      <p class="hero-sub">Sorted by what you actually get for your money &mdash; not what's advertised as a "deal."</p>
+      <div class="metric-toggle" role="group" aria-label="Rank by metric"><button type="button" data-metric="protein" class="active">Protein/$</button>
+<button type="button" data-metric="calories" class="">Cals/$</button>
+<button type="button" data-metric="lean" class="">Lean</button></div>
+    </div>
+  </section>
+  <section class="deals-section">
+    <div class="deals-inner">
+      <div class="metric-panel active" data-metric="protein">
+    <div class="table-wrap">
+      <table class="deal-table">
+        <thead>
+          <tr>
+            <th class="col-rank">#</th>
+            <th class="col-deal">Deal</th>
+            <th class="col-price">Price</th>
+            <th class="col-save">Savings</th>
+            <th class="col-metric">Value</th>
+          </tr>
+        </thead>
+        <tbody>
+      <tr>
+        <td class="col-rank mono">1</td>
+        <td class="col-deal">
+          <p class="row-title">Free Big Mac® w/ $1 min. Purchase</p>
+          <p class="row-brand"><a href="/deals/mcdonalds/">McDonald&#x27;s</a></p>
+        </td>
+        <td class="col-price mono">$1.00</td>
+        <td class="col-save mono">&minus;$8.29</td>
+        <td class="col-metric mono">25.0<span class="unit">g/$</span></td>
+      </tr>
+
+      <tr>
+        <td class="col-rank mono">2</td>
+        <td class="col-deal">
+          <p class="row-title">2 for $5.50 Sausage Croissants</p>
+          <p class="row-brand"><a href="/deals/jack-in-the-box/">Jack in the Box</a></p>
+        </td>
+        <td class="col-price mono">$5.50</td>
+        <td class="col-save mono">&minus;$1.08</td>
+        <td class="col-metric mono">14.5<span class="unit">g/$</span></td>
+      </tr>
+
+      <tr>
+        <td class="col-rank mono">3</td>
+        <td class="col-deal">
+          <p class="row-title">Dream deal: $2 Breakfast Sandwich</p>
+          <p class="row-brand"><a href="/deals/mcdonalds/">McDonald&#x27;s</a></p>
+        </td>
+        <td class="col-price mono">$2.00</td>
+        <td class="col-save mono">&mdash;</td>
+        <td class="col-metric mono">9.5<span class="unit">g/$</span></td>
+      </tr>
+
+      <tr>
+        <td class="col-rank mono">4</td>
+        <td class="col-deal">
+          <p class="row-title">The Under $3 Menu: lots of choices</p>
+          <p class="row-brand"><a href="/deals/mcdonalds/">McDonald&#x27;s</a></p>
+        </td>
+        <td class="col-price mono">$3.00</td>
+        <td class="col-save mono">&minus;$0.89</td>
+        <td class="col-metric mono">7.3<span class="unit">g/$</span></td>
+      </tr>
+
+      <tr>
+        <td class="col-rank mono">5</td>
+        <td class="col-deal">
+          <p class="row-title">Meal Deals starting at $5: Lunch to late night</p>
+          <p class="row-brand"><a href="/deals/mcdonalds/">McDonald&#x27;s</a></p>
+        </td>
+        <td class="col-price mono">$5.00</td>
+        <td class="col-save mono">&mdash;</td>
+        <td class="col-metric mono">6.8<span class="unit">g/$</span></td>
+      </tr>
+
+      <tr>
+        <td class="col-rank mono">6</td>
+        <td class="col-deal">
+          <p class="row-title">$4 Meal Deals: Breakfast</p>
+          <p class="row-brand"><a href="/deals/mcdonalds/">McDonald&#x27;s</a></p>
+        </td>
+        <td class="col-price mono">$4.00</td>
+        <td class="col-save mono">&mdash;</td>
+        <td class="col-metric mono">4.0<span class="unit">g/$</span></td>
+      </tr>
+
+      <tr>
+        <td class="col-rank mono">7</td>
+        <td class="col-deal">
+          <p class="row-title">$1 Off Crispy Chicken or 4-piece Nuggets w/ $5 Purchase</p>
+          <p class="row-brand"><a href="/deals/wendys/">Wendy&#x27;s</a></p>
+        </td>
+        <td class="col-price mono">$2.69</td>
+        <td class="col-save mono">&minus;$1.00</td>
+        <td class="col-metric mono">3.3<span class="unit">g/$</span></td>
+      </tr>
+
+      <tr>
+        <td class="col-rank mono">8</td>
+        <td class="col-deal">
+          <p class="row-title">Free Small Chili w/ $5 Purchase</p>
+          <p class="row-brand"><a href="/deals/wendys/">Wendy&#x27;s</a></p>
+        </td>
+        <td class="col-price mono">$5.00</td>
+        <td class="col-save mono">&minus;$2.09</td>
+        <td class="col-metric mono">3.2<span class="unit">g/$</span></td>
+      </tr>
+
+      <tr>
+        <td class="col-rank mono">9</td>
+        <td class="col-deal">
+          <p class="row-title">Free medium Fries with $1 minimum purchase</p>
+          <p class="row-brand"><a href="/deals/mcdonalds/">McDonald&#x27;s</a></p>
+        </td>
+        <td class="col-price mono">$1.00</td>
+        <td class="col-save mono">&mdash;</td>
+        <td class="col-metric mono">3.0<span class="unit">g/$</span></td>
+      </tr>
+
+      <tr>
+        <td class="col-rank mono">10</td>
+        <td class="col-deal">
+          <p class="row-title">Wendy&#x27;s Wednesday - Free 6pc Nuggs w/ $5 Purchase</p>
+          <p class="row-brand"><a href="/deals/wendys/">Wendy&#x27;s</a></p>
+        </td>
+        <td class="col-price mono">$5.00</td>
+        <td class="col-save mono">&minus;$1.79</td>
+        <td class="col-metric mono">2.6<span class="unit">g/$</span></td>
+      </tr>
+
+      <tr>
+        <td class="col-rank mono">11</td>
+        <td class="col-deal">
+          <p class="row-title">FLOAT INTO FLAVOR FOR JUST $1.99</p>
+          <p class="row-brand"><a href="/deals/sonic/">Sonic Drive-In</a></p>
+        </td>
+        <td class="col-price mono">$1.99</td>
+        <td class="col-save mono">&minus;$0.10</td>
+        <td class="col-metric mono">1.5<span class="unit">g/$</span></td>
+      </tr>
+
+      <tr>
+        <td class="col-rank mono">12</td>
+        <td class="col-deal">
+          <p class="row-title">Happier Hour Drinks - Medium Fountain Drink or Freeze for $1 from 2 - 5 PM</p>
+          <p class="row-brand"><a href="/deals/taco-bell/">Taco Bell</a></p>
+        </td>
+        <td class="col-price mono">$1.00</td>
+        <td class="col-save mono">&minus;$2.99</td>
+        <td class="col-metric mono">0.0<span class="unit">g/$</span></td>
+      </tr>
+        </tbody>
+      </table>
+    </div></div>
+<div class="metric-panel " data-metric="calories">
+    <div class="table-wrap">
+      <table class="deal-table">
+        <thead>
+          <tr>
+            <th class="col-rank">#</th>
+            <th class="col-deal">Deal</th>
+            <th class="col-price">Price</th>
+            <th class="col-save">Savings</th>
+            <th class="col-metric">Value</th>
+          </tr>
+        </thead>
+        <tbody>
+      <tr>
+        <td class="col-rank mono">1</td>
+        <td class="col-deal">
+          <p class="row-title">Free Big Mac® w/ $1 min. Purchase</p>
+          <p class="row-brand"><a href="/deals/mcdonalds/">McDonald&#x27;s</a></p>
+        </td>
+        <td class="col-price mono">$1.00</td>
+        <td class="col-save mono">&minus;$8.29</td>
+        <td class="col-metric mono">580<span class="unit">cal/$</span></td>
+      </tr>
+
+      <tr>
+        <td class="col-rank mono">2</td>
+        <td class="col-deal">
+          <p class="row-title">2 for $5.50 Sausage Croissants</p>
+          <p class="row-brand"><a href="/deals/jack-in-the-box/">Jack in the Box</a></p>
+        </td>
+        <td class="col-price mono">$5.50</td>
+        <td class="col-save mono">&minus;$1.08</td>
+        <td class="col-metric mono">295<span class="unit">cal/$</span></td>
+      </tr>
+
+      <tr>
+        <td class="col-rank mono">3</td>
+        <td class="col-deal">
+          <p class="row-title">Dream deal: $2 Breakfast Sandwich</p>
+          <p class="row-brand"><a href="/deals/mcdonalds/">McDonald&#x27;s</a></p>
+        </td>
+        <td class="col-price mono">$2.00</td>
+        <td class="col-save mono">&mdash;</td>
+        <td class="col-metric mono">275<span class="unit">cal/$</span></td>
+      </tr>
+
+      <tr>
+        <td class="col-rank mono">4</td>
+        <td class="col-deal">
+          <p class="row-title">Free medium Fries with $1 minimum purchase</p>
+          <p class="row-brand"><a href="/deals/mcdonalds/">McDonald&#x27;s</a></p>
+        </td>
+        <td class="col-price mono">$1.00</td>
+        <td class="col-save mono">&mdash;</td>
+        <td class="col-metric mono">230<span class="unit">cal/$</span></td>
+      </tr>
+
+      <tr>
+        <td class="col-rank mono">5</td>
+        <td class="col-deal">
+          <p class="row-title">Meal Deals starting at $5: Lunch to late night</p>
+          <p class="row-brand"><a href="/deals/mcdonalds/">McDonald&#x27;s</a></p>
+        </td>
+        <td class="col-price mono">$5.00</td>
+        <td class="col-save mono">&mdash;</td>
+        <td class="col-metric mono">198<span class="unit">cal/$</span></td>
+      </tr>
+
+      <tr>
+        <td class="col-rank mono">6</td>
+        <td class="col-deal">
+          <p class="row-title">The Under $3 Menu: lots of choices</p>
+          <p class="row-brand"><a href="/deals/mcdonalds/">McDonald&#x27;s</a></p>
+        </td>
+        <td class="col-price mono">$3.00</td>
+        <td class="col-save mono">&mdash;</td>
+        <td class="col-metric mono">153<span class="unit">cal/$</span></td>
+      </tr>
+
+      <tr>
+        <td class="col-rank mono">7</td>
+        <td class="col-deal">
+          <p class="row-title">$4 Meal Deals: Breakfast</p>
+          <p class="row-brand"><a href="/deals/mcdonalds/">McDonald&#x27;s</a></p>
+        </td>
+        <td class="col-price mono">$4.00</td>
+        <td class="col-save mono">&mdash;</td>
+        <td class="col-metric mono">151<span class="unit">cal/$</span></td>
+      </tr>
+
+      <tr>
+        <td class="col-rank mono">8</td>
+        <td class="col-deal">
+          <p class="row-title">Happier Hour Drinks - Medium Fountain Drink or Freeze for $1 from 2 - 5 PM</p>
+          <p class="row-brand"><a href="/deals/taco-bell/">Taco Bell</a></p>
+        </td>
+        <td class="col-price mono">$1.00</td>
+        <td class="col-save mono">&minus;$1.99</td>
+        <td class="col-metric mono">150<span class="unit">cal/$</span></td>
+      </tr>
+
+      <tr>
+        <td class="col-rank mono">9</td>
+        <td class="col-deal">
+          <p class="row-title">Drinks Party Pack - 4 drinks for $5</p>
+          <p class="row-brand"><a href="/deals/taco-bell/">Taco Bell</a></p>
+        </td>
+        <td class="col-price mono">$5.00</td>
+        <td class="col-save mono">&minus;$6.96</td>
+        <td class="col-metric mono">120<span class="unit">cal/$</span></td>
+      </tr>
+
+      <tr>
+        <td class="col-rank mono">10</td>
+        <td class="col-deal">
+          <p class="row-title">$1 Off Crispy Chicken or 4-piece Nuggets w/ $5 Purchase</p>
+          <p class="row-brand"><a href="/deals/wendys/">Wendy&#x27;s</a></p>
+        </td>
+        <td class="col-price mono">$2.69</td>
+        <td class="col-save mono">&minus;$1.00</td>
+        <td class="col-metric mono">63<span class="unit">cal/$</span></td>
+      </tr>
+
+      <tr>
+        <td class="col-rank mono">11</td>
+        <td class="col-deal">
+          <p class="row-title">Wendy&#x27;s Wednesday - Free 6pc Nuggs w/ $5 Purchase</p>
+          <p class="row-brand"><a href="/deals/wendys/">Wendy&#x27;s</a></p>
+        </td>
+        <td class="col-price mono">$5.00</td>
+        <td class="col-save mono">&minus;$1.79</td>
+        <td class="col-metric mono">50<span class="unit">cal/$</span></td>
+      </tr>
+
+      <tr>
+        <td class="col-rank mono">12</td>
+        <td class="col-deal">
+          <p class="row-title">Free Small Chili w/ $5 Purchase</p>
+          <p class="row-brand"><a href="/deals/wendys/">Wendy&#x27;s</a></p>
+        </td>
+        <td class="col-price mono">$5.00</td>
+        <td class="col-save mono">&minus;$2.09</td>
+        <td class="col-metric mono">48<span class="unit">cal/$</span></td>
+      </tr>
+
+      <tr>
+        <td class="col-rank mono">13</td>
+        <td class="col-deal">
+          <p class="row-title">FLOAT INTO FLAVOR FOR JUST $1.99</p>
+          <p class="row-brand"><a href="/deals/sonic/">Sonic Drive-In</a></p>
+        </td>
+        <td class="col-price mono">$1.99</td>
+        <td class="col-save mono">&minus;$0.10</td>
+        <td class="col-metric mono">46<span class="unit">cal/$</span></td>
+      </tr>
+        </tbody>
+      </table>
+    </div></div>
+<div class="metric-panel " data-metric="lean">
+    <div class="table-wrap">
+      <table class="deal-table">
+        <thead>
+          <tr>
+            <th class="col-rank">#</th>
+            <th class="col-deal">Deal</th>
+            <th class="col-price">Price</th>
+            <th class="col-save">Savings</th>
+            <th class="col-metric">Value</th>
+          </tr>
+        </thead>
+        <tbody>
+      <tr>
+        <td class="col-rank mono">1</td>
+        <td class="col-deal">
+          <p class="row-title">Free Small Chili w/ $5 Purchase</p>
+          <p class="row-brand"><a href="/deals/wendys/">Wendy&#x27;s</a></p>
+        </td>
+        <td class="col-price mono">$5.00</td>
+        <td class="col-save mono">&minus;$2.09</td>
+        <td class="col-metric mono">15.0<span class="unit">cal/g</span></td>
+      </tr>
+
+      <tr>
+        <td class="col-rank mono">2</td>
+        <td class="col-deal">
+          <p class="row-title">The Under $3 Menu: lots of choices</p>
+          <p class="row-brand"><a href="/deals/mcdonalds/">McDonald&#x27;s</a></p>
+        </td>
+        <td class="col-price mono">$3.00</td>
+        <td class="col-save mono">&minus;$0.89</td>
+        <td class="col-metric mono">17.7<span class="unit">cal/g</span></td>
+      </tr>
+
+      <tr>
+        <td class="col-rank mono">3</td>
+        <td class="col-deal">
+          <p class="row-title">Dream deal: $2 Breakfast Sandwich</p>
+          <p class="row-brand"><a href="/deals/mcdonalds/">McDonald&#x27;s</a></p>
+        </td>
+        <td class="col-price mono">$2.00</td>
+        <td class="col-save mono">&mdash;</td>
+        <td class="col-metric mono">18.2<span class="unit">cal/g</span></td>
+      </tr>
+
+      <tr>
+        <td class="col-rank mono">4</td>
+        <td class="col-deal">
+          <p class="row-title">$1 Off Crispy Chicken or 4-piece Nuggets w/ $5 Purchase</p>
+          <p class="row-brand"><a href="/deals/wendys/">Wendy&#x27;s</a></p>
+        </td>
+        <td class="col-price mono">$2.69</td>
+        <td class="col-save mono">&minus;$1.00</td>
+        <td class="col-metric mono">18.9<span class="unit">cal/g</span></td>
+      </tr>
+
+      <tr>
+        <td class="col-rank mono">5</td>
+        <td class="col-deal">
+          <p class="row-title">Wendy&#x27;s Wednesday - Free 6pc Nuggs w/ $5 Purchase</p>
+          <p class="row-brand"><a href="/deals/wendys/">Wendy&#x27;s</a></p>
+        </td>
+        <td class="col-price mono">$5.00</td>
+        <td class="col-save mono">&minus;$1.79</td>
+        <td class="col-metric mono">19.2<span class="unit">cal/g</span></td>
+      </tr>
+
+      <tr>
+        <td class="col-rank mono">6</td>
+        <td class="col-deal">
+          <p class="row-title">2 for $5.50 Sausage Croissants</p>
+          <p class="row-brand"><a href="/deals/jack-in-the-box/">Jack in the Box</a></p>
+        </td>
+        <td class="col-price mono">$5.50</td>
+        <td class="col-save mono">&minus;$1.08</td>
+        <td class="col-metric mono">20.2<span class="unit">cal/g</span></td>
+      </tr>
+
+      <tr>
+        <td class="col-rank mono">7</td>
+        <td class="col-deal">
+          <p class="row-title">Free Big Mac® w/ $1 min. Purchase</p>
+          <p class="row-brand"><a href="/deals/mcdonalds/">McDonald&#x27;s</a></p>
+        </td>
+        <td class="col-price mono">$1.00</td>
+        <td class="col-save mono">&minus;$8.29</td>
+        <td class="col-metric mono">23.2<span class="unit">cal/g</span></td>
+      </tr>
+
+      <tr>
+        <td class="col-rank mono">8</td>
+        <td class="col-deal">
+          <p class="row-title">Meal Deals starting at $5: Lunch to late night</p>
+          <p class="row-brand"><a href="/deals/mcdonalds/">McDonald&#x27;s</a></p>
+        </td>
+        <td class="col-price mono">$5.00</td>
+        <td class="col-save mono">&mdash;</td>
+        <td class="col-metric mono">29.1<span class="unit">cal/g</span></td>
+      </tr>
+
+      <tr>
+        <td class="col-rank mono">9</td>
+        <td class="col-deal">
+          <p class="row-title">FLOAT INTO FLAVOR FOR JUST $1.99</p>
+          <p class="row-brand"><a href="/deals/sonic/">Sonic Drive-In</a></p>
+        </td>
+        <td class="col-price mono">$1.99</td>
+        <td class="col-save mono">&minus;$0.10</td>
+        <td class="col-metric mono">30.3<span class="unit">cal/g</span></td>
+      </tr>
+
+      <tr>
+        <td class="col-rank mono">10</td>
+        <td class="col-deal">
+          <p class="row-title">$4 Meal Deals: Breakfast</p>
+          <p class="row-brand"><a href="/deals/mcdonalds/">McDonald&#x27;s</a></p>
+        </td>
+        <td class="col-price mono">$4.00</td>
+        <td class="col-save mono">&mdash;</td>
+        <td class="col-metric mono">34.1<span class="unit">cal/g</span></td>
+      </tr>
+
+      <tr>
+        <td class="col-rank mono">11</td>
+        <td class="col-deal">
+          <p class="row-title">Free medium Fries with $1 minimum purchase</p>
+          <p class="row-brand"><a href="/deals/mcdonalds/">McDonald&#x27;s</a></p>
+        </td>
+        <td class="col-price mono">$1.00</td>
+        <td class="col-save mono">&mdash;</td>
+        <td class="col-metric mono">76.7<span class="unit">cal/g</span></td>
+      </tr>
+
+      <tr>
+        <td class="col-rank mono">12</td>
+        <td class="col-deal">
+          <p class="row-title">Happier Hour Drinks - Medium Fountain Drink or Freeze for $1 from 2 - 5 PM</p>
+          <p class="row-brand"><a href="/deals/taco-bell/">Taco Bell</a></p>
+        </td>
+        <td class="col-price mono">$1.00</td>
+        <td class="col-save mono">&minus;$2.99</td>
+        <td class="col-metric mono">&mdash;</td>
+      </tr>
+        </tbody>
+      </table>
+    </div></div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="footer-inner">
+    <a class="wordmark" href="/">eat<span>ry</span></a>
+    <ul class="footer-links">
+      <li><a href="/deals">Deals</a></li>
+      <li><a href="/about">How it works</a></li>
+      <li><a href="/privacy">Privacy</a></li>
+      <li><a href="/terms">Terms</a></li>
+    </ul>
+    <p class="footer-note">Nutrition data sourced from each chain's own disclosures. Prices and deals checked daily &mdash; last updated 2026-08-12.</p>
+  </div>
+</footer>
+<script src="/deals.js"></script>
+</body>
+</html>
