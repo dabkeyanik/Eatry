@@ -1,7 +1,20 @@
-# Render Blueprint — hosts the Flutter web build as a static site.
+# Render Blueprint — hosts the Flutter web build and the marketing/SEO site
+# as two separate static sites.
 #
 # Apply via Render Dashboard → New → Blueprint, pointed at this repo.
 services:
+  # Marketing + SEO site (website/) — plain static HTML, crawlable, separate
+  # from the Flutter app (see food_deals/WEB.md: Flutter renders to canvas
+  # and isn't crawlable, which is why this exists as its own service rather
+  # than a route inside eatry-web).
+  - name: eatry-site
+    type: web
+    runtime: static
+    branch: main
+    staticPublishPath: ./website
+    # No buildCommand: website/ is committed as plain, already-final HTML/CSS
+    # and self-hosted font files, nothing to compile.
+
   - name: eatry-web
     type: web
     runtime: static

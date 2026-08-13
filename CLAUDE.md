@@ -97,6 +97,11 @@ detail in `planning/architecture.md`:
   (`nutrition_confidence = 'confirmed'`) or a hand-verified third-party
   aggregator (`'estimated'`) — both tiers rank in the app, labeled
   differently on the card.
+- **`website/`** — Eatry's marketing/SEO site: plain static HTML/CSS, no
+  build step, deployed as its own Render service (`eatry-site`) separate
+  from the Flutter app. Exists because Flutter renders to canvas and isn't
+  crawlable (`food_deals/WEB.md`). Homepage only so far — see
+  `website/README.md` for what's built vs. planned.
 
 The live Supabase database is the source of truth for the schema;
 `backend/schema.sql` plus everything under `supabase/migrations/`
