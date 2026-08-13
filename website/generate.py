@@ -17,10 +17,21 @@ from __future__ import annotations
 
 import html
 import json
+import re
 from pathlib import Path
 
 import psycopg2
 import psycopg2.extras
+
+_SLUG_STRIP_RE = re.compile(r"[®™]")
+_SLUG_NON_ALNUM_RE = re.compile(r"[^a-z0-9]+")
+
+
+def slugify(text: str, *, max_words: int = 8) -> str:
+    cleaned = _SLUG_STRIP_RE.sub("", text).lower()
+    cleaned = _SLUG_NON_ALNUM_RE.sub("-", cleaned).strip("-")
+    words = cleaned.split("-")
+    return "-".join(words[:max_words])
 
 ROOT = Path(__file__).resolve().parent
 BACKEND_ENV = ROOT.parent / "backend" / ".env"
@@ -41,6 +52,15 @@ BRAND_SLUGS = {
     "jack_in_the_box": "jack-in-the-box",
 }
 
+# Purely decorative, matches the original homepage design's per-brand emoji.
+BRAND_EMOJI = {
+    "mcdonald_s": "🍔",
+    "wendy_s": "🍔",
+    "taco_bell": "🌮",
+    "sonic_drive_in": "🍟",
+    "jack_in_the_box": "🌮",
+}
+
 
 def load_database_url() -> str:
     for line in BACKEND_ENV.read_text(encoding="utf-8").splitlines():
@@ -57,6 +77,11 @@ def fetch_deals(cur, *, metric: str, brand_slugs: list[str] | None, top_n: int =
     return [row["get_top_deals"] for row in cur.fetchall()]
 
 
+def fetch_deal_detail(cur, deal_id: str) -> dict:
+    cur.execute("SELECT get_deal_detail(%s, 'protein_per_dollar')", (deal_id,))
+    return cur.fetchone()["get_deal_detail"]
+
+
 def format_deal(deal: dict, metric_key: str) -> dict:
     """Flattens one get_top_deals() row into exactly what a template needs,
     with the Lean metric already converted to the app's own convention:
@@ -71,6 +96,7 @@ def format_deal(deal: dict, metric_key: str) -> dict:
     return {
         "deal_id": deal["deal_id"],
         "title": deal["title"],
+        "deal_url_slug": slugify(deal["title"]),
         "brand_slug": deal["brand_slug"],
         "brand_name": deal["brand_name"],
         "brand_url_slug": BRAND_SLUGS.get(deal["brand_slug"]),
@@ -110,11 +136,14 @@ def deal_row(deal: dict, metric_key: str, *, show_brand: bool) -> str:
         if show_brand and deal["brand_url_slug"]
         else esc(deal["brand_name"])
     )
+    title_html = esc(deal["title"])
+    if deal["brand_url_slug"]:
+        title_html = f'<a href="/deals/{deal["brand_url_slug"]}/{deal["deal_url_slug"]}/">{title_html}</a>'
     return f"""
       <tr>
         <td class="col-rank mono">{deal["brand_rank"] if not show_brand else deal["rank"]}</td>
         <td class="col-deal">
-          <p class="row-title">{esc(deal["title"])}</p>
+          <p class="row-title">{title_html}</p>
           {f'<p class="row-brand">{brand_link}</p>' if show_brand else ""}
         </td>
         <td class="col-price mono">{money(deal["out_of_pocket"])}</td>
@@ -160,6 +189,189 @@ def render_toggle() -> str:
         for _, key, label, _ in METRICS
     )
     return f'<div class="metric-toggle" role="group" aria-label="Rank by metric">{buttons}</div>'
+
+
+def truncate(text: str, max_len: int) -> str:
+    return text if len(text) <= max_len else text[: max_len - 1].rstrip() + "&hellip;"
+
+
+def stat_card(*, value: str, unit: str, label: str, caption: str, href: str) -> str:
+    return f"""
+        <a class="stat-card" href="{href}">
+          <div class="stat-value mono">{value}<span class="unit">{unit}</span></div>
+          <p class="stat-label">{esc(label)}</p>
+          <p class="stat-caption">{esc(caption)}</p>
+        </a>"""
+
+
+def homepage_featured_card(deal: dict) -> str:
+    emoji = BRAND_EMOJI.get(deal["brand_slug"], "")
+    href = f'/deals/{deal["brand_url_slug"]}/{deal["deal_url_slug"]}/'
+    return f"""
+        <article class="deal-card featured">
+          <a href="{href}" class="card-link-cover" aria-label="{esc(deal['title'])}"></a>
+          <span class="rank-watermark mono" aria-hidden="true">1</span>
+          <div>
+            <p class="featured-eyebrow">#1 ranked &middot; {emoji} {esc(deal["brand_name"])}</p>
+            <h3 class="featured-title">{esc(truncate(deal["title"], 48))}</h3>
+          </div>
+          <div class="featured-metric">
+            <div class="value mono">{deal["protein_per_dollar"]:.1f}<span class="unit">g/$</span></div>
+            <p class="label">Protein per dollar</p>
+          </div>
+        </article>"""
+
+
+def homepage_compact_card(deal: dict, rank: int) -> str:
+    emoji = BRAND_EMOJI.get(deal["brand_slug"], "")
+    href = f'/deals/{deal["brand_url_slug"]}/{deal["deal_url_slug"]}/'
+    lean = f'{deal["lean"]:.1f}c/g' if deal.get("lean") else "&mdash;"
+    calories = f'{deal["calories_per_dollar"]:.0f}cal/$' if deal.get("calories_per_dollar") else "&mdash;"
+    return f"""
+        <article class="deal-card compact">
+          <a href="{href}" class="card-link-cover" aria-label="{esc(deal['title'])}"></a>
+          <div class="compact-top">
+            <div>
+              <p class="compact-rank">#{rank} &middot; {emoji} {esc(deal["brand_name"])}</p>
+              <h3 class="compact-title">{esc(truncate(deal["title"], 34))}</h3>
+            </div>
+            <div class="compact-price">
+              <div class="now mono">{money(deal["out_of_pocket"])}</div>
+              {f'<div class="save mono">&minus;{money(deal["savings"])}</div>' if deal.get("savings") else ""}
+            </div>
+          </div>
+          <div class="compact-divider"></div>
+          <div class="compact-metric">
+            <div class="value mono">{deal["protein_per_dollar"]:.1f}<span class="unit">g/$</span></div>
+            <p class="label">Protein per dollar</p>
+            <div class="compact-sub mono">
+              <span class="amber">{calories}</span>
+              <span class="neutral">{lean}</span>
+            </div>
+          </div>
+        </article>"""
+
+
+def render_homepage(
+    top_deals: dict[str, list[dict]],
+    *,
+    total_deals: int,
+    brand_count: int,
+    generated_at: str,
+) -> str:
+    title = "Eatry — Fast Food Deals Ranked by Value"
+    description = "Find the best-value fast food deals near you, ranked by protein-per-dollar, calories-per-dollar, and lean score. We run the numbers on every deal so you don't have to."
+
+    protein_top = top_deals["protein"][0] if top_deals["protein"] else None
+    calories_top = top_deals["calories"][0] if top_deals["calories"] else None
+    lean_top = top_deals["lean"][0] if top_deals["lean"] else None
+
+    stats_html = "".join(
+        part
+        for part in [
+            stat_card(
+                value=f'{protein_top["protein_per_dollar"]:.1f}', unit="g/$",
+                label="Best protein per dollar", caption=protein_top["title"],
+                href=f'/deals/{protein_top["brand_url_slug"]}/{protein_top["deal_url_slug"]}/',
+            ) if protein_top else "",
+            stat_card(
+                value=f'{calories_top["calories_per_dollar"]:.0f}', unit="cal/$",
+                label="Best calories per dollar", caption=calories_top["title"],
+                href=f'/deals/{calories_top["brand_url_slug"]}/{calories_top["deal_url_slug"]}/',
+            ) if calories_top else "",
+            stat_card(
+                value=f'{lean_top["lean"]:.1f}', unit="cal/g",
+                label="Best lean score", caption=lean_top["title"],
+                href=f'/deals/{lean_top["brand_url_slug"]}/{lean_top["deal_url_slug"]}/',
+            ) if lean_top else "",
+            f"""
+        <a class="stat-card" href="/deals">
+          <div class="stat-value mono">{total_deals}</div>
+          <p class="stat-label">Deals ranked</p>
+          <p class="stat-caption">Across {brand_count} chains</p>
+        </a>""",
+        ]
+    )
+
+    top4 = top_deals["protein"][:4]
+    deal_cards_html = "".join(
+        [homepage_featured_card(top4[0])] + [homepage_compact_card(d, i) for i, d in enumerate(top4[1:], start=2)]
+    ) if top4 else '<p class="empty-state">No evaluated deals right now &mdash; check back tomorrow.</p>'
+
+    body = f"""
+<main id="top">
+  <section class="hero">
+    <div class="hero-inner">
+      <div>
+        <p class="hero-eyebrow">{total_deals} deals ranked &middot; {brand_count} chains &middot; updated daily</p>
+        <h1>Find the best&#8209;value fast food, ranked.</h1>
+        <p class="hero-sub">Protein-per-dollar. Calories-per-dollar. Lean score. We run the numbers on every deal so you don't have to.</p>
+        <div class="hero-actions">
+          <a class="btn btn-on-coral" href="/deals">Browse deals</a>
+          <a class="btn btn-ghost-coral" href="https://eatry-web.onrender.com">📱 Download app</a>
+        </div>
+      </div>
+      <div class="stat-grid">{stats_html}
+      </div>
+    </div>
+  </section>
+
+  <section class="deals-section" id="deals">
+    <div class="deals-inner">
+      <div class="deals-head">
+        <div>
+          <h2>Today's top deals</h2>
+          <p>Ranked by protein per dollar</p>
+        </div>
+      </div>
+
+      <div class="deal-grid">{deal_cards_html}
+      </div>
+
+      <div class="view-all-row">
+        <a class="link-more" href="/deals">View all {total_deals} ranked deals &rarr;</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="how-section" id="how">
+    <div class="how-inner">
+      <h2>Every number comes from the chain's own menu, not a guess.</h2>
+      <div class="how-steps">
+        <div class="how-step">
+          <p class="how-step-index mono">01</p>
+          <h3>We read the label</h3>
+          <p>Calories and protein come from each chain's own published nutrition &mdash; not a generic food database.</p>
+        </div>
+        <div class="how-step">
+          <p class="how-step-index mono">02</p>
+          <h3>We track the price</h3>
+          <p>Menu prices and active deals are checked daily, so a ranking reflects what you'd actually pay today.</p>
+        </div>
+        <div class="how-step">
+          <p class="how-step-index mono">03</p>
+          <h3>We rank the value</h3>
+          <p>Every item gets a protein-per-dollar, calories-per-dollar, and lean score &mdash; sort by whichever one you're optimizing for.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="cta-band">
+    <h2>Stop guessing which combo is worth it.</h2>
+    <p>Eatry ranks the whole menu, so you don't have to do the math at the counter.</p>
+    <div class="cta-actions">
+      <a class="btn btn-cta-primary" href="https://eatry-web.onrender.com">📱 Download the app</a>
+      <a class="btn btn-cta-secondary" href="/deals">Browse deals first</a>
+    </div>
+  </section>
+</main>
+"""
+    return (
+        PAGE_HEAD.format(title=title, description=description)
+        + body
+        + PAGE_FOOT.format(generated_at=generated_at)
+    )
 
 
 PAGE_HEAD = """<!DOCTYPE html>
@@ -244,8 +456,9 @@ def render_deals_index(deals_by_metric: dict[str, list[dict]], generated_at: str
 
 
 def render_brand_page(brand_name: str, deals_by_metric: dict[str, list[dict]], generated_at: str) -> str:
-    title = f"{brand_name} Deals Ranked by Value | Eatry"
-    description = f"Every active {brand_name} deal we can evaluate, ranked by protein-per-dollar, calories-per-dollar, and lean score."
+    safe_name = html.escape(brand_name)
+    title = f"{safe_name} Deals Ranked by Value | Eatry"
+    description = f"Every active {safe_name} deal we can evaluate, ranked by protein-per-dollar, calories-per-dollar, and lean score."
     panels = render_metric_panels(deals_by_metric, show_brand=False)
     body = f"""
 <main>
@@ -260,6 +473,93 @@ def render_brand_page(brand_name: str, deals_by_metric: dict[str, list[dict]], g
   <section class="deals-section">
     <div class="deals-inner">
       {panels}
+    </div>
+  </section>
+</main>
+"""
+    return (
+        PAGE_HEAD.format(title=title, description=description)
+        + body
+        + PAGE_FOOT.format(generated_at=generated_at)
+    )
+
+
+def render_deal_option(option: dict, *, index: int, total: int) -> str:
+    m = option["metrics"]
+    lean = round(1 / m["protein_per_calorie"], 1) if m.get("protein_per_calorie") else None
+    metrics_row = " &middot; ".join(
+        part
+        for part in [
+            f'{m["protein_per_dollar"]:.1f} g/$ protein' if m.get("protein_per_dollar") else None,
+            f'{m["calories_per_dollar"]:.0f} cal/$' if m.get("calories_per_dollar") else None,
+            f"{lean:.1f} cal/g lean" if lean else None,
+        ]
+        if part
+    )
+    def item_line(item: dict) -> str:
+        facts = [
+            f"{item['calories']:.0f} cal" if item.get("calories") is not None else None,
+            f"{item['protein_g']:.0f}g protein" if item.get("protein_g") is not None else None,
+        ]
+        facts_text = ", ".join(f for f in facts if f)
+        suffix = f" ({facts_text})" if facts_text else ""
+        return f'<li>{item["quantity"]:g}&times; {esc(item["name"])}{suffix}</li>'
+
+    items_html = "\n".join(item_line(item) for item in option["items"])
+    heading = esc(option["option_label"]) if total > 1 else "What you get"
+    return f"""
+        <div class="option-card">
+          <div class="option-card-head">
+            <h3>{heading}</h3>
+            <div class="option-price">
+              <span class="now mono">{money(option["out_of_pocket"])}</span>
+              {f'<span class="save mono">save {money(option["savings"])}</span>' if option.get("savings") else ""}
+            </div>
+          </div>
+          {f'<p class="option-metrics mono">{metrics_row}</p>' if metrics_row else ""}
+          <ul class="option-items">{items_html}</ul>
+        </div>"""
+
+
+def render_deal_detail_page(detail: dict, generated_at: str, *, brand_url_slug: str) -> str:
+    options = sorted(
+        detail["options"],
+        key=lambda o: o["metrics"].get("protein_per_dollar") or 0,
+        reverse=True,
+    )
+    # title/description feed straight into <title> text and a quoted meta
+    # attribute -- both need real escaping since this text is scraped deal
+    # copy, not something we wrote, and could contain '&', '"', etc.
+    title = html.escape(f'{detail["raw_title"]} | {detail["brand_name"]} | Eatry')
+    description = html.escape((detail["summary"] or detail["raw_title"])[:300])
+    options_html = "\n".join(
+        render_deal_option(o, index=i, total=len(options)) for i, o in enumerate(options)
+    )
+    requires = []
+    if detail.get("requires_app"):
+        requires.append("Redeem in the app")
+    if detail.get("requires_loyalty"):
+        requires.append("Requires loyalty membership")
+    if detail.get("min_purchase_amount"):
+        requires.append(f'Requires a ${detail["min_purchase_amount"]:g}+ purchase')
+    requires_html = (
+        f'<p class="deal-requires">{" &middot; ".join(requires)}</p>' if requires else ""
+    )
+
+    body = f"""
+<main>
+  <section class="page-hero">
+    <div class="page-hero-inner">
+      <p class="hero-eyebrow"><a class="breadcrumb-link" href="/deals/{brand_url_slug}/">{esc(detail["brand_name"])}</a> &rsaquo; deal</p>
+      <h1>{esc(detail["raw_title"])}</h1>
+      {f'<p class="hero-sub">{esc(detail["summary"])}</p>' if detail.get("summary") else ""}
+    </div>
+  </section>
+  <section class="deals-section">
+    <div class="deals-inner narrow">
+      {requires_html}
+      {options_html}
+      <p class="detail-back"><a href="/deals/{brand_url_slug}/">&larr; All {esc(detail["brand_name"])} deals</a></p>
     </div>
   </section>
 </main>
@@ -408,11 +708,22 @@ def main() -> None:
     conn = psycopg2.connect(load_database_url(), cursor_factory=psycopg2.extras.RealDictCursor)
     cur = conn.cursor()
 
+    seen_deals: dict[str, dict] = {}  # deal_id -> {brand_url_slug, deal_url_slug}
+
+    def remember(formatted: list[dict]) -> None:
+        for d in formatted:
+            if d["brand_url_slug"]:
+                seen_deals[d["deal_id"]] = {
+                    "brand_url_slug": d["brand_url_slug"],
+                    "deal_url_slug": d["deal_url_slug"],
+                }
+
     # ---- /deals ----
     all_by_metric: dict[str, list[dict]] = {}
     for db_metric, key, _, _ in METRICS:
         raw = fetch_deals(cur, metric=db_metric, brand_slugs=None, top_n=50)
         all_by_metric[key] = [format_deal(d, key) for d in raw]
+        remember(all_by_metric[key])
 
     deals_dir = ROOT / "deals"
     deals_dir.mkdir(exist_ok=True)
@@ -422,6 +733,7 @@ def main() -> None:
     print(f"wrote deals/index.html ({len(all_by_metric['protein'])} protein-ranked deals)")
 
     # ---- /deals/<brand> ----
+    brands_with_deals = 0
     for db_slug, url_slug in BRAND_SLUGS.items():
         cur.execute("SELECT name FROM brands WHERE slug = %s", (db_slug,))
         row = cur.fetchone()
@@ -434,6 +746,7 @@ def main() -> None:
         for db_metric, key, _, _ in METRICS:
             raw = fetch_deals(cur, metric=db_metric, brand_slugs=[db_slug], top_n=25)
             by_metric[key] = [format_deal(d, key) for d in raw]
+            remember(by_metric[key])
 
         if not any(by_metric.values()):
             print(f"skip {db_slug}: zero evaluated deals")
@@ -445,9 +758,43 @@ def main() -> None:
             render_brand_page(brand_name, by_metric, generated_at), encoding="utf-8"
         )
         print(f"wrote deals/{url_slug}/index.html ({len(by_metric['protein'])} deals)")
+        brands_with_deals += 1
+
+    # ---- /deals/<brand>/<deal-slug> ----
+    slug_owner: dict[tuple[str, str], str] = {}  # (brand_url_slug, deal_url_slug) -> deal_id
+    written_details = 0
+    for deal_id, loc in seen_deals.items():
+        key = (loc["brand_url_slug"], loc["deal_url_slug"])
+        if key in slug_owner:
+            print(f"WARNING: slug collision at /deals/{key[0]}/{key[1]}/ between "
+                  f"deal {slug_owner[key]} and deal {deal_id} -- second one skipped")
+            continue
+        slug_owner[key] = deal_id
+
+        detail = fetch_deal_detail(cur, deal_id)
+        detail_dir = deals_dir / loc["brand_url_slug"] / loc["deal_url_slug"]
+        detail_dir.mkdir(parents=True, exist_ok=True)
+        (detail_dir / "index.html").write_text(
+            render_deal_detail_page(detail, generated_at, brand_url_slug=loc["brand_url_slug"]),
+            encoding="utf-8",
+        )
+        written_details += 1
+    print(f"wrote {written_details} deal detail pages")
 
     (ROOT / "deals.js").write_text(DEALS_JS, encoding="utf-8")
     print("wrote deals.js")
+
+    # ---- / (homepage) ----
+    (ROOT / "index.html").write_text(
+        render_homepage(
+            all_by_metric,
+            total_deals=len(seen_deals),
+            brand_count=brands_with_deals,
+            generated_at=generated_at,
+        ),
+        encoding="utf-8",
+    )
+    print(f"wrote index.html ({len(seen_deals)} deals, {brands_with_deals} brands)")
 
     # ---- static informational pages (no DB dependency, generated here
     # anyway so the header/nav/footer markup lives in one place) ----
