@@ -8,14 +8,19 @@ from .base import (
     NutritionFetchResult,
 )
 from .burger_king import BurgerKingNutritionSource
+from .carls_jr import CarlsJrNutritionSource
 from .chick_fil_a import ChickFilANutritionSource
 from .dominos import DominosNutritionSource
+from .hardees import HardeesNutritionSource
 from .jack_in_the_box import JackInTheBoxNutritionSource
+from .kfc import KFCNutritionSource
 from .linker import LinkResult, link_facts, token_set
 from .mcdonalds import McDonaldsNutritionSource
+from .panda_express import PandaExpressNutritionSource
 from .panera_bread import PaneraBreadNutritionSource
 from .popeyes import PopeyesNutritionSource
 from .raising_canes import RaisingCanesNutritionSource
+from .sonic import SonicNutritionSource
 from .taco_bell import TacoBellNutritionSource
 from .whataburger import WhataburgerNutritionSource
 from .wendys import WendysNutritionSource
@@ -32,6 +37,11 @@ NUTRITION_SOURCES: dict[str, type[ChainNutritionSource]] = {
     PopeyesNutritionSource.chain_slug: PopeyesNutritionSource,
     ChickFilANutritionSource.chain_slug: ChickFilANutritionSource,
     PaneraBreadNutritionSource.chain_slug: PaneraBreadNutritionSource,
+    PandaExpressNutritionSource.chain_slug: PandaExpressNutritionSource,
+    KFCNutritionSource.chain_slug: KFCNutritionSource,
+    SonicNutritionSource.chain_slug: SonicNutritionSource,
+    CarlsJrNutritionSource.chain_slug: CarlsJrNutritionSource,
+    HardeesNutritionSource.chain_slug: HardeesNutritionSource,
 }
 
 __all__ = [
@@ -42,13 +52,18 @@ __all__ = [
     "NutritionFact",
     "NutritionFetchResult",
     "BurgerKingNutritionSource",
+    "CarlsJrNutritionSource",
     "ChickFilANutritionSource",
     "DominosNutritionSource",
+    "HardeesNutritionSource",
     "JackInTheBoxNutritionSource",
+    "KFCNutritionSource",
     "McDonaldsNutritionSource",
+    "PandaExpressNutritionSource",
     "PaneraBreadNutritionSource",
     "PopeyesNutritionSource",
     "RaisingCanesNutritionSource",
+    "SonicNutritionSource",
     "TacoBellNutritionSource",
     "WhataburgerNutritionSource",
     "WendysNutritionSource",

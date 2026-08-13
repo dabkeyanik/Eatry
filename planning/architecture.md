@@ -236,7 +236,10 @@ always the brand's DB slug (`mcdonalds` vs `mcdonald_s`, for instance).
 ### Brand coverage
 
 Ground truth is `scrapers/foodeals/nutrition/__init__.py`'s
-`NUTRITION_SOURCES` dict — this table is a snapshot, not a live query:
+`NUTRITION_SOURCES` dict — this table is a snapshot, not a live query.
+**All 16 brands in the database now have a nutrition source, as of
+2026-08-13** — Sonic, Carl's Jr., Hardee's, KFC, and Panda Express (all
+estimated-tier) were the last five without one:
 
 | Brand | DB slug | Tier | Items |
 |---|---|---|---|
@@ -251,7 +254,30 @@ Ground truth is `scrapers/foodeals/nutrition/__init__.py`'s
 | Raising Cane's | `raising_cane_s` | estimated | 9 |
 | Popeyes | `popeyes` | estimated | 8 (no family packs or "Dinner" plates — see above) |
 | Panera Bread | `panera_bread` | estimated | 30 of 151 eligible (widest stored menu of any brand, and the messiest match — most of the real menu is Half/Full or Cup/Bowl/Bread Bowl sized with no size in the stored rows; see module docstring) |
-| Sonic, Carl's Jr., Hardee's, KFC, Panda Express | — | untried — checked 2026-08-12, only image-based/PDF or unfetchable official nutrition found, all would need `fastfoodnutrition.org` fallback | — |
+| Panda Express | `panda_express` | estimated | 16 of 18 eligible (cleanest match of any brand — one scoop size per entree, no combo pricing to strip) |
+| KFC | `kfc` | estimated | 11 of 33 eligible (low yield — most of the stored menu is buckets/baskets/fill-ups with no single-item nutrition figure, or a price that doesn't match the quantity the name implies; see module docstring) |
+| Sonic Drive-In | `sonic_drive_in` | estimated | 24 of 49 eligible (most misses are flavor/size selectors with no stated default, or items discontinued on the source despite still being active, priced rows in our own scrape) |
+| Carl's Jr. | `carl_s_jr` | estimated | 9 of 46 eligible — see below, this brand's low yield is a real, separate finding |
+| Hardee's | `hardee_s` | estimated | 25 of 46 eligible |
+
+**Carl's Jr. and Hardee's share one identical stored menu — and it's
+Hardee's menu, mislabeled onto both brands.** Found 2026-08-13 while
+sourcing Carl's Jr.'s nutrition: fifteen Thickburger rows (`1/2 lb.`/
+`1/3 lb.` "Original"/"Frisco"/"Tex Mex"/"Mushroom & Swiss"/"Bacon Cheese")
+plus several breakfast items (`Hash Rounds`, `Crispy Curls`, a
+`Hardee Breakfast Platter` that names the sister chain outright) don't
+exist anywhere on Carl's Jr.'s current or discontinued
+`fastfoodnutrition.org` pages. Checked Hardee's own page before assuming
+these were just unsourceable: every one of them is a real, current
+Hardee's product. A direct query confirmed `menu_items` for `carl_s_jr`
+and `hardee_s` hold byte-for-byte identical names and prices across all
+52 rows — the menu scraper wrote one CKE-brand menu (Hardee's) into both
+sister brands instead of reading each from its own source. Not fixed
+here — that's the menu-scraper pipeline, not the nutrition one — but it's
+why Carl's Jr.'s yield (9 of 46) is so much worse than Hardee's (25 of
+46) against what is, item for item, the exact same stored menu: most of
+what Carl's Jr. "has" isn't actually Carl's Jr.'s menu. Recorded in both
+`carls_jr.py` and `hardees.py` so it isn't rediscovered from scratch.
 
 Confirmed-tier brands were only ever attempted where the chain has a
 genuine public, unauthenticated, US-specific route (checked per brand —
