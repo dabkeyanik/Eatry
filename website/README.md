@@ -46,10 +46,23 @@ Pages:
 - `/deals/<brand>/<deal-slug>/` — one page per unique deal seen across
   the fetches above, built from `get_deal_detail`. Multi-option deals
   (e.g. McDonald's "Under $3 Menu", 10 items) list every option.
+- `/items` — every rankable menu item across every brand, all three
+  metrics, live from `get_top_items` — the same RPC and deal-adjusted price
+  the Flutter app ranks by, so a "Big Mac" row here shows $1.00 (a deal
+  price), not the $8.29 regular price, exactly like the app does.
+- `/items/<brand>/` — per-brand version of the above. Gated independently
+  from `/deals/<brand>/`: a brand needs at least one item passing
+  `get_top_items`'s own rankable filters (confirmed/estimated nutrition,
+  has a price, food not a beverage), regardless of whether it has any deal
+  coverage — most brands with an `/items/<brand>/` page have none. Both
+  page types share one `BRAND_SLUGS` map in `generate.py`.
 - `/about`, `/privacy`, `/terms` — static content, no DB dependency.
 
+No item-detail pages (unlike deals) — an item is fully described by its
+table row (name, price, metric), so there's nothing a dedicated page would
+add.
+
 Planned next (not built yet):
-- Per-brand *item* rankings (not just deals) for brands with no deal coverage yet
 - Regenerating automatically (e.g. as a step in the daily scrape cron) instead of by hand
 
 ## Assets

@@ -1,6 +1,6 @@
 """
 website/generate.py — regenerates the live-data pages under website/deals/
-from the production database.
+and website/items/ from the production database.
 
 Run manually (see website/README.md):
 
@@ -9,9 +9,13 @@ Run manually (see website/README.md):
 Not wired into CI yet. Re-run and commit whenever you want the site's
 numbers to catch up to the live database.
 
-Only brands with at least one real (non-basket, auto_approved) evaluated
-deal option get a page — a brand with zero gets nothing to show and would
-just be a thin/empty page, worse for SEO than not existing.
+A brand only gets a /deals/<brand>/ page if it has at least one real
+(non-basket, auto_approved) evaluated deal option, and only gets an
+/items/<brand>/ page if it has at least one item passing get_top_items's own
+rankable filters (confirmed/estimated nutrition, has a price, is food not a
+beverage, etc.) — a brand with zero of either gets nothing to show and would
+just be a thin/empty page, worse for SEO than not existing. The two gates are
+independent: most brands here have items but no deal coverage yet.
 """
 from __future__ import annotations
 
@@ -42,14 +46,27 @@ METRICS = [
     ("protein_per_calorie", "lean", "Lean", "cal/g"),
 ]
 
-# db brand_slug -> (clean URL slug, display name). Only brands worth a page
-# (see module docstring) need to be listed here; anything else is skipped.
+# db brand_slug -> clean URL slug, for every brand in the brands table (not
+# just ones with a page today — see module docstring for the per-page-type
+# gating). One shared mapping so a brand's URL is the same whether it's
+# reached from /deals or /items.
 BRAND_SLUGS = {
-    "mcdonald_s": "mcdonalds",
-    "wendy_s": "wendys",
-    "taco_bell": "taco-bell",
-    "sonic_drive_in": "sonic",
+    "burger_king": "burger-king",
+    "carl_s_jr": "carls-jr",
+    "chick_fil_a": "chick-fil-a",
+    "domino_s": "dominos",
+    "hardee_s": "hardees",
     "jack_in_the_box": "jack-in-the-box",
+    "kfc": "kfc",
+    "mcdonald_s": "mcdonalds",
+    "panda_express": "panda-express",
+    "panera_bread": "panera-bread",
+    "popeyes": "popeyes",
+    "raising_cane_s": "raising-canes",
+    "sonic_drive_in": "sonic",
+    "taco_bell": "taco-bell",
+    "wendy_s": "wendys",
+    "whataburger": "whataburger",
 }
 
 # Purely decorative, matches the original homepage design's per-brand emoji.
@@ -82,6 +99,18 @@ def fetch_deal_detail(cur, deal_id: str) -> dict:
     return cur.fetchone()["get_deal_detail"]
 
 
+def fetch_items(cur, *, metric: str, brand_slugs: list[str] | None, top_n: int = 50) -> list[dict]:
+    # get_top_items clamps p_top_n to 50 server-side (see backend/schema.sql),
+    # so top_n here is a request cap, not a guarantee -- callers that want
+    # "every rankable item for this brand" should pass a generous top_n and
+    # rely on the brand already being scoped to a handful of items.
+    cur.execute(
+        "SELECT get_top_items(%s, %s, 0, %s, NULL, NULL, NULL, NULL, NULL)",
+        (metric, top_n, brand_slugs),
+    )
+    return [row["get_top_items"] for row in cur.fetchall()]
+
+
 def format_deal(deal: dict, metric_key: str) -> dict:
     """Flattens one get_top_deals() row into exactly what a template needs,
     with the Lean metric already converted to the app's own convention:
@@ -104,6 +133,31 @@ def format_deal(deal: dict, metric_key: str) -> dict:
         "brand_rank": deal["ranks"]["brand"],
         "out_of_pocket": deal["out_of_pocket"],
         "savings": deal["savings"],
+        "protein_per_dollar": m.get("protein_per_dollar"),
+        "calories_per_dollar": m.get("calories_per_dollar"),
+        "lean": lean,
+        "highlight_metric": metric_key,
+    }
+
+
+def format_item(item: dict, metric_key: str) -> dict:
+    """Flattens one get_top_items() row into exactly what a template needs.
+    Same Lean-metric inversion as format_deal() above."""
+    m = item["metrics"]
+    lean = (round(1 / m["protein_per_calorie"], 1) if m.get("protein_per_calorie") else None)
+    price_deal = item.get("price_deal") or {}
+    return {
+        "item_id": item["item_id"],
+        "title": item["title"],
+        "brand_slug": item["brand_slug"],
+        "brand_name": item["brand_name"],
+        "brand_url_slug": BRAND_SLUGS.get(item["brand_slug"]),
+        "rank": item["ranks"]["overall"],
+        "brand_rank": item["ranks"]["brand"],
+        "price": item["price"],
+        "regular_price": item["regular_price"],
+        "price_is_deal": item["price_is_deal"],
+        "price_deal_title": price_deal.get("title"),
         "protein_per_dollar": m.get("protein_per_dollar"),
         "calories_per_dollar": m.get("calories_per_dollar"),
         "lean": lean,
@@ -179,6 +233,61 @@ def render_metric_panels(deals_by_metric: dict[str, list[dict]], *, show_brand: 
     for db_metric, metric_key, label, unit in METRICS:
         active = "active" if metric_key == "protein" else ""
         table_html = render_table(deals_by_metric[metric_key], metric_key, show_brand=show_brand)
+        panels.append(f'<div class="metric-panel {active}" data-metric="{metric_key}">{table_html}</div>')
+    return "\n".join(panels)
+
+
+def item_row(item: dict, metric_key: str, *, show_brand: bool) -> str:
+    brand_link = (
+        f'<a href="/items/{item["brand_url_slug"]}/">{esc(item["brand_name"])}</a>'
+        if show_brand and item["brand_url_slug"]
+        else esc(item["brand_name"])
+    )
+    save_cell = (
+        f'&minus;{money(round(item["regular_price"] - item["price"], 2))} <span class="unit">deal</span>'
+        if item["price_is_deal"] and item.get("regular_price") is not None
+        else "&mdash;"
+    )
+    return f"""
+      <tr>
+        <td class="col-rank mono">{item["brand_rank"] if not show_brand else item["rank"]}</td>
+        <td class="col-deal">
+          <p class="row-title">{esc(item["title"])}</p>
+          {f'<p class="row-brand">{brand_link}</p>' if show_brand else ""}
+        </td>
+        <td class="col-price mono">{money(item["price"])}</td>
+        <td class="col-save mono">{save_cell}</td>
+        <td class="col-metric mono">{metric_value(item, metric_key)}</td>
+      </tr>"""
+
+
+def render_item_table(items: list[dict], metric_key: str, *, show_brand: bool) -> str:
+    if not items:
+        return '<p class="empty-state">No rankable items for this metric right now &mdash; check back tomorrow.</p>'
+    rows = "\n".join(item_row(i, metric_key, show_brand=show_brand) for i in items)
+    return f"""
+    <div class="table-wrap">
+      <table class="deal-table">
+        <thead>
+          <tr>
+            <th class="col-rank">#</th>
+            <th class="col-deal">Item</th>
+            <th class="col-price">Price</th>
+            <th class="col-save">Deal</th>
+            <th class="col-metric">Value</th>
+          </tr>
+        </thead>
+        <tbody>{rows}
+        </tbody>
+      </table>
+    </div>"""
+
+
+def render_item_metric_panels(items_by_metric: dict[str, list[dict]], *, show_brand: bool) -> str:
+    panels = []
+    for db_metric, metric_key, label, unit in METRICS:
+        active = "active" if metric_key == "protein" else ""
+        table_html = render_item_table(items_by_metric[metric_key], metric_key, show_brand=show_brand)
         panels.append(f'<div class="metric-panel {active}" data-metric="{metric_key}">{table_html}</div>')
     return "\n".join(panels)
 
@@ -422,7 +531,7 @@ PAGE_HEAD = """<!DOCTYPE html>
     <a class="wordmark" href="/">eat<span>ry</span></a>
     <ul class="main-nav">
       <li><a href="/deals">Deals</a></li>
-      <li><a href="/deals/mcdonalds">McDonald's</a></li>
+      <li><a href="/items">Items</a></li>
       <li><a href="/about">About</a></li>
     </ul>
     <a class="btn btn-ink" href="/app">Open app ↗</a>
@@ -436,6 +545,7 @@ PAGE_FOOT = """
     <a class="wordmark" href="/">eat<span>ry</span></a>
     <ul class="footer-links">
       <li><a href="/deals">Deals</a></li>
+      <li><a href="/items">Items</a></li>
       <li><a href="/about">How it works</a></li>
       <li><a href="/privacy">Privacy</a></li>
       <li><a href="/terms">Terms</a></li>
@@ -458,7 +568,7 @@ def render_deals_index(deals_by_metric: dict[str, list[dict]], generated_at: str
     <div class="page-hero-inner">
       <p class="hero-eyebrow">Updated daily</p>
       <h1>Every deal we can rank, in one list.</h1>
-      <p class="hero-sub">Sorted by what you actually get for your money &mdash; not what's advertised as a "deal."</p>
+      <p class="hero-sub">Sorted by what you actually get for your money &mdash; not what's advertised as a "deal." <a href="/items">Browse the full menu instead? &rarr;</a></p>
       {render_toggle()}
     </div>
   </section>
@@ -488,6 +598,63 @@ def render_brand_page(brand_name: str, deals_by_metric: dict[str, list[dict]], g
       <p class="hero-eyebrow">{esc(brand_name)}</p>
       <h1>{esc(brand_name)} deals, ranked.</h1>
       <p class="hero-sub">Every {esc(brand_name)} deal we can evaluate, sorted by what you actually get for your money.</p>
+      {render_toggle()}
+    </div>
+  </section>
+  <section class="deals-section">
+    <div class="deals-inner">
+      {panels}
+    </div>
+  </section>
+</main>
+"""
+    return (
+        PAGE_HEAD.format(title=title, description=description)
+        + body
+        + PAGE_FOOT.format(generated_at=generated_at)
+    )
+
+
+def render_items_index(items_by_metric: dict[str, list[dict]], generated_at: str) -> str:
+    title = "Fast Food Menu Items Ranked by Value | Eatry"
+    description = "Every menu item we can rank across every chain we cover, by protein-per-dollar, calories-per-dollar, and lean score — not just items with an active deal."
+    panels = render_item_metric_panels(items_by_metric, show_brand=True)
+    body = f"""
+<main>
+  <section class="page-hero">
+    <div class="page-hero-inner">
+      <p class="hero-eyebrow">Updated daily</p>
+      <h1>Every item we can rank, deal or no deal.</h1>
+      <p class="hero-sub">The full menu, not just what's on promotion right now. <a href="/deals">Looking for today's deals instead? &rarr;</a></p>
+      {render_toggle()}
+    </div>
+  </section>
+  <section class="deals-section">
+    <div class="deals-inner">
+      {panels}
+    </div>
+  </section>
+</main>
+"""
+    return (
+        PAGE_HEAD.format(title=title, description=description)
+        + body
+        + PAGE_FOOT.format(generated_at=generated_at)
+    )
+
+
+def render_item_brand_page(brand_name: str, items_by_metric: dict[str, list[dict]], generated_at: str) -> str:
+    safe_name = html.escape(brand_name)
+    title = f"{safe_name} Menu Ranked by Value | Eatry"
+    description = f"Every {safe_name} menu item we can rank, by protein-per-dollar, calories-per-dollar, and lean score."
+    panels = render_item_metric_panels(items_by_metric, show_brand=False)
+    body = f"""
+<main>
+  <section class="page-hero">
+    <div class="page-hero-inner">
+      <p class="hero-eyebrow">{esc(brand_name)}</p>
+      <h1>{esc(brand_name)} menu, ranked.</h1>
+      <p class="hero-sub">Every {esc(brand_name)} item we can rank, sorted by what you actually get for your money.</p>
       {render_toggle()}
     </div>
   </section>
@@ -801,6 +968,46 @@ def main() -> None:
         )
         written_details += 1
     print(f"wrote {written_details} deal detail pages")
+
+    # ---- /items ----
+    all_items_by_metric: dict[str, list[dict]] = {}
+    for db_metric, key, _, _ in METRICS:
+        raw = fetch_items(cur, metric=db_metric, brand_slugs=None, top_n=50)
+        all_items_by_metric[key] = [format_item(i, key) for i in raw]
+
+    items_dir = ROOT / "items"
+    items_dir.mkdir(exist_ok=True)
+    (items_dir / "index.html").write_text(
+        render_items_index(all_items_by_metric, generated_at), encoding="utf-8"
+    )
+    print(f"wrote items/index.html ({len(all_items_by_metric['protein'])} protein-ranked items)")
+
+    # ---- /items/<brand> ----
+    brands_with_items = 0
+    for db_slug, url_slug in BRAND_SLUGS.items():
+        cur.execute("SELECT name FROM brands WHERE slug = %s", (db_slug,))
+        row = cur.fetchone()
+        if not row:
+            continue
+        brand_name = row["name"]
+
+        by_metric: dict[str, list[dict]] = {}
+        for db_metric, key, _, _ in METRICS:
+            raw = fetch_items(cur, metric=db_metric, brand_slugs=[db_slug], top_n=50)
+            by_metric[key] = [format_item(i, key) for i in raw]
+
+        if not any(by_metric.values()):
+            print(f"skip {db_slug}: zero rankable items")
+            continue
+
+        brand_dir = items_dir / url_slug
+        brand_dir.mkdir(exist_ok=True)
+        (brand_dir / "index.html").write_text(
+            render_item_brand_page(brand_name, by_metric, generated_at), encoding="utf-8"
+        )
+        print(f"wrote items/{url_slug}/index.html ({len(by_metric['protein'])} items)")
+        brands_with_items += 1
+    print(f"{brands_with_items} brands with an items page")
 
     (ROOT / "deals.js").write_text(DEALS_JS, encoding="utf-8")
     print("wrote deals.js")
