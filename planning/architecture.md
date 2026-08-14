@@ -250,6 +250,7 @@ table):
 | Taco Bell | `taco_bell` | confirmed | 37 |
 | Jack in the Box | `jack_in_the_box` | confirmed | 20 |
 | Chick-fil-A | `chick_fil_a` | confirmed | 23 of 55 eligible (auto-linked, not hand-curated — most of the rest is real menu the source just doesn't name the same way our rows do; see module docstring) |
+| Arby's | `arby_s` | confirmed | 22 of 57 eligible — 18th brand, added whole 2026-08-13, own published PDF, see below |
 | Wendy's | `wendy_s` | estimated | 25 |
 | Burger King | `burger_king` | estimated | 22 |
 | Whataburger | `whataburger` | estimated | 27 |
@@ -364,6 +365,59 @@ the shared classifier.
 **Verified live via `get_top_items`:** 40 Subway items rank, led by the
 Rotisserie-Style Chicken Caesar wrap (7.87 g/$) and the Sunrise Subway
 Melt (7.46 g/$).
+
+### Adding an 18th brand: Arby's (2026-08-13, confirmed tier)
+
+Second brand added whole this session, and the first landed at
+`confirmed` tier rather than falling back to `fastfoodnutrition.org` —
+Arby's own site links a real, current, official PDF
+("Arby's Nutrition & Allergen Information (U.S.)") from
+`www.arbys.com/nutrition`'s `__NEXT_DATA__` payload, the same shape of
+source `jack_in_the_box.py` already reads, just laid out far more
+simply: every row is normal left-to-right text ending in exactly twelve
+numbers (serving weight, calories, then the macros), not JitB's rotated
+two-column-block sheet needing learned x-position column centres.
+`nutrition/arbys.py` fetches and parses it live on every run — this is a
+real parser, not a hand-transcribed snapshot dressed up as confirmed —
+and re-resolves the PDF's URL from the live page each time rather than
+hardcoding today's dated filename, which the source itself signals will
+change (`..._AUG_2026.pdf`).
+
+`arbys_menu.py` (items + prices from `fastfoodmenuprices.com`, the usual
+source) needed no Half/Full-style size handling — Arby's own item names
+already bake in size/count ("Chicken Tenders 3PC", "Half Pound Roast
+Beef"), the one brand checked so far where that whole class of bug
+structurally can't occur.
+
+**Yield: 22 of 57 stored, priced, food items — 13 exact-key, 9 via a new
+migration** (`20260813000001_arbys_published_name_aliases.sql`, same
+mechanism as the existing McDonald's/Jack in the Box alias migrations)
+for genuine renames checked against the live sheet one at a time
+(`Chicken Tenders (3)` → stored `Chicken Tenders 3PC`; three shakes'
+sheet rows carry a size, `Small`, the stored rows don't — same "no size
+stated, Small is the a la carte default" judgment call used elsewhere
+this session). The other 89 sheet rows are either genuinely off our
+menu (breakfast, toppings, condiments, kids meal, drink sizes) or share
+a bare name with no single confident stored match (`Curly Fries` has
+Small/Medium/Large/XL on the sheet, the stored row has no size) — left
+unlinked rather than guessed, per the linker's own refusal rule.
+
+**Found and fixed the same classification bug shape as Subway's
+Guacamole items, this time on "Dip."** `Classic French Dip & Swiss` was
+tagged a condiment — `classification.py`'s `_SAUCE` list correctly
+matches "dip" as a condiment word (a literal side of dip is one), but
+has no head-noun rule to tell that from "French Dip," the sandwich style
+the word is part of here. Same fix as Subway: hand-corrected to
+`item_kind='entree'`, `classification_source='manual'`, not a change to
+the shared classifier — see the Subway section above for why a general
+fix isn't attempted.
+
+**Verified live via `get_top_items`:** 18 items rank, `nutrition.
+confidence` reads `"confirmed"` (Arby's own disclosure, not a third-
+party estimate) — the fifth confirmed-tier brand overall and the first
+added this session, alongside McDonald's, Taco Bell, Jack in the Box,
+and Chick-fil-A. Led by Half Pound Roast Beef (6.68 g/$) and Double
+Roast Beef (6.04 g/$).
 
 ## The deals pipeline
 
