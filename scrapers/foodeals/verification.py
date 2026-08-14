@@ -65,6 +65,20 @@ MAX_SAUCE_CALORIES = 200.0
 MAX_PLAUSIBLE_ITEM_CALORIES = 2500.0
 MAX_PLAUSIBLE_ITEM_PROTEIN_G = 200.0
 
+# …but a whole multi-slice pizza legitimately exceeds a single item's normal
+# ceiling — this project deliberately stores a whole pie's summed nutrition
+# for specific Domino's deals (nutrition/dominos_pizza.py), not a per-slice
+# amount, and every "*Pizza*"-named item already in this DB follows the same
+# convention (dominos_menu.py: "each crust is one item," priced as a whole
+# pie). Matched by name, same approach as `DAIRY_DRINK_TOKENS` above, so a
+# genuinely-implausible non-pizza item is still caught. First hit: a medium
+# 2-topping Parmesan Stuffed Crust pizza at 2960 kcal (heavier crust + a
+# second topping push it past 2500; hand-verified against the PDF, not a
+# computation bug) — 4000 leaves headroom for a Large or a heavier specialty
+# pizza without opening the door to a genuine error.
+WHOLE_PIZZA_TOKENS = ("pizza",)
+MAX_PLAUSIBLE_WHOLE_PIZZA_CALORIES = 4000.0
+
 # How many items may legitimately share one nutrition tuple within a brand.
 # Two is normal (a combo and its standalone). Sixteen is a fan-out bug.
 MAX_ITEMS_PER_NUTRITION_TUPLE = 2
@@ -180,8 +194,15 @@ def check_nutrition_row(item: dict[str, Any]) -> Report:
                 "condiment_calories", WARN, name,
                 f"{calories:g} kcal in a condiment",
             )
-        if calories > MAX_PLAUSIBLE_ITEM_CALORIES:
-            report.add("calories_out_of_range", ERROR, name, f"{calories:g} kcal")
+        is_whole_pizza = any(token in name.lower() for token in WHOLE_PIZZA_TOKENS)
+        calorie_ceiling = (
+            MAX_PLAUSIBLE_WHOLE_PIZZA_CALORIES if is_whole_pizza else MAX_PLAUSIBLE_ITEM_CALORIES
+        )
+        if calories > calorie_ceiling:
+            report.add(
+                "calories_out_of_range", ERROR, name,
+                f"{calories:g} kcal (max {calorie_ceiling:g})",
+            )
         if calories < 0:
             report.add("calories_negative", ERROR, name, f"{calories:g} kcal")
 

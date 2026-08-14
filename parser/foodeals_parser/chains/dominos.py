@@ -1,7 +1,8 @@
 """
 dominos.py — narrow "canary" parsers for specific Domino's deals, currently
-three: the Weeklong Carryout large 1-topping pizza ($7.99), the Mix & Match
-deal ($6.99 each, any 2+), and the Perfect Combo ($19.99, four named items).
+four: the Weeklong Carryout large 1-topping pizza ($7.99), the Mix & Match
+deal ($6.99 each, any 2+), the Perfect Combo ($19.99, four named items), and
+the Parmesan Stuffed Crust Mix & Match ($10.99 each, any 2+).
 
 ## Why a canary, not a self-deriving price parser
 
@@ -79,6 +80,22 @@ in this DB is a single ~20oz bottle, not 2 liters, so pointing at that
 item would silently misrepresent the serving size rather than just omit
 an unknown one. Contributes nothing to the option's price or nutrition
 totals as a result -- the conservative direction to be wrong in.
+
+## Parmesan Stuffed Crust Mix & Match: same shape, its own tile and price
+
+`tiles.psc_mix_and_match_tile` is the PSC counterpart of the plain Mix &
+Match's two keys, bundled into one nested tile instead of two flat ones:
+`choose_two_or_more` ("Choose 2 or more") is this deal's quantity canary,
+and `psc_mix_and_match` ("Parmesan Stuffed Crust Mix And Match") confirms
+it's still this specific deal. Same absence as everywhere else on this
+page: nothing here states the $10.99 price, which is hand-verified from a
+live rendered-page read (2026-08-14) instead. Eligible items are "2-topping
+Parmesan Stuffed Crust Pizzas" specifically — narrower than the plain Mix &
+Match's "pizzas, sides, and desserts," but still not one exact SKU, so this
+reuses the same representative-item reasoning: `nutrition/dominos_pizza.py`
+sums a Medium Parmesan Stuffed Crust pizza with two named toppings
+(Pepperoni, Italian Sausage — the second is a new judgment call this deal
+specifically needed, see that module's docstring for why).
 """
 
 from __future__ import annotations
@@ -101,6 +118,7 @@ _NEXT_DATA_RE = re.compile(
 # picked).
 _REPRESENTATIVE_PIZZA = "Pepperoni Pizza (Hand Tossed)"
 _REPRESENTATIVE_MEDIUM_PIZZA = "Medium Hand Tossed Pepperoni Pizza"
+_REPRESENTATIVE_PSC_PIZZA = "Medium Parmesan Stuffed Crust Pepperoni & Italian Sausage Pizza"
 
 _PERFECT_COMBO_PRICE_RE = re.compile(r"\$(\d+\.\d{2})")
 _PERFECT_COMBO_EXPECTED_PARTS = (
@@ -130,6 +148,10 @@ class DominosParser(BaseChainParser):
         perfect_combo = self._build_perfect_combo_deal(document, tiles)
         if perfect_combo is not None:
             deals.append(perfect_combo)
+
+        psc_mix_and_match = self._build_psc_mix_and_match_deal(document, tiles)
+        if psc_mix_and_match is not None:
+            deals.append(psc_mix_and_match)
 
         return deals
 
@@ -304,6 +326,61 @@ class DominosParser(BaseChainParser):
                 "i18next_path": "tiles.1999PerfectCombo_description",
                 "canary_text": description,
                 "price_derived_from_page": True,
+            },
+        )
+
+    def _build_psc_mix_and_match_deal(
+        self, document: RawSourceDocument, tiles: dict
+    ) -> DealRecord | None:
+        expected = "CHOOSE 2 OR MORE"
+        psc_tile = tiles.get("psc_mix_and_match_tile")
+        quantity_text = psc_tile.get("choose_two_or_more") if isinstance(psc_tile, dict) else None
+        deal_name = psc_tile.get("psc_mix_and_match") if isinstance(psc_tile, dict) else None
+        if not isinstance(quantity_text, str) or expected not in quantity_text.upper():
+            return None
+        if not isinstance(deal_name, str) or "parmesan stuffed crust" not in deal_name.lower():
+            return None
+
+        price = 10.99
+        return self.build_structured_deal(
+            document=document,
+            title="Parmesan Stuffed Crust Mix & Match Deal",
+            summary="Any 2 or more 2-topping Parmesan Stuffed Crust pizzas, $10.99 each.",
+            price_text=f"${price:.2f}",
+            offer_text=(
+                f'dominos.com "psc_mix_and_match_tile" tile: '
+                f"psc_mix_and_match={deal_name!r}, "
+                f"choose_two_or_more={quantity_text!r} — hand-verified at "
+                "$10.99 each, 2-item minimum."
+            ),
+            terms=(
+                "2-item minimum across eligible Parmesan Stuffed Crust "
+                "pizzas (participation varies by store). Price is "
+                "hand-verified, not read from the page automatically -- "
+                "dominos.com never pairs a dollar amount with \"2 or "
+                'more" in static form. Re-affirmed each run only while '
+                'the site\'s own "Choose 2 or more" copy is still present; '
+                "see the module docstring for why only one representative "
+                "2-topping pizza is priced here, not every eligible "
+                "combination."
+            ),
+            confidence="confirmed",
+            redemption_channels=["web", "in_store"],
+            deal_type="mix_and_match",
+            headline_price_amount=price,
+            effective_price_amount=price,
+            minimum_quantity=2,
+            store_scope="national",
+            deal_items=[
+                {
+                    "item_name_text": _REPRESENTATIVE_PSC_PIZZA,
+                    "item_role": "discounted_item",
+                    "quantity": 1,
+                }
+            ],
+            raw_attributes={
+                "i18next_path": "tiles.psc_mix_and_match_tile.choose_two_or_more",
+                "canary_text": quantity_text,
             },
         )
 

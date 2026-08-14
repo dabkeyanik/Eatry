@@ -796,13 +796,17 @@ class TestDominosPerfectCombo:
     def test_missing_tile_yields_no_deal(self) -> None:
         assert self._parse({}) == []
 
-    def test_all_three_dominos_deals_can_coexist(self) -> None:
+    def test_all_four_dominos_deals_can_coexist(self) -> None:
         deals = self._parse(
             {
                 "1999PerfectCombo_description": self._REAL_DESCRIPTION,
                 "wlc_psc_awareness": {"toppings": "CARRYOUT ANY 1-TOPPING"},
                 "mix_match_deal": "Mix & Match Deal",
                 "choose_any_2_or_more": "Choose Any 2 or More",
+                "psc_mix_and_match_tile": {
+                    "psc_mix_and_match": "Parmesan Stuffed Crust Mix And Match",
+                    "choose_two_or_more": "Choose 2 or more",
+                },
             }
         )
 
@@ -811,4 +815,99 @@ class TestDominosPerfectCombo:
             "Large 1-Topping Pizza Carryout Deal",
             "Mix & Match Deal",
             "Perfect Combo Deal",
+            "Parmesan Stuffed Crust Mix & Match Deal",
         }
+
+
+class TestDominosPSCMixAndMatchCanary:
+    """
+    PSC counterpart of `TestDominosMixAndMatchCanary`: its two canary
+    strings live nested inside one tile (`psc_mix_and_match_tile`) instead
+    of two flat ones, but the discipline is identical -- neither ever
+    carries the $10.99 price, so both are checked for presence/exact text
+    rather than trusted as a price source.
+    """
+
+    def _body(self, tiles: dict) -> str:
+        next_data = {
+            "props": {
+                "pageProps": {
+                    "_nextI18Next": {
+                        "initialI18nStore": {"en": {"tiles": tiles}}
+                    }
+                }
+            }
+        }
+        return (
+            '<script id="__NEXT_DATA__" type="application/json">'
+            f"{json.dumps(next_data)}"
+            "</script>"
+        )
+
+    def _parse(self, tiles: dict):
+        document = _document(
+            chain_slug="dominos",
+            chain_name="Domino's",
+            source_name="deals_page",
+            source_url="https://www.dominos.com/en/deals",
+            body=self._body(tiles),
+        )
+        return DominosParser().parse_document(document)
+
+    _VALID_TILES = {
+        "psc_mix_and_match_tile": {
+            "psc_mix_and_match": "Parmesan Stuffed Crust Mix And Match",
+            "choose_two_or_more": "Choose 2 or more",
+        }
+    }
+
+    def test_expected_tile_yields_the_hand_verified_deal(self) -> None:
+        deals = self._parse(self._VALID_TILES)
+
+        assert len(deals) == 1
+        deal = deals[0]
+        assert deal.title == "Parmesan Stuffed Crust Mix & Match Deal"
+        assert deal.deal_type == "mix_and_match"
+        assert deal.headline_price_amount == 10.99
+        assert deal.effective_price_amount == 10.99
+        assert deal.minimum_quantity == 2
+        assert deal.deal_items == [
+            {
+                "item_name_text": "Medium Parmesan Stuffed Crust Pepperoni & Italian Sausage Pizza",
+                "item_role": "discounted_item",
+                "quantity": 1,
+            }
+        ]
+
+    def test_changed_quantity_text_yields_no_deal(self) -> None:
+        tiles = {
+            "psc_mix_and_match_tile": {
+                **self._VALID_TILES["psc_mix_and_match_tile"],
+                "choose_two_or_more": "Choose 3 or more",
+            }
+        }
+
+        assert self._parse(tiles) == []
+
+    def test_missing_deal_name_yields_no_deal(self) -> None:
+        tiles = {
+            "psc_mix_and_match_tile": {
+                "choose_two_or_more": "Choose 2 or more",
+            }
+        }
+
+        assert self._parse(tiles) == []
+
+    def test_missing_tile_entirely_yields_no_deal(self) -> None:
+        assert self._parse({}) == []
+
+    def test_does_not_fire_on_the_plain_mix_and_match_deal_alone(self) -> None:
+        # The plain Mix & Match's flat tiles correctly produce the plain
+        # Mix & Match deal, but must not accidentally also satisfy the PSC
+        # deal's checks -- each deal requires its own distinct tile.
+        deals = self._parse(
+            {"mix_match_deal": "Mix & Match Deal", "choose_any_2_or_more": "Choose Any 2 or More"}
+        )
+
+        titles = {deal.title for deal in deals}
+        assert titles == {"Mix & Match Deal"}

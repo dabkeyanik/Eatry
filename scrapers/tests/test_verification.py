@@ -68,6 +68,48 @@ class TestNutritionRow:
         )
         assert report.ok, report.summary()
 
+    def test_a_normal_item_over_2500_kcal_is_still_an_error(self) -> None:
+        report = check_nutrition_row(
+            {
+                "name": "Absurd Burger Tower",
+                "item_kind": "entree",
+                "is_beverage": False,
+                "calories": 2600,
+                "protein_g": 80,
+            }
+        )
+        assert "calories_out_of_range" in error_rules(report)
+
+    def test_a_whole_pizza_over_2500_kcal_passes(self) -> None:
+        # Found 2026-08-14: a real, hand-verified whole Medium Parmesan
+        # Stuffed Crust 2-topping pizza (summed from Domino's own PDF,
+        # nutrition/dominos_pizza.py) is 2960 kcal -- a real number for a
+        # whole 8-slice pie, not implausible data, but the single-item
+        # ceiling (built for one serving, not a shareable pizza) rejected
+        # it before this exception existed.
+        report = check_nutrition_row(
+            {
+                "name": "Medium Parmesan Stuffed Crust Pepperoni & Italian Sausage Pizza",
+                "item_kind": "entree",
+                "is_beverage": False,
+                "calories": 2960,
+                "protein_g": 112,
+            }
+        )
+        assert report.ok, report.summary()
+
+    def test_a_whole_pizza_still_has_a_ceiling(self) -> None:
+        report = check_nutrition_row(
+            {
+                "name": "Absurd Pizza",
+                "item_kind": "entree",
+                "is_beverage": False,
+                "calories": 4500,
+                "protein_g": 100,
+            }
+        )
+        assert "calories_out_of_range" in error_rules(report)
+
     def test_a_shake_may_have_protein(self) -> None:
         report = check_nutrition_row(
             {

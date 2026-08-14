@@ -1,7 +1,8 @@
 """
 `dominos_pizza.py`'s row extraction from the official nutrition guide --
-both the pizza pages (Large, Medium) and the sides page (Parmesan Bread
-Bites, Cinnamon Bread Twists, added 2026-08-14 for the Perfect Combo deal).
+the pizza pages (Large, Medium, and the Parmesan Stuffed Crust 2-topping
+page), and the sides page (Parmesan Bread Bites, Cinnamon Bread Twists,
+added 2026-08-14 for the Perfect Combo deal).
 
 The sheet lists "Regular Cheese" twice on the same page — once under
 CHEESE ONLY PIZZA (the amount used when cheese is the only thing on the
@@ -21,12 +22,14 @@ from pathlib import Path
 from foodeals.nutrition.dominos_pizza import (
     parse_large_hand_tossed_page,
     parse_hand_tossed_pizza_page,
+    parse_named_rows_page,
     parse_sides_page,
 )
 
 FIXTURE = Path(__file__).parent / "fixtures" / "dominos_large_hand_tossed_page.txt"
 MEDIUM_FIXTURE = Path(__file__).parent / "fixtures" / "dominos_medium_hand_tossed_page.txt"
 SIDES_FIXTURE = Path(__file__).parent / "fixtures" / "dominos_sides_page.txt"
+PSC_FIXTURE = Path(__file__).parent / "fixtures" / "dominos_psc_page.txt"
 
 
 def test_picks_the_shared_cheese_row_not_the_cheese_only_row() -> None:
@@ -90,3 +93,35 @@ def test_sides_page_does_not_match_a_similarly_named_row_with_wrong_serving_coun
     rows = parse_sides_page(text)
 
     assert rows["Cinnamon Bread Twists"][1] == 250.0  # not Garlic's 220 or Parmesan Twists' 230
+
+
+def test_named_rows_page_finds_two_toppings_from_the_same_section() -> None:
+    # The Parmesan Stuffed Crust Mix & Match pizza needs two named topping
+    # rows (Pepperoni, Italian Sausage), both from "1 TOPPING PIZZA" --
+    # the older `parse_hand_tossed_pizza_page` can only ever return one
+    # row per section, which is why this generalized function exists.
+    text = PSC_FIXTURE.read_text(encoding="utf-8")
+    wanted = {
+        "Parmesan Stuffed Crust (Serving Size is 1/8 of Pizza)": "CRUST",
+        "Pizza Sauce": "SAUCE",
+        "Regular Cheese": "CHEESE PIZZA ALONG WITH OTHER TOPPINGS",
+        "Pepperoni": "1 TOPPING PIZZA",
+        "Italian Sausage": "1 TOPPING PIZZA",
+    }
+
+    rows = parse_named_rows_page(text, wanted)
+
+    assert set(rows) == set(wanted)
+    assert rows["Pepperoni"][1] == 30.0  # calories
+    assert rows["Italian Sausage"][1] == 50.0  # calories, not Pepperoni's 30
+
+
+def test_named_rows_page_still_picks_the_shared_cheese_row_not_cheese_only() -> None:
+    text = PSC_FIXTURE.read_text(encoding="utf-8")
+    wanted = {"Regular Cheese": "CHEESE PIZZA ALONG WITH OTHER TOPPINGS"}
+
+    rows = parse_named_rows_page(text, wanted)
+
+    # CHEESE ONLY PIZZA's Regular Cheese is 70 cal; the shared-topping
+    # section's is 50 cal -- same disambiguation the older parser needs.
+    assert rows["Regular Cheese"][1] == 50.0

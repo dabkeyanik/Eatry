@@ -99,6 +99,24 @@ scaled to whatever quantity a particular deal needs — deals that need more
 (e.g. Perfect Combo's 8-piece Bread Twists) express that with the deal
 item's own `quantity`, the same mechanism `deal_linker.py` already uses for
 "2 for $5.50"-style multi-unit fixed-price items.
+
+## The Parmesan Stuffed Crust Mix & Match pizza: two toppings, not one
+
+The PSC variant of Mix & Match specifically names "2-topping" pizzas, not
+"1 topping" like the plain Mix & Match — so this needs two named topping
+rows summed in, not one. The "12" Medium Parmesan Stuffed Crust Pizza"
+page has no separate "2 TOPPING PIZZA" section (Domino's own sheet only
+ever lists single-topping rows, with the standing note that "additional
+toppings will change nutrition values" — i.e. toppings are additive, sum
+another row in for each one), so this sums the Parmesan Stuffed Crust
+page's own crust + sauce + cheese rows plus *two* topping rows: Pepperoni
+(the same representative choice used everywhere else in this module) and
+Italian Sausage (a common, recognizable second topping, same "one
+honestly-labeled point in a wide space" reasoning, not "the" 2-topping
+combination). `parse_named_rows_page` generalizes the single-topping
+parser above to accept any number of named rows rather than exactly one
+per section, used only for this pizza — the Large/Medium 1-topping configs
+are untouched, still going through the original function.
 """
 
 from __future__ import annotations
@@ -166,6 +184,14 @@ _PIZZA_CONFIGS = (
         chain_item_id="medium-hand-tossed-1-topping",
     ),
 )
+
+# Parmesan Stuffed Crust Mix & Match: two named toppings on their own
+# dedicated crust page, not the Hand Tossed 1-topping shape above.
+_PSC_PAGE_TITLE = '12" Medium Parmesan Stuffed Crust Pizza'
+_PSC_CRUST_ROW = "Parmesan Stuffed Crust (Serving Size is 1/8 of Pizza)"
+_PSC_TOPPING_ROWS = ("Pepperoni", "Italian Sausage")
+_PSC_ITEM_NAME = "Medium Parmesan Stuffed Crust Pepperoni & Italian Sausage Pizza"
+_PSC_CHAIN_ITEM_ID = "medium-psc-2-topping"
 
 _SIDES_PAGE_TITLE = "Sandwiches, Pasta, Chicken & Sides"
 
@@ -252,6 +278,35 @@ def parse_hand_tossed_pizza_page(text: str) -> dict[str, list[float]]:
 parse_large_hand_tossed_page = parse_hand_tossed_pizza_page
 
 
+def parse_named_rows_page(text: str, wanted: dict[str, str]) -> dict[str, list[float]]:
+    """Generalizes `parse_hand_tossed_pizza_page` from "one row per
+    section" to "any number of named rows, each within its own stated
+    section" -- needed for the Parmesan Stuffed Crust pizza's *two*
+    topping rows (Pepperoni, Italian Sausage), both from the same "1
+    TOPPING PIZZA" section. `wanted` is `{row_name: section}`; the return
+    dict is keyed by row name, not section (unlike the older function),
+    since a section can now map to more than one wanted row.
+    """
+    found: dict[str, list[float]] = {}
+    section_headers = frozenset(wanted.values()) | {_CHEESE_ONLY_SECTION}
+    section = ""
+    for line in text.split("\n"):
+        stripped = line.strip()
+        header_match = next(
+            (h for h in section_headers if stripped.startswith(h)), None
+        )
+        if header_match is not None:
+            section = header_match
+            continue
+        for name, wanted_section in wanted.items():
+            if name in found or section != wanted_section:
+                continue
+            numbers = _row_numbers(stripped, name)
+            if numbers is not None:
+                found[name] = numbers
+    return found
+
+
 def parse_sides_page(text: str) -> dict[str, list[float]]:
     """Pull `_SIDES_WANTED`'s rows out of the sides page's text."""
     found: dict[str, list[float]] = {}
@@ -319,6 +374,48 @@ class DominosPizzaNutritionSource(ChainNutritionSource):
             f"Domino's nutrition guide has no page titled {config.page_title!r} — layout changed"
         )
 
+    def _psc_two_topping_fact(self, pdf) -> NutritionFact:
+        for page in pdf.pages:
+            text = page.extract_text() or ""
+            if not text.startswith(_PSC_PAGE_TITLE):
+                continue
+            wanted = {
+                _PSC_CRUST_ROW: _CRUST_SECTION,
+                "Pizza Sauce": _SAUCE_SECTION,
+                "Regular Cheese": _CHEESE_SECTION,
+            }
+            for topping in _PSC_TOPPING_ROWS:
+                wanted[topping] = _TOPPING_SECTION
+            rows = parse_named_rows_page(text, wanted)
+            missing = set(wanted) - set(rows)
+            if missing:
+                raise RuntimeError(
+                    f"Domino's {_PSC_PAGE_TITLE!r} page found, but missing rows: {missing}"
+                )
+            per_slice = {
+                field: sum(rows[name][idx] for name in wanted)
+                for field, idx in (
+                    ("calories", CALORIES),
+                    ("protein_g", PROTEIN),
+                    ("fat_g", TOTAL_FAT),
+                    ("carbs_g", CARBS),
+                )
+            }
+            whole = {k: round(v * _SLICES_PER_PIZZA, 1) for k, v in per_slice.items()}
+            return NutritionFact(
+                item_name=_PSC_ITEM_NAME,
+                calories=whole["calories"],
+                protein_g=whole["protein_g"],
+                carbs_g=whole["carbs_g"],
+                fat_g=whole["fat_g"],
+                basis=PER_SERVING,
+                source_url=DOMINOS_NUTRITION_GUIDE_URL,
+                chain_item_id=_PSC_CHAIN_ITEM_ID,
+            )
+        raise RuntimeError(
+            f"Domino's nutrition guide has no page titled {_PSC_PAGE_TITLE!r} — layout changed"
+        )
+
     def _sides_facts(self, pdf) -> list[NutritionFact]:
         for page in pdf.pages:
             text = page.extract_text() or ""
@@ -356,6 +453,7 @@ class DominosPizzaNutritionSource(ChainNutritionSource):
 
         with pdfplumber.open(io.BytesIO(self.pdf_bytes())) as pdf:
             facts = [self._pizza_fact(pdf, config) for config in _PIZZA_CONFIGS]
+            facts.append(self._psc_two_topping_fact(pdf))
             facts.extend(self._sides_facts(pdf))
 
         if self.limit:

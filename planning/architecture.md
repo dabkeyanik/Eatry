@@ -564,10 +564,38 @@ not missing logic for most deal shapes.
     a guess) — no savings shown, since the pizza and bread twists have no
     standalone regular price on file to compare against, and this doesn't
     invent one.
-  - **Not built:** the Parmesan Stuffed Crust Mix & Match variant ($10.99
-    each, same shape as the plain Mix & Match, found in the same
-    investigation) — would reuse the same pattern, just not done this
-    session.
+  - **Parmesan Stuffed Crust Mix & Match added 2026-08-14 — same shape as
+    the plain Mix & Match, one real wrinkle.** $10.99 each, 2-item
+    minimum, hand-verified from a live rendered-page read; canary is
+    `tiles.psc_mix_and_match_tile` (`choose_two_or_more`/
+    `psc_mix_and_match` keys nested in one tile instead of two flat ones,
+    same absence of any co-located price as every other Domino's deal).
+    The wrinkle: this deal specifically names "2-topping" pizzas, not "1
+    topping" like every other pizza this pipeline had priced so far, and
+    the PDF has no dedicated "2 TOPPING PIZZA" section — Domino's own
+    sheet only lists single-topping rows with a standing note that
+    additional toppings are additive. `nutrition/dominos_pizza.py` sums
+    two named topping rows (Pepperoni, kept as the representative choice
+    everywhere else, plus Italian Sausage — a new, second judgment call
+    this deal specifically needed) off the Parmesan Stuffed Crust page's
+    own crust/sauce/cheese rows. `parse_hand_tossed_pizza_page` can only
+    ever return one row per section by design, so this needed a new,
+    additive-only generalization (`parse_named_rows_page`, `{row_name:
+    section}` instead of `{section: row_name}`) rather than a change to
+    that function — the Large/Medium 1-topping configs are untouched.
+  - **Found in the process: the audit's single-item calorie ceiling had
+    never been checked against a whole pizza before.** The computed whole
+    pizza (2960 kcal — heavier stuffed crust plus a second topping) was
+    rejected by `verification.py`'s `MAX_PLAUSIBLE_ITEM_CALORIES` (2500),
+    a ceiling built for one serving, not an 8-slice shareable pie split
+    across two eligible people (this project's Mix & Match convention).
+    Same class of false positive `DAIRY_DRINK_TOKENS` already exists to
+    prevent for beverages — added a matching `WHOLE_PIZZA_TOKENS`
+    allowance (name-matched, ceiling raised to 4000 kcal, still a real
+    check) rather than loosening the check for everyone. The other two
+    pizza facts (2240, 1600 kcal) happened to land under the original
+    ceiling by coincidence, not because they were checked against it
+    before either.
 - **Checked for real mix-and-match examples 2026-08-12, before Domino's
   confirmed the real shape — found two JITB deals, and they turned out to
   be the simpler shape instead.** Jack in the Box has two live deals
@@ -1320,6 +1348,29 @@ item card (§ "Where a user actually sees a deal").
   scraped and written, `check-freshness` no longer flags it, and `Free
   Big Mac w/ $1 min. Purchase` (25 g protein/$) is now the single best
   deal across every chain this pipeline tracks.
+- **Checked whether `curl_cffi` also unlocks Panera Bread, 2026-08-14 —
+  it doesn't, for a different reason than expected.** Panera was written
+  off earlier as bot-blocked (403) and never got a deal scraper built.
+  `curl_cffi` does get past the block (403 → a real 404 on the guessed
+  URL), confirming that was the same TLS-fingerprint signature — but the
+  actual MyPanera loyalty page's deal copy turned out to be unrendered
+  client-side template strings (`{{ "$2 Off Any Salad..." |
+  replaceVariables(...) }}`) in the raw HTML, the same fundamental
+  dead end as Whataburger, just reached via a different failure mode.
+  Not pursued.
+- **Domino's Parmesan Stuffed Crust Mix & Match added, 2026-08-14** — see
+  "## The deals pipeline" above for the full writeup. Short version:
+  same shape and discipline as the plain Mix & Match ($10.99 each,
+  2-item minimum, hand-verified price, canary-checked composition), but
+  needed a genuinely new pizza fact (two named toppings summed onto the
+  Parmesan Stuffed Crust page, not one) and a new, additive-only PDF
+  parser generalization to get it (`parse_named_rows_page`). Also
+  surfaced and fixed a real gap in `verification.py`: its per-item
+  calorie ceiling had never actually been exercised against a whole
+  pizza before this deal's 2960 kcal total tripped it — added a matching
+  exception to the one `DAIRY_DRINK_TOKENS` already sets for beverages,
+  not a blanket loosening. Verified live: $10.99, 10.2 g protein/$, all
+  four Domino's deals now ranking correctly via `get_top_deals`.
 
 ## Flutter app structure
 
