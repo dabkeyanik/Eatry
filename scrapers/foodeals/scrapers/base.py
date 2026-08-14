@@ -18,6 +18,16 @@ from ..storage import DealDataStore
 _RETRYABLE_EXCEPTIONS = (requests.exceptions.Timeout, requests.exceptions.ConnectionError)
 
 
+def _cffi_retryable_exceptions() -> tuple[type[Exception], ...]:
+    # Imported lazily so plain `requests`-only scrapers (everyone except
+    # `impersonate`-using ones) never need curl_cffi's compiled extension
+    # to even import this module.
+    from curl_cffi.requests.exceptions import ConnectionError as CffiConnectionError
+    from curl_cffi.requests.exceptions import Timeout as CffiTimeout
+
+    return (CffiTimeout, CffiConnectionError)
+
+
 class BaseFranchiseScraper(ABC):
     chain_slug = ""
     chain_name = ""
@@ -28,6 +38,16 @@ class BaseFranchiseScraper(ABC):
         "AppleWebKit/537.36 (KHTML, like Gecko) "
         "Chrome/124.0.0.0 Safari/537.36"
     )
+    # Set to a curl_cffi browser profile (e.g. "chrome124") for chains whose
+    # deals page blocks plain `requests` at the TLS layer — bot mitigation
+    # keyed off the JA3/TLS fingerprint, not headers, so no `User-Agent` or
+    # header tweak fixes it (confirmed for McDonald's 2026-08-14: identical
+    # `curl`/`requests` calls with a full realistic header set still stalled
+    # with 0 bytes received, while `curl_cffi.get(..., impersonate=
+    # "chrome124")` — no extra headers at all — returned a normal 200 in
+    # under a second). `None` (default) uses plain `requests`, no new
+    # dependency touched. See `franchises/mcdonalds.py`.
+    impersonate: str | None = None
 
     def scrape(self, store: DealDataStore) -> ScrapeRunResult:
         fetched_at = utc_now_iso()
@@ -91,6 +111,9 @@ class BaseFranchiseScraper(ABC):
     fetch_retry_delay_seconds = 3
 
     def fetch_source(self, source: SourceDefinition) -> tuple[str, str, str]:
+        if self.impersonate:
+            return self._fetch_source_impersonated(source)
+
         last_exc: requests.RequestException | None = None
         for attempt in range(self.fetch_attempts):
             try:
@@ -113,6 +136,44 @@ class BaseFranchiseScraper(ABC):
                 if attempt < self.fetch_attempts - 1:
                     time.sleep(self.fetch_retry_delay_seconds * (attempt + 1))
             except requests.RequestException as exc:
+                raise RuntimeError(
+                    f"Failed to fetch {source.url} for {self.chain_slug}: {exc}"
+                ) from exc
+
+        raise RuntimeError(
+            f"Failed to fetch {source.url} for {self.chain_slug} after "
+            f"{self.fetch_attempts} attempts: {last_exc}"
+        ) from last_exc
+
+    def _fetch_source_impersonated(self, source: SourceDefinition) -> tuple[str, str, str]:
+        # Deliberately no manual `User-Agent`/`Accept-*` headers here —
+        # `impersonate` already sets a complete, internally-consistent
+        # header set matching the TLS fingerprint it's presenting; adding
+        # our own on top risks a mismatched combination that's *more*
+        # suspicious than sending nothing extra at all.
+        from curl_cffi.requests import exceptions as cffi_exceptions
+        from curl_cffi.requests import get as cffi_get
+
+        retryable = _cffi_retryable_exceptions()
+        last_exc: Exception | None = None
+        for attempt in range(self.fetch_attempts):
+            try:
+                response = cffi_get(
+                    source.url,
+                    impersonate=self.impersonate,
+                    timeout=source.timeout_seconds,
+                )
+                response.raise_for_status()
+                return (
+                    response.text,
+                    response.headers.get("Content-Type", "text/html"),
+                    response.url,
+                )
+            except retryable as exc:
+                last_exc = exc
+                if attempt < self.fetch_attempts - 1:
+                    time.sleep(self.fetch_retry_delay_seconds * (attempt + 1))
+            except cffi_exceptions.RequestException as exc:
                 raise RuntimeError(
                     f"Failed to fetch {source.url} for {self.chain_slug}: {exc}"
                 ) from exc

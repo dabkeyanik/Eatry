@@ -443,19 +443,22 @@ not missing logic for most deal shapes.
   pulls a title/price string with no structure — `deal_type` stays `"other"`
   for anything it finds.
 - **`scrapers/foodeals/scrapers/franchises/`** — one `BaseFranchiseScraper`
-  subclass per chain (9 total, `registry.py`), each a plain `requests.get`
-  against a deals/rewards page (the chain's own official one for 8 of the 9;
-  Taco Bell's own page has no real content, see below). `fetch_source`
-  retries up to 3 times (3s/6s backoff) on `Timeout`/`ConnectionError` only
-  — added 2026-08-12 after McDonald's daily scrape failed 2026-08-11 and
-  2026-08-12 on a bare `ReadTimeout` with zero retry logic. That fix is
-  real and applies to every chain, but it did not restore McDonald's: a
-  direct `curl`/`requests` probe shows the TLS connection opening in
+  subclass per chain (10 total, `registry.py`), each a plain `requests.get`
+  against a deals/rewards page (the chain's own official one for 9 of the
+  10; Taco Bell's own page has no real content, see below) — except
+  McDonald's, which opts into `curl_cffi` TLS-fingerprint impersonation via
+  `impersonate = "chrome124"` (see below). `fetch_source` retries up to 3
+  times (3s/6s backoff) on `Timeout`/`ConnectionError` only — added
+  2026-08-12 after McDonald's daily scrape failed 2026-08-11 and 2026-08-12
+  on a bare `ReadTimeout` with zero retry logic. That fix is real and
+  applies to every chain, but it did not restore McDonald's on its own: a
+  direct `curl`/`requests` probe showed the TLS connection opening in
   ~0.1s and then zero bytes ever arriving even at 45s — the signature of
-  bot-mitigation silently stalling the connection, not a slow response or a
-  page redesign. Likely this pipeline's scraping IPs got flagged. Not
-  pursued further (no fingerprint/proxy evasion attempted) — flagged as a
-  live, open issue, not a closed one.
+  bot-mitigation silently stalling the connection at the TLS/JA3-
+  fingerprint layer, not a slow response or a page redesign. Fixed
+  2026-08-14 by fetching through `curl_cffi` instead of plain `requests`
+  for this one chain only — see "## The deals pipeline" below for the full
+  writeup.
 - **`scrapers/foodeals/deal_linker.py`** (`BaseDealEngine`, one thin
   subclass per chain) is pure Python, invoked automatically inside
   `--write-db` — no SQL function/trigger. `evaluate_deals` dispatches by
@@ -1186,25 +1189,37 @@ item card (§ "Where a user actually sees a deal").
     marketing. A real site redesign removed the content this scraper
     depended on; documented in `franchises/sonic.py`, left running in
     case it comes back.
-  - **McDonald's — an actual regression, not a dead source.** Unlike the
-    other five, this one *used to work*: `parser_runs` shows daily
-    successes through 2026-08-10, then `ReadTimeout` on every retry every
-    day since 2026-08-11 (5 days straight as of this check). Direct
-    `curl`/`requests` tracing shows a completed TLS handshake followed by
-    the connection silently stalling after renegotiation — the same
-    bot-mitigation signature already documented for Panera Bread, just a
-    stall instead of a clean 403. `fetch_source`'s 3x retry (`scrapers/
-    base.py`) assumes this class of failure is transient; it isn't here.
-    No fix attempted — needs a browser-fingerprint-realistic HTTP client
-    or headless-browser fetch, the same bigger-infrastructure category as
-    the client-rendered-shell dead ends above, not a same-day parser fix.
-  - **Net result:** no code fix landed from this audit — the six BROKEN
-    flags are all either confirmed-still-dead sources (four) or blocked
-    on infrastructure this pipeline doesn't have (Sonic's content is
-    simply gone; McDonald's needs a different HTTP client). Value was in
-    ruling out "silently broken parser" as the cause for five of six, and
-    catching that the sixth (McDonald's) is an unresolved regression, not
-    the transient blip `scrapers/base.py`'s retry-comment used to claim.
+  - **McDonald's — an actual regression, not a dead source, fixed
+    2026-08-14.** Unlike the other five, this one *used to work*:
+    `parser_runs` shows daily successes through 2026-08-10, then
+    `ReadTimeout` on every retry every day 2026-08-11 through 2026-08-14.
+    Direct `curl`/`requests` tracing showed a completed TLS handshake
+    followed by the connection silently stalling after renegotiation —
+    the same bot-mitigation signature already documented for Panera
+    Bread, just a stall instead of a clean 403. Confirmed it was
+    fingerprint-based, not header-based, before reaching for a new
+    dependency: a `requests` call with a full realistic Chrome header set
+    (`Accept`, `sec-ch-ua`, `Sec-Fetch-*`, ...) stalled identically. Fixed
+    with `curl_cffi` (`pip install curl_cffi`, ~0.5s round trip once
+    installed) — it presents a real Chrome TLS fingerprint instead of
+    Python's default one, no extra headers needed at all. Wired in as an
+    opt-in `impersonate` class attribute on `BaseFranchiseScraper`
+    (`scrapers/base.py`), set only on `McDonaldsScraper`; every other
+    chain is untouched and still uses plain `requests`. Lighter than the
+    headless-browser escalation this bullet used to predict: the block
+    only cared about the TLS layer, not about executing JS, so no browser
+    process/binary was needed. Verified live: 7 deals scraped and
+    written, McDonald's back in `get_top_deals` (`Free Big Mac w/ $1 min.
+    Purchase` now the single best deal across every chain tracked, 25 g
+    protein/$), and no longer flagged by `check-freshness`.
+  - **Net result of the two audits together:** five of six BROKEN flags
+    were confirmed-still-dead sources or blocked on content that's simply
+    gone (Sonic); the sixth (McDonald's) turned out to be a genuine,
+    fixable regression, not the bigger infrastructure lift it looked like
+    at first — the value in checking rather than assuming was ruling out
+    "silently broken parser" for five, and not settling for "needs a
+    headless browser" on the sixth without first confirming that was
+    actually true.
 - **"Biggest improvement" audit, 2026-08-14: every active deal with zero
   evaluated options, across every brand.** Broader than the freshness
   audit above — this looks at deals that *do* scrape successfully but
@@ -1289,6 +1304,22 @@ item card (§ "Where a user actually sees a deal").
   `bundle_price` deal until now had a "pick A or B"). Verified live:
   $19.99, 8.4 g protein/$, no savings claimed since two of the three
   priced components have no standalone regular price on file yet.
+- **McDonald's deal-scrape regression fixed, 2026-08-14** — see "## The
+  deals pipeline" above for the full writeup. Short version: 4 days of
+  daily `ReadTimeout` failures turned out to be Akamai bot mitigation
+  keyed off the TLS/JA3 fingerprint (confirmed by testing a `requests`
+  call with a complete, realistic Chrome header set — still stalled
+  identically), not the "needs a headless browser" escalation this had
+  been provisionally flagged as. `curl_cffi` (`impersonate="chrome124"`)
+  presents a real Chrome TLS fingerprint and got a clean 200 in under a
+  second with no extra headers at all — no browser process/binary
+  needed, since the block only cared about the TLS layer, not about
+  executing JS. Wired in as an opt-in `impersonate` attribute on
+  `BaseFranchiseScraper`, set only on `McDonaldsScraper` — every other
+  chain still uses plain `requests`, untouched. Verified live: 7 deals
+  scraped and written, `check-freshness` no longer flags it, and `Free
+  Big Mac w/ $1 min. Purchase` (25 g protein/$) is now the single best
+  deal across every chain this pipeline tracks.
 
 ## Flutter app structure
 

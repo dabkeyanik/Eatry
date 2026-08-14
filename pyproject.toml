@@ -16,6 +16,12 @@ dependencies = [
   # Jack in the Box publishes its nutrition only as a PDF, and reading it
   # needs word positions rather than text — see nutrition/jack_in_the_box.py.
   "pdfplumber>=0.11,<1",
+  # McDonald's deals page silently stalls plain `requests` connections at
+  # the TLS layer (Akamai bot mitigation keyed off JA3/TLS fingerprint, not
+  # headers) — curl_cffi impersonates a real browser's TLS fingerprint to
+  # get past it. See scrapers/base.py's `impersonate` attribute and
+  # franchises/mcdonalds.py.
+  "curl_cffi>=0.7,<1",
 ]
 
 [project.scripts]
