@@ -120,26 +120,47 @@ _MCDONALDS_ALIAS_ROWS: tuple[dict[str, str], ...] = (
 )
 
 _JITB_ALIAS_ROWS: tuple[dict[str, str], ...] = (
+    # "Small Curly Fries" / "Small Soft Drink" / "Medium Soft Drink" (this
+    # tuple's original target names) don't exist as menu items -- the real
+    # stored names are "Seasoned Curly Fries" and "Fountain Drink", so
+    # `seed_aliases`' `by_name.get(target_name)` silently found nothing and
+    # skipped all three rows on every run since they were written. Found
+    # 2026-08-14 while adding "small fries"/"curly fries" for new deal
+    # copy; retargeted to real item names rather than left broken.
     {
         "alias_text": "small curly fries",
-        "target_name": "Small Curly Fries",
-        "alias_type": "manual",
-        "confidence": "confirmed",
-        "notes": "Common size shorthand in deal copy.",
+        "target_name": "Seasoned Curly Fries",
+        "alias_type": "representative",
+        "confidence": "medium",
+        "notes": "No plain/small 'Curly Fries' item exists; Seasoned is the default variant (vs. Spicy Nacho).",
+    },
+    {
+        "alias_text": "small fries",
+        "target_name": "Seasoned Curly Fries",
+        "alias_type": "representative",
+        "confidence": "medium",
+        "notes": "Deal copy's generic 'small fries'; same representative choice as 'small curly fries'.",
+    },
+    {
+        "alias_text": "curly fries",
+        "target_name": "Seasoned Curly Fries",
+        "alias_type": "representative",
+        "confidence": "medium",
+        "notes": "Deal copy's generic 'curly fries', no size stated; same representative choice.",
     },
     {
         "alias_text": "small drink",
-        "target_name": "Small Soft Drink",
+        "target_name": "Fountain Drink",
         "alias_type": "representative",
         "confidence": "medium",
-        "notes": "Representative beverage for price modeling; nutrition varies by drink choice.",
+        "notes": "Only fountain-beverage item on the menu; nutrition varies by drink choice.",
     },
     {
         "alias_text": "medium drink",
-        "target_name": "Medium Soft Drink",
+        "target_name": "Fountain Drink",
         "alias_type": "representative",
         "confidence": "medium",
-        "notes": "Representative beverage for price modeling; nutrition varies by drink choice.",
+        "notes": "Only fountain-beverage item on the menu; nutrition varies by drink choice.",
     },
 )
 
@@ -190,6 +211,13 @@ _WENDYS_ALIAS_ROWS: tuple[dict[str, str], ...] = (
         "alias_type": "manual",
         "confidence": "confirmed",
         "notes": "Deal copy size shorthand; menu lists the base Chili item.",
+    },
+    {
+        "alias_text": "any size soft drink",
+        "target_name": "Soft Drink or Freshly Brewed Iced Tea",
+        "alias_type": "representative",
+        "confidence": "medium",
+        "notes": "Representative soft drink for price/nutrition modeling; actual size/type chosen by customer.",
     },
 )
 

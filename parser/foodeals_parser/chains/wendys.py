@@ -25,6 +25,10 @@ class WendysParser(BaseChainParser):
     # "6pc nuggs" branch's job); a title starting with "Free " names exactly
     # one item, this one.
     _FREE_ITEM_NAME_RE = re.compile(r"^free\s+(.+?)\s+w/", re.IGNORECASE)
+    # "99-cent Any Size Soft Drink w/ Qualifying Purchase" -- a real fixed
+    # price with no "$" in it at all, so it fell through every branch above
+    # and landed as `deal_type: "other"` with no price and no deal_items.
+    _CENT_PRICE_RE = re.compile(r"\b(\d+)-cent\b", re.IGNORECASE)
 
     def parse_document(self, document: RawSourceDocument) -> list[DealRecord]:
         soup = self.make_soup(document.body)
@@ -268,6 +272,17 @@ class WendysParser(BaseChainParser):
 
         if "any size fry" in lowered:
             deal_items.append(self._deal_item("Any Size Fry", "discounted_item"))
+
+        cent_match = self._CENT_PRICE_RE.search(text)
+        if cent_match:
+            amount = int(cent_match.group(1)) / 100
+            parsed["deal_type"] = "fixed_price"
+            parsed["headline_price_amount"] = amount
+            parsed["effective_price_amount"] = amount
+            parsed["price_text"] = self._format_price(amount)
+
+        if "any size soft drink" in lowered:
+            deal_items.append(self._deal_item("Any Size Soft Drink", "discounted_item"))
 
         # "$1 Off Crispy Chicken or 4-piece Nuggets w/ $5 Purchase" -- title
         # names an either/or pair; each becomes its own `discounted_item`,

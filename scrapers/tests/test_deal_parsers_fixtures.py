@@ -153,6 +153,27 @@ class TestWendysNewHighlightCards:
             {"item_name_text": "Small Chili", "item_role": "discounted_item", "quantity": 1}
         ]
 
+    def test_cent_price_with_no_dollar_sign_is_still_a_real_price(self) -> None:
+        # 2026-08-14: real live card, "99-cent Any Size Soft Drink w/
+        # Qualifying Purchase" -- no "$" anywhere in the title, so every
+        # existing branch (`"off" and "$"`, `_PURCHASE_RE`'s `w/ $X
+        # purchase`) missed it and it landed as `deal_type: "other"` with
+        # no price and no deal_items at all, despite being a clean,
+        # single-item fixed-price deal.
+        deal = self._parse(
+            self._card(
+                "99-cent Any Size Soft Drink w/ Qualifying Purchase",
+                "Glass with Coca-Cola",
+            )
+        )[0]
+
+        assert deal.deal_type == "fixed_price"
+        assert deal.headline_price_amount == 0.99
+        assert deal.effective_price_amount == 0.99
+        assert deal.deal_items == [
+            {"item_name_text": "Any Size Soft Drink", "item_role": "discounted_item", "quantity": 1}
+        ]
+
 
 class TestMcDonaldsDealsPage:
     def test_parses_the_known_offers(self) -> None:

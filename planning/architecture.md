@@ -1130,6 +1130,65 @@ item card (§ "Where a user actually sees a deal").
     ruling out "silently broken parser" as the cause for five of six, and
     catching that the sixth (McDonald's) is an unresolved regression, not
     the transient blip `scrapers/base.py`'s retry-comment used to claim.
+- **"Biggest improvement" audit, 2026-08-14: every active deal with zero
+  evaluated options, across every brand.** Broader than the freshness
+  audit above — this looks at deals that *do* scrape successfully but
+  produce nothing a user ever sees, which `check-freshness` has no way to
+  flag (it counts deals parsed, not deals that evaluate to a real
+  option). 12 of the 32 currently-active deals (across JITB, Taco Bell,
+  McDonald's, Wendy's) had zero rows in `deal_evaluated_options`. Read
+  every one's full (not truncated) `offer_text`/`summary` before deciding
+  what to do, since a first pass at truncated text over-estimated how
+  many were fixable:
+  - **9 of the 12 are correctly, unavoidably unstructured** — each is
+    missing one of the two things evaluation needs (a price, or a
+    resolvable item), and neither can be produced without inventing a
+    number: JITB's three "Meal Deal for N" bundles name real quantities
+    and items ("four Jumbo Jack burgers, four small fries...") but state
+    no bundle price anywhere; Taco Bell's three "$X Meal for N" deals
+    have a price but zero item detail in the source; JITB's "Two Tacos"
+    only gives a price *range*; "Jack Wraps Expansion" is a menu-news
+    recap, not a discount; McDonald's "Wanna save $$? Do it with
+    McValue" is a nav teaser whose named sub-deals ("The Under $3 Menu,"
+    "$4 Breakfast Meal Deals") are already separately scraped as their
+    own real deal rows. Left alone, same discipline as the already-
+    documented Taco Bell/JITB unresolvable-bundle cases.
+  - **1 (JITB "T-Pain Munchie Meal Collaboration," $12) has both a price
+    and named items** ("Chick-N-Tater Melt," "Burg-R-Tater Melt") but
+    neither item exists in JITB's scraped menu at all — a limited-time
+    celebrity-collab special, not on the regular menu this pipeline
+    tracks. Structuring `deal_items` for it would still resolve to
+    nothing; would need adding two new menu items with their own
+    nutrition from scratch to fix, for one likely-expired promo. Not
+    pursued.
+  - **1 was a real, fixable gap: Wendy's "99-cent Any Size Soft Drink w/
+    Qualifying Purchase."** Real price ($0.99), real item, but the title
+    has no `$` in it at all ("99-cent," not "$0.99"), so it missed every
+    existing price-extraction branch in `wendys.py` and landed as
+    `deal_type: "other"` with no price and no `deal_items`. Fixed with
+    one new regex branch (`\d+-cent\b`) and a new representative alias
+    (`"any size soft drink"` → `Soft Drink or Freshly Brewed Iced Tea`,
+    `WendysDealEngine`). Verified live: real `deal_evaluated_options` row
+    now exists, `$0.99`, resolved to menu item 753.
+  - **Found along the way: three of `JackInTheBoxDealEngine`'s alias
+    rows had been silently dead since they were written.** Their
+    `target_name`s ("Small Curly Fries," "Small Soft Drink," "Medium Soft
+    Drink") don't match any real JITB menu item name — the actual items
+    are "Seasoned Curly Fries" and "Fountain Drink" — so
+    `seed_aliases`'s `by_name.get(target_name)` returned `None` and
+    silently skipped all three on every run, no error, no log. Nothing
+    currently in the DB relied on them (checked `deal_menu_items`
+    directly), so this wasn't visibly costing anything today, but it was
+    dead weight and would have silently swallowed any future deal copy
+    using those phrases. Retargeted to the real item names.
+  - **Honest recalibration:** the working hypothesis going in was that
+    this would be the single highest-leverage fix available (more than a
+    handful of dormant deals across multiple already-healthy chains).
+    The real number, after reading full text instead of truncated
+    previews, was one deal. Still worth doing — it's a real, verified
+    fix with no invented data — but smaller than first estimated; noted
+    here so the next audit starts from the real number, not the
+    optimistic one.
 
 ## Flutter app structure
 
