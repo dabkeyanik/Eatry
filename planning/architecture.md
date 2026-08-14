@@ -644,16 +644,19 @@ not missing logic for most deal shapes.
     closest namesake is the unrelated "4 Sandwiches" $19.80 bundle. One
     deal that can't resolve to anything doesn't justify a whole new
     scraper/parser/engine.
-  - **Domino's — blocked twice over.** `dominos.com/en/deals` is a pure
-    Angular SPA shell (0 chars of body text after stripping `<script>`),
-    same as Whataburger. brandeating.com *does* carry real, priced Domino's
-    deals ("$7.99 for any 1-topping carryout pizza", "$6.99 each, buy 2+:
-    Specialty Chicken, Stuffed Cheesy Bread, ..."), but Domino's menu in
-    this DB explicitly excludes pizza (see nutrition pipeline notes — "the
-    aggregator reports individual toppings, not assembled pizzas"), and the
-    "$6.99 each, pick any N of these M items" shape is mix-and-match, which
-    `deal_type`/evaluation don't support at all (flagged, not built, in the
-    bogo section above). Two structural gaps stacked, not one parser fix.
+  - **Domino's — one deal built as a narrow "canary" scraper, the rest
+    still not pursued.** `dominos.com/en/deals` *looks* like a pure SPA
+    shell (0 chars of body text after stripping `<script>`, same signature
+    as Whataburger), but that check discards a real, `json.loads`-able
+    i18next translation store embedded in `__NEXT_DATA__`
+    (`props.pageProps._nextI18Next.initialI18nStore.en.tiles`) along with
+    the executable JS. See the dated entry below for what's actually
+    built from it (one deal, deliberately not price-deriving) and why the
+    other three page deals (Mix and Match, Parmesan Stuffed Crust, The
+    Perfect Combo — all pizza-only, mix-and-match shaped, "any 2+ of
+    these") still aren't: that shape has no evaluator (flagged, not
+    built, in the bogo section above), independent of the scraping
+    question.
   - **Chick-fil-A — no offers exist, confirmed by the chain itself.**
     `chick-fil-a.com`'s own customer-support FAQ states outright it doesn't
     offer coupons; entitlements are loyalty-tier/local-operator discretion
@@ -1007,16 +1010,52 @@ item card (§ "Where a user actually sees a deal").
   and Bacon/Egg/Cheese Biscuit (all $2, 8.5–9.5 g/$); `$4 Meal Deals:
   Breakfast` on Sausage McMuffin, Sausage Biscuit, and Hash Browns.
 - **Domino's `dominos.com/en/deals`, checked 2026-08-13 at the user's
-  request: still a pure client-rendered shell** (`requests.get` after
-  stripping `<script>` returns zero characters of body text — the same
-  signature already documented for Whataburger's `/rewards`), so there is
-  no live scraper reading it. One deal was hand-entered anyway at the
-  user's specific direction, narrowed to exactly what's trackable: the
-  "Weeklong Carryout" large 1-topping pizza, $7.99, carryout only. Three
-  of the page's four deals (Mix and Match, Parmesan Stuffed Crust, The
-  Perfect Combo) are pizza-only and also mix-and-match shaped ("any 2+
-  of these"), a deal type this pipeline has never built an evaluator for
-  (flagged, not built, in the bogo section above) — not pursued.
+  request, then re-checked 2026-08-14 after building a real scraper for
+  it.** First pass concluded the page was a pure client-rendered shell
+  (`requests.get` after stripping `<script>` returns zero characters of
+  body text — the same signature already documented for Whataburger's
+  `/rewards`) and hand-entered the "Weeklong Carryout" large 1-topping
+  pizza deal ($7.99, carryout only) as a plain menu-item price with no
+  live re-check. That "0 chars after stripping `<script>`" test turned
+  out to be the wrong methodology — it discards a real, parseable i18next
+  translation store embedded *inside* `__NEXT_DATA__`
+  (`props.pageProps._nextI18Next.initialI18nStore.en.tiles`) along with
+  the executable JS. The store itself is not a clean source of truth,
+  though: it's a flat bag of translation strings shared across many
+  components/campaigns, mixing live copy with stale ones (dated regional
+  promos, old rewards copy), with nothing marking which is current. Two
+  keys describe this deal and disagree — `tiles.HeroWeekLongCarryout_
+  description` pairs a price with a topping count but says "Large
+  3-Topping Pizza $7.99 Each" (contradicting the DB's 1-topping), while
+  `tiles.wlc_psc_awareness.toppings` says "CARRYOUT ANY 1-TOPPING"
+  (matching two independent rendered-page reads) but its own legal text
+  defers pricing to checkout. So the price still can't be self-derived
+  from a static source. Built as a **canary, not a price scraper**
+  (`parser/foodeals_parser/chains/dominos.py`,
+  `scrapers/foodeals/scrapers/franchises/dominos.py`,
+  `DominosDealEngine` in `deal_linker.py`): it re-checks, every run, that
+  `wlc_psc_awareness.toppings` still reads "CARRYOUT ANY 1-TOPPING" and
+  emits the hand-verified $7.99 `fixed_price` deal only if so; if that
+  text changes or the key vanishes, it emits nothing, which
+  `db_writer.write_deals` turns into `status = 'expired'` on the brand's
+  active deal — pulled from the app until a human re-verifies, rather
+  than silently continuing to show an unconfirmable claim.
+  `check-freshness`'s existing "two zero-deal runs in a row" rule (no new
+  code needed) is what would surface that expiry to a human.
+  - **Found and fixed while wiring the deal item:** the first hand-entry
+    pass had created a *second*, duplicate menu item
+    ("Large Hand Tossed Pepperoni Pizza") instead of pricing the existing
+    one `dominos_menu.py`'s regular scrape already produces for this same
+    pizza (`Pepperoni Pizza (Hand Tossed)`, id 1603) — the nutrition
+    source's item name just didn't match. Fixed by renaming
+    `nutrition/dominos_pizza.py`'s `_ITEM_NAME` to match the existing
+    item exactly (so the linker's `exact_key` path upgrades it in place)
+    and deleting the duplicate row and its price/nutrition observations.
+    Three of the page's four deals (Mix and Match, Parmesan Stuffed
+    Crust, The Perfect Combo) are pizza-only and also mix-and-match
+    shaped ("any 2+ of these"), a deal type this pipeline has never built
+    an evaluator for (flagged, not built, in the bogo section above) —
+    not pursued.
   - **This also reopens `dominos.py`'s "no pizza" rule, for exactly one
     SKU.** That module's own docstring explains why: nutrition sources
     report pizza *toppings* individually, not an assembled whole pizza,
@@ -1044,9 +1083,12 @@ item card (§ "Where a user actually sees a deal").
     topping" → Pepperoni, the most commonly ordered one) — recorded in
     the module docstring as one honestly-labeled point in that space,
     not "the" 1-topping pizza.
-  - **Verified live:** `Large Hand Tossed Pepperoni Pizza`, $7.99, 2240
+  - **Verified live:** `Pepperoni Pizza (Hand Tossed)`, $7.99, 2240
     kcal / 88 g protein (11.0 g/$, `nutrition.confidence: "confirmed"`)
-    — the best value on Domino's entire menu, and by a wide margin.
+    — the best value on Domino's entire menu, and by a wide margin. Now
+    also carries a real `deals` row (`Large 1-Topping Pizza Carryout
+    Deal`, `auto_approved`, `deal_type: fixed_price`) rather than only a
+    plain base-menu price observation.
 
 ## Flutter app structure
 

@@ -21,6 +21,7 @@ from .classification import classify_menu_item
 from .deal_linker import (
     BaseDealEngine,
     BurgerKingDealEngine,
+    DominosDealEngine,
     JackInTheBoxDealEngine,
     McDonaldsDealEngine,
     SonicDealEngine,
@@ -38,6 +39,7 @@ _DEAL_ENGINES: dict[str, BaseDealEngine] = {
     "sonic_drive_in": SonicDealEngine(),
     "whataburger": WhataburgerDealEngine(),
     "taco_bell": TacoBellDealEngine(),
+    "domino_s": DominosDealEngine(),
 }
 
 _BACKEND_ENV = Path(__file__).resolve().parents[2] / "backend" / ".env"

@@ -1542,3 +1542,9 @@ _TACO_BELL_ALIAS_ROWS: tuple[dict[str, str], ...] = (
 class TacoBellDealEngine(BaseDealEngine):
     chain_slug = "taco_bell"
     _ALIAS_ROWS = _TACO_BELL_ALIAS_ROWS
+
+
+class DominosDealEngine(BaseDealEngine):
+    chain_slug = "domino_s"
+    # No alias rows: `dominos.py`'s deal_items text ("Pepperoni Pizza (Hand
+    # Tossed)") is written to match the existing menu item's name exactly.

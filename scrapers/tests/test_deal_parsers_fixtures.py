@@ -18,9 +18,11 @@ one was — `scrapers/data/raw/<chain>/<crawl_id>/` already exists after any
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 from foodeals.models import RawSourceDocument
+from foodeals_parser.chains.dominos import DominosParser
 from foodeals_parser.chains.jack_in_the_box import JackInTheBoxParser
 from foodeals_parser.chains.mcdonalds import McDonaldsParser
 from foodeals_parser.chains.taco_bell import TacoBellParser
@@ -485,3 +487,101 @@ class TestTacoBellDealsPage:
         )
 
         assert TacoBellParser().parse_document(document) == []
+
+
+class TestDominosCanary:
+    """
+    `DominosParser` doesn't derive the deal from the page (see its
+    docstring for why: the one static string that pairs a price with a
+    topping count says "3-Topping", contradicting the DB). It only checks
+    that the `tiles.wlc_psc_awareness.toppings` i18next tile still reads
+    "CARRYOUT ANY 1-TOPPING", re-affirming a hand-verified $7.99 deal if
+    so and yielding nothing (which expires the deal for review) if not.
+    Synthetic `__NEXT_DATA__` bodies built to the real nesting
+    (`props.pageProps._nextI18Next.initialI18nStore.en.tiles`), verified
+    against a live fetch on 2026-08-14 -- no full-page fixture checked in
+    given the real page is a ~114KB bag of mostly-unrelated translation
+    strings.
+    """
+
+    def _body(self, tiles: dict) -> str:
+        next_data = {
+            "props": {
+                "pageProps": {
+                    "_nextI18Next": {
+                        "initialI18nStore": {"en": {"tiles": tiles}}
+                    }
+                }
+            }
+        }
+        return (
+            '<script id="__NEXT_DATA__" type="application/json">'
+            f"{json.dumps(next_data)}"
+            "</script>"
+        )
+
+    def _parse(self, tiles: dict):
+        document = _document(
+            chain_slug="dominos",
+            chain_name="Domino's",
+            source_name="deals_page",
+            source_url="https://www.dominos.com/en/deals",
+            body=self._body(tiles),
+        )
+        return DominosParser().parse_document(document)
+
+    def test_expected_toppings_text_yields_the_hand_verified_deal(self) -> None:
+        deals = self._parse(
+            {"wlc_psc_awareness": {"toppings": "CARRYOUT ANY 1-TOPPING"}}
+        )
+
+        assert len(deals) == 1
+        deal = deals[0]
+        assert deal.deal_type == "fixed_price"
+        assert deal.headline_price_amount == 7.99
+        assert deal.effective_price_amount == 7.99
+        assert deal.requires_pickup is True
+        assert deal.excludes_delivery is True
+        assert deal.deal_items == [
+            {
+                "item_name_text": "Pepperoni Pizza (Hand Tossed)",
+                "item_role": "discounted_item",
+                "quantity": 1,
+            }
+        ]
+
+    def test_changed_topping_count_yields_no_deals(self) -> None:
+        # e.g. a real promo change to 2-topping or 3-topping -- must not
+        # keep asserting the old 1-topping claim.
+        deals = self._parse(
+            {"wlc_psc_awareness": {"toppings": "CARRYOUT ANY 2-TOPPING"}}
+        )
+
+        assert deals == []
+
+    def test_missing_awareness_key_yields_no_deals_not_an_exception(self) -> None:
+        deals = self._parse({"SomeOtherTile": "unrelated"})
+
+        assert deals == []
+
+    def test_no_next_data_script_yields_no_deals_not_an_exception(self) -> None:
+        document = _document(
+            chain_slug="dominos",
+            chain_name="Domino's",
+            source_name="deals_page",
+            source_url="https://www.dominos.com/en/deals",
+            body="<html><body>nothing here</body></html>",
+        )
+
+        assert DominosParser().parse_document(document) == []
+
+    def test_malformed_next_data_json_yields_no_deals_not_an_exception(self) -> None:
+        document = _document(
+            chain_slug="dominos",
+            chain_name="Domino's",
+            source_name="deals_page",
+            source_url="https://www.dominos.com/en/deals",
+            body='<script id="__NEXT_DATA__" type="application/json">{not json</script>',
+        )
+
+        assert DominosParser().parse_document(document) == []

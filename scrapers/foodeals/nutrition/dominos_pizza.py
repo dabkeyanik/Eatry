@@ -47,13 +47,22 @@ ingredient, not a third party's estimate — the same standard every other
 re-parses the current PDF on every call rather than trusting a snapshot,
 the same as `mcdonalds.py`/`jack_in_the_box.py`. If Domino's republishes
 the guide with different per-ingredient figures, this picks the change up
-automatically; only the *deal itself* ($7.99, "any crust, 1 topping,
-carryout only") is hand-entered, because `dominos.com/en/deals` is a pure
-client-rendered page with no scrapeable content — confirmed directly
-(`requests.get` after stripping `<script>` returns zero characters of
-body text) — so there is nothing here to re-check that price against
-automatically. The judgment calls above (crust, topping) are about which
-configuration to price, not about trusting the numbers themselves;
+automatically.
+
+The *deal itself* ($7.99, carryout only) is still hand-entered, but not
+for the reason once written here — `dominos.com/en/deals` turned out to
+be scrapeable after all; its `__NEXT_DATA__` blob embeds a real, parseable
+i18next translation store (`parser/foodeals_parser/chains/dominos.py`
+reads it). The blocker is what's *in* that store: it mixes live copy with
+stale/historical campaign strings with nothing marking which is current,
+and the one static string that does pair a price with a topping count
+says "3-Topping", not "1-Topping" — contradicting two independent
+rendered-page reads. So the price stays hand-verified; the deal parser
+instead re-checks, on every run, that the store's
+`tiles.wlc_psc_awareness.toppings` string still says "CARRYOUT ANY
+1-TOPPING" and pulls the deal from view automatically if that stops being
+true. The judgment calls above (crust, topping) are a separate thing —
+which configuration to price, not whether to trust the numbers — and
 `arbys.py`'s shake-size default and KFC's mashed-potatoes-with-gravy
 default make the identical kind of call without either module being
 downgraded for it.
@@ -111,7 +120,13 @@ COLUMN_COUNT = 12
 
 _NUMBER_RE = re.compile(r"^-?\d+(?:\.\d+)?$")
 _SLICES_PER_LARGE_PIZZA = 8
-_ITEM_NAME = "Large Hand Tossed Pepperoni Pizza"
+# Matches the existing menu item name `dominos_menu.py` already produces
+# for this exact pizza (its "one item per topping x crust" pattern) so the
+# nutrition linker upgrades that item in place instead of creating a
+# duplicate — this module first shipped with a differently-worded name
+# ("Large Hand Tossed Pepperoni Pizza") that didn't match and did create
+# a duplicate; fixed here.
+_ITEM_NAME = "Pepperoni Pizza (Hand Tossed)"
 
 # (section header text as printed, row name as printed)
 _WANTED = {
