@@ -606,3 +606,93 @@ class TestDominosCanary:
         )
 
         assert DominosParser().parse_document(document) == []
+
+
+class TestDominosMixAndMatchCanary:
+    """
+    Same shape as `TestDominosCanary`, for the Mix & Match deal ($6.99
+    each, any 2+): neither `tiles.mix_match_deal` nor
+    `tiles.choose_any_2_or_more` ever carries a price, so both are treated
+    as a canary for "the deal, and its 2-item minimum, are still what was
+    hand-verified" rather than a source the price is derived from. See
+    `DominosParser`'s module docstring for why only one representative
+    pizza is priced, not the full pizzas/sides/desserts list.
+    """
+
+    def _body(self, tiles: dict) -> str:
+        next_data = {
+            "props": {
+                "pageProps": {
+                    "_nextI18Next": {
+                        "initialI18nStore": {"en": {"tiles": tiles}}
+                    }
+                }
+            }
+        }
+        return (
+            '<script id="__NEXT_DATA__" type="application/json">'
+            f"{json.dumps(next_data)}"
+            "</script>"
+        )
+
+    def _parse(self, tiles: dict):
+        document = _document(
+            chain_slug="dominos",
+            chain_name="Domino's",
+            source_name="deals_page",
+            source_url="https://www.dominos.com/en/deals",
+            body=self._body(tiles),
+        )
+        return DominosParser().parse_document(document)
+
+    _VALID_TILES = {
+        "mix_match_deal": "Mix & Match Deal",
+        "choose_any_2_or_more": "Choose Any 2 or More",
+    }
+
+    def test_expected_tiles_yield_the_hand_verified_deal(self) -> None:
+        deals = self._parse(self._VALID_TILES)
+
+        assert len(deals) == 1
+        deal = deals[0]
+        assert deal.title == "Mix & Match Deal"
+        assert deal.deal_type == "mix_and_match"
+        assert deal.headline_price_amount == 6.99
+        assert deal.effective_price_amount == 6.99
+        assert deal.minimum_quantity == 2
+        assert deal.deal_items == [
+            {
+                "item_name_text": "Pepperoni Pizza (Hand Tossed)",
+                "item_role": "discounted_item",
+                "quantity": 1,
+            }
+        ]
+
+    def test_changed_quantity_text_yields_no_deal(self) -> None:
+        # e.g. a real promo change to "Choose Any 3 or More" -- must not
+        # keep asserting the old 2-item-minimum claim.
+        deals = self._parse(
+            {**self._VALID_TILES, "choose_any_2_or_more": "Choose Any 3 or More"}
+        )
+
+        assert deals == []
+
+    def test_missing_deal_name_tile_yields_no_deal(self) -> None:
+        tiles = dict(self._VALID_TILES)
+        del tiles["mix_match_deal"]
+
+        assert self._parse(tiles) == []
+
+    def test_missing_quantity_tile_yields_no_deal(self) -> None:
+        tiles = dict(self._VALID_TILES)
+        del tiles["choose_any_2_or_more"]
+
+        assert self._parse(tiles) == []
+
+    def test_both_dominos_deals_can_coexist(self) -> None:
+        deals = self._parse(
+            {**self._VALID_TILES, "wlc_psc_awareness": {"toppings": "CARRYOUT ANY 1-TOPPING"}}
+        )
+
+        titles = {deal.title for deal in deals}
+        assert titles == {"Large 1-Topping Pizza Carryout Deal", "Mix & Match Deal"}

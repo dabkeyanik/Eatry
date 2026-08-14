@@ -465,7 +465,8 @@ not missing logic for most deal shapes.
   price/calories/protein is computed by the shared `_finalize_option`.
   Only 7 of 9 scraped chains have an engine at all (Carl's Jr./Hardee's
   don't — moot, see below). Deal types with real handlers: `free_item`,
-  `bundle_price`, `bogo`, `add_on_price`, `fixed_price`, `fixed_off`, plus a
+  `bundle_price`, `bogo`, `add_on_price`, `fixed_price` (also handles
+  `mix_and_match`, see below), `fixed_off`, plus a
   basket-optimization fallback for basket-level "$X off $Y+ purchase" deals
   (`_build_basket_discount_options`, capped at small realistic baskets so it
   can't invent "21 nuggets" to hit a spend threshold). Anything else falls
@@ -484,21 +485,65 @@ not missing logic for most deal shapes.
   below), so this is covered by unit tests
   (`scrapers/tests/test_deal_bogo_evaluation.py`) built directly against
   `DealComponent`/`MenuItemSnapshot`, not a live scrape.
-- **Mix-and-match ("N items from a list for $M") does not exist anywhere**
-  — not in `deal_type`, not in parsing, not in evaluation. Structurally
-  it's close to `buildBasket()` (the Flutter basket builder) — pick the
-  best legal combination from an eligible pool under a price constraint —
-  just running at scrape time against one deal's item list instead of at
-  request time against the whole menu.
-- **Checked for real examples 2026-08-12 — found two, and they turned out
-  to be the simpler shape, not true mix-and-match.** Jack in the Box has
-  two live deals titled "2 for $5.50 Sausage Croissants" and "2 for $6
-  Breakfast Jack Wraps." Checking the actual menu first (own established
-  discipline — never guess from a title): both are 2 units of *one* named
-  item, not a pick-any-N-from-a-list bundle (JitB does have 3 distinct
-  taco SKUs and 2 distinct croissant SKUs at different prices, which is
-  what made this worth checking rather than assuming). So the real gap
-  wasn't a missing combinatorial evaluator — it was a real bug:
+- **Mix-and-match ("choose any N+ of these items, $M each") added
+  2026-08-14, and turned out to need no new evaluator at all.** This had
+  been flagged as needing something `buildBasket()`-style (the Flutter
+  basket builder) — pick the best legal combination from an eligible pool
+  under a price constraint — on the assumption the deal's value depends on
+  *which* N items you'd pick from the list, a genuinely combinatorial
+  problem. Checking the one concrete real-world example available
+  (Domino's Mix & Match, see below) instead of assuming: it's a flat
+  *per-item* price ("$6.99 each"), not a bundle total split across N
+  items, with the only basket-level constraint being a minimum item
+  count. Each eligible item's value is independent of what else is in the
+  order — exactly the shape `_build_fixed_price_options` already handled
+  for a single named item, just with more than one `discounted_item`
+  component sharing one `headline_price_amount`. `deal_type:
+  "mix_and_match"` now dispatches to that same function (a 1-line
+  addition), kept as its own `deal_type` string only so it stays visibly
+  distinguishable in the `deals` table, not because the math differs.
+  `deals.minimum_quantity` records the real N-item minimum; nothing reads
+  it back yet (not `get_top_deals`/`get_deal_detail`, same as
+  `min_purchase_amount` on other deal types), so it's captured correctly
+  but not yet rendered.
+  - **Domino's Mix & Match, built as a second canary in `dominos.py`,
+    same discipline as the 1-topping deal.** Two live rendered-page reads
+    (2026-08-14) agree: "$6.99 each," "any two or more medium 2-topping
+    pizzas, sides, and desserts," 2-item minimum. As with the 1-topping
+    deal, no static string in the `__NEXT_DATA__` i18next store ever
+    pairs a dollar amount with the "2 or more" condition — `tiles.
+    mix_match_deal`/`tiles.choose_any_2_or_more` exist and are checked as
+    a canary (deal drops out, expiring it, if either goes missing or
+    changes), but the $6.99 itself is hand-verified, not derived. Eligible
+    items are a wide, informally-bounded category ("sides and desserts"
+    names nothing specific) — rather than invent a specific side or
+    dessert nobody confirmed is current, this reuses the one item both
+    reads named explicitly (a pizza) and the same representative choice
+    already established for the 1-topping deal (`Pepperoni Pizza (Hand
+    Tossed)`). Verified live: real evaluated option, $6.99, $1.00 savings
+    off the item's existing $7.99 base price, 12.6 g protein/$ — better
+    than the 1-topping deal's 11.0 g/$, both now correctly ranked via
+    `get_top_deals`.
+  - **Not built:** the Parmesan Stuffed Crust Mix & Match variant ($10.99
+    each, same shape, found in the same investigation) and the Perfect
+    Combo deal (`tiles.1999PerfectCombo_description`: "2 Medium 1-Topping
+    Pizzas, 16-piece Parmesan Bread Bites, 8 Piece Cinnamon Bread Twists
+    and a 2 Liter of Coke for $19.99" — fully self-contained, no
+    hand-verification needed at all, unlike everything else on this page)
+    both need new menu items with their own nutrition (a medium pizza,
+    bread bites, bread twists, a soda) that don't exist in the DB yet —
+    natural next additions, same pattern as everything in this section,
+    just not done this session.
+- **Checked for real mix-and-match examples 2026-08-12, before Domino's
+  confirmed the real shape — found two JITB deals, and they turned out to
+  be the simpler shape instead.** Jack in the Box has two live deals
+  titled "2 for $5.50 Sausage Croissants" and "2 for $6 Breakfast Jack
+  Wraps." Checking the actual menu first (own established discipline —
+  never guess from a title): both are 2 units of *one* named item, not a
+  pick-any-N-from-a-list bundle (JitB does have 3 distinct taco SKUs and 2
+  distinct croissant SKUs at different prices, which is what made this
+  worth checking rather than assuming). So the real gap that day wasn't a
+  missing combinatorial evaluator — it was a real bug:
   `_build_fixed_price_options` treated `fixed_price` as a *per-unit*
   price it then re-multiplied by `quantity` inside `_component_payload`,
   which would have priced "2 for $5.50" at $11. Fixed 2026-08-12 —
@@ -644,19 +689,18 @@ not missing logic for most deal shapes.
     closest namesake is the unrelated "4 Sandwiches" $19.80 bundle. One
     deal that can't resolve to anything doesn't justify a whole new
     scraper/parser/engine.
-  - **Domino's — one deal built as a narrow "canary" scraper, the rest
-    still not pursued.** `dominos.com/en/deals` *looks* like a pure SPA
-    shell (0 chars of body text after stripping `<script>`, same signature
-    as Whataburger), but that check discards a real, `json.loads`-able
+  - **Domino's — two deals built as narrow "canary" scrapers, two still
+    not pursued.** `dominos.com/en/deals` *looks* like a pure SPA shell (0
+    chars of body text after stripping `<script>`, same signature as
+    Whataburger), but that check discards a real, `json.loads`-able
     i18next translation store embedded in `__NEXT_DATA__`
     (`props.pageProps._nextI18Next.initialI18nStore.en.tiles`) along with
-    the executable JS. See the dated entry below for what's actually
-    built from it (one deal, deliberately not price-deriving) and why the
-    other three page deals (Mix and Match, Parmesan Stuffed Crust, The
-    Perfect Combo — all pizza-only, mix-and-match shaped, "any 2+ of
-    these") still aren't: that shape has no evaluator (flagged, not
-    built, in the bogo section above), independent of the scraping
-    question.
+    the executable JS. See the dated entries below for what's actually
+    built from it — the large 1-topping carryout deal, then the Mix &
+    Match deal once mix-and-match evaluation existed — and why the
+    remaining two page deals (Parmesan Stuffed Crust Mix & Match, The
+    Perfect Combo) still aren't: both need brand-new menu items with their
+    own nutrition, not a missing deal type anymore.
   - **Chick-fil-A — no offers exist, confirmed by the chain itself.**
     `chick-fil-a.com`'s own customer-support FAQ states outright it doesn't
     offer coupons; entitlements are loyalty-tier/local-operator discretion
@@ -1051,11 +1095,11 @@ item card (§ "Where a user actually sees a deal").
     `nutrition/dominos_pizza.py`'s `_ITEM_NAME` to match the existing
     item exactly (so the linker's `exact_key` path upgrades it in place)
     and deleting the duplicate row and its price/nutrition observations.
-    Three of the page's four deals (Mix and Match, Parmesan Stuffed
-    Crust, The Perfect Combo) are pizza-only and also mix-and-match
-    shaped ("any 2+ of these"), a deal type this pipeline has never built
-    an evaluator for (flagged, not built, in the bogo section above) —
-    not pursued.
+    Three of the page's other deals (Mix and Match, Parmesan Stuffed
+    Crust Mix and Match, The Perfect Combo) were mix-and-match/bundle
+    shaped and not pursued at the time (deal type not built yet, flagged
+    in the bogo section above); the plain Mix & Match one was added
+    2026-08-14 once that existed — see the dated entry below.
   - **This also reopens `dominos.py`'s "no pizza" rule, for exactly one
     SKU.** That module's own docstring explains why: nutrition sources
     report pizza *toppings* individually, not an assembled whole pizza,
@@ -1189,6 +1233,19 @@ item card (§ "Where a user actually sees a deal").
     fix with no invented data — but smaller than first estimated; noted
     here so the next audit starts from the real number, not the
     optimistic one.
+- **Mix-and-match deal support, 2026-08-14** — see "## The deals
+  pipeline" above for the full writeup. Short version: the gap this
+  pipeline had been carrying since 2026-08-12 ("N items from a list for
+  $M, needs a `buildBasket()`-style combinatorial evaluator") turned out,
+  once checked against Domino's real Mix & Match deal instead of assumed,
+  to be a flat per-item price with a minimum-quantity condition — already
+  exactly what `fixed_price`'s existing evaluator does for one item, just
+  with more than one `discounted_item` component. One dispatch line
+  (`deal_linker.py`), one new canary in `dominos.py` reusing the same
+  hand-verification discipline as the 1-topping deal, one representative
+  item (`Pepperoni Pizza (Hand Tossed)`, already in the DB). Verified
+  live: $6.99, $1.00 savings, 12.6 g protein/$ — Domino's best-ranked
+  deal now, ahead of the 1-topping carryout ($7.99, 11.0 g/$).
 
 ## Flutter app structure
 

@@ -502,7 +502,7 @@ class BaseDealEngine:
             return self._build_bogo_options(deal, components)
         if deal_type == "add_on_price":
             return self._build_add_on_options(deal, components)
-        if deal_type == "fixed_price":
+        if deal_type in ("fixed_price", "mix_and_match"):
             return self._build_fixed_price_options(deal, components)
         if deal_type == "fixed_off":
             return self._build_fixed_off_options(deal, components)
@@ -708,6 +708,26 @@ class BaseDealEngine:
 
     def _build_fixed_price_options(self, deal: dict[str, Any], components: list[DealComponent]) -> list[dict[str, Any]]:
         """
+        Also handles `mix_and_match` ("choose any 2+ of these, $X each") —
+        found 2026-08-14 that this needed no new evaluator at all, despite
+        being flagged in planning/architecture.md as needing something
+        `buildBasket()`-style. That framing fit a *different*, hypothetical
+        shape ("$X total for any N items," where the bundle's value depends
+        on which N you'd pick — genuinely a combinatorial problem). The real
+        Domino's deal (and the only concrete example checked) is simpler: a
+        flat *per-item* price with a minimum-quantity condition on the whole
+        order, not on any one item's price. Each eligible item is already
+        exactly what a `fixed_price` `discounted_item` component is — one
+        item, one flat price — so a mix-and-match deal is just a `fixed_price`
+        deal with more than one `discounted_item` component, each priced
+        independently off the same `headline_price_amount`. The loop below
+        already does that for every deal_type in this branch; `mix_and_match`
+        exists as its own `deal_type` string only so it stays visibly
+        distinguishable in the `deals` table and to callers, not because the
+        math differs. The 2-item-minimum itself is recorded on `deals.
+        minimum_quantity` and in `deal.terms`, not enforced or reflected in
+        this per-item pricing — see the caller for why.
+
         `fixed_price` is the option's whole cost, not a per-unit price. For
         every fixed_price deal live today (`quantity` == 1 — single-item
         deals like "$1.99 JR DOUBLE CHEESEBURGERS"), those are the same
