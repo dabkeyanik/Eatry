@@ -548,8 +548,38 @@ class BaseDealEngine:
     def _build_bundle_options(self, deal: dict[str, Any], components: list[DealComponent]) -> list[dict[str, Any]]:
         fixed = [component for component in components if component.item_role != "choice_item"]
         choices = [component for component in components if component.item_role == "choice_item"]
+
         if not choices:
-            return []
+            # No "pick A or B" component at all -- every item in the bundle
+            # is fixed (e.g. Domino's Perfect Combo: 2 named pizzas + 2
+            # named sides, one price, nothing to choose). One option, not
+            # zero -- found 2026-08-14 while adding that deal; every
+            # `bundle_price` deal until then had at least one choice, so
+            # this path had never been exercised.
+            if not fixed:
+                return []
+            items = [self._component_payload(component) for component in fixed]
+            bundle_price = self._first_amount(
+                deal.get("effective_price_amount"), deal.get("headline_price_amount")
+            )
+            regular_total = self._sum_regular_prices(items)
+            savings = None
+            if regular_total is not None and bundle_price is not None and regular_total > bundle_price:
+                savings = round(regular_total - bundle_price, 2)
+            return [
+                self._finalize_option(
+                    option_key=normalize_menu_text(deal["title"]).replace(" ", "_"),
+                    option_label=deal["title"],
+                    evaluation_method="fixed_bundle",
+                    pricing_basis="bundle_price",
+                    nutrition_basis="resolved_components_only",
+                    items=items,
+                    estimated_out_of_pocket_amount=bundle_price,
+                    regular_menu_total_amount=regular_total,
+                    estimated_savings_amount=savings,
+                    notes=None,
+                )
+            ]
 
         options: list[dict[str, Any]] = []
         for choice in choices:

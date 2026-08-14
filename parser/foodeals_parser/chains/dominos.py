@@ -1,7 +1,7 @@
 """
 dominos.py — narrow "canary" parsers for specific Domino's deals, currently
-two: the Weeklong Carryout large 1-topping pizza ($7.99) and the Mix & Match
-deal ($6.99 each, any 2+).
+three: the Weeklong Carryout large 1-topping pizza ($7.99), the Mix & Match
+deal ($6.99 each, any 2+), and the Perfect Combo ($19.99, four named items).
 
 ## Why a canary, not a self-deriving price parser
 
@@ -57,6 +57,28 @@ Mix & Match item. `deals.minimum_quantity` records the real 2-item minimum
 even though the per-item price this evaluates doesn't depend on it — see
 `deal_linker.py`'s `_build_fixed_price_options` docstring for why a flat
 per-item price needs no combinatorial evaluator here.
+
+## Perfect Combo: the one Domino's deal that doesn't need hand-verification
+
+`tiles.1999PerfectCombo_description` is unlike every other Domino's tile
+checked so far — it's a single, complete, internally-consistent sentence
+naming exact quantities and a real price together: "2 Medium 1-Topping
+Pizzas, 16-piece Parmesan Bread Bites, 8 Piece Cinnamon Bread Twists and a
+2 Liter of Coke for $19.99." So this deal's price is *derived* from the
+page (`_PRICE_RE` against this one string), re-verified every run along
+with the item list, rather than hand-entered like the other two. The
+pizza's topping (Pepperoni) is still a representative choice, same
+reasoning and same module as the other two deals — size and count ("2
+Medium 1-Topping") are not. The 2-liter Coca-Cola is listed as an
+`included_item` for visibility (it's genuinely part of what you get); it
+gets its own placeholder menu item (`db_writer.py` creates one for any
+deal item text that doesn't resolve to an existing item) but deliberately
+carries no nutrition or price of its own. Domino's own nutrition PDF has
+no beverage pages at all (checked directly), and the one Coke item already
+in this DB is a single ~20oz bottle, not 2 liters, so pointing at that
+item would silently misrepresent the serving size rather than just omit
+an unknown one. Contributes nothing to the option's price or nutrition
+totals as a result -- the conservative direction to be wrong in.
 """
 
 from __future__ import annotations
@@ -73,10 +95,20 @@ _NEXT_DATA_RE = re.compile(
     re.S,
 )
 
-# Matches the menu item `dominos_menu.py` + `nutrition/dominos_pizza.py`
-# already maintain for this exact pizza (large, hand tossed, pepperoni —
-# see that module's docstring for why those two defaults were picked).
+# Matches the menu items `dominos_menu.py` + `nutrition/dominos_pizza.py`
+# already maintain for these exact pizzas (large / medium, hand tossed,
+# pepperoni — see that module's docstring for why those defaults were
+# picked).
 _REPRESENTATIVE_PIZZA = "Pepperoni Pizza (Hand Tossed)"
+_REPRESENTATIVE_MEDIUM_PIZZA = "Medium Hand Tossed Pepperoni Pizza"
+
+_PERFECT_COMBO_PRICE_RE = re.compile(r"\$(\d+\.\d{2})")
+_PERFECT_COMBO_EXPECTED_PARTS = (
+    "2 Medium 1-Topping Pizzas",
+    "16-piece Parmesan Bread Bites",
+    "8 Piece Cinnamon Bread Twists",
+    "2 Liter of Coke",
+)
 
 
 class DominosParser(BaseChainParser):
@@ -94,6 +126,10 @@ class DominosParser(BaseChainParser):
         mix_and_match = self._build_mix_and_match_deal(document, tiles)
         if mix_and_match is not None:
             deals.append(mix_and_match)
+
+        perfect_combo = self._build_perfect_combo_deal(document, tiles)
+        if perfect_combo is not None:
+            deals.append(perfect_combo)
 
         return deals
 
@@ -199,6 +235,75 @@ class DominosParser(BaseChainParser):
             raw_attributes={
                 "i18next_path": "tiles.choose_any_2_or_more",
                 "canary_text": quantity_text,
+            },
+        )
+
+    def _build_perfect_combo_deal(
+        self, document: RawSourceDocument, tiles: dict
+    ) -> DealRecord | None:
+        description = tiles.get("1999PerfectCombo_description")
+        if not isinstance(description, str):
+            return None
+        if not all(part in description for part in _PERFECT_COMBO_EXPECTED_PARTS):
+            return None
+        price_match = _PERFECT_COMBO_PRICE_RE.search(description)
+        if not price_match:
+            return None
+        price = float(price_match.group(1))
+
+        return self.build_structured_deal(
+            document=document,
+            title="Perfect Combo Deal",
+            summary=description,
+            price_text=f"${price:.2f}",
+            offer_text=(
+                f'dominos.com "1999PerfectCombo_description" tile: '
+                f"{description!r}"
+            ),
+            terms=(
+                "No substitutions permitted (per dominos.com). Pizza "
+                "topping is a representative choice (Pepperoni), not "
+                "specified by the deal itself; size and count (2 Medium "
+                "1-Topping) are not. The 2-Liter Coca-Cola is listed but "
+                "carries no price or nutrition data -- it isn't in "
+                "Domino's own nutrition guide, and no other confirmed "
+                "source for its exact packaging was checked. Unlike this "
+                "chain's other deals, the price above is derived directly "
+                "from the page's own description text, re-verified every "
+                "run, not hand-entered; see the module docstring."
+            ),
+            confidence="confirmed",
+            redemption_channels=["web", "in_store"],
+            deal_type="bundle_price",
+            headline_price_amount=price,
+            effective_price_amount=price,
+            store_scope="national",
+            deal_items=[
+                {
+                    "item_name_text": _REPRESENTATIVE_MEDIUM_PIZZA,
+                    "item_role": "included_item",
+                    "quantity": 2,
+                },
+                {
+                    "item_name_text": "Parmesan Bread Bites",
+                    "item_role": "included_item",
+                    "quantity": 4,
+                },
+                {
+                    "item_name_text": "Cinnamon Bread Twists",
+                    "item_role": "included_item",
+                    "quantity": 4,
+                },
+                {
+                    "item_name_text": "2-Liter Coca-Cola",
+                    "item_role": "included_item",
+                    "quantity": 1,
+                },
+            ],
+            raw_attributes={
+                "i18next_path": "tiles.1999PerfectCombo_description",
+                "canary_text": description,
+                "price_derived_from_page": True,
             },
         )
 

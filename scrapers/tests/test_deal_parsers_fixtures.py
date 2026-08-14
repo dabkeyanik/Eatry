@@ -696,3 +696,119 @@ class TestDominosMixAndMatchCanary:
 
         titles = {deal.title for deal in deals}
         assert titles == {"Large 1-Topping Pizza Carryout Deal", "Mix & Match Deal"}
+
+
+class TestDominosPerfectCombo:
+    """
+    Unlike the other two Domino's deals, `tiles.1999PerfectCombo_
+    description` is a single complete sentence naming exact quantities
+    *and* a real price together -- so this deal's price is derived from
+    the page every run instead of hand-entered, and the "canary" here
+    doubles as the actual composition check (all four named quantities
+    must still be present verbatim, not just some marker text).
+    """
+
+    _REAL_DESCRIPTION = (
+        "2 Medium 1-Topping Pizzas, 16-piece Parmesan Bread Bites, "
+        "8 Piece Cinnamon Bread Twists and a 2 Liter of Coke for $19.99."
+    )
+
+    def _body(self, tiles: dict) -> str:
+        next_data = {
+            "props": {
+                "pageProps": {
+                    "_nextI18Next": {
+                        "initialI18nStore": {"en": {"tiles": tiles}}
+                    }
+                }
+            }
+        }
+        return (
+            '<script id="__NEXT_DATA__" type="application/json">'
+            f"{json.dumps(next_data)}"
+            "</script>"
+        )
+
+    def _parse(self, tiles: dict):
+        document = _document(
+            chain_slug="dominos",
+            chain_name="Domino's",
+            source_name="deals_page",
+            source_url="https://www.dominos.com/en/deals",
+            body=self._body(tiles),
+        )
+        return DominosParser().parse_document(document)
+
+    def test_real_description_yields_the_derived_price_deal(self) -> None:
+        deals = self._parse({"1999PerfectCombo_description": self._REAL_DESCRIPTION})
+
+        assert len(deals) == 1
+        deal = deals[0]
+        assert deal.title == "Perfect Combo Deal"
+        assert deal.deal_type == "bundle_price"
+        assert deal.headline_price_amount == 19.99
+        assert deal.effective_price_amount == 19.99
+        assert deal.deal_items == [
+            {
+                "item_name_text": "Medium Hand Tossed Pepperoni Pizza",
+                "item_role": "included_item",
+                "quantity": 2,
+            },
+            {
+                "item_name_text": "Parmesan Bread Bites",
+                "item_role": "included_item",
+                "quantity": 4,
+            },
+            {
+                "item_name_text": "Cinnamon Bread Twists",
+                "item_role": "included_item",
+                "quantity": 4,
+            },
+            {
+                "item_name_text": "2-Liter Coca-Cola",
+                "item_role": "included_item",
+                "quantity": 1,
+            },
+        ]
+
+    def test_changed_price_is_picked_up_not_ignored(self) -> None:
+        # This deal's price is derived, not hand-entered -- a real price
+        # change on the page must actually change what this parses to.
+        changed = self._REAL_DESCRIPTION.replace("$19.99", "$21.99")
+        deals = self._parse({"1999PerfectCombo_description": changed})
+
+        assert deals[0].headline_price_amount == 21.99
+
+    def test_changed_item_quantity_yields_no_deal(self) -> None:
+        # e.g. a real promo change to 3 pizzas -- must not keep asserting
+        # the old composition.
+        changed = self._REAL_DESCRIPTION.replace("2 Medium 1-Topping Pizzas", "3 Medium 1-Topping Pizzas")
+        deals = self._parse({"1999PerfectCombo_description": changed})
+
+        assert deals == []
+
+    def test_missing_price_in_description_yields_no_deal(self) -> None:
+        no_price = self._REAL_DESCRIPTION.replace(" for $19.99.", ".")
+        deals = self._parse({"1999PerfectCombo_description": no_price})
+
+        assert deals == []
+
+    def test_missing_tile_yields_no_deal(self) -> None:
+        assert self._parse({}) == []
+
+    def test_all_three_dominos_deals_can_coexist(self) -> None:
+        deals = self._parse(
+            {
+                "1999PerfectCombo_description": self._REAL_DESCRIPTION,
+                "wlc_psc_awareness": {"toppings": "CARRYOUT ANY 1-TOPPING"},
+                "mix_match_deal": "Mix & Match Deal",
+                "choose_any_2_or_more": "Choose Any 2 or More",
+            }
+        )
+
+        titles = {deal.title for deal in deals}
+        assert titles == {
+            "Large 1-Topping Pizza Carryout Deal",
+            "Mix & Match Deal",
+            "Perfect Combo Deal",
+        }

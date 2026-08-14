@@ -524,16 +524,47 @@ not missing logic for most deal shapes.
     off the item's existing $7.99 base price, 12.6 g protein/$ — better
     than the 1-topping deal's 11.0 g/$, both now correctly ranked via
     `get_top_deals`.
-  - **Not built:** the Parmesan Stuffed Crust Mix & Match variant ($10.99
-    each, same shape, found in the same investigation) and the Perfect
-    Combo deal (`tiles.1999PerfectCombo_description`: "2 Medium 1-Topping
+  - **Perfect Combo added 2026-08-14 — the one Domino's deal that doesn't
+    need hand-verification.** `tiles.1999PerfectCombo_description` is a
+    single, complete, internally-consistent sentence: "2 Medium 1-Topping
     Pizzas, 16-piece Parmesan Bread Bites, 8 Piece Cinnamon Bread Twists
-    and a 2 Liter of Coke for $19.99" — fully self-contained, no
-    hand-verification needed at all, unlike everything else on this page)
-    both need new menu items with their own nutrition (a medium pizza,
-    bread bites, bread twists, a soda) that don't exist in the DB yet —
-    natural next additions, same pattern as everything in this section,
-    just not done this session.
+    and a 2 Liter of Coke for $19.99." Unlike the other two Domino's
+    deals, the price is *derived* from that string every run (regex
+    against the tile text itself), not hand-entered — the canary check
+    here doubles as the actual composition check, since all four named
+    quantities have to still be present verbatim. Needed three new menu
+    items first: extended `nutrition/dominos_pizza.py` to also read the
+    "12&quot; Medium Hand Tossed Pizza" page (same generic parser as the
+    Large page, renamed `parse_hand_tossed_pizza_page`, confirmed
+    page-title-agnostic — turned out to need zero new parsing logic, just
+    a second page title) and the "Sandwiches, Pasta, Chicken & Sides" page
+    for Parmesan Bread Bites and Cinnamon Bread Twists (a different row
+    shape: `<name> <N> pieces <12 numbers>`, its own small parser). Both
+    sides are stored at Domino's own stated serving size (4 and 2 pieces)
+    and scaled up via `deal_menu_items.quantity` (×4 each, to reach 16 and
+    8 pieces) rather than pre-multiplied — the same mechanism `deal_linker.
+    py` already uses for "2 for $5.50"-style multi-unit items. Also found:
+    `_build_bundle_options` required at least one `choice_item` and
+    returned `[]` otherwise — true of every `bundle_price` deal parsed
+    until now (all had a "pick A or B"), but Perfect Combo has none, every
+    item is fixed. Fixed by adding a one-option path for the all-fixed
+    case (`scrapers/tests/test_deal_bundle_evaluation.py`, new — this
+    function had no unit tests at all before, only the live McDonald's
+    path). The 2-liter Coca-Cola is listed as an `included_item` (for
+    visibility — it's genuinely part of what you get) but carries no
+    price or nutrition: Domino's own PDF has no beverage pages, and the
+    one Coke item already in this DB is a single ~20oz bottle, not 2
+    liters, so pointing at it would misrepresent the serving size rather
+    than just omit an unconfirmed one. Verified live: $19.99, 5,080 kcal /
+    168 g protein across the three priced/nutritioned components, 8.4 g
+    protein/$ (below the other two Domino's deals, but a real number, not
+    a guess) — no savings shown, since the pizza and bread twists have no
+    standalone regular price on file to compare against, and this doesn't
+    invent one.
+  - **Not built:** the Parmesan Stuffed Crust Mix & Match variant ($10.99
+    each, same shape as the plain Mix & Match, found in the same
+    investigation) — would reuse the same pattern, just not done this
+    session.
 - **Checked for real mix-and-match examples 2026-08-12, before Domino's
   confirmed the real shape — found two JITB deals, and they turned out to
   be the simpler shape instead.** Jack in the Box has two live deals
@@ -1246,6 +1277,18 @@ item card (§ "Where a user actually sees a deal").
   item (`Pepperoni Pizza (Hand Tossed)`, already in the DB). Verified
   live: $6.99, $1.00 savings, 12.6 g protein/$ — Domino's best-ranked
   deal now, ahead of the 1-topping carryout ($7.99, 11.0 g/$).
+- **Domino's Perfect Combo added, 2026-08-14** — see "## The deals
+  pipeline" above for the full writeup. Short version: the one Domino's
+  deal whose own page text states a complete, unambiguous price and item
+  list together, so it's the only one of the three Domino's deals whose
+  price is derived from the page rather than hand-verified. Needed three
+  new menu items (Medium Hand Tossed Pepperoni Pizza, Cinnamon Bread
+  Twists, and confirmed-tier nutrition for the already-existing Parmesan
+  Bread Bites) and a small evaluator fix (`_build_bundle_options` had
+  never been exercised with zero `choice_item`s before — every
+  `bundle_price` deal until now had a "pick A or B"). Verified live:
+  $19.99, 8.4 g protein/$, no savings claimed since two of the three
+  priced components have no standalone regular price on file yet.
 
 ## Flutter app structure
 
