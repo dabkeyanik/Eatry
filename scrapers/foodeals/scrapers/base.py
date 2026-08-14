@@ -81,9 +81,12 @@ class BaseFranchiseScraper(ABC):
         )
 
     # 3 attempts total, growing delay between retries — enough to ride out
-    # a transient timeout (this is what actually killed the McDonald's daily
-    # scrape on 2026-08-11/12: a single `ReadTimeout`, no site change) without
-    # turning a genuinely-down page into a multi-minute hang.
+    # a genuinely transient timeout without turning a slow-but-alive page
+    # into a multi-minute hang. Does NOT help with a sustained block: this
+    # comment used to describe the McDonald's daily scrape's 2026-08-11/12
+    # failure as "a single `ReadTimeout`, no site change," but it kept
+    # failing every retry, every day, through 2026-08-14 — an ongoing
+    # bot-mitigation stall (see `franchises/mcdonalds.py`), not a one-off.
     fetch_attempts = 3
     fetch_retry_delay_seconds = 3
 

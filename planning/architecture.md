@@ -1089,6 +1089,47 @@ item card (§ "Where a user actually sees a deal").
     also carries a real `deals` row (`Large 1-Topping Pizza Carryout
     Deal`, `auto_approved`, `deal_type: fixed_price`) rather than only a
     plain base-menu price observation.
+- **`check-freshness` audit, 2026-08-14: six chains flagged BROKEN, none
+  fixable today.** Domino's landing in the "0 chars after stripping
+  `<script>`" trap (above) raised the question of whether any of the
+  chains already written off with that same test were mis-diagnosed the
+  same way. Re-checked all six against `parser_runs` and a live re-fetch:
+  - **Burger King, Carl's Jr., Hardee's, Whataburger — re-confirmed, not
+    mis-diagnosed.** Burger King's four sources are still a genuine Expo/
+    React Native Web shell (`<noscript>You need to enable JavaScript...`,
+    empty `#root`, zero embedded JSON of any kind — unlike Domino's, there
+    really is nothing here). Carl's Jr./Hardee's `myrewards` pages have
+    substantial static text (~1,490 words, not a shell) but it's
+    genuinely all loyalty-program copy — the only `$` mentions are "earn
+    N points per $1 spent," still true as of this re-check. Whataburger's
+    `/rewards` is still a bare Angular shell, 244 words, zero prices.
+  - **Sonic — new finding, not the Domino's pattern either.** Its
+    `__NEXT_DATA__` still parses fine (`SonicParser` isn't broken), but
+    the "Featured Deals" section it was built to read is gone from the
+    page entirely — replaced by a "Guest Rewards - LWL" section whose
+    four cards are all generic `ignImageBlockCard` program-benefits
+    marketing. A real site redesign removed the content this scraper
+    depended on; documented in `franchises/sonic.py`, left running in
+    case it comes back.
+  - **McDonald's — an actual regression, not a dead source.** Unlike the
+    other five, this one *used to work*: `parser_runs` shows daily
+    successes through 2026-08-10, then `ReadTimeout` on every retry every
+    day since 2026-08-11 (5 days straight as of this check). Direct
+    `curl`/`requests` tracing shows a completed TLS handshake followed by
+    the connection silently stalling after renegotiation — the same
+    bot-mitigation signature already documented for Panera Bread, just a
+    stall instead of a clean 403. `fetch_source`'s 3x retry (`scrapers/
+    base.py`) assumes this class of failure is transient; it isn't here.
+    No fix attempted — needs a browser-fingerprint-realistic HTTP client
+    or headless-browser fetch, the same bigger-infrastructure category as
+    the client-rendered-shell dead ends above, not a same-day parser fix.
+  - **Net result:** no code fix landed from this audit — the six BROKEN
+    flags are all either confirmed-still-dead sources (four) or blocked
+    on infrastructure this pipeline doesn't have (Sonic's content is
+    simply gone; McDonald's needs a different HTTP client). Value was in
+    ruling out "silently broken parser" as the cause for five of six, and
+    catching that the sixth (McDonald's) is an unresolved regression, not
+    the transient blip `scrapers/base.py`'s retry-comment used to claim.
 
 ## Flutter app structure
 
