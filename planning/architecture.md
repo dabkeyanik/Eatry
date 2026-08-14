@@ -1006,6 +1006,47 @@ item card (§ "Where a user actually sees a deal").
   Breakfast Sandwich` on Sausage/Egg/Cheese McGriddles, Egg McMuffin,
   and Bacon/Egg/Cheese Biscuit (all $2, 8.5–9.5 g/$); `$4 Meal Deals:
   Breakfast` on Sausage McMuffin, Sausage Biscuit, and Hash Browns.
+- **Domino's `dominos.com/en/deals`, checked 2026-08-13 at the user's
+  request: still a pure client-rendered shell** (`requests.get` after
+  stripping `<script>` returns zero characters of body text — the same
+  signature already documented for Whataburger's `/rewards`), so there is
+  no live scraper reading it. One deal was hand-entered anyway at the
+  user's specific direction, narrowed to exactly what's trackable: the
+  "Weeklong Carryout" large 1-topping pizza, $7.99, carryout only. Three
+  of the page's four deals (Mix and Match, Parmesan Stuffed Crust, The
+  Perfect Combo) are pizza-only and also mix-and-match shaped ("any 2+
+  of these"), a deal type this pipeline has never built an evaluator for
+  (flagged, not built, in the bogo section above) — not pursued.
+  - **This also reopens `dominos.py`'s "no pizza" rule, for exactly one
+    SKU.** That module's own docstring explains why: nutrition sources
+    report pizza *toppings* individually, not an assembled whole pizza,
+    so pairing one against a per-pizza price is normally a guess. Checked
+    Domino's own official nutrition PDF (found via a plain search, not
+    guessed — `cache.dominos.com/.../DominosNutritionGuide.pdf`, linked
+    from `dominos.com`'s own footer) before assuming it would have the
+    same shape: it does, crust/sauce/cheese/topping each per one slice —
+    but for one specific configuration ("Large Hand Tossed, 1 topping")
+    that stops being a blocker, because summing the four components that
+    make it and multiplying by the sheet's own stated 8 slices is a real
+    assembly of the chain's own numbers, not an invented one — the same
+    thing Domino's own online nutrition calculator does. Built as
+    `nutrition/dominos_pizza.py`, a second, `CONFIRMED`-tier source for
+    the same `domino_s` brand (kept separate from `dominos.py` because
+    `ChainNutritionSource.confidence` is one value per source, and this
+    row's numbers are first-party in a way the rest of that module's
+    aren't). Live-fetched and re-parsed on every run, not a hardcoded
+    snapshot — if Domino's republishes the guide, this picks up the
+    change automatically; only the $7.99 deal price itself is hand-
+    entered, since the page it comes from can't be re-checked
+    automatically.
+  - **Two judgment calls the deal itself doesn't pin down:** crust
+    ("any crust" → Hand Tossed, Domino's own default) and topping ("1
+    topping" → Pepperoni, the most commonly ordered one) — recorded in
+    the module docstring as one honestly-labeled point in that space,
+    not "the" 1-topping pizza.
+  - **Verified live:** `Large Hand Tossed Pepperoni Pizza`, $7.99, 2240
+    kcal / 88 g protein (11.0 g/$, `nutrition.confidence: "confirmed"`)
+    — the best value on Domino's entire menu, and by a wide margin.
 
 ## Flutter app structure
 

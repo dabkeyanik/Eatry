@@ -12,6 +12,7 @@ from .burger_king import BurgerKingNutritionSource
 from .carls_jr import CarlsJrNutritionSource
 from .chick_fil_a import ChickFilANutritionSource
 from .dominos import DominosNutritionSource
+from .dominos_pizza import DominosPizzaNutritionSource
 from .hardees import HardeesNutritionSource
 from .jack_in_the_box import JackInTheBoxNutritionSource
 from .kfc import KFCNutritionSource
@@ -45,6 +46,7 @@ NUTRITION_SOURCES: dict[str, type[ChainNutritionSource]] = {
     SonicNutritionSource.chain_slug: SonicNutritionSource,
     CarlsJrNutritionSource.chain_slug: CarlsJrNutritionSource,
     HardeesNutritionSource.chain_slug: HardeesNutritionSource,
+    DominosPizzaNutritionSource.chain_slug: DominosPizzaNutritionSource,
     SubwayNutritionSource.chain_slug: SubwayNutritionSource,
 }
 
@@ -60,6 +62,7 @@ __all__ = [
     "CarlsJrNutritionSource",
     "ChickFilANutritionSource",
     "DominosNutritionSource",
+    "DominosPizzaNutritionSource",
     "HardeesNutritionSource",
     "JackInTheBoxNutritionSource",
     "KFCNutritionSource",
