@@ -553,6 +553,25 @@
   .metric-panel { display: none; }
   .metric-panel.active { display: block; }
 
+  /* ---------- search / filter ---------- */
+
+  .table-filter-wrap { margin-top: 18px; }
+  .table-filter {
+    width: 100%;
+    max-width: 360px;
+    font-family: inherit;
+    font-size: 14px;
+    padding: 11px 16px;
+    border-radius: 999px;
+    border: 1px solid var(--card-on-coral-border);
+    background: var(--card-on-coral);
+    color: #fff;
+  }
+  .table-filter::placeholder { color: var(--on-coral-faint); }
+  .table-filter:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+
+  .filter-empty-state[hidden] { display: none; }
+
   .table-wrap { overflow-x: auto; }
 
   .deal-table {
@@ -655,6 +674,66 @@
   }
   .detail-back a:hover { text-decoration: underline; }
 
+  /* ---------- brand directory (/brands/) ---------- */
+
+  .brand-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+  }
+  .brand-card {
+    background: var(--surface);
+    border: 1px solid var(--hairline);
+    border-radius: 20px;
+    padding: 22px 24px 20px;
+    box-shadow: var(--shadow-card);
+  }
+  .brand-card-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .brand-card-emoji { font-size: 26px; line-height: 1; }
+  .brand-card-head h2 {
+    font-size: 17px;
+    font-variation-settings: 'wght' 700;
+    margin: 0;
+    letter-spacing: -0.005em;
+  }
+  .brand-card-stat {
+    font-size: 24px;
+    font-variation-settings: 'wght' 700;
+    color: var(--green);
+    line-height: 1;
+    margin: 0 0 4px;
+  }
+  .brand-card-stat .unit { font-size: 12px; color: var(--ink-tertiary); font-variation-settings: 'wght' 500; margin-left: 2px; }
+  .brand-card-stat-label {
+    font-size: 12.5px;
+    color: var(--ink-tertiary);
+    margin: 0 0 16px;
+  }
+  .brand-card-stat-empty {
+    font-size: 13px;
+    color: var(--ink-faint);
+    margin: 0 0 16px;
+  }
+  .brand-card-links {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding-top: 12px;
+    border-top: 1px solid var(--hairline);
+  }
+  .brand-card-link {
+    font-size: 13.5px;
+    font-variation-settings: 'wght' 600;
+    color: var(--coral-ink);
+    text-decoration: none;
+  }
+  .brand-card-link:hover { text-decoration: underline; }
+
   /* ---------- prose pages (about / privacy / terms) ---------- */
 
   .prose-section { padding: 64px 32px 96px; background: var(--surface); }
@@ -690,8 +769,15 @@
     .deal-card.featured { grid-row: auto; }
     .how-steps { grid-template-columns: 1fr; }
     .footer-inner { flex-direction: column; align-items: flex-start; }
+    .footer-links { flex-wrap: wrap; row-gap: 10px; }
     .deal-table { font-size: 13.5px; }
     .deal-table th, .deal-table td { padding: 12px 8px; }
+    .brand-grid { grid-template-columns: 1fr 1fr; }
+    .table-filter { max-width: none; }
+  }
+
+  @media (max-width: 560px) {
+    .brand-grid { grid-template-columns: 1fr; }
   }
 
   @media (prefers-reduced-motion: reduce) {

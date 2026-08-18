@@ -40,6 +40,10 @@ def slugify(text: str, *, max_words: int = 8) -> str:
 ROOT = Path(__file__).resolve().parent
 BACKEND_ENV = ROOT.parent / "backend" / ".env"
 
+# No custom domain configured yet (see food_deals/WEB.md) -- this is the
+# real, live Render URL. Update here (one place) if that ever changes.
+SITE_URL = "https://eatry-web.onrender.com"
+
 METRICS = [
     ("protein_per_dollar", "protein", "Protein/$", "g/$"),
     ("calories_per_dollar", "calories", "Cals/$", "cal/$"),
@@ -51,6 +55,7 @@ METRICS = [
 # gating). One shared mapping so a brand's URL is the same whether it's
 # reached from /deals or /items.
 BRAND_SLUGS = {
+    "arby_s": "arbys",
     "burger_king": "burger-king",
     "carl_s_jr": "carls-jr",
     "chick_fil_a": "chick-fil-a",
@@ -64,18 +69,33 @@ BRAND_SLUGS = {
     "popeyes": "popeyes",
     "raising_cane_s": "raising-canes",
     "sonic_drive_in": "sonic",
+    "subway": "subway",
     "taco_bell": "taco-bell",
     "wendy_s": "wendys",
     "whataburger": "whataburger",
 }
 
-# Purely decorative, matches the original homepage design's per-brand emoji.
+# Purely decorative, one per brand so /brands/ and the homepage's compact
+# cards always have an icon instead of falling back to a blank emoji slot.
 BRAND_EMOJI = {
-    "mcdonald_s": "🍔",
-    "wendy_s": "🍔",
-    "taco_bell": "🌮",
-    "sonic_drive_in": "🍟",
+    "arby_s": "🥪",
+    "burger_king": "👑",
+    "carl_s_jr": "🍔",
+    "chick_fil_a": "🐔",
+    "domino_s": "🍕",
+    "hardee_s": "🍔",
     "jack_in_the_box": "🌮",
+    "kfc": "🍗",
+    "mcdonald_s": "🍔",
+    "panda_express": "🥡",
+    "panera_bread": "🥐",
+    "popeyes": "🍗",
+    "raising_cane_s": "🍗",
+    "sonic_drive_in": "🍟",
+    "subway": "🥖",
+    "taco_bell": "🌮",
+    "wendy_s": "🍔",
+    "whataburger": "🍔",
 }
 
 
@@ -86,12 +106,32 @@ def load_database_url() -> str:
     raise RuntimeError(f"DATABASE_URL not found in {BACKEND_ENV}")
 
 
-def fetch_deals(cur, *, metric: str, brand_slugs: list[str] | None, top_n: int = 50) -> list[dict]:
-    cur.execute(
-        "SELECT get_top_deals(%s, %s, 0, %s, NULL, NULL)",
-        (metric, top_n, brand_slugs),
-    )
-    return [row["get_top_deals"] for row in cur.fetchall()]
+# Both get_top_deals and get_top_items clamp their p_top_n parameter to 50
+# server-side (GREATEST(1, LEAST(p_top_n, 50)) in backend/schema.sql), so a
+# single call can never return "everything" once a metric/brand scope has
+# more than 50 rows. fetch_deals/fetch_items below page through p_offset
+# instead of trusting one call's result to be complete.
+_RPC_PAGE_SIZE = 50
+
+
+def fetch_deals(cur, *, metric: str, brand_slugs: list[str] | None, limit: int | None = None) -> list[dict]:
+    """Pages through get_top_deals via p_offset until a short page signals the
+    end, so callers see every matching deal, not just the first 50. `limit`
+    caps the total returned (still paginated to get there); None means
+    "everything"."""
+    results: list[dict] = []
+    offset = 0
+    while True:
+        cur.execute(
+            "SELECT get_top_deals(%s, %s, %s, %s, NULL, NULL)",
+            (metric, _RPC_PAGE_SIZE, offset, brand_slugs),
+        )
+        page = [row["get_top_deals"] for row in cur.fetchall()]
+        results.extend(page)
+        if len(page) < _RPC_PAGE_SIZE or (limit is not None and len(results) >= limit):
+            break
+        offset += _RPC_PAGE_SIZE
+    return results[:limit] if limit is not None else results
 
 
 def fetch_deal_detail(cur, deal_id: str) -> dict:
@@ -99,16 +139,22 @@ def fetch_deal_detail(cur, deal_id: str) -> dict:
     return cur.fetchone()["get_deal_detail"]
 
 
-def fetch_items(cur, *, metric: str, brand_slugs: list[str] | None, top_n: int = 50) -> list[dict]:
-    # get_top_items clamps p_top_n to 50 server-side (see backend/schema.sql),
-    # so top_n here is a request cap, not a guarantee -- callers that want
-    # "every rankable item for this brand" should pass a generous top_n and
-    # rely on the brand already being scoped to a handful of items.
-    cur.execute(
-        "SELECT get_top_items(%s, %s, 0, %s, NULL, NULL, NULL, NULL, NULL)",
-        (metric, top_n, brand_slugs),
-    )
-    return [row["get_top_items"] for row in cur.fetchall()]
+def fetch_items(cur, *, metric: str, brand_slugs: list[str] | None, limit: int | None = None) -> list[dict]:
+    """Pages through get_top_items via p_offset -- see fetch_deals above for
+    why a single call isn't enough once a scope exceeds 50 rows."""
+    results: list[dict] = []
+    offset = 0
+    while True:
+        cur.execute(
+            "SELECT get_top_items(%s, %s, %s, %s, NULL, NULL, NULL, NULL, NULL)",
+            (metric, _RPC_PAGE_SIZE, offset, brand_slugs),
+        )
+        page = [row["get_top_items"] for row in cur.fetchall()]
+        results.extend(page)
+        if len(page) < _RPC_PAGE_SIZE or (limit is not None and len(results) >= limit):
+            break
+        offset += _RPC_PAGE_SIZE
+    return results[:limit] if limit is not None else results
 
 
 def format_deal(deal: dict, metric_key: str) -> dict:
@@ -225,7 +271,8 @@ def render_table(deals: list[dict], metric_key: str, *, show_brand: bool) -> str
         <tbody>{rows}
         </tbody>
       </table>
-    </div>"""
+    </div>
+    <p class="empty-state filter-empty-state" hidden>No matches for that search.</p>"""
 
 
 def render_metric_panels(deals_by_metric: dict[str, list[dict]], *, show_brand: bool) -> str:
@@ -280,7 +327,8 @@ def render_item_table(items: list[dict], metric_key: str, *, show_brand: bool) -
         <tbody>{rows}
         </tbody>
       </table>
-    </div>"""
+    </div>
+    <p class="empty-state filter-empty-state" hidden>No matches for that search.</p>"""
 
 
 def render_item_metric_panels(items_by_metric: dict[str, list[dict]], *, show_brand: bool) -> str:
@@ -300,8 +348,28 @@ def render_toggle() -> str:
     return f'<div class="metric-toggle" role="group" aria-label="Rank by metric">{buttons}</div>'
 
 
+def render_filter_input(placeholder: str) -> str:
+    """A live, client-side row filter (deals.js) for the table(s) inside the
+    same page's .deals-section -- all rows are already server-rendered, so
+    this only ever hides/shows what's there, no fetch, works with JS off
+    (just shows every row, same as today)."""
+    return (
+        f'<div class="table-filter-wrap">'
+        f'<input type="search" class="table-filter" data-filter-scope=".deals-section" '
+        f'placeholder="{esc(placeholder)}" aria-label="{esc(placeholder)}">'
+        f'</div>'
+    )
+
+
+def render_controls(placeholder: str) -> str:
+    return f'{render_toggle()}\n{render_filter_input(placeholder)}'
+
+
 def truncate(text: str, max_len: int) -> str:
-    return text if len(text) <= max_len else text[: max_len - 1].rstrip() + "&hellip;"
+    # Every caller wraps this in esc() -- a real "…" character survives
+    # html.escape() untouched, whereas the "&hellip;" entity used to get
+    # double-escaped into the literal text "&hellip;" on the page.
+    return text if len(text) <= max_len else text[: max_len - 1].rstrip() + "…"
 
 
 def stat_card(*, value: str, unit: str, label: str, caption: str, href: str) -> str:
@@ -499,10 +567,102 @@ def render_homepage(
 </main>
 """
     return (
-        PAGE_HEAD.format(title=title, description=description)
+        page_head(title=title, description=description, canonical=f"{SITE_URL}/", json_ld=website_json_ld())
         + body
         + PAGE_FOOT.format(generated_at=generated_at)
     )
+
+
+# ---------- structured data (JSON-LD) ----------
+#
+# Kept intentionally narrow: only pages with a real, specific canonical URL
+# and real per-page facts get a schema block. No JSON-LD on /items/ listing
+# pages -- an item has no page of its own (see README: "nothing a dedicated
+# page would add"), and Product/Offer without a matching url is exactly the
+# kind of low-quality structured data Google's own guidelines warn against.
+
+
+def json_ld_script(data: dict) -> str:
+    return f'<script type="application/ld+json">{json.dumps(data, separators=(",", ":"))}</script>'
+
+
+def breadcrumb_json_ld(crumbs: list[tuple[str, str]]) -> str:
+    """crumbs: [(name, absolute_or_relative_url), ...] from Home to the
+    current page. A relative url is resolved against SITE_URL."""
+    items = [
+        {
+            "@type": "ListItem",
+            "position": i,
+            "name": name,
+            "item": url if url.startswith("http") else f"{SITE_URL}{url}",
+        }
+        for i, (name, url) in enumerate(crumbs, start=1)
+    ]
+    return json_ld_script({
+        "@context": "https://schema.org",
+        "@type": "BreadcrumbList",
+        "itemListElement": items,
+    })
+
+
+def website_json_ld() -> str:
+    return json_ld_script({
+        "@context": "https://schema.org",
+        "@type": ["WebSite", "Organization"],
+        "name": "Eatry",
+        "url": SITE_URL,
+        "description": "Fast food deals and menu items ranked by protein-per-dollar, calories-per-dollar, and lean score.",
+        "logo": f"{SITE_URL}/favicon.png",
+    })
+
+
+def faq_json_ld(qas: list[tuple[str, str]]) -> str:
+    return json_ld_script({
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "mainEntity": [
+            {
+                "@type": "Question",
+                "name": q,
+                "acceptedAnswer": {"@type": "Answer", "text": a},
+            }
+            for q, a in qas
+        ],
+    })
+
+
+def deal_json_ld(detail: dict, *, canonical: str) -> str:
+    """One Product per deal, one Offer per evaluated option -- each option is
+    a genuinely distinct way to take the deal (see render_deal_option), so an
+    AggregateOffer across them (as opposed to listing each) would blur real
+    price differences between options."""
+    offers = []
+    for option in detail["options"]:
+        price = option.get("out_of_pocket")
+        if price is None:
+            continue
+        offers.append({
+            "@type": "Offer",
+            "name": option.get("option_label") or detail["raw_title"],
+            "price": f"{price:.2f}",
+            "priceCurrency": "USD",
+            "availability": "https://schema.org/InStock",
+            "url": canonical,
+            "seller": {"@type": "Organization", "name": detail["brand_name"]},
+        })
+    if not offers:
+        return ""
+    data = {
+        "@context": "https://schema.org",
+        "@type": "Product",
+        "name": detail["raw_title"],
+        "brand": {"@type": "Brand", "name": detail["brand_name"]},
+        "url": canonical,
+        "offers": offers[0] if len(offers) == 1 else offers,
+    }
+    if detail.get("summary"):
+        data["description"] = detail["summary"]
+    return json_ld_script(data)
 
 
 PAGE_HEAD = """<!DOCTYPE html>
@@ -513,19 +673,21 @@ PAGE_HEAD = """<!DOCTYPE html>
 <title>{title}</title>
 <meta name="description" content="{description}">
 <meta name="theme-color" content="#F67754">
+<link rel="canonical" href="{canonical}">
 
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Eatry">
 <meta property="og:title" content="{title}">
 <meta property="og:description" content="{description}">
 <meta property="og:image" content="/og-image.png">
+<meta property="og:url" content="{canonical}">
 <meta name="twitter:card" content="summary_large_image">
 
 <link rel="icon" type="image/png" href="/favicon.png">
 <link rel="preload" href="/fonts/DMSans-Variable.ttf" as="font" type="font/ttf" crossorigin>
 <link rel="preload" href="/fonts/JetBrainsMono-Variable.ttf" as="font" type="font/ttf" crossorigin>
 <link rel="stylesheet" href="/styles.css">
-</head>
+{json_ld}</head>
 <body>
 <header class="site-header">
   <div class="header-inner">
@@ -533,12 +695,29 @@ PAGE_HEAD = """<!DOCTYPE html>
     <ul class="main-nav">
       <li><a href="/deals/">Deals</a></li>
       <li><a href="/items/">Items</a></li>
+      <li><a href="/brands/">Brands</a></li>
+      <li><a href="/compare/">Compare</a></li>
       <li><a href="/about/">About</a></li>
     </ul>
     <a class="btn btn-ink" href="/app/">Open app ↗</a>
   </div>
 </header>
 """
+
+
+def page_head(*, title: str, description: str, canonical: str, json_ld: str = "", noindex: bool = False) -> str:
+    """Wraps PAGE_HEAD.format() so every page is required to pass a real
+    canonical URL -- a missing one would previously have raised a confusing
+    KeyError; now it's a normal, obvious missing-argument error at the call
+    site that introduced it."""
+    extra = '<meta name="robots" content="noindex">\n' if noindex else ""
+    return PAGE_HEAD.format(
+        title=title,
+        description=description,
+        canonical=canonical,
+        json_ld=(extra + json_ld + "\n" if json_ld else extra),
+    )
+
 
 PAGE_FOOT = """
 <footer class="site-footer">
@@ -547,6 +726,8 @@ PAGE_FOOT = """
     <ul class="footer-links">
       <li><a href="/deals/">Deals</a></li>
       <li><a href="/items/">Items</a></li>
+      <li><a href="/brands/">Brands</a></li>
+      <li><a href="/compare/">Compare</a></li>
       <li><a href="/about/">How it works</a></li>
       <li><a href="/privacy/">Privacy</a></li>
       <li><a href="/terms/">Terms</a></li>
@@ -570,7 +751,7 @@ def render_deals_index(deals_by_metric: dict[str, list[dict]], generated_at: str
       <p class="hero-eyebrow">Updated daily</p>
       <h1>Every deal we can rank, in one list.</h1>
       <p class="hero-sub">Sorted by what you actually get for your money &mdash; not what's advertised as a "deal." <a href="/items/">Browse the full menu instead? &rarr;</a></p>
-      {render_toggle()}
+      {render_controls('Search deals or brands…')}
     </div>
   </section>
   <section class="deals-section">
@@ -580,14 +761,15 @@ def render_deals_index(deals_by_metric: dict[str, list[dict]], generated_at: str
   </section>
 </main>
 """
+    breadcrumb = breadcrumb_json_ld([("Home", "/"), ("Deals", "/deals/")])
     return (
-        PAGE_HEAD.format(title=title, description=description)
+        page_head(title=title, description=description, canonical=f"{SITE_URL}/deals/", json_ld=breadcrumb)
         + body
         + PAGE_FOOT.format(generated_at=generated_at)
     )
 
 
-def render_brand_page(brand_name: str, deals_by_metric: dict[str, list[dict]], generated_at: str) -> str:
+def render_brand_page(brand_name: str, url_slug: str, deals_by_metric: dict[str, list[dict]], generated_at: str) -> str:
     safe_name = html.escape(brand_name)
     title = f"{safe_name} Deals Ranked by Value | Eatry"
     description = f"Every active {safe_name} deal we can evaluate, ranked by protein-per-dollar, calories-per-dollar, and lean score."
@@ -596,10 +778,10 @@ def render_brand_page(brand_name: str, deals_by_metric: dict[str, list[dict]], g
 <main>
   <section class="page-hero">
     <div class="page-hero-inner">
-      <p class="hero-eyebrow">{esc(brand_name)}</p>
+      <p class="hero-eyebrow"><a class="breadcrumb-link" href="/deals/">Deals</a> &rsaquo; {esc(brand_name)}</p>
       <h1>{esc(brand_name)} deals, ranked.</h1>
       <p class="hero-sub">Every {esc(brand_name)} deal we can evaluate, sorted by what you actually get for your money.</p>
-      {render_toggle()}
+      {render_controls(f'Search {brand_name} deals…')}
     </div>
   </section>
   <section class="deals-section">
@@ -609,8 +791,10 @@ def render_brand_page(brand_name: str, deals_by_metric: dict[str, list[dict]], g
   </section>
 </main>
 """
+    canonical = f"{SITE_URL}/deals/{url_slug}/"
+    breadcrumb = breadcrumb_json_ld([("Home", "/"), ("Deals", "/deals/"), (brand_name, f"/deals/{url_slug}/")])
     return (
-        PAGE_HEAD.format(title=title, description=description)
+        page_head(title=title, description=description, canonical=canonical, json_ld=breadcrumb)
         + body
         + PAGE_FOOT.format(generated_at=generated_at)
     )
@@ -627,7 +811,7 @@ def render_items_index(items_by_metric: dict[str, list[dict]], generated_at: str
       <p class="hero-eyebrow">Updated daily</p>
       <h1>Every item we can rank, deal or no deal.</h1>
       <p class="hero-sub">The full menu, not just what's on promotion right now. <a href="/deals/">Looking for today's deals instead? &rarr;</a></p>
-      {render_toggle()}
+      {render_controls('Search items or brands…')}
     </div>
   </section>
   <section class="deals-section">
@@ -637,14 +821,15 @@ def render_items_index(items_by_metric: dict[str, list[dict]], generated_at: str
   </section>
 </main>
 """
+    breadcrumb = breadcrumb_json_ld([("Home", "/"), ("Items", "/items/")])
     return (
-        PAGE_HEAD.format(title=title, description=description)
+        page_head(title=title, description=description, canonical=f"{SITE_URL}/items/", json_ld=breadcrumb)
         + body
         + PAGE_FOOT.format(generated_at=generated_at)
     )
 
 
-def render_item_brand_page(brand_name: str, items_by_metric: dict[str, list[dict]], generated_at: str) -> str:
+def render_item_brand_page(brand_name: str, url_slug: str, items_by_metric: dict[str, list[dict]], generated_at: str) -> str:
     safe_name = html.escape(brand_name)
     title = f"{safe_name} Menu Ranked by Value | Eatry"
     description = f"Every {safe_name} menu item we can rank, by protein-per-dollar, calories-per-dollar, and lean score."
@@ -653,10 +838,10 @@ def render_item_brand_page(brand_name: str, items_by_metric: dict[str, list[dict
 <main>
   <section class="page-hero">
     <div class="page-hero-inner">
-      <p class="hero-eyebrow">{esc(brand_name)}</p>
+      <p class="hero-eyebrow"><a class="breadcrumb-link" href="/items/">Items</a> &rsaquo; {esc(brand_name)}</p>
       <h1>{esc(brand_name)} menu, ranked.</h1>
       <p class="hero-sub">Every {esc(brand_name)} item we can rank, sorted by what you actually get for your money.</p>
-      {render_toggle()}
+      {render_controls(f'Search {brand_name} items…')}
     </div>
   </section>
   <section class="deals-section">
@@ -666,8 +851,10 @@ def render_item_brand_page(brand_name: str, items_by_metric: dict[str, list[dict
   </section>
 </main>
 """
+    canonical = f"{SITE_URL}/items/{url_slug}/"
+    breadcrumb = breadcrumb_json_ld([("Home", "/"), ("Items", "/items/"), (brand_name, f"/items/{url_slug}/")])
     return (
-        PAGE_HEAD.format(title=title, description=description)
+        page_head(title=title, description=description, canonical=canonical, json_ld=breadcrumb)
         + body
         + PAGE_FOOT.format(generated_at=generated_at)
     )
@@ -710,7 +897,7 @@ def render_deal_option(option: dict, *, index: int, total: int) -> str:
         </div>"""
 
 
-def render_deal_detail_page(detail: dict, generated_at: str, *, brand_url_slug: str) -> str:
+def render_deal_detail_page(detail: dict, generated_at: str, *, brand_url_slug: str, deal_url_slug: str) -> str:
     options = sorted(
         detail["options"],
         key=lambda o: o["metrics"].get("protein_per_dollar") or 0,
@@ -753,14 +940,20 @@ def render_deal_detail_page(detail: dict, generated_at: str, *, brand_url_slug: 
   </section>
 </main>
 """
+    canonical = f"{SITE_URL}/deals/{brand_url_slug}/{deal_url_slug}/"
+    structured = breadcrumb_json_ld([
+        ("Home", "/"), ("Deals", "/deals/"),
+        (detail["brand_name"], f"/deals/{brand_url_slug}/"),
+        (detail["raw_title"], f"/deals/{brand_url_slug}/{deal_url_slug}/"),
+    ]) + deal_json_ld(detail, canonical=canonical)
     return (
-        PAGE_HEAD.format(title=title, description=description)
+        page_head(title=title, description=description, canonical=canonical, json_ld=structured)
         + body
         + PAGE_FOOT.format(generated_at=generated_at)
     )
 
 
-def render_prose_page(*, title: str, description: str, body_html: str, generated_at: str) -> str:
+def render_prose_page(*, title: str, description: str, body_html: str, generated_at: str, path: str, json_ld: str = "") -> str:
     body = f"""
 <main>
   <section class="prose-section">
@@ -771,7 +964,7 @@ def render_prose_page(*, title: str, description: str, body_html: str, generated
 </main>
 """
     return (
-        PAGE_HEAD.format(title=title, description=description)
+        page_head(title=title, description=description, canonical=f"{SITE_URL}{path}", json_ld=json_ld)
         + body
         + PAGE_FOOT.format(generated_at=generated_at)
     )
@@ -802,11 +995,27 @@ def render_about(generated_at: str) -> str:
 
       <p>Want the full experience &mdash; location-aware search, saved deals, nearby restaurants? <a href="/app/">Open the app</a>.</p>
 """
+    faq = faq_json_ld([
+        (
+            "What do protein per dollar, calories per dollar, and lean score mean?",
+            "Protein per dollar is grams of protein for every dollar spent (higher is better). Calories per dollar is how much energy you get for the price (higher is better if you're optimizing for volume/cost). Lean score is calories per gram of protein (lower is better -- it means less of the calorie total is coming from fat and carbs relative to the protein).",
+        ),
+        (
+            "Where does Eatry's nutrition data come from?",
+            "Either a chain's own published disclosure (labeled 'confirmed'), or a hand-verified third-party source for chains that don't publish their own per-item nutrition (labeled 'estimated'). Every item is labeled with which one it is.",
+        ),
+        (
+            "Does Eatry rank every deal a chain runs?",
+            "No. Vague bundles, build-your-own offers, and promos with no stated price aren't structured into the ranking -- Eatry leaves a number out rather than guessing one.",
+        ),
+    ])
     return render_prose_page(
         title="How Eatry Ranks Fast Food Deals | Eatry",
         description="How Eatry's protein-per-dollar, calories-per-dollar, and lean score rankings work, and where the nutrition and price data comes from.",
         body_html=body_html,
         generated_at=generated_at,
+        path="/about/",
+        json_ld=faq,
     )
 
 
@@ -839,6 +1048,7 @@ def render_privacy(generated_at: str) -> str:
         description="What Eatry collects, why, and what we don't do with it.",
         body_html=body_html,
         generated_at=generated_at,
+        path="/privacy/",
     )
 
 
@@ -868,6 +1078,117 @@ def render_terms(generated_at: str) -> str:
         description="The terms for using Eatry's website and app.",
         body_html=body_html,
         generated_at=generated_at,
+        path="/terms/",
+    )
+
+
+def brand_card(b: dict) -> str:
+    top = b.get("top_item")
+    if top:
+        stat_html = f"""
+          <p class="brand-card-stat mono">{top["protein_per_dollar"]:.1f}<span class="unit">g/$</span></p>
+          <p class="brand-card-stat-label">Best value: {esc(truncate(top["title"], 30))}</p>"""
+    else:
+        stat_html = '<p class="brand-card-stat-empty">No rankable items yet</p>'
+
+    links = []
+    if b["item_count"]:
+        plural = "" if b["item_count"] == 1 else "s"
+        links.append(f'<a class="brand-card-link" href="/items/{b["url_slug"]}/">{b["item_count"]} item{plural} ranked &rarr;</a>')
+    if b["deal_count"]:
+        plural = "" if b["deal_count"] == 1 else "s"
+        links.append(f'<a class="brand-card-link" href="/deals/{b["url_slug"]}/">{b["deal_count"]} active deal{plural} &rarr;</a>')
+
+    return f"""
+        <article class="brand-card">
+          <div class="brand-card-head">
+            <span class="brand-card-emoji" aria-hidden="true">{b["emoji"] or "🍽️"}</span>
+            <h2>{esc(b["name"])}</h2>
+          </div>
+          {stat_html}
+          <div class="brand-card-links">{"".join(links)}</div>
+        </article>"""
+
+
+def render_brands_index(brands: list[dict], generated_at: str) -> str:
+    title = "Every Fast Food Chain We Rank | Eatry"
+    description = f"Browse all {len(brands)} chains Eatry ranks by protein-per-dollar, calories-per-dollar, and lean score, and see every item and deal we can evaluate for each."
+    cards_html = "".join(brand_card(b) for b in brands)
+    body = f"""
+<main>
+  <section class="page-hero">
+    <div class="page-hero-inner">
+      <p class="hero-eyebrow">{len(brands)} chains covered</p>
+      <h1>Every chain we rank, in one place.</h1>
+      <p class="hero-sub">Browse by brand to see every item and deal we can evaluate. <a href="/compare/">Or compare their best items head to head &rarr;</a></p>
+    </div>
+  </section>
+  <section class="deals-section">
+    <div class="deals-inner">
+      <div class="brand-grid">{cards_html}</div>
+    </div>
+  </section>
+</main>
+"""
+    breadcrumb = breadcrumb_json_ld([("Home", "/"), ("Brands", "/brands/")])
+    return (
+        page_head(title=title, description=description, canonical=f"{SITE_URL}/brands/", json_ld=breadcrumb)
+        + body
+        + PAGE_FOOT.format(generated_at=generated_at)
+    )
+
+
+def render_compare_page(compare_by_metric: dict[str, list[dict]], generated_at: str) -> str:
+    title = "Compare Fast Food Chains by Value | Eatry"
+    description = "Every chain's single best-value item, head to head, ranked by protein-per-dollar, calories-per-dollar, and lean score."
+    panels = render_item_metric_panels(compare_by_metric, show_brand=True)
+    body = f"""
+<main>
+  <section class="page-hero">
+    <div class="page-hero-inner">
+      <p class="hero-eyebrow">One item per chain</p>
+      <h1>Which chain actually wins?</h1>
+      <p class="hero-sub">Each chain's single best-value item, ranked head to head. <a href="/items/">See every item instead? &rarr;</a></p>
+      {render_controls('Search chains…')}
+    </div>
+  </section>
+  <section class="deals-section">
+    <div class="deals-inner">
+      {panels}
+    </div>
+  </section>
+</main>
+"""
+    breadcrumb = breadcrumb_json_ld([("Home", "/"), ("Compare", "/compare/")])
+    return (
+        page_head(title=title, description=description, canonical=f"{SITE_URL}/compare/", json_ld=breadcrumb)
+        + body
+        + PAGE_FOOT.format(generated_at=generated_at)
+    )
+
+
+def render_404(generated_at: str) -> str:
+    title = "Page Not Found | Eatry"
+    description = "This page doesn't exist. Browse deals, items, or brands instead."
+    body = """
+<main>
+  <section class="prose-section">
+    <div class="prose-inner">
+      <h1>404 &mdash; nothing ranked here.</h1>
+      <p>That page doesn't exist, or it moved. Try one of these instead:</p>
+      <p>
+        <a href="/deals/">Browse deals</a> &middot;
+        <a href="/items/">Browse items</a> &middot;
+        <a href="/brands/">All chains</a>
+      </p>
+    </div>
+  </section>
+</main>
+"""
+    return (
+        page_head(title=title, description=description, canonical=f"{SITE_URL}/", noindex=True)
+        + body
+        + PAGE_FOOT.format(generated_at=generated_at)
     )
 
 
@@ -907,7 +1228,34 @@ document.querySelectorAll('.metric-toggle').forEach(function (toggle) {
     });
   });
 });
+
+// Client-side row filter. Every row is already server-rendered (see
+// render_filter_input() in generate.py) -- this only hides non-matching
+// rows by text content. Applied to every metric panel in scope at once
+// (not just the currently-visible one) so the filter stays in effect when
+// the metric toggle above is switched, with no need to re-run it there.
+document.querySelectorAll('.table-filter').forEach(function (input) {
+  var scope = document.querySelector(input.dataset.filterScope);
+  if (!scope) return;
+  input.addEventListener('input', function () {
+    var query = input.value.trim().toLowerCase();
+    scope.querySelectorAll('.metric-panel').forEach(function (panel) {
+      var visible = 0;
+      panel.querySelectorAll('tbody tr').forEach(function (row) {
+        var match = !query || row.textContent.toLowerCase().indexOf(query) !== -1;
+        row.style.display = match ? '' : 'none';
+        if (match) visible++;
+      });
+      var notice = panel.querySelector('.filter-empty-state');
+      if (notice) notice.hidden = !(query && visible === 0);
+    });
+  });
+});
 """
+
+
+_METRIC_SORT_FIELD = {"protein": "protein_per_dollar", "calories": "calories_per_dollar", "lean": "lean"}
+_METRIC_SORT_DESC = {"protein": True, "calories": True, "lean": False}  # lean: lower is better
 
 
 def main() -> None:
@@ -916,6 +1264,8 @@ def main() -> None:
     generated_at = date.today().isoformat()
     conn = psycopg2.connect(load_database_url(), cursor_factory=psycopg2.extras.RealDictCursor)
     cur = conn.cursor()
+
+    sitemap_paths: list[str] = ["/"]  # every page written below appends its own path here
 
     seen_deals: dict[str, dict] = {}  # deal_id -> {brand_url_slug, deal_url_slug}
 
@@ -930,7 +1280,7 @@ def main() -> None:
     # ---- /deals ----
     all_by_metric: dict[str, list[dict]] = {}
     for db_metric, key, _, _ in METRICS:
-        raw = fetch_deals(cur, metric=db_metric, brand_slugs=None, top_n=50)
+        raw = fetch_deals(cur, metric=db_metric, brand_slugs=None)
         all_by_metric[key] = [format_deal(d, key) for d in raw]
         remember(all_by_metric[key])
 
@@ -939,10 +1289,12 @@ def main() -> None:
     (deals_dir / "index.html").write_text(
         render_deals_index(all_by_metric, generated_at), encoding="utf-8"
     )
+    sitemap_paths.append("/deals/")
     print(f"wrote deals/index.html ({len(all_by_metric['protein'])} protein-ranked deals)")
 
     # ---- /deals/<brand> ----
     brands_with_deals = 0
+    brand_deal_count: dict[str, int] = {}
     for db_slug, url_slug in BRAND_SLUGS.items():
         cur.execute("SELECT name FROM brands WHERE slug = %s", (db_slug,))
         row = cur.fetchone()
@@ -953,10 +1305,11 @@ def main() -> None:
 
         by_metric: dict[str, list[dict]] = {}
         for db_metric, key, _, _ in METRICS:
-            raw = fetch_deals(cur, metric=db_metric, brand_slugs=[db_slug], top_n=25)
+            raw = fetch_deals(cur, metric=db_metric, brand_slugs=[db_slug])
             by_metric[key] = [format_deal(d, key) for d in raw]
             remember(by_metric[key])
 
+        brand_deal_count[db_slug] = len(by_metric["protein"])
         if not any(by_metric.values()):
             print(f"skip {db_slug}: zero evaluated deals")
             continue
@@ -964,8 +1317,9 @@ def main() -> None:
         brand_dir = deals_dir / url_slug
         brand_dir.mkdir(exist_ok=True)
         (brand_dir / "index.html").write_text(
-            render_brand_page(brand_name, by_metric, generated_at), encoding="utf-8"
+            render_brand_page(brand_name, url_slug, by_metric, generated_at), encoding="utf-8"
         )
+        sitemap_paths.append(f"/deals/{url_slug}/")
         print(f"wrote deals/{url_slug}/index.html ({len(by_metric['protein'])} deals)")
         brands_with_deals += 1
 
@@ -984,16 +1338,20 @@ def main() -> None:
         detail_dir = deals_dir / loc["brand_url_slug"] / loc["deal_url_slug"]
         detail_dir.mkdir(parents=True, exist_ok=True)
         (detail_dir / "index.html").write_text(
-            render_deal_detail_page(detail, generated_at, brand_url_slug=loc["brand_url_slug"]),
+            render_deal_detail_page(
+                detail, generated_at,
+                brand_url_slug=loc["brand_url_slug"], deal_url_slug=loc["deal_url_slug"],
+            ),
             encoding="utf-8",
         )
+        sitemap_paths.append(f"/deals/{loc['brand_url_slug']}/{loc['deal_url_slug']}/")
         written_details += 1
     print(f"wrote {written_details} deal detail pages")
 
     # ---- /items ----
     all_items_by_metric: dict[str, list[dict]] = {}
     for db_metric, key, _, _ in METRICS:
-        raw = fetch_items(cur, metric=db_metric, brand_slugs=None, top_n=50)
+        raw = fetch_items(cur, metric=db_metric, brand_slugs=None)
         all_items_by_metric[key] = [format_item(i, key) for i in raw]
 
     items_dir = ROOT / "items"
@@ -1001,10 +1359,13 @@ def main() -> None:
     (items_dir / "index.html").write_text(
         render_items_index(all_items_by_metric, generated_at), encoding="utf-8"
     )
-    print(f"wrote items/index.html ({len(all_items_by_metric['protein'])} protein-ranked items)")
+    sitemap_paths.append("/items/")
+    print(f"wrote items/index.html ({len(all_items_by_metric['protein'])} rankable items, every brand)")
 
-    # ---- /items/<brand> ----
+    # ---- /items/<brand> (also collects per-brand stats for /brands/ and /compare/) ----
     brands_with_items = 0
+    brand_directory: list[dict] = []
+    brand_top_by_metric: dict[str, dict[str, dict]] = {}  # db_slug -> metric_key -> item dict
     for db_slug, url_slug in BRAND_SLUGS.items():
         cur.execute("SELECT name FROM brands WHERE slug = %s", (db_slug,))
         row = cur.fetchone()
@@ -1014,8 +1375,21 @@ def main() -> None:
 
         by_metric: dict[str, list[dict]] = {}
         for db_metric, key, _, _ in METRICS:
-            raw = fetch_items(cur, metric=db_metric, brand_slugs=[db_slug], top_n=50)
+            raw = fetch_items(cur, metric=db_metric, brand_slugs=[db_slug])
             by_metric[key] = [format_item(i, key) for i in raw]
+
+        item_count = len(by_metric["protein"])
+        brand_directory.append({
+            "name": brand_name,
+            "url_slug": url_slug,
+            "emoji": BRAND_EMOJI.get(db_slug, ""),
+            "item_count": item_count,
+            "deal_count": brand_deal_count.get(db_slug, 0),
+            "top_item": by_metric["protein"][0] if by_metric["protein"] else None,
+        })
+        brand_top_by_metric[db_slug] = {
+            key: (vals[0] if vals else None) for key, vals in by_metric.items()
+        }
 
         if not any(by_metric.values()):
             print(f"skip {db_slug}: zero rankable items")
@@ -1024,14 +1398,45 @@ def main() -> None:
         brand_dir = items_dir / url_slug
         brand_dir.mkdir(exist_ok=True)
         (brand_dir / "index.html").write_text(
-            render_item_brand_page(brand_name, by_metric, generated_at), encoding="utf-8"
+            render_item_brand_page(brand_name, url_slug, by_metric, generated_at), encoding="utf-8"
         )
+        sitemap_paths.append(f"/items/{url_slug}/")
         print(f"wrote items/{url_slug}/index.html ({len(by_metric['protein'])} items)")
         brands_with_items += 1
     print(f"{brands_with_items} brands with an items page")
 
     (ROOT / "deals.js").write_text(DEALS_JS, encoding="utf-8")
     print("wrote deals.js")
+
+    # ---- /brands (directory of every covered chain) ----
+    brand_directory.sort(key=lambda b: b["item_count"], reverse=True)
+    brands_dir = ROOT / "brands"
+    brands_dir.mkdir(exist_ok=True)
+    (brands_dir / "index.html").write_text(
+        render_brands_index(brand_directory, generated_at), encoding="utf-8"
+    )
+    sitemap_paths.append("/brands/")
+    print(f"wrote brands/index.html ({len(brand_directory)} chains)")
+
+    # ---- /compare (each brand's single best item, per metric, head to head) ----
+    compare_by_metric: dict[str, list[dict]] = {}
+    for _, key, _, _ in METRICS:
+        rows = [top[key] for top in brand_top_by_metric.values() if top.get(key)]
+        field, desc = _METRIC_SORT_FIELD[key], _METRIC_SORT_DESC[key]
+        # A row's own field is never None in today's data (get_top_items's
+        # rankable gate requires calories/protein_g NOT NULL for everything
+        # returned), but a 0-protein food item is theoretically legal and
+        # would make "lean" None -- sort it last rather than crash the run.
+        worst = float("-inf") if desc else float("inf")
+        rows.sort(key=lambda it, f=field, w=worst: it[f] if it[f] is not None else w, reverse=desc)
+        compare_by_metric[key] = rows
+    compare_dir = ROOT / "compare"
+    compare_dir.mkdir(exist_ok=True)
+    (compare_dir / "index.html").write_text(
+        render_compare_page(compare_by_metric, generated_at), encoding="utf-8"
+    )
+    sitemap_paths.append("/compare/")
+    print(f"wrote compare/index.html ({len(compare_by_metric['protein'])} chains compared)")
 
     # ---- / (homepage) ----
     (ROOT / "index.html").write_text(
@@ -1055,7 +1460,41 @@ def main() -> None:
         page_dir = ROOT / dirname
         page_dir.mkdir(exist_ok=True)
         (page_dir / "index.html").write_text(renderer(generated_at), encoding="utf-8")
+        sitemap_paths.append(f"/{dirname}/")
         print(f"wrote {dirname}/index.html")
+
+    # ---- 404 (not in the sitemap -- it's explicitly noindexed) ----
+    (ROOT / "404.html").write_text(render_404(generated_at), encoding="utf-8")
+    print("wrote 404.html")
+
+    # ---- robots.txt + sitemap.xml ----
+    # /app/ is the Flutter SPA -- canvas-rendered, not crawlable (see
+    # food_deals/WEB.md), so crawl budget is better spent on this site's own
+    # real HTML pages, which link to /app/ for anyone who wants the app.
+    robots_txt = f"""User-agent: *
+Allow: /
+Disallow: /app/
+
+Sitemap: {SITE_URL}/sitemap.xml
+"""
+    (ROOT / "robots.txt").write_text(robots_txt, encoding="utf-8")
+    print("wrote robots.txt")
+
+    sitemap_entries = "\n".join(
+        f"""  <url>
+    <loc>{SITE_URL}{path}</loc>
+    <lastmod>{generated_at}</lastmod>
+  </url>"""
+        for path in sitemap_paths
+    )
+    sitemap_xml = (
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+        f"{sitemap_entries}\n"
+        "</urlset>\n"
+    )
+    (ROOT / "sitemap.xml").write_text(sitemap_xml, encoding="utf-8")
+    print(f"wrote sitemap.xml ({len(sitemap_paths)} urls)")
 
     conn.close()
 

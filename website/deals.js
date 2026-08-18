@@ -14,3 +14,26 @@ document.querySelectorAll('.metric-toggle').forEach(function (toggle) {
     });
   });
 });
+
+// Client-side row filter. Every row is already server-rendered (see
+// render_filter_input() in generate.py) -- this only hides non-matching
+// rows by text content. Applied to every metric panel in scope at once
+// (not just the currently-visible one) so the filter stays in effect when
+// the metric toggle above is switched, with no need to re-run it there.
+document.querySelectorAll('.table-filter').forEach(function (input) {
+  var scope = document.querySelector(input.dataset.filterScope);
+  if (!scope) return;
+  input.addEventListener('input', function () {
+    var query = input.value.trim().toLowerCase();
+    scope.querySelectorAll('.metric-panel').forEach(function (panel) {
+      var visible = 0;
+      panel.querySelectorAll('tbody tr').forEach(function (row) {
+        var match = !query || row.textContent.toLowerCase().indexOf(query) !== -1;
+        row.style.display = match ? '' : 'none';
+        if (match) visible++;
+      });
+      var notice = panel.querySelector('.filter-empty-state');
+      if (notice) notice.hidden = !(query && visible === 0);
+    });
+  });
+});
