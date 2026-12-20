@@ -522,6 +522,20 @@
     font-size: 12.5px;
     color: var(--ink-faint);
   }
+  .price-asof {
+    display: block;
+    font-size: 11.5px;
+    color: var(--ink-faint);
+    font-family: inherit;
+  }
+  .stale-banner {
+    background: #fff3cd;
+    color: #4a3700;
+    font-size: 14px;
+    text-align: center;
+    padding: 10px 16px;
+    border-bottom: 1px solid #e8d48a;
+  }
 
   /* ---------- data pages (website/generate.py output) ---------- */
 

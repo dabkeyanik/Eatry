@@ -27,9 +27,12 @@ to catch up:
 cd website && python generate.py
 ```
 
-Requires `backend/.env`'s `DATABASE_URL` (same as `scrapers/`). Not wired
-into CI — nothing regenerates these automatically yet, so the site drifts
-stale until someone re-runs and commits.
+Requires `DATABASE_URL`, from the environment or `backend/.env` (same as
+`scrapers/`). The daily `scrape-deals.yml` workflow runs this after scraping
+and commits `website/` back to `main` if anything changed, and that push
+redeploys Render. Every page's footer carries its generation date, and
+`deals.js` shows a banner when that date is more than 10 days old, so a
+stopped job is visible on the site itself.
 
 Pages:
 - `/` — homepage. Implements the design from the Eatry Figma Make file,

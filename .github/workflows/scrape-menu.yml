@@ -18,6 +18,10 @@ name: Scrape menu
 # Requires the same two repository secrets as scrape-deals.yml: DATABASE_URL
 # and USDA_API_KEY.
 
+concurrency:
+  group: site-data
+  cancel-in-progress: false
+
 on:
   schedule:
     - cron: "41 8 * * 0" # 08:41 UTC every Sunday — off the hour, ahead of the daily deal run

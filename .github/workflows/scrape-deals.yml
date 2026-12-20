@@ -10,6 +10,13 @@ name: Scrape deals
 # the alert — via GitHub's own workflow-failure notifications, not a
 # separate integration. See the roadmap for why.
 #
+# After scraping, the static site (website/) is regenerated from the same
+# database and committed back to main if anything changed — that push is
+# what makes Render redeploy, so the public pages can't silently go stale
+# while the database moves on (they did, Aug–Dec 2026). The commit happens
+# even if check-freshness then fails: a fresh page with one broken chain
+# beats a stale page.
+#
 # Requires two repository secrets, added under Settings → Secrets and
 # variables → Actions: DATABASE_URL (Supabase connection string) and
 # USDA_API_KEY (only actually used by menu scraping, but harmless to set
@@ -19,6 +26,13 @@ on:
   schedule:
     - cron: "17 9 * * *" # 09:17 UTC daily — off the hour, per GitHub's own guidance
   workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+concurrency:
+  group: site-data
+  cancel-in-progress: false
 
 jobs:
   scrape:
@@ -38,6 +52,26 @@ jobs:
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
         run: python -m foodeals.cli scrape --chain all --write-db
+
+      - name: Regenerate the static site from the database
+        if: always()
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: python website/generate.py
+
+      - name: Commit regenerated site
+        if: always()
+        run: |
+          git config user.name "eatry-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add website/
+          if git diff --cached --quiet; then
+            echo "Site unchanged."
+          else
+            git commit -m "Refresh site data ($(date -u +%Y-%m-%d))"
+            git pull --rebase --quiet
+            git push
+          fi
 
       - name: Check ingestion freshness
         if: always()

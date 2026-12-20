@@ -100,6 +100,11 @@ BRAND_EMOJI = {
 
 
 def load_database_url() -> str:
+    """DATABASE_URL from the environment (CI), else backend/.env (local)."""
+    import os
+
+    if os.environ.get("DATABASE_URL"):
+        return os.environ["DATABASE_URL"]
     for line in BACKEND_ENV.read_text(encoding="utf-8").splitlines():
         if line.startswith("DATABASE_URL="):
             return line.split("=", 1)[1].strip()
@@ -204,11 +209,22 @@ def format_item(item: dict, metric_key: str) -> dict:
         "regular_price": item["regular_price"],
         "price_is_deal": item["price_is_deal"],
         "price_deal_title": price_deal.get("title"),
+        "price_as_of": _month_label(item.get("price_observed_at")),
         "protein_per_dollar": m.get("protein_per_dollar"),
         "calories_per_dollar": m.get("calories_per_dollar"),
         "lean": lean,
         "highlight_metric": metric_key,
     }
+
+
+def _month_label(timestamp: str | None) -> str | None:
+    """'2026-04-30T12:00:00+00:00' -> 'Apr 2026'; None stays None."""
+    if not timestamp:
+        return None
+    from datetime import date
+
+    year, month = (int(part) for part in str(timestamp)[:7].split("-"))
+    return date(year, month, 1).strftime("%b %Y")
 
 
 def esc(value) -> str:
@@ -295,6 +311,12 @@ def item_row(item: dict, metric_key: str, *, show_brand: bool) -> str:
         if item["price_is_deal"] and item.get("regular_price") is not None
         else "&mdash;"
     )
+    # A deal price is today's deal; a menu price is as old as its last check.
+    price_as_of = (
+        f'<span class="price-asof">as of {esc(item["price_as_of"])}</span>'
+        if item.get("price_as_of") and not item["price_is_deal"]
+        else ""
+    )
     return f"""
       <tr>
         <td class="col-rank mono">{item["brand_rank"] if not show_brand else item["rank"]}</td>
@@ -302,7 +324,7 @@ def item_row(item: dict, metric_key: str, *, show_brand: bool) -> str:
           <p class="row-title">{esc(item["title"])}</p>
           {f'<p class="row-brand">{brand_link}</p>' if show_brand else ""}
         </td>
-        <td class="col-price mono">{money(item["price"])}</td>
+        <td class="col-price mono">{money(item["price"])}{price_as_of}</td>
         <td class="col-save mono">{save_cell}</td>
         <td class="col-metric mono">{metric_value(item, metric_key)}</td>
       </tr>"""
@@ -502,7 +524,7 @@ def render_homepage(
   <section class="hero">
     <div class="hero-inner">
       <div>
-        <p class="hero-eyebrow">{total_deals} deals ranked &middot; {brand_count} chains &middot; updated daily</p>
+        <p class="hero-eyebrow">{total_deals} deals ranked &middot; {brand_count} chains &middot; data refreshed {generated_at}</p>
         <h1>Find the best&#8209;value fast food, ranked.</h1>
         <p class="hero-sub">Protein-per-dollar. Calories-per-dollar. Lean score. We run the numbers on every deal so you don't have to.</p>
         <div class="hero-actions">
@@ -545,7 +567,7 @@ def render_homepage(
         <div class="how-step">
           <p class="how-step-index mono">02</p>
           <h3>We track the price</h3>
-          <p>Menu prices and active deals are checked daily, so a ranking reflects what you'd actually pay today.</p>
+          <p>Deals are checked daily. Menu prices are national averages, refreshed weekly &mdash; your store may differ.</p>
         </div>
         <div class="how-step">
           <p class="how-step-index mono">03</p>
@@ -732,7 +754,8 @@ PAGE_FOOT = """
       <li><a href="/privacy/">Privacy</a></li>
       <li><a href="/terms/">Terms</a></li>
     </ul>
-    <p class="footer-note">Nutrition data sourced from each chain's own disclosures. Prices and deals checked daily &mdash; last updated {generated_at}.</p>
+    <p class="footer-note">Nutrition from each chain's own disclosures, or a hand-checked third-party source where a chain publishes none (labelled &ldquo;estimated&rdquo;). Menu prices are national averages; your store may differ. Data last refreshed {generated_at}.</p>
+    <p class="stale-note" data-generated="{generated_at}" hidden></p>
   </div>
 </footer>
 <script src="/deals.js"></script>
@@ -742,13 +765,13 @@ PAGE_FOOT = """
 
 def render_deals_index(deals_by_metric: dict[str, list[dict]], generated_at: str) -> str:
     title = "Fast Food Deals Ranked by Value | Eatry"
-    description = "Every active fast-food deal we can evaluate, ranked by protein-per-dollar, calories-per-dollar, and lean score. Real prices, real nutrition, updated daily."
+    description = "Every active fast-food deal we can evaluate, ranked by protein-per-dollar, calories-per-dollar, and lean score. Real nutrition, national-average prices, deals checked daily."
     panels = render_metric_panels(deals_by_metric, show_brand=True)
     body = f"""
 <main>
   <section class="page-hero">
     <div class="page-hero-inner">
-      <p class="hero-eyebrow">Updated daily</p>
+      <p class="hero-eyebrow">Deals checked daily</p>
       <h1>Every deal we can rank, in one list.</h1>
       <p class="hero-sub">Sorted by what you actually get for your money &mdash; not what's advertised as a "deal." <a href="/items/">Browse the full menu instead? &rarr;</a></p>
       {render_controls('Search deals or brands…')}
@@ -808,7 +831,7 @@ def render_items_index(items_by_metric: dict[str, list[dict]], generated_at: str
 <main>
   <section class="page-hero">
     <div class="page-hero-inner">
-      <p class="hero-eyebrow">Updated daily</p>
+      <p class="hero-eyebrow">Deals checked daily</p>
       <h1>Every item we can rank, deal or no deal.</h1>
       <p class="hero-sub">The full menu, not just what's on promotion right now. <a href="/deals/">Looking for today's deals instead? &rarr;</a></p>
       {render_controls('Search items or brands…')}
@@ -988,7 +1011,7 @@ def render_about(generated_at: str) -> str:
         <li><strong>Confirmed</strong> &mdash; read directly from the chain's own published disclosure (their nutrition page, PDF, or the label their ordering site itself displays).</li>
         <li><strong>Estimated</strong> &mdash; a hand-verified third-party source, used only for chains that don't publish their own per-item nutrition. We check these against the chain's own displayed calorie count where one exists before trusting them.</li>
       </ul>
-      <p>Prices and active deals are checked daily. A deal only gets ranked once we can tie it to a specific, priced menu item &mdash; a promo that just says "meal deals, starting at $5" with no named item stays listed but unranked, rather than us guessing.</p>
+      <p>Active deals are checked daily. Menu prices come from a national price survey (fastfoodmenuprices.com) and are refreshed weekly &mdash; they're averages, so the price at your store can differ. A deal only gets ranked once we can tie it to a specific, priced menu item &mdash; a promo that just says "meal deals, starting at $5" with no named item stays listed but unranked, rather than us guessing.</p>
 
       <h2>What we don't do</h2>
       <p>We don't rank every deal a chain runs. Vague bundles, "build your own" offers, and promos with no stated price aren't structured into the ranking &mdash; we'd rather leave a number out than make one up.</p>

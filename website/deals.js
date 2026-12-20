@@ -37,3 +37,22 @@ document.querySelectorAll('.table-filter').forEach(function (input) {
     });
   });
 });
+
+// Stale-data notice. Pages are generated from the database by a nightly
+// job; if that job stops, the numbers silently age. The footer carries the
+// generation date, and if it's more than 10 days old a notice goes up top
+// so the page never claims fresher data than it has.
+(function () {
+  var note = document.querySelector('.stale-note[data-generated]');
+  if (!note) return;
+  var parts = note.dataset.generated.split('-').map(Number);
+  var generated = new Date(parts[0], parts[1] - 1, parts[2]);
+  var days = Math.floor((Date.now() - generated.getTime()) / 86400000);
+  if (!(days > 10)) return;
+  var banner = document.createElement('div');
+  banner.className = 'stale-banner';
+  banner.setAttribute('role', 'status');
+  banner.textContent = 'Heads up: these numbers were last refreshed ' + days +
+    ' days ago (' + note.dataset.generated + '). Prices and deals may have changed.';
+  document.body.insertBefore(banner, document.body.firstChild);
+})();
