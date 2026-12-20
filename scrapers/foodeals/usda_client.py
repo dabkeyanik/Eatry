@@ -48,14 +48,27 @@ def _meaningful_words(text: str) -> set[str]:
     return {w for w in _WORD_RE.findall(text.lower()) if w not in _STOP_WORDS and len(w) > 1}
 
 
+# Consecutive request failures after which the client stops calling USDA for
+# the rest of the run. In 2026-12 the FDC search endpoint answered every
+# request with 400 (even USDA's own DEMO_KEY), and each menu run spent
+# hundreds of calls and log lines on it. USDA figures are only a fallback —
+# nothing ranks on them — so a dead API must not slow or drown a price run.
+_MAX_CONSECUTIVE_FAILURES = 5
+
+
 class USDAClient:
     def __init__(self) -> None:
         self.api_key = os.environ.get("USDA_API_KEY", "").strip()
+        self._failures = 0
+        self.disabled = False
         if not self.api_key:
-            raise RuntimeError(
-                "USDA_API_KEY not set. Add it to backend/.env. "
+            # Not fatal: the menu scrape's job is items and prices. USDA's
+            # per-item numbers are a fallback that never ranks.
+            log.warning(
+                "USDA_API_KEY not set — skipping USDA fallback nutrition. "
                 "Get a free key at https://fdc.nal.usda.gov/api-guide.html"
             )
+            self.disabled = True
 
     def get_nutrition(
         self,
@@ -73,6 +86,9 @@ class USDAClient:
         Returns a dict with keys: calories, protein_g, carbs_g, fat_g, serving_size_g.
         Returns None if not found or on API error.
         """
+        if self.disabled:
+            return None
+
         # Words from item name only (no brand) — used for match quality checks
         item_words = _meaningful_words(item_name)
 
@@ -87,10 +103,19 @@ class USDAClient:
             if result is None:
                 result = self._search(item_name, item_words)
 
+            self._failures = 0
             return result
 
         except requests.RequestException as exc:
+            self._failures += 1
             log.warning("USDA API error for %r: %s", item_name, exc)
+            if self._failures >= _MAX_CONSECUTIVE_FAILURES:
+                self.disabled = True
+                log.warning(
+                    "USDA: %d failures in a row — skipping USDA for the rest of "
+                    "this run. Items and prices are still written.",
+                    self._failures,
+                )
             return None
         finally:
             if delay:
