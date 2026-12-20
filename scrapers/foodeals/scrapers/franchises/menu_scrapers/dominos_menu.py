@@ -35,6 +35,7 @@ from bs4 import BeautifulSoup
 
 from ....models import MenuItem, utc_now_iso
 from ....usda_client import USDAClient
+from .ffmp import parse_rows
 
 log = logging.getLogger(__name__)
 
@@ -171,7 +172,50 @@ _SECTION_CATEGORY_MAP: dict[str, str | None] = {
     "drinks":           "Beverages",
     "desserts":         "Desserts",
     "sauces":           None,       # dipping sauce add-ons — skip
+    # Section names after the 2026-12 page redesign.
+    "build your own pizza": None,   # crust/size builder rows, no single item
+    "ovenbaked pastas":     "Pasta",
+    "ovenbaked sandwiches": "Sandwiches",
+    "extras":               None,   # sauces, dips, sides of dressing
+    "save on select items": None,   # promo bundles
 }
+
+
+class _Cell:
+    def __init__(self, text: str) -> None:
+        self._text = text
+
+    def get_text(self, *_args, **_kwargs) -> str:
+        return self._text
+
+
+class _Row:
+    def __init__(self, *cells: str) -> None:
+        self._cells = [_Cell(c) for c in cells]
+
+    def find_all(self, *_args, **_kwargs) -> list[_Cell]:
+        return self._cells
+
+
+def _table_rows(soup: BeautifulSoup) -> list[_Row]:
+    """The page's rows in the shape this module's parsers were written for.
+
+    The 2026-12 redesign replaced single-cell section-header rows and
+    `name | size | price` rows with one table per `<h3>` section. Rather
+    than rewrite the pizza naming/medium-preference logic below, this feeds
+    it the new rows in the old shape: a one-cell header row per section,
+    then `name | "" | $price` per item. The new page has no size column, so
+    pizza rows can't be medium-preferred; they're whatever single price the
+    page lists.
+    """
+    rows: list[_Row] = []
+    section = None
+    for r in parse_rows(str(soup)):
+        if r.section != section:
+            section = r.section
+            rows.append(_Row(section))
+        rows.append(_Row(r.name, "", f"${r.price:.2f}"))
+    return rows
 
 
 def _parse_nutr_row(line: str) -> tuple[str, dict] | None:
@@ -306,7 +350,7 @@ class DominosMenuScraper:
         skip_section = False
         in_pizza = False
 
-        for row in soup.find_all("tr"):
+        for row in _table_rows(soup):
             tds = row.find_all(["td", "th"])
             if not tds:
                 continue
@@ -368,7 +412,7 @@ class DominosMenuScraper:
         skip_section = False
         in_pizza = False
 
-        for row in soup.find_all("tr"):
+        for row in _table_rows(soup):
             tds = row.find_all(["td", "th"])
             if not tds:
                 continue

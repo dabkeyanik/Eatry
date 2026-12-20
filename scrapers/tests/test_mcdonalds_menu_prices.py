@@ -64,10 +64,10 @@ def _mock_response() -> Mock:
 
 def _fetch_prices() -> dict[str, float]:
     scraper = McDonaldsMenuScraper()
-    prices: dict[str, float] = {}
+    scraper.prices_url = "https://example.com/fixture"
+    scraper.extra_price_urls = ()
     with patch("requests.get", return_value=_mock_response()):
-        scraper._fetch_price_page("https://example.com/fixture", prices)
-    return prices
+        return scraper.fetch_prices()
 
 
 def test_reordered_query_prefers_the_matching_ingredient_over_closeness() -> None:

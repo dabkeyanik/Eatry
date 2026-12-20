@@ -91,7 +91,7 @@ def build_parser() -> argparse.ArgumentParser:
     menu_parser.add_argument(
         "--chain",
         required=True,
-        choices=["all", "mcdonalds", "burger_king", "wendys", "jack_in_the_box", "whataburger", "sonic", "carls_jr", "hardees", "dominos", "chick_fil_a", "taco_bell", "popeyes", "kfc", "panera", "panda_express", "raising_canes", "subway", "arbys"],
+        choices=["all", "mcdonalds", "burger_king", "wendys", "jack_in_the_box", "whataburger", "sonic", "hardees", "dominos", "chick_fil_a", "taco_bell", "popeyes", "kfc", "panera", "panda_express", "raising_canes", "arbys"],
         help="Chain to scrape, or 'all'",
     )
     menu_parser.add_argument(
@@ -362,7 +362,19 @@ def run_scrape(args: argparse.Namespace) -> int:
 def _menu_scraper_registry() -> tuple[dict[str, type], dict[str, str]]:
     """(cli-arg-name -> scraper class, cli-arg-name -> its PRICES_URL).
 
-    One place to add a seventeenth chain. Shared by `menu --write-db` (tags
+    One place to add a seventeenth chain.
+
+    Paused (2026-12), deliberately absent so neither the weekly run nor
+    check-freshness expects them — their modules are kept:
+      - carls_jr: fastfoodmenuprices.com has no Carl's Jr. page of its own;
+        the URL it used is the combined Hardee's/Carl's Jr. page, which is how
+        Hardee's menu was written onto both brands (architecture.md). Writing
+        more of it would only deepen that. Needs a Carl's Jr.-specific source.
+      - subway: the redesigned page dropped the Six Inch/Footlong size column,
+        and its sandwich prices now mix both sizes (Black Forest Ham $6.59 vs.
+        Ham & Salami $12.85). Subway's nutrition is six-inch, so writing these
+        would silently halve or double protein-per-dollar. Existing prices stay
+        until a size-labelled source exists. Shared by `menu --write-db` (tags
     new price rows as they're written) and `backfill-price-provenance` (tags
     the rows written before that existed) so the two mappings cannot drift
     apart — roadmap step 1.4.
@@ -370,7 +382,6 @@ def _menu_scraper_registry() -> tuple[dict[str, type], dict[str, str]]:
     from .scrapers.franchises.menu_scrapers import (
         arbys_menu,
         burger_king_menu,
-        carls_jr_menu,
         chick_fil_a_menu,
         dominos_menu,
         hardees_menu,
@@ -382,7 +393,6 @@ def _menu_scraper_registry() -> tuple[dict[str, type], dict[str, str]]:
         popeyes_menu,
         raising_canes_menu,
         sonic_menu,
-        subway_menu,
         taco_bell_menu,
         wendys_menu,
         whataburger_menu,
@@ -396,7 +406,6 @@ def _menu_scraper_registry() -> tuple[dict[str, type], dict[str, str]]:
         "jack_in_the_box": jack_in_the_box_menu.JackInTheBoxMenuScraper,
         "whataburger": whataburger_menu.WhataburgerMenuScraper,
         "sonic": sonic_menu.SonicMenuScraper,
-        "carls_jr": carls_jr_menu.CarlsJrMenuScraper,
         "hardees": hardees_menu.HardeesMenuScraper,
         "dominos": dominos_menu.DominosMenuScraper,
         "chick_fil_a": chick_fil_a_menu.ChickFilAMenuScraper,
@@ -406,7 +415,6 @@ def _menu_scraper_registry() -> tuple[dict[str, type], dict[str, str]]:
         "panera": panera_menu.PaneraMenuScraper,
         "panda_express": panda_express_menu.PandaExpressMenuScraper,
         "raising_canes": raising_canes_menu.RaisingCanesMenuScraper,
-        "subway": subway_menu.SubwayMenuScraper,
     }
     price_sources: dict[str, str] = {
         "arbys": arbys_menu.PRICES_URL,
@@ -416,7 +424,6 @@ def _menu_scraper_registry() -> tuple[dict[str, type], dict[str, str]]:
         "jack_in_the_box": jack_in_the_box_menu.PRICES_URL,
         "whataburger": whataburger_menu.PRICES_URL,
         "sonic": sonic_menu.PRICES_URL,
-        "carls_jr": carls_jr_menu.PRICES_URL,
         "hardees": hardees_menu.PRICES_URL,
         "dominos": dominos_menu.PRICES_URL,
         "chick_fil_a": chick_fil_a_menu.PRICES_URL,
@@ -426,7 +433,6 @@ def _menu_scraper_registry() -> tuple[dict[str, type], dict[str, str]]:
         "panera": panera_menu.PRICES_URL,
         "panda_express": panda_express_menu.PRICES_URL,
         "raising_canes": raising_canes_menu.PRICES_URL,
-        "subway": subway_menu.PRICES_URL,
     }
     return scrapers, price_sources
 
@@ -575,8 +581,35 @@ def run_backfill_price_provenance_cmd(args: argparse.Namespace) -> int:
     return 0
 
 
+# Sources whose upstream page is known to carry nothing to parse. They still
+# run every day (a source can come back), and still show up in the report,
+# but "two zero runs in a row" is their expected state, not news — so they
+# don't turn the scheduled job red. Each was re-checked live before being
+# listed; a red run should mean something *new* broke.
+#   burger_king, whataburger — JS app shells, no deal content in the HTML
+#   carl_s_jr, hardee_s      — rewards pages, loyalty copy only, no prices
+#   sonic_drive_in           — "Featured Deals" section removed in a redesign
+#   jack_in_the_box          — the third-party deals page now redirects to a
+#                              parked domain's homepage (2026-12-20)
+# (architecture.md, "check-freshness audit", has the 2026-08-14 evidence.)
+_KNOWN_EMPTY_DEAL_SOURCES = {
+    "burger_king",
+    "carl_s_jr",
+    "hardee_s",
+    "jack_in_the_box",
+    "sonic_drive_in",
+    "whataburger",
+}
+
+# Nutrition sources the weekly scrape-menu workflow actually re-fetches.
+# Every other entry in NUTRITION_SOURCES is a hand-checked static list
+# (estimated tier) or a one-off PDF read — re-running them changes nothing,
+# so their silence is not a signal. Keep in step with scrape-menu.yml.
+_SCHEDULED_NUTRITION_SOURCES = {"mcdonalds", "taco_bell", "jack_in_the_box"}
+
+
 def _expected_sources() -> dict[str, set[str]]:
-    """Every source `foodeals.cli` knows how to run, by run kind.
+    """Every source the scheduled pipeline runs, by run kind.
 
     The reference set for the SILENT check: a source that has never once
     written a `parser_runs` row is a source the scheduled pipeline has never
@@ -590,7 +623,11 @@ def _expected_sources() -> dict[str, set[str]]:
     return {
         "deal_scrape": {_slugify(s.chain_name) for s in iter_scrapers()},
         "menu_scrape": {_slugify(cls.chain_name) for cls in menu_scrapers.values()},
-        "nutrition_scrape": {_slugify(cls.chain_name) for cls in NUTRITION_SOURCES.values()},
+        "nutrition_scrape": {
+            _slugify(cls.chain_name)
+            for key, cls in NUTRITION_SOURCES.items()
+            if key in _SCHEDULED_NUTRITION_SOURCES
+        },
     }
 
 
@@ -654,6 +691,7 @@ def run_check_freshness_cmd(_: argparse.Namespace) -> int:
     now = datetime.now(timezone.utc)
     broken: list[str] = []
     silent: list[str] = []
+    dormant: list[str] = []
 
     for run_kind, expected_slugs in _expected_sources().items():
         for brand_slug in sorted(expected_slugs):
@@ -680,7 +718,11 @@ def run_check_freshness_cmd(_: argparse.Namespace) -> int:
                 and len(runs) >= 2
                 and runs[1]["parsed_deal_count"] == 0
             ):
-                broken.append(f"{label} — last two runs both parsed zero")
+                line = f"{label} — last two runs both parsed zero"
+                if run_kind == "deal_scrape" and brand_slug in _KNOWN_EMPTY_DEAL_SOURCES:
+                    dormant.append(line + " (known empty source)")
+                else:
+                    broken.append(line)
 
     print("=" * 72)
     print("INGESTION FRESHNESS — read-only, nothing is written")
@@ -693,8 +735,12 @@ def run_check_freshness_cmd(_: argparse.Namespace) -> int:
         print(f"\nSILENT ({len(silent)}):")
         for line in silent:
             print(f"  {line}")
+    if dormant:
+        print(f"\nDORMANT ({len(dormant)}) — expected, not failing the run:")
+        for line in dormant:
+            print(f"  {line}")
     if not broken and not silent:
-        print("\nEverything within cadence and none flat at zero. Clean.")
+        print("\nEverything within cadence and none unexpectedly flat at zero. Clean.")
 
     return 1 if (broken or silent) else 0
 

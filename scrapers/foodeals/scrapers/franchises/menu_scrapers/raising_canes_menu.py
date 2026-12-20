@@ -12,10 +12,10 @@ import re
 import unicodedata
 
 import requests
-from bs4 import BeautifulSoup
 
 from ....models import MenuItem, utc_now_iso
 from ....usda_client import USDAClient
+from .ffmp import fetch_rows
 
 log = logging.getLogger(__name__)
 
@@ -107,24 +107,12 @@ def _normalize(name: str) -> str:
 
 
 def _fetch_combo_prices() -> dict[str, float]:
-    """Scrape combo prices from the prices page."""
-    prices: dict[str, float] = {}
-    price_re = re.compile(r"(\d+\.\d{2})")
+    """Scrape combo prices from the prices page (shared ffmp parser)."""
     try:
-        resp = requests.get(PRICES_URL, headers={"User-Agent": _USER_AGENT}, timeout=20)
-        resp.raise_for_status()
-        soup = BeautifulSoup(resp.text, "html.parser")
-        for row in soup.find_all("tr"):
-            tds = row.find_all(["td", "th"])
-            if len(tds) != 2:
-                continue
-            name = _normalize(_TRADEMARK_RE.sub("", tds[0].get_text(strip=True)))
-            m = price_re.search(tds[1].get_text(strip=True))
-            if name and m:
-                prices[name] = float(m.group(1))
+        return {_normalize(r.name): r.price for r in fetch_rows(PRICES_URL)}
     except requests.RequestException as exc:
         log.warning("Price page failed: %s", exc)
-    return prices
+        return {}
 
 
 def _match_combo_price(combo_name: str, prices: dict[str, float]) -> float | None:
