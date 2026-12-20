@@ -60,6 +60,17 @@ from .base import PER_SERVING, ChainNutritionSource, NutritionFact
 
 log = logging.getLogger(__name__)
 
+#: The site's menu page, whose embedded page data names the current
+#: nutrition PDF as "nutritionUrl". The PDF lives on the site's CMS CDN under
+#: a content hash that changes with every revision, so it is looked up each
+#: run rather than hard-coded. Found 2026-12-20, when PDF_URL below began
+#: returning 404.
+MENU_PAGE_URL = "https://www.jackinthebox.com/menu"
+_NUTRITION_URL_RE = re.compile(
+    r'nutritionUrl\\?"\s*:\s*\\?"(https://cdn\.sanity\.io/[^"\\]+\.pdf)'
+)
+
+#: The old digital-API route, kept as a fallback if the menu page changes.
 PDF_URL = (
     "https://api.jackintheboxdigital.com/digital-account"
     "/menu-experience-api/v1/pdf/nutrition"
@@ -154,8 +165,22 @@ class JackInTheBoxNutritionSource(ChainNutritionSource):
 
     # -- fetch ---------------------------------------------------------
 
+    def pdf_url(self) -> str:
+        """The current nutrition PDF, as the menu page names it."""
+        try:
+            response = self._session.get(MENU_PAGE_URL, timeout=60)
+            response.raise_for_status()
+            match = _NUTRITION_URL_RE.search(response.text)
+            if match:
+                return match.group(1)
+            log.warning("Jack in the Box menu page names no nutritionUrl; trying %s", PDF_URL)
+        except requests.RequestException as exc:
+            log.warning("Jack in the Box menu page: %s; trying %s", exc, PDF_URL)
+        return PDF_URL
+
     def pdf_bytes(self) -> bytes:
-        response = self._session.get(PDF_URL, timeout=120)
+        self._pdf_url = self.pdf_url()
+        response = self._session.get(self._pdf_url, timeout=120)
         response.raise_for_status()
         if not response.content.startswith(b"%PDF"):
             raise RuntimeError(
@@ -370,7 +395,7 @@ class JackInTheBoxNutritionSource(ChainNutritionSource):
                         pending_name = ""
                         if not _HAS_LETTER_RE.search(name):
                             continue
-                        fact = self.fact_from_row(name, values, source_url=PDF_URL)
+                        fact = self.fact_from_row(name, values, source_url=getattr(self, "_pdf_url", PDF_URL))
                         if fact is not None:
                             facts.append(fact)
         return self._drop_repeated_rows(facts)

@@ -36,12 +36,16 @@ import time
 from typing import Any, Iterator
 
 import requests
+from curl_cffi import requests as curl_requests
 
 from .base import PER_SERVING, ChainNutritionSource, NutritionFact
 
 log = logging.getLogger(__name__)
 
 MENU_URL = "https://www.mcdonalds.com/us/en-us/full-menu.html"
+
+# What a failed fetch can raise, from either HTTP stack.
+_HTTP_ERRORS = (requests.RequestException, curl_requests.RequestsError)
 PRODUCT_URL = "https://www.mcdonalds.com{path}"
 ITEM_DETAILS_URL = (
     "https://www.mcdonalds.com/dnaapp/itemDetails"
@@ -80,10 +84,12 @@ class McDonaldsNutritionSource(ChainNutritionSource):
         self.delay = delay
         #: Cap the number of items, for smoke tests.
         self.limit = limit
-        self._session = requests.Session()
-        self._session.headers.update(
-            {"User-Agent": self.user_agent, "Accept-Language": "en-US,en;q=0.9"}
-        )
+        # mcdonalds.com 403s/stalls Python's own TLS fingerprint (the same
+        # bot mitigation the deal and menu scrapers hit), so every request
+        # goes through curl_cffi's Chrome impersonation. Its own User-Agent
+        # must match that fingerprint, so none is set here.
+        self._session = curl_requests.Session(impersonate="chrome124")
+        self._session.headers.update({"Accept-Language": "en-US,en;q=0.9"})
 
     # -- fetch steps ---------------------------------------------------
 
@@ -98,7 +104,7 @@ class McDonaldsNutritionSource(ChainNutritionSource):
         for category in dict.fromkeys(_CATEGORY_LINK_RE.findall(body)):
             try:
                 category_body = self._get_text(PRODUCT_URL.format(path=category))
-            except requests.RequestException as exc:
+            except _HTTP_ERRORS as exc:
                 log.warning("McDonald's category %s: %s", category, exc)
                 continue
             for path in _PRODUCT_LINK_RE.findall(category_body):
@@ -182,7 +188,7 @@ class McDonaldsNutritionSource(ChainNutritionSource):
                 fact = self.fact_from_payload(payload, item_id)
                 if fact is not None:
                     yield fact
-            except requests.RequestException as exc:
+            except _HTTP_ERRORS as exc:
                 log.warning("McDonald's %s: %s", path, exc)
             finally:
                 if self.delay:
