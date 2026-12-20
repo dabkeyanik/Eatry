@@ -16,6 +16,12 @@ ranked deals.
 
 ## What it does
 
+- **Tells you what to order where you're standing.** Open
+  [`/here/`](https://eatry-web.onrender.com/here/) inside a restaurant: it
+  looks up the chains' stores around you live from OpenStreetMap, works out
+  which one you're in (or takes a ZIP code), then shows the most protein (or calories) your budget buys there, as an order
+  a counter will actually ring up. It can be added to your phone's home
+  screen and opens with no signal.
 - **Ranks items, not coupons.** A deal is a modifier on an item: each item is
   priced at the cheaper of its menu price and its best qualifying single-item
   deal. A "Free Big Mac with $1 purchase" ranks as a $1 Big Mac. Before this
@@ -29,7 +35,9 @@ ranked deals.
 - **Location-aware.** Rankings can be limited to chains with a location
   within a radius of you (a distance filter inside the ranking query).
 - **Budget basket.** Give it a budget and a goal (protein or calories), and
-  it picks the best combination of distinct items that fits.
+  it picks the best combination of distinct items that fits. Each deal
+  prices one item, breakfast and the main menu are never mixed, and prices
+  over 60 days old are left out.
 
 ## How it works
 
@@ -81,6 +89,13 @@ flowchart LR
   quiet. Sources known to be empty are reported but don't fail the job.
   Generated pages carry their data date, and if it's more than 10 days old
   they say so on screen.
+- **"Where am I" is a question it's allowed to not answer.** Phone GPS
+  indoors is often off by tens of meters, and food courts put chains side by
+  side, so `/here/` only says "You're at McDonald's" when one chain is
+  clearly closest and the phone's accuracy is good. Otherwise it asks.
+  Stores are found by each chain's Wikidata ID, not by name, and only
+  around the user, so there's no nationwide store list to load or keep
+  fresh.
 - **Bugs get written down, not just fixed.** `planning/architecture.md`
   records each data bug with its evidence: Wendy's half/full salad prices,
   Carl's Jr. holding Hardee's menu, the McDonald's TLS-fingerprint block.

@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Walk-in page spec</title>
+<meta name="claude:search" content="A product and technical spec for Eatry's walk-in page: a web page that detects which fast-food restaurant you are standing in and shows the best order for your budget. It covers the user flow, every screen state, the database calls, the basket rules, data coverage and a ranked build plan. Coral and lilac styling with phone mock-ups of three screens.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700;9..40,800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#F7F3FB,#16121a);--panel:light-dark(#ffffff,#221c28);--ink:light-dark(#0A0A0A,#f4eff8);
+--soft:light-dark(rgba(10,10,10,.62),rgba(244,239,248,.68));--rule:light-dark(rgba(10,10,10,.10),rgba(244,239,248,.14));
+--coral:#F67754;--coralink:light-dark(#C85A38,#ff9a7d);--green:light-dark(#2D9B6F,#5cd19f);--greenwash:light-dark(#E8F7F0,#183328);
+--amber:light-dark(#b97800,#f2b84a);--amberwash:light-dark(#fff4dc,#3a2c12)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.55 "DM Sans",ui-sans-serif,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,60px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2,h3{font-weight:800;line-height:1.05;margin:0 0 .45em;letter-spacing:-.015em}
+h1{font-size:clamp(34px,5vw,52px)}
+h2{font-size:clamp(26px,3.3vw,36px)}
+h3{font-size:19px;line-height:1.25;margin-bottom:.3em}
+p{margin:0 0 1em;max-width:70ch}
+ul,ol{margin:0 0 1em;padding-left:20px}
+li{margin:4px 0}
+a{color:inherit}
+.mono,code{font-family:"JetBrains Mono",ui-monospace,Menlo,monospace}
+code{font-size:.86em;background:var(--panel);border:1px solid var(--rule);padding:1px 5px;border-radius:5px;overflow-wrap:anywhere}
+pre{overflow-x:auto;background:#1c1720;color:#f4eff8;border-radius:12px;padding:16px;font:13.5px/1.5 "JetBrains Mono",monospace;margin:0 0 1em}
+.scroll{overflow-x:auto}
+
+/* hero */
+#top{background:var(--coral);color:#fff}
+#top .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:clamp(24px,4vw,56px);align-items:center}
+#top p{font-size:18px;color:rgba(255,255,255,.92)}
+.verdict{background:#fff;color:#0A0A0A;border-radius:16px;padding:18px 20px;margin-top:18px}
+.verdict b{color:#C85A38}
+.verdict ol{margin:8px 0 0}
+@media(max-width:880px){#top .wrap{grid-template-columns:minmax(0,1fr)}}
+
+/* phones */
+.phones{display:flex;gap:14px;justify-content:center;align-items:flex-start}
+.phone{flex:0 1 230px;background:#0A0A0A;border-radius:34px;padding:9px;box-shadow:10px 14px 0 rgba(0,0,0,.16)}
+.phone.mid{margin-top:34px}
+.scr{background:#F7F3FB;color:#0A0A0A;border-radius:26px;overflow:hidden;font-size:12.5px;min-height:420px}
+.notch{height:20px;display:flex;justify-content:center;align-items:end}
+.notch i{width:64px;height:15px;border-radius:9px;background:#0A0A0A;display:block}
+.cap{font-size:13px;text-align:center;color:rgba(255,255,255,.9);margin:8px 4px 0}
+.sh{padding:8px 12px 4px}
+.sh b{font-size:17px;font-weight:800;display:block;line-height:1.15}
+.sh small{color:rgba(10,10,10,.6);font-size:11.5px}
+.chips{display:flex;gap:5px;flex-wrap:wrap;padding:4px 12px 8px}
+.chips span{border:1.5px solid #0A0A0A;border-radius:99px;padding:2px 8px;font-size:11px;font-weight:700}
+.chips span.on{background:#0A0A0A;color:#fff}
+.order{margin:0 10px;background:#F67754;color:#fff;border-radius:16px;padding:11px}
+.order small{opacity:.9;font-size:11.5px}
+.order .big{font:700 19px/1.15 "JetBrains Mono",monospace;margin:2px 0 6px}
+.order div.r{display:flex;justify-content:space-between;gap:6px;padding:3px 0;border-top:1px solid rgba(255,255,255,.3)}
+.lst{padding:8px 12px 12px}
+.lst div{display:flex;justify-content:space-between;gap:6px;padding:6px 0;border-bottom:1px solid rgba(10,10,10,.08)}
+.lst em{font:700 12px "JetBrains Mono",monospace;font-style:normal;color:#C85A38;white-space:nowrap}
+.pick{margin:6px 10px;background:#fff;border-radius:12px;padding:9px 11px;display:flex;justify-content:space-between;gap:6px;box-shadow:0 1px 2px rgba(10,10,10,.06)}
+.pick span{color:rgba(10,10,10,.6)}
+.note{margin:8px 10px;background:#fff4dc;color:#4a3700;border-radius:10px;padding:8px 10px;font-size:11.5px}
+.btn{margin:8px 10px;background:#0A0A0A;color:#fff;border-radius:12px;padding:10px;text-align:center;font-weight:700}
+@media(max-width:560px){.phone:nth-child(3){display:none}.phone.mid{margin-top:0}}
+
+/* nav */
+nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--rule)}
+nav .scroll{display:flex;gap:2px;max-width:1240px;margin:0 auto;padding:6px max(5vw,16px)}
+nav a{flex:none;text-decoration:none;font-weight:700;font-size:14.5px;padding:10px 12px;border-radius:9px}
+nav a:hover,nav a:focus-visible{background:var(--panel);outline:none}
+@media(max-width:900px){nav{position:static}}
+
+/* flow */
+.flow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:14px}
+.flow div{background:var(--panel);border-radius:14px;padding:16px;position:relative}
+.flow div p{font-size:15px;margin:0}
+.flow div::after{content:"→";position:absolute;right:-11px;top:16px;font-weight:800;color:var(--coral)}
+.flow div:last-child::after{content:none}
+.flow b.n{font:700 13px "JetBrains Mono",monospace;color:var(--coralink);display:block;margin-bottom:4px}
+@media(max-width:860px){.flow{grid-template-columns:minmax(0,1fr)}.flow div::after{content:"↓";right:auto;left:16px;top:auto;bottom:-17px}}
+
+/* tables */
+table{border-collapse:collapse;width:100%;background:var(--panel);border-radius:14px;overflow:hidden}
+th,td{text-align:left;vertical-align:top;padding:11px 12px;border-bottom:1px solid var(--rule);font-size:15px}
+th{font-size:13.5px;color:var(--soft);font-weight:700}
+tr:last-child td{border-bottom:0}
+td b{display:block}
+
+/* coverage bars */
+.cov{display:grid;gap:10px;margin:8px 0 18px}
+.cov div{display:grid;grid-template-columns:9.5em minmax(0,1fr) 4.2em;gap:10px;align-items:center;font-size:15px}
+.bar{height:14px;background:var(--rule);border-radius:7px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--coral);border-radius:7px}
+.cov .num{font:700 14px "JetBrains Mono",monospace;text-align:right}
+
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:14px 0 20px}
+.figs div{background:var(--panel);border-radius:14px;padding:16px}
+.figs b{display:block;font:700 clamp(28px,3.4vw,38px)/1 "JetBrains Mono",monospace;margin-bottom:6px}
+.figs span{font-size:14px;color:var(--soft)}
+.figs .warn b{color:var(--coralink)}
+
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(18px,3vw,36px)}
+@media(max-width:780px){.two{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--panel);border-radius:14px;padding:18px}
+.card p:last-child,.card ul:last-child{margin-bottom:0}
+.tag{display:inline-block;font:700 12px "JetBrains Mono",monospace;padding:2px 8px;border-radius:99px;background:var(--greenwash);color:var(--green);margin-bottom:6px}
+.tag.blk{background:var(--amberwash);color:var(--amber)}
+
+/* plan */
+.plan{list-style:none;padding:0;margin:0;display:grid;gap:10px}
+.plan li{background:var(--panel);border-radius:14px;padding:14px 16px;display:grid;grid-template-columns:2.4em minmax(0,1fr) auto;gap:12px;align-items:start;margin:0}
+.plan .k{font:700 20px "JetBrains Mono",monospace;color:var(--coralink)}
+.plan b{display:block;font-size:16.5px}
+.plan span{font-size:15px;color:var(--soft)}
+.plan .e{font:700 13px "JetBrains Mono",monospace;background:var(--bg);border-radius:8px;padding:4px 8px;white-space:nowrap}
+
+#decide{background:#0A0A0A;color:#f4eff8}
+#decide .card{background:#221c28}
+#decide p.soft{color:rgba(244,239,248,.7)}
+footer{font-size:14px;color:var(--soft)}
+
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--rule)}.stack td{display:flow-root;border:0;padding:3px 12px;padding-inline-start:calc(8em + 12px);text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;font-size:13px;font-weight:700;color:var(--soft)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<header id="top" class="band">
+ <div class="wrap">
+  <div>
+   <h1>The walk-in page tells you what to order, and it's mostly built already</h1>
+   <p>You open <span class="mono">eatry…/here</span> inside a restaurant. The page works out which one you're in and shows the best order for your goal and budget, plus that chain's top items. The ranking, location search and basket logic already exist. What's missing is the page itself, a fix to the basket logic, and location data for most chains.</p>
+   <div class="verdict">
+    <b>Before building, two things need fixing</b>
+    <ol>
+     <li>Location data covers only <b>5 of 18 chains</b>, in 4 metro areas. Load all 18 first, or the page can't tell you're at Taco Bell.</li>
+     <li>The current basket logic uses one deal three times and mixes breakfast with lunch. Cap it at one item per deal and respect breakfast hours.</li>
+    </ol>
+   </div>
+  </div>
+  <div>
+   <div class="phones" aria-label="Mock-ups of three walk-in page screens">
+    <div class="phone"><div class="scr">
+     <div class="notch"><i></i></div>
+     <div class="sh"><small>You're at</small><b>McDonald's</b><small>124 E State St · 40 m away</small></div>
+     <div class="chips"><span class="on">Protein</span><span>Calories</span><span>Lean</span><span class="on">$10</span></div>
+     <div class="order"><small>Best $10 order</small><div class="big">62 g · $9.78</div>
+      <div class="r"><span>McDouble</span><span class="mono">$3.00</span></div>
+      <div class="r"><span>Cheeseburger</span><span class="mono">$2.49</span></div>
+      <div class="r"><span>Double Cheeseburger</span><span class="mono">$4.29</span></div></div>
+     <div class="lst"><div><span>Double Quarter Pounder w/ Cheese</span><em>5.2 g/$</em></div><div><span>McCrispy</span><em>4.9 g/$</em></div></div>
+    </div></div>
+    <div class="phone mid"><div class="scr">
+     <div class="notch"><i></i></div>
+     <div class="sh"><small>Which one are you in?</small><b>3 places nearby</b></div>
+     <div class="pick"><b>McDonald's</b><span class="mono">60 m</span></div>
+     <div class="pick"><b>Wendy's</b><span class="mono">90 m</span></div>
+     <div class="pick"><b>Burger King</b><span class="mono">210 m</span></div>
+     <div class="note">Your location is fuzzy indoors. Tap the place you're in.</div>
+    </div></div>
+    <div class="phone"><div class="scr">
+     <div class="notch"><i></i></div>
+     <div class="sh"><small>Location off</small><b>Pick a chain</b></div>
+     <div class="pick"><b>Taco Bell</b><span>›</span></div>
+     <div class="pick"><b>Chick-fil-A</b><span>›</span></div>
+     <div class="pick"><b>Wendy's</b><span>›</span></div>
+     <div class="pick"><b>All 18 chains</b><span>›</span></div>
+     <div class="btn">Use my location</div>
+    </div></div>
+   </div>
+   <p class="cap">Left: real data. The McDonald's near the West Lafayette center point, with this week's prices and a basket that follows the rules below. The street address is real; the 40 m distance and the middle screen are illustrative.</p>
+  </div>
+ </div>
+</header>
+
+<nav><div class="scroll">
+ <a href="#flow">How it works</a><a href="#states">Screen states</a><a href="#tech">Technical design</a><a href="#basket">Basket rules</a><a href="#data">Data today</a><a href="#plan">Build plan</a><a href="#decide">Your decisions</a>
+</div></nav>
+
+<section id="flow" class="band"><div class="wrap">
+ <h2>From the parking lot to an order in about two seconds</h2>
+ <p>No account, no search, no scrolling through 18 chains. The page opens on your last goal and budget and goes straight to the restaurant you're in.</p>
+ <div class="flow">
+  <div><b class="n">Open</b><h3>Tap the home-screen icon</h3><p>The page loads your last goal and budget from this browser and asks the phone for your location.</p></div>
+  <div><b class="n">Locate</b><h3>Find the nearest chain</h3><p>One query returns every chain within 250 m with its distance. The closest one is "you're here" if it's clearly closest.</p></div>
+  <div><b class="n">Rank</b><h3>Rank that chain's menu</h3><p>A second query returns that chain's items ranked by your goal. Deal prices are used where a deal applies.</p></div>
+  <div><b class="n">Order</b><h3>Show one order</h3><p>The best basket under your budget sits up top, with the next-best single items below it to swap in.</p></div>
+ </div>
+</div></section>
+
+<section id="states" class="band" style="padding-top:0"><div class="wrap">
+ <h2>Every screen state is defined, including the failures</h2>
+ <p>Phone location indoors is often off by tens of meters, and food courts and strip malls put several chains side by side. So the page only claims "you're here" when one chain is clearly closest. Otherwise it asks.</p>
+ <div class="scroll"><table class="stack">
+  <thead><tr><th>Situation</th><th>What the page shows</th><th>Rule</th></tr></thead>
+  <tbody>
+   <tr><td><b>Clearly inside one place</b></td><td>"You're at McDonald's" with the order and top items.</td><td>Nearest chain within 120 m, and the next one at least 50 m farther away.</td></tr>
+   <tr><td><b>Several places close together</b></td><td>"Which one are you in?" with up to 3 nearby chains and their distances. One tap picks.</td><td>Two or more chains within 250 m, too close together to tell apart.</td></tr>
+   <tr><td><b>Nothing within 250 m</b></td><td>"Nearest places" list, up to 2 km, plus "Pick a chain".</td><td>Searches again with a 2 km radius.</td></tr>
+   <tr><td><b>Outside covered areas</b></td><td>"We don't have locations near you yet. Pick a chain" with the full list. Rankings still work: they don't need location.</td><td>The 2 km search returns no chains.</td></tr>
+   <tr><td><b>Location denied or off</b></td><td>The chain picker, plus a "Use my location" button.</td><td>Geolocation is denied or times out after 8 s.</td></tr>
+   <tr><td><b>Weak signal in the store</b></td><td>The last results for that chain, labeled with the time they were loaded.</td><td>A request fails, and this browser has saved results for that chain.</td></tr>
+   <tr><td><b>Old price</b></td><td>The item shows "price from Aug 2026" in amber, and is left out of the best-order basket.</td><td>Menu price last checked more than 60 days ago.</td></tr>
+  </tbody>
+ </table></div>
+</div></section>
+
+<section id="tech" class="band" style="padding-top:0"><div class="wrap">
+ <h2>Technical design: one static page, two database calls, no new backend</h2>
+ <div class="two">
+  <div>
+   <p>The page lives on the existing marketing site as <code>website/here/index.html</code> plus one script, so it inherits the site's fonts, header, Render deploy and nightly rebuild. It's plain JavaScript with no framework, matching the rest of <code>website/</code>.</p>
+   <p>It calls Supabase's REST endpoint directly with the public anon key, the same key the Flutter app already ships. That's safe because every public table has row-level security with no policies, and the ranking function only reads.</p>
+   <h3>Call 1: which chains are around me</h3>
+   <pre>POST /rest/v1/rpc/get_top_items
+{ "p_metric": "protein_per_dollar", "p_top_n": 50,
+  "p_latitude": 40.4259, "p_longitude": -86.9081,
+  "p_radius_m": 250 }</pre>
+   <p>Each item comes back with <code>nearest_location</code> (name, address, <code>distance_m</code>). Group by chain, keep the smallest distance, and apply the rules above. The radius is clamped to 250 m – 20 km on the server, so 250 m is the tightest search possible.</p>
+  </div>
+  <div>
+   <h3>Call 2: that chain's ranked menu</h3>
+   <pre>POST /rest/v1/rpc/get_top_items
+{ "p_metric": "protein_per_dollar", "p_top_n": 50,
+  "p_brand_slugs": ["mcdonald_s"] }</pre>
+   <p>The server caps a page at 50 items, so the script pages through with <code>p_offset</code> until a short page comes back, the way <code>generate.py</code> already does.</p>
+   <h3>Why not <code>get_nearby_restaurants</code></h3>
+   <p>It only returns chains currently running a deal. A Wendy's with no promo this week would be invisible, so it can't answer "where am I".</p>
+   <h3>What's stored, and where</h3>
+   <ul>
+    <li>Goal, budget and last chain: <code>localStorage</code> in your browser only.</li>
+    <li>Coordinates: sent with the ranking request and not saved by Eatry. The function only reads. Supabase's standard request logs still apply.</li>
+    <li>No account, no cookies, no analytics.</li>
+   </ul>
+   <h3>Installable</h3>
+   <p>A small web manifest lets you "Add to Home Screen" so it opens like an app.</p>
+  </div>
+ </div>
+</div></section>
+
+<section id="basket" class="band" style="padding-top:0"><div class="wrap">
+ <h2>Basket rules: the existing logic, with two fixes so the order is one you can actually place</h2>
+ <p>The Flutter app's basket builder (<code>basket_builder.dart</code>) gets ported to about 40 lines of JavaScript. It picks up to 4 different items, best value first. An item that doesn't fit the budget is skipped, so a cheaper one further down can still be taken. I ran it on today's McDonald's data and it builds an order you can't place:</p>
+ <div class="two">
+  <div class="card"><span class="tag blk">Today's logic</span>
+   <h3>$9.00 · 75 g: not a real order</h3>
+   <ul><li>Sausage, Egg &amp; Cheese McGriddles: $2 deal</li><li>Egg McMuffin: same $2 deal again</li><li>Bacon, Egg &amp; Cheese Biscuit: same $2 deal a third time</li><li>McDouble: from a lunch deal</li></ul>
+   <p>It uses "Dream deal: $2 Breakfast Sandwich" three times and mixes breakfast with lunch.</p>
+  </div>
+  <div class="card"><span class="tag">With the fixes</span>
+   <h3>$9.78 · 62 g: what you'd order at noon</h3>
+   <ul><li>McDouble: $3.00 deal</li><li>Cheeseburger: $2.49</li><li>Double Cheeseburger: $4.29</li></ul>
+   <p><b>Fix 1:</b> each deal counts for one item. After that, others from the same deal fall back to their regular price and get re-ranked. <b>Fix 2:</b> items in the "Breakfast" category only appear before 10:30 local time, and others only after. Chains with all-day breakfast can opt out.</p>
+  </div>
+ </div>
+ <p style="margin-top:16px">The basket also skips items whose price is more than 60 days old. The items below the basket show them, labeled, so you can still see them.</p>
+</div></section>
+
+<section id="data" class="band" style="padding-top:0"><div class="wrap">
+ <h2>Data today: rankings are ready, locations aren't</h2>
+ <p>I measured this on Dec 20, 2026 by querying the live ranking function from each region's center point with a 20 km radius.</p>
+ <div class="figs">
+  <div class="warn"><b>5 / 18</b><span>chains with any locations loaded: McDonald's, Wendy's, Burger King, Jack in the Box, Sonic</span></div>
+  <div class="warn"><b>4</b><span>metro areas loaded: SF Bay, NYC, Indianapolis, West Lafayette. Chicago returned nothing.</span></div>
+  <div><b>462</b><span>menu prices on the site refreshed this week (Dec 2026)</span></div>
+  <div class="warn"><b>537</b><span>still on Aug or Apr prices. The basket leaves these out.</span></div>
+ </div>
+ <h3>Chains found within 20 km of each region's center</h3>
+ <div class="cov">
+  <div><span>NYC</span><span class="bar"><i style="width:27.8%"></i></span><span class="num">5 / 18</span></div>
+  <div><span>Indianapolis</span><span class="bar"><i style="width:27.8%"></i></span><span class="num">5 / 18</span></div>
+  <div><span>SF Bay</span><span class="bar"><i style="width:22.2%"></i></span><span class="num">4 / 18</span></div>
+  <div><span>West Lafayette</span><span class="bar"><i style="width:22.2%"></i></span><span class="num">4 / 18</span></div>
+  <div><span>Anywhere else</span><span class="bar"><i style="width:0%"></i></span><span class="num">0 / 18</span></div>
+ </div>
+ <p>The cause: <code>backfill_brand_locations.py</code> (now in <code>archive/fastapi-backend/scripts/</code>) loads OpenStreetMap locations one preset region at a time, and it was only ever run for the original five chains. OpenStreetMap tags most chain restaurants with a brand ID, so loading every location of all 18 chains nationwide is one query per chain. That's tens of thousands of rows, a small table for Postgres.</p>
+ <p>A stale price can top a ranking: near West Lafayette, the #1 item overall is Sonic's Chicken Strip Sandwich at $1.49, a price from August that the new price source didn't match. That's why the page marks old prices and keeps them out of the basket.</p>
+</div></section>
+
+<section id="plan" class="band" style="padding-top:0"><div class="wrap">
+ <h2>Build plan: load the data first, then the page is a few days' work</h2>
+ <p>S is a day or less, M a few days.</p>
+ <ol class="plan">
+  <li><span class="k">1</span><div><b>Load locations for all 18 chains, nationwide</b><span>Move the location loader back into <code>scrapers/</code> and give it a by-brand nationwide mode that queries OpenStreetMap by brand tag. Add a monthly GitHub Actions job and a freshness check. Check the count per chain against a known store count before trusting it.</span></div><span class="e">M</span></li>
+  <li><span class="k">2</span><div><b>Fix the basket rules</b><span>One item per deal, breakfast hours and the 60-day price cutoff, with tests built from today's McDonald's case. Apply the same fix to the Flutter app's builder, which has the same bug.</span></div><span class="e">S</span></li>
+  <li><span class="k">3</span><div><b>Build the page and its states</b><span><code>website/here/</code>: geolocation, the two calls, the detection rules, chain picker, goal and budget chips saved locally, and the cached fallback. <code>generate.py</code> writes the page shell so it gets the shared header and footer.</span></div><span class="e">M</span></li>
+  <li><span class="k">4</span><div><b>Make it installable and fast</b><span>A web manifest and icon, and a small service worker that caches the page and the last results so it opens with no signal. Keep it under 50 KB.</span></div><span class="e">S</span></li>
+  <li><span class="k">5</span><div><b>Test it in real places</b><span>Try it inside 5–10 actual restaurants, including one food court. Note each wrong "you're here", then tune the 120 m / 50 m thresholds from what actually happened.</span></div><span class="e">S</span></li>
+  <li><span class="k">6</span><div><b>Link it everywhere</b><span>A "I'm at a restaurant" button in the site header and homepage hero, and a QR-friendly short link for your resume.</span></div><span class="e">S</span></li>
+ </ol>
+</div></section>
+
+<section id="decide" class="band"><div class="wrap">
+ <h2>Four choices I need from you before building</h2>
+ <p class="soft">Each has a default I'd go with if you have no preference.</p>
+ <div class="two">
+  <div class="card"><h3>1. Where to load locations first</h3><p>All 18 chains nationwide, or just the areas you actually eat in? <b>Default:</b> nationwide. It's the same effort, and the page works anywhere you take it.</p></div>
+  <div class="card"><h3>2. The page's address</h3><p><code>/here/</code>, <code>/order/</code> or <code>/walk-in/</code>. <b>Default:</b> <code>/here/</code>, which is short enough to type and to put on a resume.</p></div>
+  <div class="card"><h3>3. Starting goal and budget</h3><p>What a first-time visitor sees before they've chosen. <b>Default:</b> protein per dollar, $10.</p></div>
+  <div class="card"><h3>4. Old prices in the basket</h3><p>Leave items with prices over 60 days old out of the best order, or include them with a warning? <b>Default:</b> leave them out. A best order built on a stale price is the error that hurts trust most.</p></div>
+ </div>
+</div></section>
+
+<footer class="band" style="padding-top:20px"><div class="wrap">Written Dec 20, 2026 from the Eatry repo (<code>main</code> at <code>8a73f82</code>), the <code>get_top_items</code> and <code>get_nearby_restaurants</code> definitions in <code>supabase/migrations/</code> and <code>backend/schema.sql</code>, <code>food_deals/lib/services/basket_builder.dart</code>, and live read-only calls to <code>get_top_items</code> with the app's public key. Not yet built: everything on this page is a plan.</div></footer>
+</body>
+</html>

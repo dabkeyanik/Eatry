@@ -1,0 +1,564 @@
+// Walk-in page (/here/): which restaurant am I in, and what should I order?
+//
+// Plain browser JS, no build step, like the rest of website/. Talks to the
+// same Supabase project as the Flutter app with the same public anon key
+// (food_deals/lib/main.dart) — every public table is behind row-level
+// security and get_top_items only reads.
+//
+// The basket logic lives in EatryBasket (top of file) with no DOM access, so
+// scrapers/tests/test_here_basket.py can run it under Node.
+(function (root) {
+  'use strict';
+
+  var BREAKFAST_ENDS_MIN = 10 * 60 + 30; // 10:30 local
+  var STALE_DAYS = 60;
+  var MAX_ITEMS = 4;
+  // Breakfast is served all day here, so the daypart split doesn't apply.
+  var ALL_DAY_BREAKFAST = { jack_in_the_box: true };
+
+  var GOALS = {
+    protein: {
+      label: 'Protein',
+      // Higher is better for every score below.
+      score: function (it, price) { return it.protein_g / price; },
+      show: function (it, price) { return (it.protein_g / price).toFixed(1) + ' g/$'; },
+    },
+    calories: {
+      label: 'Calories',
+      score: function (it, price) { return it.calories / price; },
+      show: function (it, price) { return Math.round(it.calories / price) + ' cal/$'; },
+    },
+    lean: {
+      label: 'Lean',
+      // Lower calories per gram of protein is leaner; price only gates.
+      score: function (it) { return it.protein_g / it.calories; },
+      show: function (it) { return (it.calories / it.protein_g).toFixed(1) + ' cal/g'; },
+    },
+  };
+
+  function isStale(item, now) {
+    if (!item.price_observed_at) return true;
+    var age = (now - new Date(item.price_observed_at).getTime()) / 86400000;
+    return age > STALE_DAYS;
+  }
+
+  function isBreakfast(item) {
+    return (item.category || '').toLowerCase() === 'breakfast';
+  }
+
+  function hasBreakfastMenu(items, brandSlug) {
+    if (ALL_DAY_BREAKFAST[brandSlug]) return false;
+    return items.some(isBreakfast);
+  }
+
+  function defaultDaypart(date) {
+    return date.getHours() * 60 + date.getMinutes() < BREAKFAST_ENDS_MIN ? 'breakfast' : 'main';
+  }
+
+  function inDaypart(item, daypart, splitApplies) {
+    if (!splitApplies) return true;
+    return daypart === 'breakfast' ? isBreakfast(item) : !isBreakfast(item);
+  }
+
+  function dealId(item) {
+    return item.price_is_deal && item.price_deal ? String(item.price_deal.deal_id) : null;
+  }
+
+  // What this item costs given the deals already used in the basket: a deal
+  // price is good for one item, after that it's the regular menu price.
+  function effectivePrice(item, usedDeals) {
+    var d = dealId(item);
+    if (d && usedDeals[d]) return item.regular_price || null;
+    return item.price;
+  }
+
+  // Greedy, like food_deals/lib/services/basket_builder.dart, with two
+  // changes so the result is an order a counter will actually ring up:
+  //   1. each deal prices one item; the rest of that deal's items fall back
+  //      to their regular price and are re-ranked at it;
+  //   2. breakfast and the main menu are never mixed.
+  // Items whose price is over STALE_DAYS old are left out entirely.
+  function buildBasket(items, opts) {
+    var goal = GOALS[opts.goal] || GOALS.protein;
+    var now = opts.now || Date.now();
+    var split = hasBreakfastMenu(items, opts.brandSlug);
+    var pool = items.filter(function (it) {
+      return it.protein_g > 0 && it.calories > 0 && it.price > 0 &&
+        !isStale(it, now) && inDaypart(it, opts.daypart, split);
+    });
+    var picked = [];
+    var usedDeals = {};
+    var left = opts.budget;
+
+    while (picked.length < MAX_ITEMS) {
+      var best = null;
+      for (var i = 0; i < pool.length; i++) {
+        var it = pool[i];
+        var price = effectivePrice(it, usedDeals);
+        if (!price || price > left + 1e-9) continue;
+        var s = goal.score(it, price);
+        if (!best || s > best.score) best = { item: it, price: price, score: s, index: i };
+      }
+      if (!best) break;
+      var d = dealId(best.item);
+      picked.push({
+        item: best.item,
+        price: best.price,
+        isDeal: !!d && !usedDeals[d],
+      });
+      if (d) usedDeals[d] = true;
+      left -= best.price;
+      pool.splice(best.index, 1);
+    }
+
+    var total = picked.reduce(function (s, p) { return s + p.price; }, 0);
+    return {
+      picks: picked,
+      total: Math.round(total * 100) / 100,
+      protein: picked.reduce(function (s, p) { return s + p.item.protein_g; }, 0),
+      calories: picked.reduce(function (s, p) { return s + p.item.calories; }, 0),
+      split: split,
+    };
+  }
+
+  // Which chain, if any, the user is standing in. `places` is sorted by
+  // distance. Rules from planning/walk-in-page-spec.html.
+  function detectPlace(places, accuracyM) {
+    var near = places.filter(function (p) { return p.distance <= 250; });
+    if (!places.length) return { kind: 'none' };
+    if (!near.length) return { kind: 'far', options: places.slice(0, 5) };
+    var first = near[0];
+    var second = near[1];
+    var clear = first.distance <= 120 && (!second || second.distance - first.distance >= 50);
+    if (clear && (accuracyM == null || accuracyM <= 150)) return { kind: 'here', place: first };
+    return { kind: 'ask', options: near.slice(0, 3) };
+  }
+
+  // SQL for Postpass (Geofabrik's read-only SQL API over OpenStreetMap):
+  // every store of the tracked chains within radiusM of a point, nearest
+  // first. lat/lng are coerced to numbers and the IDs come from the page's
+  // own embedded list, so nothing user-typed reaches the SQL text.
+  function nearbySql(lat, lng, radiusM, qids) {
+    lat = Number(lat); lng = Number(lng); radiusM = Number(radiusM);
+    if (!isFinite(lat) || !isFinite(lng) || !isFinite(radiusM)) throw new Error('bad coordinates');
+    var ids = qids.filter(function (q) { return /^Q[0-9]+$/.test(q); }).join('|');
+    var dLat = radiusM / 111320;
+    var dLng = radiusM / (111320 * Math.max(Math.cos(lat * Math.PI / 180), 0.01));
+    var here = 'ST_SetSRID(ST_MakePoint(' + lng + ', ' + lat + '), 4326)::geography';
+    return "SELECT osm_type, osm_id, tags->>'brand:wikidata' AS qids, tags->>'name' AS name, " +
+      "concat_ws(' ', tags->>'addr:housenumber', tags->>'addr:street') AS street, tags->>'addr:city' AS city, " +
+      'ST_Distance(ST_PointOnSurface(geom)::geography, ' + here + ') AS distance_m ' +
+      'FROM postpass_pointpolygon WHERE geom && ST_MakeEnvelope(' +
+      (lng - dLng) + ', ' + (lat - dLat) + ', ' + (lng + dLng) + ', ' + (lat + dLat) + ', 4326) ' +
+      "AND tags->>'amenity' IN ('fast_food', 'restaurant', 'cafe') " +
+      "AND tags->>'brand:wikidata' ~ '(^|;)\\s*(" + ids + ")\\s*(;|$)' " +
+      'AND ST_DWithin(ST_PointOnSurface(geom)::geography, ' + here + ', ' + radiusM + ') ' +
+      'ORDER BY distance_m';
+  }
+
+  // Postpass rows -> one place per chain (its nearest store), nearest first.
+  // A "Taco Bell; KFC" combo store counts for both chains.
+  function placesFromRows(rows, brands) {
+    var byQid = {};
+    brands.forEach(function (b) { (b.qids || []).forEach(function (q) { byQid[q] = b; }); });
+    var best = {};
+    rows.forEach(function (row) {
+      String(row.qids || '').split(';').forEach(function (q) {
+        var b = byQid[q.trim()];
+        if (!b) return;
+        var d = Number(row.distance_m);
+        if (best[b.slug] && best[b.slug].distance <= d) return;
+        var address = [row.street, row.city].filter(function (x) { return x && x.trim(); }).join(', ');
+        best[b.slug] = { slug: b.slug, name: b.name, address: address || row.name || b.name, distance: d };
+      });
+    });
+    return Object.keys(best).map(function (k) { return best[k]; })
+      .sort(function (a, b) { return a.distance - b.distance; });
+  }
+
+  root.EatryBasket = {
+    buildBasket: buildBasket,
+    detectPlace: detectPlace,
+    nearbySql: nearbySql,
+    placesFromRows: placesFromRows,
+    defaultDaypart: defaultDaypart,
+    hasBreakfastMenu: hasBreakfastMenu,
+    isStale: isStale,
+    GOALS: GOALS,
+  };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+
+(function () {
+  'use strict';
+  if (typeof document === 'undefined') return;
+  var app = document.getElementById('here-app');
+  if (!app) return;
+
+  var B = window.EatryBasket;
+  var SUPABASE_URL = 'https://tyaqdgclmkiucqhgwcez.supabase.co';
+  var ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InR5YXFkZ2NsbWtpdWNxaGd3Y2V6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzU5Njg2OTQsImV4cCI6MjA5MTU0NDY5NH0.PiuVOp7NBjT7wcnbOo1RW-np3hZ6wWwKvPcQHd07iZ8';
+  var BRANDS = JSON.parse(document.getElementById('here-brands').textContent);
+  var BRAND_BY_SLUG = {};
+  BRANDS.forEach(function (b) { BRAND_BY_SLUG[b.slug] = b; });
+  var BUDGETS = [5, 10, 15, 20];
+  var PREFS_KEY = 'eatry.here.prefs';
+
+  var prefs = load(PREFS_KEY) || {};
+  var state = {
+    goal: B.GOALS[prefs.goal] ? prefs.goal : 'protein',
+    budget: BUDGETS.indexOf(prefs.budget) >= 0 ? prefs.budget : 10,
+    daypart: B.defaultDaypart(new Date()),
+    brand: null,       // slug
+    place: null,       // {name, address, distance} when found by location
+    items: null,
+    savedAt: null,     // set when items came from this browser's cache
+  };
+
+  function load(key) {
+    try { return JSON.parse(localStorage.getItem(key)); } catch (e) { return null; }
+  }
+  function save(key, value) {
+    try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) { /* private mode */ }
+  }
+  function savePrefs() {
+    save(PREFS_KEY, { goal: state.goal, budget: state.budget, brand: state.brand, zip: prefs.zip });
+  }
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function money(n) { return '$' + Number(n).toFixed(2); }
+  function dist(m) {
+    var ft = m * 3.28084;
+    return ft < 1000 ? Math.round(ft / 10) * 10 + ' ft' : (m / 1609.34).toFixed(1) + ' mi';
+  }
+  function monthLabel(ts) {
+    return ts ? new Date(ts).toLocaleDateString('en-US', { month: 'short', year: 'numeric' }) : 'unknown date';
+  }
+
+  function rpc(body, timeoutMs) {
+    var ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    var timer = ctrl && setTimeout(function () { ctrl.abort(); }, timeoutMs || 12000);
+    return fetch(SUPABASE_URL + '/rest/v1/rpc/get_top_items', {
+      method: 'POST',
+      headers: {
+        apikey: ANON_KEY,
+        Authorization: 'Bearer ' + ANON_KEY,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(body),
+      signal: ctrl ? ctrl.signal : undefined,
+    }).then(function (r) {
+      if (timer) clearTimeout(timer);
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.json();
+    });
+  }
+
+  var ALL_QIDS = [].concat.apply([], BRANDS.map(function (b) { return b.qids || []; }));
+
+  // Stores are looked up live, only around the user, from OpenStreetMap via
+  // Postpass: no store list to preload or keep fresh, and it works anywhere
+  // in the US. If Postpass is down, fall back to the stores in our own
+  // database (fewer chains and areas), one small get_top_items call per
+  // chain.
+  function findNearby(lat, lng, radiusM) {
+    return postpassNearby(lat, lng, radiusM).catch(function () {
+      return dbNearby(lat, lng, radiusM);
+    });
+  }
+
+  function postpassNearby(lat, lng, radiusM) {
+    var ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    var timer = ctrl && setTimeout(function () { ctrl.abort(); }, 10000);
+    var body = new URLSearchParams({ data: B.nearbySql(lat, lng, radiusM, ALL_QIDS), 'options[geojson]': 'false' });
+    return fetch('https://postpass.geofabrik.de/api/interpreter', {
+      method: 'POST', body: body, signal: ctrl ? ctrl.signal : undefined,
+    }).then(function (r) {
+      if (timer) clearTimeout(timer);
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.json();
+    }).then(function (j) {
+      if (!j || !Array.isArray(j.result)) throw new Error('unexpected response');
+      return B.placesFromRows(j.result, BRANDS);
+    });
+  }
+
+  function dbNearby(lat, lng, radiusM) {
+    return Promise.all(BRANDS.map(function (b) {
+      return rpc({
+        p_metric: 'protein_per_dollar', p_top_n: 1, p_brand_slugs: [b.slug],
+        p_latitude: lat, p_longitude: lng, p_radius_m: radiusM,
+      }).then(function (rows) {
+        var loc = rows[0] && rows[0].nearest_location;
+        return loc ? { slug: b.slug, name: b.name, address: loc.address, distance: loc.distance_m } : null;
+      }, function () { return null; });
+    })).then(function (found) {
+      return found.filter(Boolean).sort(function (a, b) { return a.distance - b.distance; });
+    });
+  }
+
+  // ZIP -> approximate center. Two free services, the second as a backup.
+  function geocodeZip(zip) {
+    return fetch('https://api.zippopotam.us/us/' + zip).then(function (r) {
+      if (r.status === 404) return null;
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.json().then(function (j) {
+        var p = j.places && j.places[0];
+        return p ? { lat: Number(p.latitude), lng: Number(p.longitude), label: p['place name'] + ', ' + p['state abbreviation'] } : null;
+      });
+    }).catch(function () {
+      return fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=us&postalcode=' + zip)
+        .then(function (r) { return r.json(); })
+        .then(function (j) { return j[0] ? { lat: Number(j[0].lat), lng: Number(j[0].lon), label: zip } : null; });
+    });
+  }
+
+  function fetchMenu(slug) {
+    var items = [];
+    function page(offset) {
+      return rpc({ p_metric: 'protein_per_dollar', p_top_n: 50, p_offset: offset, p_brand_slugs: [slug] })
+        .then(function (rows) {
+          items = items.concat(rows);
+          return rows.length === 50 && offset < 500 ? page(offset + 50) : items;
+        });
+    }
+    return page(0);
+  }
+
+  // ---------- screens ----------
+
+  function render(html) { app.innerHTML = html; app.focus({ preventScroll: true }); }
+
+  function loading(msg) {
+    render('<div class="here-loading" role="status"><span class="here-spinner"></span>' + esc(msg) + '</div>');
+  }
+
+  function chainButtons() {
+    return '<div class="here-places">' + BRANDS.map(function (b) {
+      return '<button class="here-place" data-brand="' + esc(b.slug) + '"><b>' + esc(b.name) + '</b><span aria-hidden="true">›</span></button>';
+    }).join('') + '</div>';
+  }
+
+  function zipForm(zip) {
+    return '<form class="here-zip" data-zip-form novalidate><label for="here-zip-input">Or enter a ZIP code</label>' +
+      '<div><input id="here-zip-input" name="zip" inputmode="numeric" autocomplete="postal-code" maxlength="5" ' +
+      'pattern="[0-9]{5}" placeholder="47906" value="' + esc(zip || '') + '">' +
+      '<button class="btn btn-ink" type="submit">Find</button></div></form>';
+  }
+
+  function chainPicker(title, note) {
+    return '<div class="here-head"><p class="here-kicker">' + esc(note || 'Pick a chain') + '</p><h1>' + esc(title) + '</h1></div>' +
+      '<button class="btn btn-ink here-locate" data-action="locate">Use my location</button>' +
+      zipForm(prefs.zip) + chainButtons();
+  }
+
+  // `inside`: the user is plausibly standing in one of these, so picking
+  // one keeps its address and distance for the "You're at" header.
+  function placeList(title, kicker, places, note, inside) {
+    var rows = places.map(function (p) {
+      var where = inside ? ' data-distance="' + p.distance + '" data-address="' + esc(p.address) + '"' : '';
+      return '<button class="here-place" data-brand="' + esc(p.slug) + '"' + where + '><b>' + esc(p.name) +
+        '</b><span class="mono">' + dist(p.distance) + '</span></button>';
+    }).join('');
+    return '<div class="here-head"><p class="here-kicker">' + esc(kicker) + '</p><h1>' + esc(title) + '</h1></div>' +
+      '<div class="here-places">' + rows + '</div>' +
+      (note ? '<p class="here-note">' + esc(note) + '</p>' : '') +
+      '<button class="here-switch" data-action="locate">Check my location again</button>' +
+      '<details class="here-all"><summary>Somewhere else? ZIP code or all chains</summary>' + zipForm(prefs.zip) + chainButtons() + '</details>';
+  }
+
+  function controls() {
+    var goals = Object.keys(B.GOALS).map(function (g) {
+      return '<button class="chip' + (g === state.goal ? ' on' : '') + '" data-goal="' + g + '" aria-pressed="' + (g === state.goal) + '">' + B.GOALS[g].label + '</button>';
+    }).join('');
+    var budgets = BUDGETS.map(function (n) {
+      return '<button class="chip' + (n === state.budget ? ' on' : '') + '" data-budget="' + n + '" aria-pressed="' + (n === state.budget) + '">$' + n + '</button>';
+    }).join('');
+    return '<div class="here-controls"><div class="chips" role="group" aria-label="Goal">' + goals +
+      '</div><div class="chips" role="group" aria-label="Budget">' + budgets + '</div></div>';
+  }
+
+  function chainScreen() {
+    var brand = BRAND_BY_SLUG[state.brand];
+    var goal = B.GOALS[state.goal];
+    var now = Date.now();
+    var basket = B.buildBasket(state.items, {
+      goal: state.goal, budget: state.budget, daypart: state.daypart, brandSlug: state.brand, now: now,
+    });
+
+    var head = state.place
+      ? '<p class="here-kicker">You\u2019re at</p><h1>' + esc(brand.name) + '</h1><p class="here-sub">' +
+        esc(state.place.address || '') + (state.place.distance != null ? ' · ' + dist(state.place.distance) + ' away' : '') + '</p>'
+      : '<p class="here-kicker">Ordering at</p><h1>' + esc(brand.name) + '</h1>';
+    head += '<button class="here-switch" data-action="switch">Not here? Change</button>';
+
+    var daypart = basket.split
+      ? '<div class="chips here-daypart" role="group" aria-label="Menu">' +
+        ['breakfast', 'main'].map(function (d) {
+          return '<button class="chip' + (d === state.daypart ? ' on' : '') + '" data-daypart="' + d + '" aria-pressed="' + (d === state.daypart) + '">' +
+            (d === 'breakfast' ? 'Breakfast' : 'Lunch &amp; dinner') + '</button>';
+        }).join('') + '</div>'
+      : '';
+
+    var order;
+    if (basket.picks.length) {
+      var headline = state.goal === 'calories'
+        ? basket.calories.toLocaleString() + ' cal'
+        : basket.protein + ' g protein';
+      order = '<section class="here-order" aria-label="Best order"><p class="here-order-label">Best $' + state.budget +
+        ' order for ' + goal.label.toLowerCase() + '</p><p class="here-order-big">' + headline + ' · ' + money(basket.total) + '</p>' +
+        basket.picks.map(function (p) {
+          var badge = p.isDeal ? ' <span class="here-deal">deal</span>' : '';
+          return '<div class="here-order-row"><span>' + esc(p.item.title) + badge + '</span><span class="mono">' + money(p.price) + '</span></div>';
+        }).join('') +
+        '<p class="here-order-foot">' + basket.protein + ' g protein · ' + basket.calories.toLocaleString() + ' cal · one of each, each deal used once</p></section>';
+    } else if (!state.items.some(function (it) { return it.price > 0 && !B.isStale(it, now); })) {
+      // Every price for this chain is old: an "order" built on them would
+      // be a guess, so say so instead of suggesting a bigger budget.
+      var newest = state.items.map(function (it) { return it.price_observed_at || ''; }).sort().pop();
+      order = '<section class="here-order here-order-empty"><p class="here-order-big">Prices out of date</p>' +
+        '<p>We last checked ' + esc(brand.name) + '\u2019s prices in ' + esc(monthLabel(newest)) +
+        ', so we won\u2019t build an order from them. The ranking below uses those prices.</p></section>';
+    } else {
+      order = '<section class="here-order here-order-empty"><p class="here-order-big">Nothing fits $' + state.budget + '</p>' +
+        '<p>No item with a current price fits this budget' + (basket.split ? ' on this menu' : '') + '. Try a bigger budget.</p></section>';
+    }
+
+    var split = basket.split;
+    var ranked = state.items
+      .filter(function (it) {
+        return it.protein_g > 0 && it.calories > 0 && it.price > 0 &&
+          (!split || (state.daypart === 'breakfast') === ((it.category || '').toLowerCase() === 'breakfast'));
+      })
+      .sort(function (a, b) { return goal.score(b, b.price) - goal.score(a, a.price); })
+      .slice(0, 12);
+    var list = ranked.map(function (it) {
+      var stale = B.isStale(it, now);
+      var tag = it.price_is_deal ? '<span class="here-deal">deal</span>'
+        : stale ? '<span class="here-stale">price from ' + esc(monthLabel(it.price_observed_at)) + '</span>' : '';
+      return '<li><span class="here-item"><b>' + esc(it.title) + '</b><small>' + money(it.price) + ' · ' + it.protein_g + ' g · ' +
+        Math.round(it.calories) + ' cal ' + tag + '</small></span><em class="mono">' + goal.show(it, it.price) + '</em></li>';
+    }).join('');
+
+    var saved = state.savedAt
+      ? '<p class="here-note">No connection. Showing results saved ' + esc(new Date(state.savedAt).toLocaleString()) + '.</p>'
+      : '';
+
+    return '<div class="here-head">' + head + '</div>' + saved + controls() + daypart + order +
+      '<h2 class="here-h2">Top ' + goal.label.toLowerCase() + ' picks here</h2><ol class="here-list">' + list + '</ol>' +
+      '<p class="here-fine">Prices are national averages and deal prices; your store may differ. Items with a price older than 60 days are marked and left out of the best order.</p>';
+  }
+
+  // ---------- flow ----------
+
+  function openChain(slug, place) {
+    if (!BRAND_BY_SLUG[slug]) return showPicker('Pick a chain');
+    state.brand = slug;
+    state.place = place || null;
+    state.savedAt = null;
+    savePrefs();
+    var url = new URL(location.href);
+    url.searchParams.set('chain', BRAND_BY_SLUG[slug].url_slug);
+    history.replaceState(null, '', url);
+    loading('Ranking the ' + BRAND_BY_SLUG[slug].name + ' menu…');
+    fetchMenu(slug).then(function (items) {
+      state.items = items;
+      save('eatry.here.menu.' + slug, { at: Date.now(), items: items });
+      render(chainScreen());
+    }, function () {
+      var cached = load('eatry.here.menu.' + slug);
+      if (cached && cached.items) {
+        state.items = cached.items;
+        state.savedAt = cached.at;
+        render(chainScreen());
+      } else {
+        render(chainPicker('Couldn\u2019t load that menu', 'No connection') +
+          '<p class="here-note">Check your signal and try again.</p>');
+      }
+    });
+  }
+
+  function showPicker(title, note) { render(chainPicker(title, note)); }
+
+  function locate() {
+    if (!navigator.geolocation) return showPicker('Pick a chain', 'Location isn\u2019t available in this browser');
+    loading('Finding where you are…');
+    navigator.geolocation.getCurrentPosition(function (pos) {
+      loading('Checking what\u2019s around you…');
+      findNearby(pos.coords.latitude, pos.coords.longitude, 2000).then(function (places) {
+        var r = B.detectPlace(places, pos.coords.accuracy);
+        if (r.kind === 'here') return openChain(r.place.slug, r.place);
+        if (r.kind === 'ask') {
+          return render(placeList(r.options.length > 1 ? r.options.length + ' places nearby' : 'Is this it?',
+            'Which one are you in?', r.options, 'Your location is fuzzy indoors. Tap the place you\u2019re in.', true));
+        }
+        if (r.kind === 'far') {
+          return render(placeList('Nearest places', 'Nothing right here', r.options, null, false));
+        }
+        showPicker('Pick a chain', 'We don\u2019t have locations near you yet');
+      }, function () {
+        showPicker('Pick a chain', 'Couldn\u2019t check nearby places');
+      });
+    }, function () {
+      showPicker('Pick a chain', 'Location is off');
+    }, { enableHighAccuracy: true, timeout: 8000, maximumAge: 60000 });
+  }
+
+  function searchZip(zip) {
+    if (!/^[0-9]{5}$/.test(zip)) {
+      return showPicker('Pick a chain', 'A ZIP code is 5 digits');
+    }
+    loading('Looking around ' + zip + '…');
+    geocodeZip(zip).then(function (where) {
+      if (!where) return showPicker('Pick a chain', 'We couldn\u2019t find ZIP ' + zip);
+      prefs.zip = zip;
+      savePrefs();
+      return findNearby(where.lat, where.lng, 5000).then(function (places) {
+        if (!places.length) return showPicker('Pick a chain', 'No chains we track within 3 miles of ' + zip);
+        render(placeList('Near ' + where.label, 'Chains near ' + zip, places.slice(0, 8),
+          'Distances are from the middle of the ZIP code, not from you.', false));
+      });
+    }).catch(function () {
+      showPicker('Pick a chain', 'Couldn\u2019t look up that ZIP code');
+    });
+  }
+
+  app.addEventListener('submit', function (e) {
+    if (!e.target.matches('[data-zip-form]')) return;
+    e.preventDefault();
+    searchZip(String(e.target.zip.value || '').trim());
+  });
+
+  app.addEventListener('click', function (e) {
+    var el = e.target.closest('button');
+    if (!el) return;
+    if (el.dataset.brand) {
+      var place = el.dataset.distance ? {
+        distance: Number(el.dataset.distance), address: el.dataset.address,
+      } : null;
+      return openChain(el.dataset.brand, place);
+    }
+    if (el.dataset.goal) { state.goal = el.dataset.goal; savePrefs(); return render(chainScreen()); }
+    if (el.dataset.budget) { state.budget = Number(el.dataset.budget); savePrefs(); return render(chainScreen()); }
+    if (el.dataset.daypart) { state.daypart = el.dataset.daypart; return render(chainScreen()); }
+    if (el.dataset.action === 'locate') return locate();
+    if (el.dataset.action === 'switch') {
+      history.replaceState(null, '', location.pathname);
+      return showPicker('Pick a chain', 'Where are you?');
+    }
+  });
+
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('/here/sw.js', { scope: '/here/' }).catch(function () {});
+  }
+
+  // ?chain=<url slug> opens a chain directly (QR codes, links from brand pages).
+  var wanted = new URLSearchParams(location.search).get('chain');
+  var bySlugParam = BRANDS.filter(function (b) { return b.url_slug === wanted || b.slug === wanted; })[0];
+  if (bySlugParam) openChain(bySlugParam.slug);
+  else locate();
+})();

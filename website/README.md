@@ -59,14 +59,33 @@ Pages:
   has a price, food not a beverage), regardless of whether it has any deal
   coverage — most brands with an `/items/<brand>/` page have none. Both
   page types share one `BRAND_SLUGS` map in `generate.py`.
+- `/here/` — the walk-in page. `generate.py` writes only a shell with the
+  chain list (and each chain's OpenStreetMap `brand:wikidata` IDs,
+  `BRAND_WIKIDATA`) embedded; `here.js` (a committed static file, like
+  `styles.css`) does the rest live in the browser:
+  - **Where am I:** the phone's location goes to Geofabrik's Postpass (a
+    read-only SQL API over OpenStreetMap) as one query for the tracked
+    chains' stores within 2 km, about a second. If Postpass fails it falls
+    back to `brand_locations` via `get_top_items` (fewer chains and areas).
+    Then the "you're here / which one? / nearest places" rules.
+  - **ZIP code** (when location is off or wrong): zippopotam.us, then
+    Nominatim as a backup, turn it into a point; same lookup, 5 km.
+  - **What to order:** the chosen chain's `get_top_items` ranking and the
+    best order for the goal and budget (each deal prices one item,
+    breakfast and the main menu never mixed, prices over 60 days old left
+    out; a chain whose prices are all old gets no order at all).
+  Goal, budget, last ZIP and the last menu per chain are kept in
+  `localStorage`. `here/sw.js`, `here/manifest.webmanifest` and the icons
+  make it installable and let it open offline. Rules are tested under Node
+  from `scrapers/tests/test_here_basket.py`. Design and rationale:
+  `planning/walk-in-page-spec.html` (written before the switch from a
+  preloaded store list to the live lookup).
 - `/about`, `/privacy`, `/terms` — static content, no DB dependency.
 
 No item-detail pages (unlike deals) — an item is fully described by its
 table row (name, price, metric), so there's nothing a dedicated page would
 add.
 
-Planned next (not built yet):
-- Regenerating automatically (e.g. as a step in the daily scrape cron) instead of by hand
 
 ## Assets
 

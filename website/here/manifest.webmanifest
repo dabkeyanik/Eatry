@@ -1,0 +1,15 @@
+{
+  "name": "Eatry: what to order here",
+  "short_name": "Eatry",
+  "description": "Finds the fast-food restaurant you're in and the most protein or calories your budget buys there.",
+  "start_url": "/here/",
+  "scope": "/here/",
+  "display": "standalone",
+  "background_color": "#F7F3FB",
+  "theme_color": "#F67754",
+  "icons": [
+    { "src": "/here/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/here/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/here/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

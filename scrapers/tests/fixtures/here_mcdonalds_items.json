@@ -1,0 +1,527 @@
+[
+ {
+  "title": "Sausage, Egg & Cheese McGriddles",
+  "category": "Breakfast",
+  "price": 2.0,
+  "regular_price": 6.29,
+  "price_is_deal": true,
+  "price_deal": {
+   "title": "Dream deal: $2 Breakfast Sandwich",
+   "deal_id": "161"
+  },
+  "price_observed_at": "2026-12-20T16:30:10.537599+00:00",
+  "protein_g": 19.0,
+  "calories": 550.0
+ },
+ {
+  "title": "Egg McMuffin",
+  "category": "Breakfast",
+  "price": 2.0,
+  "regular_price": 6.29,
+  "price_is_deal": true,
+  "price_deal": {
+   "title": "Dream deal: $2 Breakfast Sandwich",
+   "deal_id": "161"
+  },
+  "price_observed_at": "2026-12-20T16:30:10.537599+00:00",
+  "protein_g": 17.0,
+  "calories": 310.0
+ },
+ {
+  "title": "Bacon, Egg & Cheese Biscuit",
+  "category": "Breakfast",
+  "price": 2.0,
+  "regular_price": 5.89,
+  "price_is_deal": true,
+  "price_deal": {
+   "title": "Dream deal: $2 Breakfast Sandwich",
+   "deal_id": "161"
+  },
+  "price_observed_at": "2026-12-20T16:30:10.537599+00:00",
+  "protein_g": 17.0,
+  "calories": 460.0
+ },
+ {
+  "title": "McDouble",
+  "category": "Burgers",
+  "price": 3.0,
+  "regular_price": 3.99,
+  "price_is_deal": true,
+  "price_deal": {
+   "title": "The Under $3 Menu: lots of choices",
+   "deal_id": "68"
+  },
+  "price_observed_at": "2026-12-20T16:30:10.537599+00:00",
+  "protein_g": 22.0,
+  "calories": 390.0
+ },
+ {
+  "title": "Cheeseburger",
+  "category": "Burgers",
+  "price": 2.49,
+  "regular_price": 2.49,
+  "price_is_deal": false,
+  "price_deal": null,
+  "price_observed_at": "2026-12-20T16:30:10.537599+00:00",
+  "protein_g": 15.0,
+  "calories": 300.0
+ },
+ {
+  "title": "Double Cheeseburger",
+  "category": "Burgers",
+  "price": 4.29,
+  "regular_price": 4.29,
+  "price_is_deal": false,
+  "price_deal": null,
+  "price_observed_at": "2026-12-20T16:30:10.537599+00:00",
+  "protein_g": 25.0,
+  "calories": 440.0
+ },
+ {
+  "title": "Double Quarter Pounder with Cheese",
+  "category": "Burgers",
+  "price": 9.19,
+  "regular_price": 9.19,
+  "price_is_deal": false,
+  "price_deal": null,
+  "price_observed_at": "2026-12-20T16:30:10.537599+00:00",
+  "protein_g": 48.0,
+  "calories": 740.0
+ },
+ {
+  "title": "Hamburger: The Classic McDonald's Burger",
+  "category": "Burgers",
+  "price": 2.39,
+  "regular_price": 2.39,
+  "price_is_deal": false,
+  "price_deal": null,
+  "price_observed_at": "2026-12-20T16:30:10.537599+00:00",
+  "protein_g": 12.0,
+  "calories": 250.0
+ },
+ {
+  "title": "McCrispy",
+  "category": "Chicken & Fish",
+  "price": 5.29,
+  "regular_price": 5.29,
+  "price_is_deal": false,
+  "price_deal": null,
+  "price_observed_at": "2026-12-20T16:30:10.537599+00:00",
+  "protein_g": 26.0,
+  "calories": 470.0
+ },
+ {
+  "title": "Sausage McMuffin",
+  "category": "Breakfast",
+  "price": 2.89,
+  "regular_price": 2.89,
+  "price_is_deal": false,
+  "price_deal": null,
+  "price_observed_at": "2026-12-20T16:30:10.537599+00:00",
+  "protein_g": 14.0,
+  "calories": 400.0
+ },
+ {
+  "title": "Spicy McCrispy",
+  "category": "Chicken & Fish",
+  "price": 5.59,
+  "regular_price": 5.59,
+  "price_is_deal": false,
+  "price_deal": null,
+  "price_observed_at": "2026-12-20T16:30:10.537599+00:00",
+  "protein_g": 27.0,
+  "calories": 530.0
+ },
+ {
+  "title": "Quarter Pounder with Cheese",
+  "category": "Burgers",
+  "price": 6.29,
+  "regular_price": 6.29,
+  "price_is_deal": false,
+  "price_deal": null,
+  "price_observed_at": "2026-12-20T16:30:10.537599+00:00",
+  "protein_g": 30.0,
+  "calories": 520.0
+ },
+ {
+  "title": "Daily Double",
+  "category": "Burgers",
+  "price": 4.69,
+  "regular_price": 4.69,
+  "price_is_deal": false,
+  "price_deal": null,
+  "price_observed_at": "2026-12-20T16:30:10.537599+00:00",
+  "protein_g": 22.0,
+  "calories": 490.0
+ },
+ {
+  "title": "Bacon Quarter Pounder with Cheese",
+  "category": "Burgers",
+  "price": 7.69,
+  "regular_price": 7.69,
+  "price_is_deal": false,
+  "price_deal": null,
+  "price_observed_at": "2026-12-20T16:30:10.537599+00:00",
+  "protein_g": 36.0,
+  "calories": 630.0
+ },
+ {
+  "title": "McChicken",
+  "category": "Chicken & Fish",
+  "price": 3.0,
+  "regular_price": 3.49,
+  "price_is_deal": true,
+  "price_deal": {
+   "title": "The Under $3 Menu: lots of choices",
+   "deal_id": "68"
+  },
+  "price_observed_at": "2026-12-20T16:30:10.537599+00:00",
+  "protein_g": 14.0,
+  "calories": 390.0
+ },
+ {
+  "title": "Sausage Burrito",
+  "category": "Breakfast",
+  "price": 3.0,
+  "regular_price": 3.49,
+  "price_is_deal": true,
+  "price_deal": {
+   "title": "The Under $3 Menu: lots of choices",
+   "deal_id": "68"
+  },
+  "price_observed_at": "2026-12-20T16:30:10.537599+00:00",
+  "protein_g": 13.0,
+  "calories": 310.0
+ },
+ {
+  "title": "Deluxe McCrispy",
+  "category": "Chicken & Fish",
+  "price": 6.39,
+  "regular_price": 6.39,
+  "price_is_deal": false,
+  "price_deal": null,
+  "price_observed_at": "2026-12-20T16:30:10.537599+00:00",
+  "protein_g": 27.0,
+  "calories": 530.0
+ },
+ {
+  "title": "Spicy Deluxe McCrispy",
+  "category": "Chicken & Fish",
+  "price": 6.39,
+  "regular_price": 6.39,
+  "price_is_deal": false,
+  "price_deal": null,
+  "price_observed_at": "2026-12-20T16:30:10.537599+00:00",
+  "protein_g": 27.0,
+  "calories": 530.0
+ },
+ {
+  "title": "Quarter Pounder with Cheese Deluxe",
+  "category": "Burgers",
+  "price": 7.29,
+  "regular_price": 7.29,
+  "price_is_deal": false,
+  "price_deal": null,
+  "price_observed_at": "2026-12-20T16:30:10.537599+00:00",
+  "protein_g": 30.0,
+  "calories": 630.0
+ },
+ {
+  "title": "Steak, Egg & Cheese Bagel",
+  "category": "Breakfast",
+  "price": 8.39,
+  "regular_price": 8.39,
+  "price_is_deal": false,
+  "price_deal": null,
+  "price_observed_at": "2026-12-20T16:30:10.537599+00:00",
+  "protein_g": 34.0,
+  "calories": 680.0
+ },
+ {
+  "title": "Big Mac",
+  "category": "Burgers",
+  "price": 6.19,
+  "regular_price": 6.19,
+  "price_is_deal": false,
+  "price_deal": null,
+  "price_observed_at": "2026-12-20T16:30:10.537599+00:00",
+  "protein_g": 25.0,
+  "calories": 580.0
+ },
+ {
+  "title": "Sausage, Egg & Cheese Bagel",
+  "category": "Breakfast",
+  "price": 7.09,
+  "regular_price": 7.09,
+  "price_is_deal": false,
+  "price_deal": null,
+  "price_observed_at": "2026-12-20T16:30:10.537599+00:00",
+  "protein_g": 27.0,
+  "calories": 710.0
+ },
+ {
+  "title": "Sausage Biscuit",
+  "category": "Breakfast",
+  "price": 3.0,
+  "regular_price": 3.49,
+  "price_is_deal": true,
+  "price_deal": {
+   "title": "The Under $3 Menu: lots of choices",
+   "deal_id": "68"
+  },
+  "price_observed_at": "2026-12-20T16:30:10.537599+00:00",
+  "protein_g": 11.0,
+  "calories": 460.0
+ },
+ {
+  "title": "Big Breakfast with Hotcakes",
+  "category": "Breakfast",
+  "price": 10.09,
+  "regular_price": 10.09,
+  "price_is_deal": false,
+  "price_deal": null,
+  "price_observed_at": "2026-12-20T16:30:10.537599+00:00",
+  "protein_g": 36.0,
+  "calories": 1340.0
+ },
+ {
+  "title": "Bacon, Egg & Cheese Bagel",
+  "category": "Breakfast",
+  "price": 7.09,
+  "regular_price": 7.09,
+  "price_is_deal": false,
+  "price_deal": null,
+  "price_observed_at": "2026-12-20T16:30:10.537599+00:00",
+  "protein_g": 25.0,
+  "calories": 590.0
+ },
+ {
+  "title": "Sausage McMuffin with Egg",
+  "category": "Breakfast",
+  "price": 6.29,
+  "regular_price": 6.29,
+  "price_is_deal": false,
+  "price_deal": null,
+  "price_observed_at": "2026-12-20T16:30:10.537599+00:00",
+  "protein_g": 20.0,
+  "calories": 480.0
+ },
+ {
+  "title": "Big Breakfast",
+  "category": "Breakfast",
+  "price": 8.39,
+  "regular_price": 8.39,
+  "price_is_deal": false,
+  "price_deal": null,
+  "price_observed_at": "2026-12-20T16:30:10.537599+00:00",
+  "protein_g": 26.0,
+  "calories": 1060.0
+ },
+ {
+  "title": "4 piece Chicken McNuggets",
+  "category": "Chicken & Fish",
+  "price": 3.0,
+  "regular_price": 3.19,
+  "price_is_deal": true,
+  "price_deal": {
+   "title": "The Under $3 Menu: lots of choices",
+   "deal_id": "68"
+  },
+  "price_observed_at": "2026-08-09T09:23:35.722666+00:00",
+  "protein_g": 9.0,
+  "calories": 170.0
+ },
+ {
+  "title": "Small World Famous Fries",
+  "category": "Fries & Sides",
+  "price": 1.0,
+  "regular_price": null,
+  "price_is_deal": true,
+  "price_deal": {
+   "title": "Free medium Fries with $1 minimum purchase",
+   "deal_id": "160"
+  },
+  "price_observed_at": null,
+  "protein_g": 3.0,
+  "calories": 230.0
+ },
+ {
+  "title": "Sausage Biscuit  with Egg",
+  "category": "Breakfast",
+  "price": 5.99,
+  "regular_price": 5.99,
+  "price_is_deal": false,
+  "price_deal": null,
+  "price_observed_at": "2026-12-20T16:30:10.537599+00:00",
+  "protein_g": 17.0,
+  "calories": 530.0
+ },
+ {
+  "title": "Egg Cheese Biscuit",
+  "category": "Breakfast",
+  "price": 4.59,
+  "regular_price": 4.59,
+  "price_is_deal": false,
+  "price_deal": null,
+  "price_observed_at": "2026-12-20T16:30:10.537599+00:00",
+  "protein_g": 13.0,
+  "calories": 390.0
+ },
+ {
+  "title": "Filet-O-Fish",
+  "category": "Chicken & Fish",
+  "price": 5.69,
+  "regular_price": 5.69,
+  "price_is_deal": false,
+  "price_deal": null,
+  "price_observed_at": "2026-12-20T16:30:10.537599+00:00",
+  "protein_g": 16.0,
+  "calories": 380.0
+ },
+ {
+  "title": "Sausage McGriddles",
+  "category": "Breakfast",
+  "price": 3.99,
+  "regular_price": 3.99,
+  "price_is_deal": false,
+  "price_deal": null,
+  "price_observed_at": "2026-12-20T16:30:10.537599+00:00",
+  "protein_g": 11.0,
+  "calories": 430.0
+ },
+ {
+  "title": "Bacon, Egg & Cheese McGriddles",
+  "category": "Breakfast",
+  "price": 6.49,
+  "regular_price": 6.49,
+  "price_is_deal": false,
+  "price_deal": null,
+  "price_observed_at": "2026-12-20T16:30:10.537599+00:00",
+  "protein_g": 17.0,
+  "calories": 430.0
+ },
+ {
+  "title": "Egg and Cheese Bagel",
+  "category": "Breakfast",
+  "price": 8.39,
+  "regular_price": 8.39,
+  "price_is_deal": false,
+  "price_deal": null,
+  "price_observed_at": "2026-12-20T16:30:10.537599+00:00",
+  "protein_g": 21.0,
+  "calories": 520.0
+ },
+ {
+  "title": "Hotcakes and Sausage",
+  "category": "Breakfast",
+  "price": 6.59,
+  "regular_price": 6.59,
+  "price_is_deal": false,
+  "price_deal": null,
+  "price_observed_at": "2026-12-20T16:30:10.537599+00:00",
+  "protein_g": 15.0,
+  "calories": 770.0
+ },
+ {
+  "title": "OREO McFlurry",
+  "category": "Sweets & Treats",
+  "price": 5.19,
+  "regular_price": 5.19,
+  "price_is_deal": false,
+  "price_deal": null,
+  "price_observed_at": "2026-12-20T16:30:10.537599+00:00",
+  "protein_g": 10.0,
+  "calories": 410.0
+ },
+ {
+  "title": "Hot Fudge Sundae",
+  "category": "Sweets & Treats",
+  "price": 4.29,
+  "regular_price": 4.29,
+  "price_is_deal": false,
+  "price_deal": null,
+  "price_observed_at": "2026-12-20T16:30:10.537599+00:00",
+  "protein_g": 8.0,
+  "calories": 330.0
+ },
+ {
+  "title": "M&M'S McFlurry",
+  "category": "Sweets & Treats",
+  "price": 6.19,
+  "regular_price": 6.19,
+  "price_is_deal": false,
+  "price_deal": null,
+  "price_observed_at": "2026-08-09T09:23:35.722666+00:00",
+  "protein_g": 11.0,
+  "calories": 570.0
+ },
+ {
+  "title": "Hotcakes",
+  "category": "Breakfast",
+  "price": 5.79,
+  "regular_price": 5.79,
+  "price_is_deal": false,
+  "price_deal": null,
+  "price_observed_at": "2026-12-20T16:30:10.537599+00:00",
+  "protein_g": 9.0,
+  "calories": 580.0
+ },
+ {
+  "title": "Vanilla Cone",
+  "category": "Sweets & Treats",
+  "price": 5.49,
+  "regular_price": 5.49,
+  "price_is_deal": false,
+  "price_deal": null,
+  "price_observed_at": "2026-08-09T09:23:35.722666+00:00",
+  "protein_g": 5.0,
+  "calories": 200.0
+ },
+ {
+  "title": "Baked Apple Pie",
+  "category": "Sweets & Treats",
+  "price": 2.49,
+  "regular_price": 2.49,
+  "price_is_deal": false,
+  "price_deal": null,
+  "price_observed_at": "2026-08-09T09:23:35.722666+00:00",
+  "protein_g": 2.0,
+  "calories": 230.0
+ },
+ {
+  "title": "Hash Browns",
+  "category": "Breakfast",
+  "price": 3.0,
+  "regular_price": 3.19,
+  "price_is_deal": true,
+  "price_deal": {
+   "title": "The Under $3 Menu: lots of choices",
+   "deal_id": "68"
+  },
+  "price_observed_at": "2026-12-20T16:30:10.537599+00:00",
+  "protein_g": 2.0,
+  "calories": 140.0
+ },
+ {
+  "title": "Chocolate Chip Cookie",
+  "category": "Sweets & Treats",
+  "price": 5.39,
+  "regular_price": 5.39,
+  "price_is_deal": false,
+  "price_deal": null,
+  "price_observed_at": "2026-08-09T09:23:35.722666+00:00",
+  "protein_g": 2.0,
+  "calories": 170.0
+ },
+ {
+  "title": "Apple Slices",
+  "category": "Fries & Sides",
+  "price": 1.39,
+  "regular_price": 1.39,
+  "price_is_deal": false,
+  "price_deal": null,
+  "price_observed_at": "2026-12-20T16:30:10.537599+00:00",
+  "protein_g": 0.0,
+  "calories": 15.0
+ }
+]

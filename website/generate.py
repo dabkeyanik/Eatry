@@ -75,6 +75,32 @@ BRAND_SLUGS = {
     "whataburger": "whataburger",
 }
 
+# db brand_slug -> the Wikidata IDs OpenStreetMap tags its stores with
+# (`brand:wikidata`, maintained by OSM's Name Suggestion Index). The walk-in
+# page (/here/) looks stores up live by these IDs rather than by name, so a
+# "Subway" sandwich shop is never a subway station and a "Taco Bell; KFC"
+# combo store counts for both. Every brand in BRAND_SLUGS needs one.
+BRAND_WIKIDATA = {
+    "arby_s": ["Q630866"],
+    "burger_king": ["Q177054"],
+    "carl_s_jr": ["Q1043486"],
+    "chick_fil_a": ["Q491516"],
+    "domino_s": ["Q839466"],
+    "hardee_s": ["Q1585088"],
+    "jack_in_the_box": ["Q1538507"],
+    "kfc": ["Q524757"],
+    "mcdonald_s": ["Q38076"],
+    "panda_express": ["Q1358690"],
+    "panera_bread": ["Q7130852"],
+    "popeyes": ["Q1330910"],
+    "raising_cane_s": ["Q7285144"],
+    "sonic_drive_in": ["Q7561808"],
+    "subway": ["Q244457"],
+    "taco_bell": ["Q752941", "Q111972226"],
+    "wendy_s": ["Q550258"],
+    "whataburger": ["Q376627"],
+}
+
 # Purely decorative, one per brand so /brands/ and the homepage's compact
 # cards always have an icon instead of falling back to a blank emoji slot.
 BRAND_EMOJI = {
@@ -528,8 +554,8 @@ def render_homepage(
         <h1>Find the best&#8209;value fast food, ranked.</h1>
         <p class="hero-sub">Protein-per-dollar. Calories-per-dollar. Lean score. We run the numbers on every deal so you don't have to.</p>
         <div class="hero-actions">
-          <a class="btn btn-on-coral" href="/deals/">Browse deals</a>
-          <a class="btn btn-ghost-coral" href="/app/">📱 Download app</a>
+          <a class="btn btn-on-coral" href="/here/">I'm at a restaurant</a>
+          <a class="btn btn-ghost-coral" href="/deals/">Browse deals</a>
         </div>
       </div>
       <div class="stat-grid">{stats_html}
@@ -715,6 +741,7 @@ PAGE_HEAD = """<!DOCTYPE html>
   <div class="header-inner">
     <a class="wordmark" href="/">eat<span>ry</span></a>
     <ul class="main-nav">
+      <li><a class="nav-here" href="/here/">At a restaurant</a></li>
       <li><a href="/deals/">Deals</a></li>
       <li><a href="/items/">Items</a></li>
       <li><a href="/brands/">Brands</a></li>
@@ -1053,7 +1080,8 @@ def render_privacy(generated_at: str) -> str:
       <p>If you create an Eatry account, we store the email address and authentication details needed to sign you in, or the information Google provides if you sign in that way. We use this only to run your account &mdash; not for anything else.</p>
 
       <h2>Location</h2>
-      <p>The app can use your device or browser location to find nearby restaurants and localize pricing. Location is used for that request and is not required to browse rankings &mdash; you can use Eatry without granting it.</p>
+      <p>The app can use your device or browser location to find nearby restaurants. Location is used for that request and is not required to browse rankings &mdash; you can use Eatry without granting it.</p>
+      <p>On the <a href="/here/">walk-in page</a>, your browser sends your location (or the ZIP code you type) straight to third-party map services to find nearby restaurants: <a href="https://postpass.geofabrik.de/">Geofabrik&rsquo;s Postpass</a> for restaurant locations, and <a href="https://www.zippopotam.us/">Zippopotam.us</a> or <a href="https://nominatim.org/">Nominatim</a> to turn a ZIP code into a map position. Eatry doesn&rsquo;t store it. Those services see the request like any website you visit, under their own privacy policies. Your goal, budget, last ZIP code and the last menu you viewed are saved only in your own browser.</p>
 
       <h2>What we don't do</h2>
       <ul>
@@ -1185,6 +1213,44 @@ def render_compare_page(compare_by_metric: dict[str, list[dict]], generated_at: 
     breadcrumb = breadcrumb_json_ld([("Home", "/"), ("Compare", "/compare/")])
     return (
         page_head(title=title, description=description, canonical=f"{SITE_URL}/compare/", json_ld=breadcrumb)
+        + body
+        + PAGE_FOOT.format(generated_at=generated_at)
+    )
+
+
+def render_here(brands: list[dict], generated_at: str) -> str:
+    """/here/ -- the walk-in page. The page itself is a shell; here.js finds
+    the restaurant and ranks its menu live, so it is never a day stale. The
+    chain list is embedded so the picker works with no network at all."""
+    title = "What to Order Here | Eatry"
+    description = ("Standing in a fast-food restaurant? Eatry finds which one and builds "
+                   "the most protein or calories your budget buys there.")
+    brands_json = json.dumps(
+        [
+            {"slug": b["db_slug"], "name": b["name"], "url_slug": b["url_slug"],
+             "qids": BRAND_WIKIDATA.get(b["db_slug"], [])}
+            for b in brands
+        ],
+        separators=(",", ":"),
+    ).replace("</", "<\\/")
+    extra_head = (
+        '<link rel="manifest" href="/here/manifest.webmanifest">\n'
+        '<link rel="apple-touch-icon" href="/here/icon-192.png">\n'
+        '<meta name="apple-mobile-web-app-capable" content="yes">\n'
+        '<meta name="apple-mobile-web-app-title" content="Eatry">'
+    )
+    body = f"""
+<main class="here-main">
+  <div id="here-app" class="here-app" tabindex="-1" aria-live="polite">
+    <div class="here-loading" role="status"><span class="here-spinner"></span>Loading&hellip;</div>
+  </div>
+  <noscript><p class="here-note">This page needs JavaScript to find where you are. <a href="/items/">Browse every chain's ranked menu instead.</a></p></noscript>
+</main>
+<script type="application/json" id="here-brands">{brands_json}</script>
+<script src="/here.js" defer></script>
+"""
+    return (
+        page_head(title=title, description=description, canonical=f"{SITE_URL}/here/", json_ld=extra_head)
         + body
         + PAGE_FOOT.format(generated_at=generated_at)
     )
@@ -1403,6 +1469,7 @@ def main() -> None:
 
         item_count = len(by_metric["protein"])
         brand_directory.append({
+            "db_slug": db_slug,
             "name": brand_name,
             "url_slug": url_slug,
             "emoji": BRAND_EMOJI.get(db_slug, ""),
@@ -1485,6 +1552,14 @@ def main() -> None:
         (page_dir / "index.html").write_text(renderer(generated_at), encoding="utf-8")
         sitemap_paths.append(f"/{dirname}/")
         print(f"wrote {dirname}/index.html")
+
+    # ---- /here/ (walk-in page; chains listed alphabetically for the picker) ----
+    here_dir = ROOT / "here"
+    here_dir.mkdir(exist_ok=True)
+    here_brands = sorted((b for b in brand_directory if b["item_count"]), key=lambda b: b["name"])
+    (here_dir / "index.html").write_text(render_here(here_brands, generated_at), encoding="utf-8")
+    sitemap_paths.append("/here/")
+    print(f"wrote here/index.html ({len(here_brands)} chains)")
 
     # ---- 404 (not in the sitemap -- it's explicitly noindexed) ----
     (ROOT / "404.html").write_text(render_404(generated_at), encoding="utf-8")
