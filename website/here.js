@@ -147,8 +147,11 @@
     var here = 'ST_SetSRID(ST_MakePoint(' + lng + ', ' + lat + '), 4326)::geography';
     return "SELECT osm_type, osm_id, tags->>'brand:wikidata' AS qids, tags->>'name' AS name, " +
       "concat_ws(' ', tags->>'addr:housenumber', tags->>'addr:street') AS street, tags->>'addr:city' AS city, " +
-      'ST_Distance(ST_PointOnSurface(geom)::geography, ' + here + ') AS distance_m ' +
-      'FROM postpass_pointpolygon WHERE geom && ST_MakeEnvelope(' +
+      'ST_Distance(ST_PointOnSurface(geom)::geography, ' + here + ') AS distance_m, ' +
+      // Airport stores charge more and usually skip national deals.
+      "(SELECT a.tags->>'name' FROM postpass_polygon a WHERE a.geom && p.geom " +
+      "AND a.tags->>'aeroway' = 'aerodrome' AND ST_Intersects(a.geom, ST_PointOnSurface(p.geom)) LIMIT 1) AS airport " +
+      'FROM postpass_pointpolygon p WHERE geom && ST_MakeEnvelope(' +
       (lng - dLng) + ', ' + (lat - dLat) + ', ' + (lng + dLng) + ', ' + (lat + dLat) + ', 4326) ' +
       "AND tags->>'amenity' IN ('fast_food', 'restaurant', 'cafe') " +
       "AND tags->>'brand:wikidata' ~ '(^|;)\\s*(" + ids + ")\\s*(;|$)' " +
@@ -169,14 +172,52 @@
         var d = Number(row.distance_m);
         if (best[b.slug] && best[b.slug].distance <= d) return;
         var address = [row.street, row.city].filter(function (x) { return x && x.trim(); }).join(', ');
-        best[b.slug] = { slug: b.slug, name: b.name, address: address || row.name || b.name, distance: d };
+        best[b.slug] = {
+          slug: b.slug, name: b.name, address: address || row.name || b.name, distance: d,
+          key: row.osm_type && row.osm_id != null ? row.osm_type + ':' + row.osm_id : null,
+          airport: row.airport || null,
+        };
       });
     });
     return Object.keys(best).map(function (k) { return best[k]; })
       .sort(function (a, b) { return a.distance - b.distance; });
   }
 
+  // Our prices are national averages. A store that charges more (airports,
+  // stadiums, some cities) can be corrected from one price on its menu
+  // board: `adj.factor` scales every regular price, and `adj.noDeals`
+  // drops national deal prices the store doesn't honor. Corrected prices
+  // count as current (`adj.at`): the user just checked the store.
+  function adjustItems(items, adj) {
+    if (!adj) return items;
+    var factor = adj.factor > 0 ? adj.factor : 1;
+    return items.map(function (it) {
+      var regular = it.regular_price || it.price;
+      var keepDeal = it.price_is_deal && !adj.noDeals;
+      var price = keepDeal ? it.price : Math.round(regular * factor * 100) / 100;
+      var copy = {};
+      for (var k in it) copy[k] = it[k];
+      copy.price = price;
+      copy.regular_price = Math.round(regular * factor * 100) / 100;
+      copy.price_is_deal = keepDeal;
+      copy.price_deal = keepDeal ? it.price_deal : null;
+      if (factor !== 1 && adj.at) copy.price_observed_at = new Date(adj.at).toISOString();
+      return copy;
+    });
+  }
+
+  // Factor from one observed price; null if it's not a believable menu price.
+  function factorFrom(item, actualPrice) {
+    var base = item && (item.regular_price || item.price);
+    var actual = Number(actualPrice);
+    if (!base || !isFinite(actual) || actual <= 0) return null;
+    var f = actual / base;
+    return f >= 0.5 && f <= 3 ? Math.round(f * 1000) / 1000 : null;
+  }
+
   root.EatryBasket = {
+    adjustItems: adjustItems,
+    factorFrom: factorFrom,
     buildBasket: buildBasket,
     detectPlace: detectPlace,
     nearbySql: nearbySql,
@@ -221,6 +262,26 @@
   function save(key, value) {
     try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) { /* private mode */ }
   }
+  var ADJUST_KEY = 'eatry.here.adjust';
+
+  // Corrections are per store when we know the store (OSM id), else per chain.
+  function storeKey() {
+    return state.place && state.place.key ? 'store:' + state.place.key : 'chain:' + state.brand;
+  }
+  function savedAdjust() { return (load(ADJUST_KEY) || {})[storeKey()] || null; }
+  function currentAdjust() {
+    var saved = savedAdjust();
+    if (saved) return saved;
+    // Airport stores: deals off by default until the user says otherwise.
+    if (state.place && state.place.airport) return { factor: 1, noDeals: true, auto: true };
+    return null;
+  }
+  function setAdjust(adj) {
+    var all = load(ADJUST_KEY) || {};
+    if (adj) all[storeKey()] = adj; else delete all[storeKey()];
+    save(ADJUST_KEY, all);
+  }
+
   function savePrefs() {
     save(PREFS_KEY, { goal: state.goal, budget: state.budget, brand: state.brand, zip: prefs.zip });
   }
@@ -359,8 +420,9 @@
   // `inside`: the user is plausibly standing in one of these, so picking
   // one keeps its address and distance for the "You're at" header.
   function placeList(title, kicker, places, note, inside) {
+    state.lastPlaces = places;
     var rows = places.map(function (p) {
-      var where = inside ? ' data-distance="' + p.distance + '" data-address="' + esc(p.address) + '"' : '';
+      var where = ' data-place="' + places.indexOf(p) + '"' + (inside ? ' data-inside="1"' : '');
       return '<button class="here-place" data-brand="' + esc(p.slug) + '"' + where + '><b>' + esc(p.name) +
         '</b><span class="mono">' + dist(p.distance) + '</span></button>';
     }).join('');
@@ -386,7 +448,9 @@
     var brand = BRAND_BY_SLUG[state.brand];
     var goal = B.GOALS[state.goal];
     var now = Date.now();
-    var basket = B.buildBasket(state.items, {
+    var adj = currentAdjust();
+    var items = B.adjustItems(state.items, adj);
+    var basket = B.buildBasket(items, {
       goal: state.goal, budget: state.budget, daypart: state.daypart, brandSlug: state.brand, now: now,
     });
 
@@ -415,11 +479,11 @@
           var badge = p.isDeal ? ' <span class="here-deal">deal</span>' : '';
           return '<div class="here-order-row"><span>' + esc(p.item.title) + badge + '</span><span class="mono">' + money(p.price) + '</span></div>';
         }).join('') +
-        '<p class="here-order-foot">' + basket.protein + ' g protein · ' + basket.calories.toLocaleString() + ' cal · one of each, each deal used once</p></section>';
-    } else if (!state.items.some(function (it) { return it.price > 0 && !B.isStale(it, now); })) {
+        '<p class="here-order-foot">' + basket.protein + ' g protein · ' + basket.calories.toLocaleString() + ' cal · one of each, ' + (adj && adj.noDeals ? 'no deals' : 'each deal used once') + '</p></section>';
+    } else if (!items.some(function (it) { return it.price > 0 && !B.isStale(it, now); })) {
       // Every price for this chain is old: an "order" built on them would
       // be a guess, so say so instead of suggesting a bigger budget.
-      var newest = state.items.map(function (it) { return it.price_observed_at || ''; }).sort().pop();
+      var newest = items.map(function (it) { return it.price_observed_at || ''; }).sort().pop();
       order = '<section class="here-order here-order-empty"><p class="here-order-big">Prices out of date</p>' +
         '<p>We last checked ' + esc(brand.name) + '\u2019s prices in ' + esc(monthLabel(newest)) +
         ', so we won\u2019t build an order from them. The ranking below uses those prices.</p></section>';
@@ -429,7 +493,7 @@
     }
 
     var split = basket.split;
-    var ranked = state.items
+    var ranked = items
       .filter(function (it) {
         return it.protein_g > 0 && it.calories > 0 && it.price > 0 &&
           (!split || (state.daypart === 'breakfast') === ((it.category || '').toLowerCase() === 'breakfast'));
@@ -448,7 +512,38 @@
       ? '<p class="here-note">No connection. Showing results saved ' + esc(new Date(state.savedAt).toLocaleString()) + '.</p>'
       : '';
 
-    return '<div class="here-head">' + head + '</div>' + saved + controls() + daypart + order +
+    var notes = '';
+    if (state.place && state.place.airport) {
+      notes += '<p class="here-note"><b>Airport location</b> (' + esc(state.place.airport) + '). Airport stores charge more than ' +
+        'these national-average prices and usually don\u2019t take national deals' +
+        (adj && !adj.auto && adj.factor !== 1 ? '.' : '. Enter one price from the menu board below to correct the rest.') + '</p>';
+    }
+    if (adj && !adj.auto) {
+      var pct = Math.round((adj.factor - 1) * 100);
+      notes += '<p class="here-note here-adjusted">Prices adjusted to this store: ' +
+        (pct === 0 ? 'same as national average' : (pct > 0 ? '+' : '') + pct + '% vs national average') +
+        (adj.item ? ', from your ' + money(adj.actual) + ' ' + esc(adj.item) : '') +
+        (adj.noDeals ? '. Deals off.' : '.') +
+        ' <button class="here-switch" data-action="reset-adjust">Reset</button></p>';
+    }
+
+    var fixable = state.items.filter(function (it) { return it.price > 0; })
+      .sort(function (a, b) { return a.title.localeCompare(b.title); });
+    var fix = '<details class="here-fix"' + (state.place && state.place.airport && (!adj || adj.auto) ? ' open' : '') + '>' +
+      '<summary>Prices here different? Fix them</summary>' +
+      '<form data-fix-form novalidate><label for="here-fix-item">Pick any item on the menu board</label>' +
+      '<select id="here-fix-item" name="item">' + fixable.map(function (it, i) {
+        return '<option value="' + i + '"' + (adj && adj.item === it.title ? ' selected' : '') + '>' + esc(it.title) +
+          ' (we have ' + money(it.regular_price || it.price) + ')</option>';
+      }).join('') + '</select>' +
+      '<label for="here-fix-price">What it costs here</label>' +
+      '<div><input id="here-fix-price" name="price" inputmode="decimal" placeholder="8.49" value="' + (adj && adj.actual ? adj.actual : '') + '">' +
+      '<button class="btn btn-ink" type="submit">Update prices</button></div>' +
+      '<label class="here-check"><input type="checkbox" name="nodeals"' + (adj && adj.noDeals ? ' checked' : '') + '> This store doesn\u2019t take national deals</label>' +
+      '<p class="here-fine">Every price at this store is scaled by the same amount. Saved on this phone only.</p></form></details>';
+    state.fixable = fixable;
+
+    return '<div class="here-head">' + head + '</div>' + saved + notes + controls() + daypart + order + fix +
       '<h2 class="here-h2">Top ' + goal.label.toLowerCase() + ' picks here</h2><ol class="here-list">' + list + '</ol>' +
       '<p class="here-fine">Prices are national averages and deal prices; your store may differ. Items with a price older than 60 days are marked and left out of the best order.</p>';
   }
@@ -528,6 +623,22 @@
   }
 
   app.addEventListener('submit', function (e) {
+    if (e.target.matches('[data-fix-form]')) {
+      e.preventDefault();
+      var item = state.fixable[Number(e.target.item.value)];
+      var actual = String(e.target.price.value || '').replace(/[$\s]/g, '');
+      var noDeals = e.target.nodeals.checked;
+      var factor = actual === '' ? 1 : B.factorFrom(item, actual);
+      if (factor == null) {
+        var bad = e.target.querySelector('.here-fix-error') || e.target.appendChild(document.createElement('p'));
+        bad.className = 'here-note here-fix-error';
+        bad.textContent = 'That doesn\u2019t look like this item\u2019s price. Check the number and try again.';
+        return;
+      }
+      setAdjust({ factor: factor, noDeals: noDeals, item: actual === '' ? null : item.title,
+                  actual: actual === '' ? null : Number(actual), at: Date.now() });
+      return render(chainScreen());
+    }
     if (!e.target.matches('[data-zip-form]')) return;
     e.preventDefault();
     searchZip(String(e.target.zip.value || '').trim());
@@ -537,15 +648,17 @@
     var el = e.target.closest('button');
     if (!el) return;
     if (el.dataset.brand) {
-      var place = el.dataset.distance ? {
-        distance: Number(el.dataset.distance), address: el.dataset.address,
-      } : null;
+      var picked = el.dataset.place != null && state.lastPlaces ? state.lastPlaces[Number(el.dataset.place)] : null;
+      // Far-away picks keep the store (for its price corrections) but not
+      // the "You're at ... away" header.
+      var place = picked ? Object.assign({}, picked, el.dataset.inside ? {} : { distance: null, address: null }) : null;
       return openChain(el.dataset.brand, place);
     }
     if (el.dataset.goal) { state.goal = el.dataset.goal; savePrefs(); return render(chainScreen()); }
     if (el.dataset.budget) { state.budget = Number(el.dataset.budget); savePrefs(); return render(chainScreen()); }
     if (el.dataset.daypart) { state.daypart = el.dataset.daypart; return render(chainScreen()); }
     if (el.dataset.action === 'locate') return locate();
+    if (el.dataset.action === 'reset-adjust') { setAdjust(null); return render(chainScreen()); }
     if (el.dataset.action === 'switch') {
       history.replaceState(null, '', location.pathname);
       return showPicker('Pick a chain', 'Where are you?');

@@ -1081,7 +1081,7 @@ def render_privacy(generated_at: str) -> str:
 
       <h2>Location</h2>
       <p>The app can use your device or browser location to find nearby restaurants. Location is used for that request and is not required to browse rankings &mdash; you can use Eatry without granting it.</p>
-      <p>On the <a href="/here/">walk-in page</a>, your browser sends your location (or the ZIP code you type) straight to third-party map services to find nearby restaurants: <a href="https://postpass.geofabrik.de/">Geofabrik&rsquo;s Postpass</a> for restaurant locations, and <a href="https://www.zippopotam.us/">Zippopotam.us</a> or <a href="https://nominatim.org/">Nominatim</a> to turn a ZIP code into a map position. Eatry doesn&rsquo;t store it. Those services see the request like any website you visit, under their own privacy policies. Your goal, budget, last ZIP code and the last menu you viewed are saved only in your own browser.</p>
+      <p>On the <a href="/here/">walk-in page</a>, your browser sends your location (or the ZIP code you type) straight to third-party map services to find nearby restaurants: <a href="https://postpass.geofabrik.de/">Geofabrik&rsquo;s Postpass</a> for restaurant locations, and <a href="https://www.zippopotam.us/">Zippopotam.us</a> or <a href="https://nominatim.org/">Nominatim</a> to turn a ZIP code into a map position. Eatry doesn&rsquo;t store it. Those services see the request like any website you visit, under their own privacy policies. Your goal, budget, last ZIP code, any price corrections you enter and the last menu you viewed are saved only in your own browser.</p>
 
       <h2>What we don't do</h2>
       <ul>

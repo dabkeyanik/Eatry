@@ -132,3 +132,47 @@ def test_nearby_sql_only_takes_numbers_and_brand_ids():
     assert "ST_DWithin" in sql and "ST_MakeEnvelope(" in sql
     with pytest.raises(subprocess.CalledProcessError):
         run_js('B.nearbySql("40; DROP", -86.9, 2000, ["Q38076"])')
+
+
+def test_store_correction_scales_prices_and_drops_deals():
+    # Airport-style correction: a $6.29 menu item costs $8.49 here, and the
+    # national deals aren't honored.
+    out = run_js(
+        "(() => { const adj = {factor: B.factorFrom(items.find(i => i.title === 'Egg McMuffin'), 8.49),"
+        " noDeals: true, at: " + str(NOW_MS) + "};"
+        " const a = B.adjustItems(items, adj);"
+        " const mc = a.find(i => i.title === 'McDouble');"
+        " const b = B.buildBasket(a, {goal: 'protein', budget: 10, daypart: 'main', brandSlug: 'mcdonald_s', now: " + str(NOW_MS) + "});"
+        " return {factor: adj.factor, mcdouble: [mc.price, mc.price_is_deal], anyDeal: a.some(i => i.price_is_deal),"
+        " total: b.total, picks: b.picks.map(p => p.item.title)}; })()"
+    )
+    assert out["factor"] == pytest.approx(8.49 / 6.29, abs=0.001)
+    # McDouble loses its $3.00 deal price and is its $3.99 menu price, scaled.
+    assert out["mcdouble"] == [round(3.99 * out["factor"], 2), False]
+    assert out["anyDeal"] is False
+    assert 0 < out["total"] <= 10
+
+
+def test_correction_keeps_deals_when_the_store_honors_them():
+    out = run_js(
+        "(() => { const a = B.adjustItems(items, {factor: 1.2, noDeals: false, at: 1});"
+        " const mc = a.find(i => i.title === 'McDouble'); const cb = a.find(i => i.title === 'Cheeseburger');"
+        " return [mc.price, mc.price_is_deal, cb.price]; })()"
+    )
+    assert out == [3.0, True, round(2.49 * 1.2, 2)]
+
+
+def test_implausible_corrections_are_refused():
+    assert run_js("B.factorFrom({price: 5, regular_price: 5}, 50)") is None
+    assert run_js("B.factorFrom({price: 5, regular_price: 5}, 'abc')") is None
+    assert run_js("B.factorFrom({price: 5, regular_price: 5}, 6.5)") == 1.3
+
+
+def test_airport_and_store_id_come_through():
+    places = run_js(
+        'B.placesFromRows([{osm_type: "N", osm_id: 42, qids: "Q38076", street: "", city: null,'
+        ' name: "McDonald\'s", distance_m: 30, airport: "San Diego International Airport"}],'
+        ' [{slug: "mcdonald_s", name: "McDonald\'s", qids: ["Q38076"]}])'
+    )
+    assert places[0]["key"] == "N:42"
+    assert places[0]["airport"] == "San Diego International Airport"
