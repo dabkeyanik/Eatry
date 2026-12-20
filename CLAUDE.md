@@ -84,12 +84,10 @@ detail in `planning/architecture.md`:
   `get_nearby_restaurants`), one edge function, a few direct table reads.
   This is the only thing actually deployed (Render, auto-builds `main` on
   every push).
-- **`backend/`** (FastAPI) is a **parallel, unused REST API** — the same
-  ranking logic reimplemented, never called by the app. Its own README
-  describes a different, older schema (`restaurants`, `item_prices`,
-  per-app pricing via DoorDash/Uber Eats) that does not match what's live
-  — don't trust it for current schema or architecture. Kept intentionally
-  (a deliberate decision, not an oversight), gets no further work.
+- **`backend/`** holds only `.env` (local credentials, gitignored) and
+  `schema.sql` (reference schema). The unused FastAPI server that used to
+  live there is in `archive/fastapi-backend/`, with the other retired
+  prototypes. Nothing in `archive/` is deployed or imported.
 - **`scrapers/`** (Python) populates the database: deal scrapers, menu
   scrapers (items + USDA-fallback nutrition + prices), and a per-brand
   nutrition pipeline (`scrapers/foodeals/nutrition/`) that replaces USDA's

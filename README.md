@@ -1,0 +1,113 @@
+# Eatry
+
+**Which fast-food item gets you the most protein for your money?** Eatry ranks
+menu items across 18 US chains by protein per dollar, calories per dollar, and
+lean protein (calories per gram of protein). It uses the chains' own nutrition
+disclosures and prices that account for any active deal.
+
+**Live:** [eatry-web.onrender.com](https://eatry-web.onrender.com): the
+[full ranking](https://eatry-web.onrender.com/items/), a page per chain, and
+ranked deals.
+
+![Tests](https://github.com/dabkeyanik/Eatry/actions/workflows/test.yml/badge.svg)
+![Daily data refresh](https://github.com/dabkeyanik/Eatry/actions/workflows/scrape-deals.yml/badge.svg)
+
+---
+
+## What it does
+
+- **Ranks items, not coupons.** A deal is a modifier on an item: each item is
+  priced at the cheaper of its menu price and its best qualifying single-item
+  deal. A "Free Big Mac with $1 purchase" ranks as a $1 Big Mac. Before this
+  was fixed, it ranked at the $8.29 menu price, and the best value in the
+  database was invisible to its own "best value" sort.
+- **Labels how much to trust each number.** Nutrition is either
+  *confirmed* (the chain's own published figures, fetched live) or
+  *estimated* (a hand-checked third-party source, used only where a chain
+  publishes nothing). Both rank, labeled differently. Prices are labeled as
+  national averages with the month they were last checked.
+- **Location-aware.** Rankings can be limited to chains with a location
+  within a radius of you (a distance filter inside the ranking query).
+- **Budget basket.** Give it a budget and a goal (protein or calories), and
+  it picks the best combination of distinct items that fits.
+
+## How it works
+
+```mermaid
+flowchart LR
+  subgraph Sources
+    A[Chain nutrition pages & PDFs]
+    B[Price survey site]
+    C[Chain deal pages]
+  end
+  subgraph "scrapers/ (Python, GitHub Actions)"
+    N[Nutrition pipeline<br/>fetch → link → verify → write]
+    M[Menu + price scrapers<br/>weekly]
+    D[Deal scrapers + evaluator<br/>daily]
+  end
+  DB[(Supabase Postgres<br/>get_top_items RPC)]
+  W[website/<br/>static SEO site, regenerated daily]
+  F[food_deals/<br/>Flutter web app]
+  A --> N --> DB
+  B --> M --> DB
+  C --> D --> DB
+  DB --> W
+  DB --> F
+```
+
+| Area | What's there |
+|---|---|
+| `scrapers/` | Python package `foodeals`: 16 menu/price scrapers on one shared parser, 10 deal scrapers, a deal evaluation engine (BOGO, fixed price, free item, mix-and-match), and a per-chain nutrition pipeline. CLI: `python -m foodeals.cli --help`. |
+| `supabase/migrations/` | Schema history, including `get_top_items`, the ranking RPC (deal-adjusted price, confidence gate, radius filter). |
+| `website/` | Static HTML generated from the database by `generate.py`: a page per chain, deal and ranking, plus a sitemap. Crawlable, unlike a canvas-rendered app. |
+| `food_deals/` | Flutter web app (served at `/app`): search, location-aware ranking, basket builder. |
+| `.github/workflows/` | Daily deal scrape + site rebuild, weekly menu/price scrape, freshness check, tests on every push. |
+| `planning/` | `architecture.md` (current state, in depth) and `product-roadmap.md` (decision history). |
+
+## Engineering decisions worth reading
+
+- **The nutrition linker never guesses.** It matches a published nutrition
+  row to a menu item only on an exact canonical key, a recorded alias, or an
+  identical token set. Anything ambiguous is refused. This replaced a USDA
+  lookup that had fuzzy-matched one food onto sixteen unrelated items.
+  Every row also passes an Atwater check (4·protein + 4·carbs + 9·fat ≈
+  calories) before it's written.
+- **Price matching refuses to change the item.** A fuzzy price match may add
+  one word ("Spicy Chicken" → "Spicy Chicken Sandwich") but never drop one,
+  so a "Spicy Chicken Caesar" salad can't take the sandwich's price.
+  Regression tests pin each case that once went wrong.
+- **Failures have to be loud.** Every scraper run is logged per chain, and
+  `check-freshness` fails the scheduled job when a source breaks or goes
+  quiet. Sources known to be empty are reported but don't fail the job.
+  Generated pages carry their data date, and if it's more than 10 days old
+  they say so on screen.
+- **Bugs get written down, not just fixed.** `planning/architecture.md`
+  records each data bug with its evidence: Wendy's half/full salad prices,
+  Carl's Jr. holding Hardee's menu, the McDonald's TLS-fingerprint block.
+
+## Running it
+
+```bash
+python -m venv .venv && source .venv/bin/activate
+pip install -e . pytest
+python -m pytest scrapers/tests            # no network or database needed
+```
+
+Scraping and site generation need `backend/.env` with `DATABASE_URL` and
+`USDA_API_KEY` (copy `backend/.env.example`):
+
+```bash
+python -m foodeals.cli menu --chain wendys          # dry run, prints items + prices
+python -m foodeals.cli check-freshness              # what's stale or broken
+python website/generate.py                          # rebuild the static site
+```
+
+## Known limits
+
+- Prices are national averages from a third-party price survey, not your
+  store's price, and that source updates roughly monthly.
+- Subway and Carl's Jr. price refreshes are paused: the source dropped
+  Subway's size column, and has no Carl's Jr.-only page. Both are explained
+  in `scrapers/foodeals/cli.py`.
+- `archive/` holds retired prototypes, including an early FastAPI server
+  the app never used.
