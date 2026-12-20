@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Eatry project review</title>
+<meta name="claude:search" content="A project review of Eatry, a web app that ranks fast-food menu items by protein per dollar, calories per dollar and lean protein. It sets out where the project stands, what it could become, and a ranked list of next steps. Styled like a fast-food menu board, with a mustard hero, a phone mock-up of an at-the-counter mode, a health checklist and a ranked action table.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#1b1311);--ink:light-dark(#17110f,#f6eee9);--soft:light-dark(#5e534e,#c3b5ad);
+--mus:light-dark(#ffc21a,#e0a800);--onmus:#17110f;--red:light-dark(#d5241b,#ff6a5c);
+--panel:light-dark(#fff6dc,#271b18);--rule:light-dark(#e8dfd6,#3b2c27);--ok:light-dark(#1d7a3a,#5fd08a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,60px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2,h3{font-weight:800;line-height:1.05;margin:0 0 .5em;letter-spacing:-.01em}
+h1{font-size:clamp(34px,5vw,52px)}
+h2{font-size:clamp(26px,3.4vw,38px)}
+h3{font-size:19px;line-height:1.2;margin-bottom:.3em}
+p{margin:0 0 1em;max-width:68ch}
+a{color:inherit}
+code{font-size:.9em;background:var(--panel);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+.scroll{overflow-x:auto}
+
+/* hero */
+#hero{background:var(--mus);color:var(--onmus)}
+#hero .wrap{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:clamp(24px,4vw,56px);align-items:center}
+#hero p{font-size:18px}
+.verdict{background:var(--onmus);color:#fff;border-radius:14px;padding:18px 20px;margin-top:20px}
+.verdict b{color:#ffc21a}
+.verdict ol{margin:8px 0 0;padding-left:20px}
+.verdict li{margin:4px 0}
+@media(max-width:820px){#hero .wrap{grid-template-columns:minmax(0,1fr)}}
+
+/* phone */
+.phone{width:min(330px,100%);margin:0 auto;background:#17110f;border-radius:44px;padding:12px;box-shadow:18px 22px 0 rgba(0,0,0,.18)}
+.scr{background:#fff;color:#17110f;border-radius:34px;overflow:hidden;font-size:14px}
+.notch{height:26px;display:flex;justify-content:center;align-items:end}
+.notch i{width:90px;height:20px;border-radius:12px;background:#17110f;display:block}
+.loc{padding:10px 16px 6px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.loc b{font-size:20px;font-weight:800}
+.pin{font-size:12px;background:#ffe7a3;border-radius:99px;padding:3px 9px;white-space:nowrap}
+.goal{display:flex;gap:6px;padding:4px 16px 10px;flex-wrap:wrap}
+.goal span{border:1.5px solid #17110f;border-radius:99px;padding:3px 10px;font-size:12.5px;font-weight:700}
+.goal span.on{background:#17110f;color:#fff}
+.order{margin:0 12px;background:#d5241b;color:#fff;border-radius:18px;padding:14px}
+.order small{display:block;opacity:.85;font-size:13px}
+.order .big{font-size:26px;font-weight:800;line-height:1.1;margin:2px 0 8px}
+.order ul{list-style:none;margin:0;padding:0}
+.order li{display:flex;justify-content:space-between;gap:8px;padding:3px 0;border-top:1px solid rgba(255,255,255,.25)}
+.list{padding:12px 16px 18px}
+.list div{display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-bottom:1px solid #eee}
+.list em{font-style:normal;font-weight:800;color:#d5241b;white-space:nowrap}
+.cap{font-size:13px;text-align:center;margin-top:14px}
+
+/* nav */
+nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--rule)}
+nav .scroll{display:flex;gap:4px;max-width:1240px;margin:0 auto;padding:6px max(5vw,16px)}
+nav a{flex:none;text-decoration:none;font-weight:700;font-size:14.5px;padding:10px 12px;border-radius:8px}
+nav a:hover,nav a:focus-visible{background:var(--panel);outline:none}
+@media(max-width:900px){nav{position:static}}
+
+/* figures */
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:0;border-top:2px solid var(--ink);border-bottom:2px solid var(--ink)}
+.figs div{padding:16px 14px 14px 0;border-right:1px solid var(--rule)}
+.figs div:last-child{border-right:0}
+.figs b{display:block;font-size:clamp(30px,3.6vw,42px);font-weight:800;line-height:1}
+.figs span{font-size:14px;color:var(--soft)}
+.figs .bad b{color:var(--red)}
+
+/* pipeline */
+.pipe{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-top:18px;counter-reset:s}
+.pipe div{background:var(--panel);border-radius:14px;padding:16px;position:relative}
+.pipe div p{font-size:15px;margin:0}
+.pipe div::after{content:"→";position:absolute;right:-12px;top:16px;font-weight:800;color:var(--red)}
+.pipe div:last-child::after{content:none}
+@media(max-width:900px){.pipe{grid-template-columns:minmax(0,1fr)}.pipe div::after{content:"↓";right:auto;left:16px;top:auto;bottom:-17px}}
+
+/* health */
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(20px,3vw,40px)}
+@media(max-width:760px){.two{grid-template-columns:minmax(0,1fr)}}
+.health{list-style:none;padding:0;margin:0}
+.health li{padding:12px 0;border-bottom:1px solid var(--rule);display:grid;grid-template-columns:22px minmax(0,1fr);gap:10px}
+.health li::before{content:"";width:14px;height:14px;border-radius:50%;margin-top:5px;background:var(--ok)}
+.health.bad li::before{background:var(--red)}
+.health li span{font-size:15px;color:var(--soft);display:block}
+
+/* vision */
+#vision{background:var(--panel)}
+.vgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-top:18px}
+.vgrid div{background:var(--bg);border-radius:14px;padding:18px}
+.vgrid p{font-size:15.5px;margin:0}
+.now{font-size:14px;color:var(--soft);margin-top:10px!important}
+
+/* actions */
+table{border-collapse:collapse;width:100%}
+th,td{text-align:left;vertical-align:top;padding:12px 10px;border-bottom:1px solid var(--rule)}
+th{font-size:14px;color:var(--soft);font-weight:700;border-bottom:2px solid var(--ink)}
+td:first-child{font-weight:800;font-size:22px;width:2.2em;color:var(--red)}
+td b{display:block;font-size:17px}
+td span{font-size:15px;color:var(--soft)}
+.tier td{background:var(--mus);color:var(--onmus);font-weight:800;font-size:15px;padding:8px 10px}
+.bar{height:10px;border-radius:5px;background:var(--rule);width:90px;margin-top:6px}
+.bar i{display:block;height:100%;border-radius:5px;background:var(--red)}
+.eff{white-space:nowrap;font-weight:700}
+
+/* resume */
+#resume{background:var(--onmus);color:#f6eee9}
+#resume .soft{color:#c3b5ad}
+.bul{list-style:none;padding:0;margin:0;display:grid;gap:12px}
+.bul li{padding:14px 16px;border-left:4px solid #ffc21a;background:#271b18;border-radius:0 10px 10px 0}
+footer{font-size:14px;color:var(--soft)}
+
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;font-size:13px;font-weight:700;color:var(--soft)}.stack td:empty{display:none}.stack tr.tier{display:block}.stack tr.tier td{padding:8px 10px;display:block}.stack tr.tier td::before{content:none}.stack td:first-child{width:auto}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<header id="hero" class="band">
+ <div class="wrap">
+  <div>
+   <h1>Eatry has a serious data engine, but the app on top of it went stale four months ago</h1>
+   <p>The hard part is done. Eatry has 18 chains, about 345 items it can rank, nutrition you can trust, and prices that account for deals. What's missing is the last mile. The data stopped refreshing on Aug 17. The site still says "updated daily". And nothing in the app is built for the moment you're standing at the counter.</p>
+   <div class="verdict">
+    <b>What to do, in order</b>
+    <ol>
+     <li>Make the data fresh again and keep it honest about its age.</li>
+     <li>Build one screen for when you walk in: "you're at Taco Bell, here's your best order."</li>
+     <li>Make the repo easy for a reviewer to read in 60 seconds: a README, green CI, a demo GIF.</li>
+    </ol>
+   </div>
+  </div>
+  <div>
+   <div class="phone" aria-label="Mock-up of a proposed at-the-counter screen">
+    <div class="scr">
+     <div class="notch"><i></i></div>
+     <div class="loc"><b>Taco Bell</b><span class="pin">You're here · 40 m</span></div>
+     <div class="goal"><span class="on">Protein</span><span>Calories</span><span>Lean</span><span class="on">$10</span></div>
+     <div class="order">
+      <small>Best $10 order</small>
+      <div class="big">48 g protein · $9.57</div>
+      <ul>
+       <li><span>Grilled Cheese Burrito</span><span>$4.89</span></li>
+       <li><span>Cheesy Bean &amp; Rice Burrito</span><span>$1.89</span></li>
+       <li><span>Bean Burrito</span><span>$2.79</span></li>
+      </ul>
+     </div>
+     <div class="list">
+      <div><span>Soft Taco</span><em>4.4 g/$</em></div>
+      <div><span>Cheesy Roll Up</span><em>4.5 g/$</em></div>
+      <div><span>Beefy 5-Layer Burrito</span><em>4.0 g/$</em></div>
+     </div>
+    </div>
+   </div>
+   <p class="cap">Proposed screen. The items and g/$ are from Eatry's live /items/taco-bell/ page, last generated Aug 17.</p>
+  </div>
+ </div>
+</header>
+
+<nav><div class="scroll">
+ <a href="#now">Where it is now</a><a href="#does">What it does</a><a href="#health">Health check</a><a href="#vision">What it could be</a><a href="#actions">Ranked actions</a><a href="#resume">Resume framing</a>
+</div></nav>
+
+<section id="now" class="band"><div class="wrap">
+ <h2>Where it is now: broad coverage, frozen data</h2>
+ <div class="figs">
+  <div><b>18</b><span>chains with nutrition and prices</span></div>
+  <div><b>~345</b><span>items ranked across three metrics</span></div>
+  <div><b>238</b><span>tests (196 Python, 42 Flutter)</span></div>
+  <div><b>130</b><span>commits, Apr–Aug 2026</span></div>
+  <div class="bad"><b>123 days</b><span>since data last refreshed (Aug 17)</span></div>
+  <div class="bad"><b>0</b><span>green scheduled runs in recent history</span></div>
+ </div>
+ <p style="margin-top:18px">These figures come from the repo, GitHub Actions run history and the live site at eatry-web.onrender.com, checked Dec 18. I couldn't query the database directly because this machine has no <code>backend/.env</code>, so the item count is taken from the live <code>/items/</code> page.</p>
+</div></section>
+
+<section id="does" class="band" style="padding-top:0"><div class="wrap">
+ <h2>What it does: one pipeline, five stages</h2>
+ <p>Eatry answers "what should I order here for the most protein (or calories) per dollar?" It ranks menu items, not coupons. A deal only changes an item's price.</p>
+ <div class="pipe">
+  <div><h3>Scrape</h3><p>18 menu scrapers and 10 deal scrapers. Prices come from one aggregator. McDonald's needs TLS impersonation.</p></div>
+  <div><h3>Verify nutrition</h3><p>Matches are exact only, never fuzzy. There's an Atwater check, and items are tagged "confirmed" or "estimated".</p></div>
+  <div><h3>Evaluate deals</h3><p>Handles BOGO, fixed price, free item and mix-and-match. A deal counts only once it passes the review gate.</p></div>
+  <div><h3>Rank in SQL</h3><p><code>get_top_items</code> takes the cheaper of the regular and deal price and can filter to brands within a radius.</p></div>
+  <div><h3>Serve</h3><p>A Flutter web app at /app, a static SEO site at /, and a budget basket builder.</p></div>
+ </div>
+</div></section>
+
+<section id="health" class="band" style="padding-top:0"><div class="wrap two">
+ <div>
+  <h2>Strong, worth showing off</h2>
+  <ul class="health">
+   <li><div>Data integrity as a design rule<span>The linker refuses ambiguous matches. That fixed a USDA lookup that had been fuzzy-matched onto 16 unrelated items.</span></div></li>
+   <li><div>Labeled trust tiers<span>Confirmed and estimated nutrition, plus estimated prices. Each is labeled on the card rather than hidden.</span></div></li>
+   <li><div>Deal-adjusted ranking<span>It found that a free Big Mac deal was ranking at the $8.29 menu price, and fixed it in the RPC.</span></div></li>
+   <li><div>Real bug hunting, written down<span>Examples include Wendy's half/full salad prices and Carl's Jr. holding Hardee's menu. Each has a test or a docstring.</span></div></li>
+   <li><div>No login wall, location-aware, SEO surface<span>The marketing site has a page for every brand, deal and item.</span></div></li>
+  </ul>
+ </div>
+ <div>
+  <h2>Broken or missing</h2>
+  <ul class="health bad">
+   <li><div>Both scheduled workflows fail every run<span>The weekly menu job dies on a McDonald's 403. All 18 menu scrapers report zero items. Six deal scrapers parse nothing.</span></div></li>
+   <li><div>The site says "updated daily"<span>The footer reads "last updated 2026-08-17". <code>generate.py</code> isn't wired into CI.</span></div></li>
+   <li><div>Prices are national estimates, not local ones<span>They come from fastfoodmenuprices.com with no date in the UI. Real store prices can differ a lot.</span></div></li>
+   <li><div>Flutter has never been run here<span>Flutter isn't installed on this machine, and no CI runs the 42 widget tests. Pushing to main deploys to production with no staging.</span></div></li>
+   <li><div>The repo is confusing to a reviewer<span>The root README is two lines. <code>backend/</code> is an unused API that documents a different schema. Old folders like <code>visualizer/</code> are still around.</span></div></li>
+   <li><div>Carl's Jr. holds Hardee's menu<span>This is known and documented but not fixed, so Carl's Jr. matches only 9 of 46 items.</span></div></li>
+  </ul>
+ </div>
+</div></section>
+
+<section id="vision" class="band"><div class="wrap">
+ <h2>What it could be: the app you open in the parking lot</h2>
+ <p>Here's the goal. You walk into any fast-food place, open Eatry, and within two seconds it knows where you are and tells you what to order for your goal and budget. Everything below builds on code that already exists.</p>
+ <div class="vgrid">
+  <div><h3>At-the-counter mode</h3><p>GPS works out which restaurant you're inside. You get one screen with the best order for your budget and the top five items. Nothing to search.</p><p class="now">Today: <code>get_nearby_restaurants</code>, the brand screen and the basket builder all exist, but you have to find them separately.</p></div>
+  <div><h3>Your goal, remembered</h3><p>Set it once, for example "40 g protein, under 700 cal, no pork". Items get ranked by how well they fit, not just g/$.</p><p class="now">Today: you pick one of three metrics again on every visit.</p></div>
+  <div><h3>Order hacks</h3><p>"Add a second patty for +$1.50, +20 g." Paid add-ons are where protein-per-dollar really pays off.</p><p class="now">Today: items are ranked as they appear on the menu only.</p></div>
+  <div><h3>Prices you can trust</h3><p>Each price shows when it was checked. Users can correct a price at a specific store, and the correction is shared with everyone.</p><p class="now">Today: prices are national averages with no date shown.</p></div>
+  <div><h3>Feels native on a phone</h3><p>Installable as a PWA, fast on a cold start, and caches the last results so a weak signal inside the store doesn't matter.</p><p class="now">Today: a manifest exists, but the Flutter web canvas is heavy on mobile.</p></div>
+  <div><h3>The places people actually ask about</h3><p>Chipotle, Five Guys, Starbucks food, Jersey Mike's. Chipotle is the classic protein-per-dollar question.</p><p class="now">Today: 18 chains, mostly burgers and chicken.</p></div>
+ </div>
+</div></section>
+
+<section id="actions" class="band"><div class="wrap">
+ <h2>Ranked next actions: fix trust first, then build the walk-in screen</h2>
+ <p>These are ranked by impact on two goals: using the app every day, and a reviewer believing it's real. The effort column assumes one person working evenings: S is a day or less, M is a few days, L is a week or more.</p>
+ <div class="scroll"><table class="stack">
+  <thead><tr><th>#</th><th>Action</th><th>Impact</th><th>Effort</th></tr></thead>
+  <tbody>
+   <tr class="tier"><td colspan="4">Now: stop the bleeding</td></tr>
+   <tr><td>1</td><td><b>Get the pipeline green and fresh</b><span>Isolate each chain so one 403 can't kill the whole menu run. Mark chains that always parse zero as disabled, instead of failing on them. Change check-freshness from blocking to an alert. Then run <code>generate.py</code> in the nightly job so the site rebuilds itself.</span></td><td><div class="bar"><i style="width:100%"></i></div></td><td class="eff">M</td></tr>
+   <tr><td>2</td><td><b>Be honest about data age</b><span>Show "price checked Aug 17" on each card. Drop "updated daily" until it's true. Show a stale banner when the data is more than 14 days old.</span></td><td><div class="bar"><i style="width:90%"></i></div></td><td class="eff">S</td></tr>
+   <tr><td>3</td><td><b>Make the README the front door</b><span>Add a live link, a 20-second GIF, an architecture diagram and three engineering stories: exact-match linking, deal-adjusted ranking, and the Carl's Jr./Hardee's discovery. Move <code>backend/</code>, <code>visualizer/</code> and <code>recommendation_engine_tests/</code> to <code>archive/</code>.</span></td><td><div class="bar"><i style="width:88%"></i></div></td><td class="eff">S</td></tr>
+   <tr><td>4</td><td><b>Add a CI check on every push</b><span>Run pytest, <code>flutter analyze</code> and <code>flutter test</code> in GitHub Actions and put the badges in the README. Install Flutter locally so changes actually get run, not just checked for compile errors.</span></td><td><div class="bar"><i style="width:80%"></i></div></td><td class="eff">S</td></tr>
+   <tr class="tier"><td colspan="4">Next: make it the app you open</td></tr>
+   <tr><td>5</td><td><b>Build the at-the-counter screen</b><span>On launch, find the nearest brand location within about 150 m. Show that brand's best order for your budget plus its top five items, using the existing RPC and basket builder. Make it the default when you're at a location.</span></td><td><div class="bar"><i style="width:95%"></i></div></td><td class="eff">M</td></tr>
+   <tr><td>6</td><td><b>Remember the user's goal and budget</b><span>Store them locally, no account needed, and make every view open with them already set.</span></td><td><div class="bar"><i style="width:70%"></i></div></td><td class="eff">S</td></tr>
+   <tr><td>7</td><td><b>Make it phone-first and fast</b><span>Measure the cold load on a mid-range phone, try the CanvasKit or Wasm renderer and deferred loading, cache the last results, and add an install prompt. A TestFlight or Play internal build is a bonus.</span></td><td><div class="bar"><i style="width:68%"></i></div></td><td class="eff">M</td></tr>
+   <tr><td>8</td><td><b>Fix the Carl's Jr. menu</b><span>Give Carl's Jr. its own menu source. The bug is already diagnosed, so it's a quick credibility win.</span></td><td><div class="bar"><i style="width:45%"></i></div></td><td class="eff">S</td></tr>
+   <tr class="tier"><td colspan="4">Later: things only Eatry would do</td></tr>
+   <tr><td>9</td><td><b>Add Chipotle, then Five Guys</b><span>Chipotle publishes its own nutrition, so it can go in the confirmed tier. Build it as a modular item with a protein choice.</span></td><td><div class="bar"><i style="width:62%"></i></div></td><td class="eff">M</td></tr>
+   <tr><td>10</td><td><b>Suggest order hacks</b><span>Model paid add-ons such as an extra patty or double protein, each with its own price and macros, and rank the modified item.</span></td><td><div class="bar"><i style="width:60%"></i></div></td><td class="eff">L</td></tr>
+   <tr><td>11</td><td><b>Let users correct prices per store</b><span>Add a one-tap "price was different here" button. Store the correction against <code>brand_locations</code> and prefer it over the national estimate.</span></td><td><div class="bar"><i style="width:55%"></i></div></td><td class="eff">M</td></tr>
+   <tr><td>12</td><td><b>Add usage and error monitoring</b><span>Add privacy-friendly analytics and error tracking, so you can say real usage numbers instead of guessing.</span></td><td><div class="bar"><i style="width:40%"></i></div></td><td class="eff">S</td></tr>
+  </tbody>
+ </table></div>
+</div></section>
+
+<section id="resume" class="band"><div class="wrap two">
+ <div>
+  <h2>How it reads on a resume once 1–5 are done</h2>
+  <p class="soft">Every claim here is already true, or becomes true after the top five actions. Add user numbers only after #12 gives you real ones.</p>
+ </div>
+ <ul class="bul">
+  <li>Built a full-stack app (Flutter, Supabase/Postgres, Python) that ranks about 345 fast-food items from 18 chains by protein and calories per dollar, with location-aware search.</li>
+  <li>Designed a nutrition pipeline that refuses fuzzy matches and labels data confidence. It replaced USDA guesses that had been matched to the wrong items.</li>
+  <li>Wrote a SQL ranking function that prices each item at the cheaper of its menu or deal price, which surfaced the database's best-value item that the old ranking had missed.</li>
+  <li>Automated 28 scrapers with scheduled GitHub Actions, freshness monitoring and 238 tests, and generated a crawlable SEO site from the same data.</li>
+ </ul>
+</div></section>
+
+<footer class="band" style="padding-top:20px"><div class="wrap">Review written Dec 18, 2026 from the Eatry repo (commit f17bb19), its GitHub Actions history and the live site. Sources: <code>planning/architecture.md</code>, <code>render.yaml</code>, <code>website/README.md</code>.</div></footer>
+</body>
+</html>
