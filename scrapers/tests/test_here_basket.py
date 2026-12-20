@@ -176,3 +176,50 @@ def test_airport_and_store_id_come_through():
     )
     assert places[0]["key"] == "N:42"
     assert places[0]["airport"] == "San Diego International Airport"
+
+
+SMOKE = Path(__file__).parent / "fixtures" / "here_smoke.js"
+PRICE_INDEX_FIXTURE = Path(__file__).parent / "fixtures" / "here_price_index.json"
+
+
+def render_store_screen(scenario: str) -> str:
+    out = subprocess.run(
+        ["node", str(SMOKE), str(HERE_JS), str(FIXTURE), str(PRICE_INDEX_FIXTURE), scenario],
+        capture_output=True, text=True, check=True,
+    )
+    return out.stdout
+
+
+def test_store_screen_renders_with_city_prices():
+    text = render_store_screen("city")
+    assert "You’re at McDonald's" in text
+    assert "Prices adjusted for San Diego: +24%" in text
+    assert "Drive Thru Index" in text
+    assert "Best $10 order" in text
+
+
+def test_airport_store_screen_turns_deals_off_and_keeps_city_prices():
+    text = render_store_screen("airport")
+    assert "Airport location (San Diego International Airport)" in text
+    assert "Prices adjusted for San Diego: +24%" in text
+    assert "one of each, no deals" in text
+    assert "McDouble $3.00" not in text  # its national deal price isn't offered here
+
+
+def test_local_level_prefers_city_then_state():
+    index = json.loads(PRICE_INDEX_FIXTURE.read_text())
+    def level(brand, area):
+        return run_js(f"B.localLevel({json.dumps(index)}, {json.dumps(brand)}, {json.dumps(area)})")
+    assert level("mcdonald_s", {"city": "San Diego", "state": "CA"}) == {"factor": 1.24, "where": "San Diego"}
+    assert level("mcdonald_s", {"city": "City of New York", "state": "NY"})["factor"] == 1.23
+    assert level("mcdonald_s", {"city": "Nowhere", "state": "CA", "stateName": "California"}) == {"factor": 1.15, "where": "California"}
+    assert level("subway", {"city": "San Diego", "state": "CA"}) is None
+    assert level("mcdonald_s", None) is None
+
+
+def test_area_from_boundaries():
+    assert run_js("B.areaFromRows([{lvl: '8', name: 'San Diego', iso: null}, {lvl: '4', name: 'California', iso: 'US-CA'}])") == {
+        "city": "San Diego", "state": "CA", "stateName": "California"}
+    assert run_js("B.areaFromRows([{lvl: '4', name: 'New York', iso: 'US-NY'}, {lvl: '5', name: 'City of New York', iso: null}])")["city"] == "City of New York"
+    assert run_js("B.areaFromRows([{lvl: '4', name: 'Nevada', iso: 'US-NV'}])") == {"city": None, "state": "NV", "stateName": "Nevada"}
+    assert run_js("B.areaFromRows([])") is None

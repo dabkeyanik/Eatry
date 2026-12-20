@@ -70,6 +70,20 @@ Pages:
     Then the "you're here / which one? / nearest places" rules.
   - **ZIP code** (when location is off or wrong): zippopotam.us, then
     Nominatim as a backup, turn it into a point; same lookup, 5 km.
+  - **Local prices:** a second Postpass query finds the city and state
+    the user is in (the boundaries containing the point; ZIP lookups get
+    them from zippopotam.us). `price_index.py`, run by `generate.py` every
+    night, turns Drive Thru Index's free `cities.csv`/`states.csv` (each
+    chain's price level per city and state, read daily from the chains'
+    own ordering apps) into `here/price-index.json`, and the page scales a
+    chain's national prices by its city's level, else its state's. Covers
+    16 of the 18 chains (not Panera or Subway). Credited on the page as the
+    site asks ("free to quote with attribution"); it has no API or other
+    terms. A failed download keeps the previous JSON.
+  - **Airports and corrections:** stores inside an airport get a notice and
+    deals off by default. "Prices here different?" takes one real price
+    from the menu board and scales every price at that store to match,
+    saved on the phone; it overrides the city level.
   - **What to order:** the chosen chain's `get_top_items` ranking and the
     best order for the goal and budget (each deal prices one item,
     breakfast and the main menu never mixed, prices over 60 days old left

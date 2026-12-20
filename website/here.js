@@ -215,7 +215,52 @@
     return f >= 0.5 && f <= 3 ? Math.round(f * 1000) / 1000 : null;
   }
 
+  // Postpass SQL for "which city and state is this point in": the
+  // administrative boundaries containing it. Level 4 is the state; 8 is a
+  // city or town, 5 is New York City's.
+  function areaSql(lat, lng) {
+    lat = Number(lat); lng = Number(lng);
+    if (!isFinite(lat) || !isFinite(lng)) throw new Error('bad coordinates');
+    var pt = 'ST_SetSRID(ST_MakePoint(' + lng + ', ' + lat + '), 4326)';
+    return "SELECT tags->>'admin_level' AS lvl, tags->>'name' AS name, tags->>'ISO3166-2' AS iso " +
+      'FROM postpass_polygon WHERE geom && ' + pt + " AND tags->>'boundary' = 'administrative' " +
+      "AND tags->>'admin_level' IN ('4', '5', '8') AND ST_Intersects(geom, " + pt + ')';
+  }
+
+  function areaFromRows(rows) {
+    var state = null, stateName = null, city = null, nyc = null;
+    rows.forEach(function (r) {
+      if (r.lvl === '4' && /^US-[A-Z]{2}$/.test(r.iso || '')) { state = r.iso.slice(3); stateName = r.name; }
+      if (r.lvl === '8' && r.name) city = r.name;
+      if (r.lvl === '5' && r.name) nyc = r.name;
+    });
+    return state ? { city: city || nyc, state: state, stateName: stateName } : null;
+  }
+
+  function cityKey(name) {
+    var key = String(name || '').toLowerCase().replace(/\./g, '').replace(/\s+/g, ' ').trim();
+    ['city of ', 'town of ', 'village of '].forEach(function (p) {
+      if (key.indexOf(p) === 0) key = key.slice(p.length);
+    });
+    return key;
+  }
+
+  // How a chain's prices compare locally (website/price_index.py): its
+  // index for the city, else the state, else nothing.
+  function localLevel(index, brandSlug, area) {
+    if (!index || !area || !area.state) return null;
+    var city = area.city && index.cities && index.cities[area.state] &&
+      index.cities[area.state][cityKey(area.city)];
+    if (city && city[brandSlug]) return { factor: city[brandSlug] / 100, where: area.city };
+    var st = index.states && index.states[area.state];
+    if (st && st[brandSlug]) return { factor: st[brandSlug] / 100, where: area.stateName || area.state };
+    return null;
+  }
+
   root.EatryBasket = {
+    areaSql: areaSql,
+    areaFromRows: areaFromRows,
+    localLevel: localLevel,
     adjustItems: adjustItems,
     factorFrom: factorFrom,
     buildBasket: buildBasket,
@@ -254,7 +299,29 @@
     place: null,       // {name, address, distance} when found by location
     items: null,
     savedAt: null,     // set when items came from this browser's cache
+    area: null,        // {city, state, stateName} of the user, when known
+    priceIndex: null,  // /here/price-index.json, once loaded
   };
+
+  var indexPromise = null;
+  function loadPriceIndex() {
+    if (!indexPromise) {
+      indexPromise = fetch('/here/price-index.json').then(function (r) {
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return r.json();
+      }).then(function (j) { state.priceIndex = j; return j; })
+        .catch(function () { indexPromise = null; return null; });
+    }
+    return indexPromise;
+  }
+
+  function findArea(lat, lng) {
+    var body = new URLSearchParams({ data: B.areaSql(lat, lng), 'options[geojson]': 'false' });
+    return fetch('https://postpass.geofabrik.de/api/interpreter', { method: 'POST', body: body })
+      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then(function (j) { return B.areaFromRows((j && j.result) || []); })
+      .catch(function () { return null; });
+  }
 
   function load(key) {
     try { return JSON.parse(localStorage.getItem(key)); } catch (e) { return null; }
@@ -271,10 +338,12 @@
   function savedAdjust() { return (load(ADJUST_KEY) || {})[storeKey()] || null; }
   function currentAdjust() {
     var saved = savedAdjust();
-    if (saved) return saved;
+    if (saved) return saved;  // the user's own correction beats everything
+    var local = B.localLevel(state.priceIndex, state.brand, state.area);
+    var airport = state.place && state.place.airport;
+    if (!local && !airport) return null;
     // Airport stores: deals off by default until the user says otherwise.
-    if (state.place && state.place.airport) return { factor: 1, noDeals: true, auto: true };
-    return null;
+    return { factor: local ? local.factor : 1, noDeals: !!airport, auto: true, local: local };
   }
   function setAdjust(adj) {
     var all = load(ADJUST_KEY) || {};
@@ -369,7 +438,10 @@
       if (!r.ok) throw new Error('HTTP ' + r.status);
       return r.json().then(function (j) {
         var p = j.places && j.places[0];
-        return p ? { lat: Number(p.latitude), lng: Number(p.longitude), label: p['place name'] + ', ' + p['state abbreviation'] } : null;
+        return p ? {
+          lat: Number(p.latitude), lng: Number(p.longitude), label: p['place name'] + ', ' + p['state abbreviation'],
+          area: { city: p['place name'], state: p['state abbreviation'], stateName: p.state },
+        } : null;
       });
     }).catch(function () {
       return fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=us&postalcode=' + zip)
@@ -518,6 +590,16 @@
         'these national-average prices and usually don\u2019t take national deals' +
         (adj && !adj.auto && adj.factor !== 1 ? '.' : '. Enter one price from the menu board below to correct the rest.') + '</p>';
     }
+    if (adj && adj.auto && adj.local) {
+      var lp = Math.round((adj.local.factor - 1) * 100);
+      var asOf = state.priceIndex && state.priceIndex.as_of
+        ? new Date(state.priceIndex.as_of + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+        : null;
+      notes += '<p class="here-local">Prices adjusted for ' + esc(adj.local.where) + ': ' +
+        (lp === 0 ? 'same as' : (lp > 0 ? '+' : '') + lp + '% vs') + ' the national average for ' + esc(brand.name) +
+        '. <span>Source: <a href="https://drivethruindex.com/" rel="noopener">Drive Thru Index</a>' +
+        (asOf ? ', prices checked ' + esc(asOf) : '') + '.</span></p>';
+    }
     if (adj && !adj.auto) {
       var pct = Math.round((adj.factor - 1) * 100);
       notes += '<p class="here-note here-adjusted">Prices adjusted to this store: ' +
@@ -534,7 +616,7 @@
       '<form data-fix-form novalidate><label for="here-fix-item">Pick any item on the menu board</label>' +
       '<select id="here-fix-item" name="item">' + fixable.map(function (it, i) {
         return '<option value="' + i + '"' + (adj && adj.item === it.title ? ' selected' : '') + '>' + esc(it.title) +
-          ' (we have ' + money(it.regular_price || it.price) + ')</option>';
+          ' (national price ' + money(it.regular_price || it.price) + ')</option>';
       }).join('') + '</select>' +
       '<label for="here-fix-price">What it costs here</label>' +
       '<div><input id="here-fix-price" name="price" inputmode="decimal" placeholder="8.49" value="' + (adj && adj.actual ? adj.actual : '') + '">' +
@@ -560,12 +642,14 @@
     url.searchParams.set('chain', BRAND_BY_SLUG[slug].url_slug);
     history.replaceState(null, '', url);
     loading('Ranking the ' + BRAND_BY_SLUG[slug].name + ' menu…');
-    fetchMenu(slug).then(function (items) {
+    Promise.all([fetchMenu(slug), state.area ? loadPriceIndex() : null]).then(function (got) {
+      var items = got[0];
       state.items = items;
       save('eatry.here.menu.' + slug, { at: Date.now(), items: items });
       render(chainScreen());
     }, function () {
       var cached = load('eatry.here.menu.' + slug);
+      if (state.area) loadPriceIndex().then(function () { if (state.items) render(chainScreen()); });
       if (cached && cached.items) {
         state.items = cached.items;
         state.savedAt = cached.at;
@@ -584,7 +668,10 @@
     loading('Finding where you are…');
     navigator.geolocation.getCurrentPosition(function (pos) {
       loading('Checking what\u2019s around you…');
-      findNearby(pos.coords.latitude, pos.coords.longitude, 2000).then(function (places) {
+      var lat = pos.coords.latitude, lng = pos.coords.longitude;
+      Promise.all([findNearby(lat, lng, 2000), findArea(lat, lng), loadPriceIndex()]).then(function (got) {
+        var places = got[0];
+        if (got[1]) state.area = got[1];
         var r = B.detectPlace(places, pos.coords.accuracy);
         if (r.kind === 'here') return openChain(r.place.slug, r.place);
         if (r.kind === 'ask') {
@@ -612,6 +699,7 @@
       if (!where) return showPicker('Pick a chain', 'We couldn\u2019t find ZIP ' + zip);
       prefs.zip = zip;
       savePrefs();
+      if (where.area) { state.area = where.area; loadPriceIndex(); }
       return findNearby(where.lat, where.lng, 5000).then(function (places) {
         if (!places.length) return showPicker('Pick a chain', 'No chains we track within 3 miles of ' + zip);
         render(placeList('Near ' + where.label, 'Chains near ' + zip, places.slice(0, 8),

@@ -1556,6 +1556,8 @@ def main() -> None:
     # ---- /here/ (walk-in page; chains listed alphabetically for the picker) ----
     here_dir = ROOT / "here"
     here_dir.mkdir(exist_ok=True)
+    import price_index  # website/price_index.py, next to this file
+    print(price_index.write(here_dir / "price-index.json"))
     here_brands = sorted((b for b in brand_directory if b["item_count"]), key=lambda b: b["name"])
     (here_dir / "index.html").write_text(render_here(here_brands, generated_at), encoding="utf-8")
     sitemap_paths.append("/here/")

@@ -119,8 +119,11 @@ python website/generate.py                          # rebuild the static site
 
 ## Known limits
 
-- Prices are national averages from a third-party price survey, not your
-  store's price, and that source updates roughly monthly.
+- Prices are national averages from a third-party price survey, updated
+  roughly monthly. The walk-in page scales them to the user's city with
+  [Drive Thru Index](https://drivethruindex.com/)'s daily per-city price
+  levels (16 of 18 chains), and users can correct a store from its menu
+  board, but no price shown is a specific store's actual price.
 - Subway and Carl's Jr. price refreshes are paused: the source dropped
   Subway's size column, and has no Carl's Jr.-only page. Both are explained
   in `scrapers/foodeals/cli.py`.
