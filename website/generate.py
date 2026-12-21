@@ -74,6 +74,8 @@ BRAND_SLUGS = {
     "wendy_s": "wendys",
     "whataburger": "whataburger",
     "wingstop": "wingstop",
+    "del_taco": "del-taco",
+    "el_pollo_loco": "el-pollo-loco",
 }
 
 # db brand_slug -> the Wikidata IDs OpenStreetMap tags its stores with
@@ -101,6 +103,8 @@ BRAND_WIKIDATA = {
     "wendy_s": ["Q550258"],
     "whataburger": ["Q376627"],
     "wingstop": ["Q8025339"],
+    "del_taco": ["Q1183818"],
+    "el_pollo_loco": ["Q2353849"],
 }
 
 # Purely decorative, one per brand so /brands/ and the homepage's compact
@@ -125,6 +129,8 @@ BRAND_EMOJI = {
     "wendy_s": "🍔",
     "whataburger": "🍔",
     "wingstop": "🍗",
+    "del_taco": "🌯",
+    "el_pollo_loco": "🍗",
 }
 
 

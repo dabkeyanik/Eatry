@@ -122,7 +122,7 @@ python website/generate.py                          # rebuild the static site
 - Prices are national averages from a third-party price survey, updated
   roughly monthly. The walk-in page scales them to the user's city with
   [Drive Thru Index](https://drivethruindex.com/)'s daily per-city price
-  levels (17 of 19 chains), and users can correct a store from its menu
+  levels (19 of 21 chains), and users can correct a store from its menu
   board, but no price shown is a specific store's actual price.
 - Subway and Carl's Jr. price refreshes are paused: the source dropped
   Subway's size column, and has no Carl's Jr.-only page. Both are explained

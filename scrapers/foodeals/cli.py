@@ -91,7 +91,7 @@ def build_parser() -> argparse.ArgumentParser:
     menu_parser.add_argument(
         "--chain",
         required=True,
-        choices=["all", "mcdonalds", "burger_king", "wendys", "jack_in_the_box", "whataburger", "sonic", "hardees", "dominos", "chick_fil_a", "taco_bell", "popeyes", "kfc", "panera", "panda_express", "raising_canes", "arbys", "wingstop"],
+        choices=["all", "mcdonalds", "burger_king", "wendys", "jack_in_the_box", "whataburger", "sonic", "hardees", "dominos", "chick_fil_a", "taco_bell", "popeyes", "kfc", "panera", "panda_express", "raising_canes", "arbys", "wingstop", "del_taco", "el_pollo_loco"],
         help="Chain to scrape, or 'all'",
     )
     menu_parser.add_argument(
@@ -374,8 +374,14 @@ def _menu_scraper_registry() -> tuple[dict[str, type], dict[str, str]]:
         and its sandwich prices now mix both sizes (Black Forest Ham $6.59 vs.
         Ham & Salami $12.85). Subway's nutrition is six-inch, so writing these
         would silently halve or double protein-per-dollar. Existing prices stay
-        until a size-labelled source exists. Shared by `menu --write-db` (tags
-    new price rows as they're written) and `backfill-price-provenance` (tags
+        until a size-labelled source exists.
+
+    Not added (2026-12-20): Church's Chicken. Its fastfoodmenuprices.com page
+    was last modified 2023-10-27 (every page used here was 2026-08-28) and
+    lists a $0.99 chicken sandwich. Prices are stamped with the scrape time,
+    so three-year-old prices would read as current and top the rankings.
+
+    Shared by `menu --write-db` (tags new price rows as they're written) and `backfill-price-provenance` (tags
     the rows written before that existed) so the two mappings cannot drift
     apart — roadmap step 1.4.
     """
@@ -383,7 +389,9 @@ def _menu_scraper_registry() -> tuple[dict[str, type], dict[str, str]]:
         arbys_menu,
         burger_king_menu,
         chick_fil_a_menu,
+        del_taco_menu,
         dominos_menu,
+        el_pollo_loco_menu,
         hardees_menu,
         jack_in_the_box_menu,
         kfc_menu,
@@ -417,6 +425,8 @@ def _menu_scraper_registry() -> tuple[dict[str, type], dict[str, str]]:
         "panda_express": panda_express_menu.PandaExpressMenuScraper,
         "raising_canes": raising_canes_menu.RaisingCanesMenuScraper,
         "wingstop": wingstop_menu.WingstopMenuScraper,
+        "del_taco": del_taco_menu.DelTacoMenuScraper,
+        "el_pollo_loco": el_pollo_loco_menu.ElPolloLocoMenuScraper,
     }
     price_sources: dict[str, str] = {
         "arbys": arbys_menu.PRICES_URL,
@@ -436,6 +446,8 @@ def _menu_scraper_registry() -> tuple[dict[str, type], dict[str, str]]:
         "panda_express": panda_express_menu.PRICES_URL,
         "raising_canes": raising_canes_menu.PRICES_URL,
         "wingstop": wingstop_menu.PRICES_URL,
+        "del_taco": del_taco_menu.PRICES_URL,
+        "el_pollo_loco": el_pollo_loco_menu.PRICES_URL,
     }
     return scrapers, price_sources
 
@@ -607,9 +619,12 @@ _KNOWN_EMPTY_DEAL_SOURCES = {
 # Nutrition sources the weekly scrape-menu workflow actually re-fetches.
 # Every other entry in NUTRITION_SOURCES is a hand-checked static list
 # (estimated tier) or a one-off PDF read — re-running them changes nothing,
-# so their silence is not a signal. Wingstop is static too, but runs weekly
-# so items its menu scrape adds get linked. Keep in step with scrape-menu.yml.
-_SCHEDULED_NUTRITION_SOURCES = {"mcdonalds", "taco_bell", "jack_in_the_box", "wingstop"}
+# so their silence is not a signal. Wingstop, Del Taco and El Pollo Loco are
+# static too, but run weekly so items their menu scrapes add get linked.
+# Keep in step with scrape-menu.yml.
+_SCHEDULED_NUTRITION_SOURCES = {
+    "mcdonalds", "taco_bell", "jack_in_the_box", "wingstop", "del_taco", "el_pollo_loco",
+}
 
 
 def _expected_sources() -> dict[str, set[str]]:

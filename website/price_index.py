@@ -47,6 +47,8 @@ DTI_KEYS = {
     "wendy_s": "wendys",
     "whataburger": "whataburger",
     "wingstop": "wingstop",
+    "del_taco": "deltaco",
+    "el_pollo_loco": "elpolloloco",
 }
 
 # Anything outside this is a data problem, not a price level.

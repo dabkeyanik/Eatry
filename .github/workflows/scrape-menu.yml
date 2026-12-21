@@ -74,14 +74,26 @@ jobs:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
         run: python -m foodeals.cli nutrition --chain jack_in_the_box --apply
 
-      # Hand-checked figures (estimated tier), not a live fetch: re-applied
-      # weekly so items the menu step adds get linked. Runs after the menu
-      # step, which creates the item rows it links to.
+      # Hand-checked figures (estimated tier), not live fetches: re-applied
+      # weekly so items the menu step adds get linked. They run after the
+      # menu step, which creates the item rows they link to.
       - name: Apply hand-checked nutrition (Wingstop)
         if: always()
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
         run: python -m foodeals.cli nutrition --chain wingstop --apply
+
+      - name: Apply hand-checked nutrition (Del Taco)
+        if: always()
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: python -m foodeals.cli nutrition --chain del_taco --apply
+
+      - name: Apply hand-checked nutrition (El Pollo Loco)
+        if: always()
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: python -m foodeals.cli nutrition --chain el_pollo_loco --apply
 
       - name: Check ingestion freshness
         if: always()
