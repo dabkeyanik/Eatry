@@ -77,7 +77,7 @@ Pages:
     chain's price level per city and state, read daily from the chains'
     own ordering apps) into `here/price-index.json`, and the page scales a
     chain's national prices by its city's level, else its state's. Covers
-    16 of the 18 chains (not Panera or Subway). Credited on the page as the
+    17 of the 19 chains (not Panera or Subway). Credited on the page as the
     site asks ("free to quote with attribution"); it has no API or other
     terms. A failed download keeps the previous JSON.
   - **Airports and corrections:** stores inside an airport get a notice and

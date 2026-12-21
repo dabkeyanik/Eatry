@@ -73,6 +73,7 @@ BRAND_SLUGS = {
     "taco_bell": "taco-bell",
     "wendy_s": "wendys",
     "whataburger": "whataburger",
+    "wingstop": "wingstop",
 }
 
 # db brand_slug -> the Wikidata IDs OpenStreetMap tags its stores with
@@ -99,6 +100,7 @@ BRAND_WIKIDATA = {
     "taco_bell": ["Q752941", "Q111972226"],
     "wendy_s": ["Q550258"],
     "whataburger": ["Q376627"],
+    "wingstop": ["Q8025339"],
 }
 
 # Purely decorative, one per brand so /brands/ and the homepage's compact
@@ -122,6 +124,7 @@ BRAND_EMOJI = {
     "taco_bell": "🌮",
     "wendy_s": "🍔",
     "whataburger": "🍔",
+    "wingstop": "🍗",
 }
 
 

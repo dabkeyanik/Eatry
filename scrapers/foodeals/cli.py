@@ -91,7 +91,7 @@ def build_parser() -> argparse.ArgumentParser:
     menu_parser.add_argument(
         "--chain",
         required=True,
-        choices=["all", "mcdonalds", "burger_king", "wendys", "jack_in_the_box", "whataburger", "sonic", "hardees", "dominos", "chick_fil_a", "taco_bell", "popeyes", "kfc", "panera", "panda_express", "raising_canes", "arbys"],
+        choices=["all", "mcdonalds", "burger_king", "wendys", "jack_in_the_box", "whataburger", "sonic", "hardees", "dominos", "chick_fil_a", "taco_bell", "popeyes", "kfc", "panera", "panda_express", "raising_canes", "arbys", "wingstop"],
         help="Chain to scrape, or 'all'",
     )
     menu_parser.add_argument(
@@ -396,6 +396,7 @@ def _menu_scraper_registry() -> tuple[dict[str, type], dict[str, str]]:
         taco_bell_menu,
         wendys_menu,
         whataburger_menu,
+        wingstop_menu,
     )
 
     scrapers: dict[str, type] = {
@@ -415,6 +416,7 @@ def _menu_scraper_registry() -> tuple[dict[str, type], dict[str, str]]:
         "panera": panera_menu.PaneraMenuScraper,
         "panda_express": panda_express_menu.PandaExpressMenuScraper,
         "raising_canes": raising_canes_menu.RaisingCanesMenuScraper,
+        "wingstop": wingstop_menu.WingstopMenuScraper,
     }
     price_sources: dict[str, str] = {
         "arbys": arbys_menu.PRICES_URL,
@@ -433,6 +435,7 @@ def _menu_scraper_registry() -> tuple[dict[str, type], dict[str, str]]:
         "panera": panera_menu.PRICES_URL,
         "panda_express": panda_express_menu.PRICES_URL,
         "raising_canes": raising_canes_menu.PRICES_URL,
+        "wingstop": wingstop_menu.PRICES_URL,
     }
     return scrapers, price_sources
 
@@ -604,8 +607,9 @@ _KNOWN_EMPTY_DEAL_SOURCES = {
 # Nutrition sources the weekly scrape-menu workflow actually re-fetches.
 # Every other entry in NUTRITION_SOURCES is a hand-checked static list
 # (estimated tier) or a one-off PDF read — re-running them changes nothing,
-# so their silence is not a signal. Keep in step with scrape-menu.yml.
-_SCHEDULED_NUTRITION_SOURCES = {"mcdonalds", "taco_bell", "jack_in_the_box"}
+# so their silence is not a signal. Wingstop is static too, but runs weekly
+# so items its menu scrape adds get linked. Keep in step with scrape-menu.yml.
+_SCHEDULED_NUTRITION_SOURCES = {"mcdonalds", "taco_bell", "jack_in_the_box", "wingstop"}
 
 
 def _expected_sources() -> dict[str, set[str]]:

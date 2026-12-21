@@ -29,7 +29,11 @@ concurrency:
 on:
   schedule:
     - cron: "41 8 * * 0" # 08:41 UTC every Sunday — off the hour, ahead of the daily deal run
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      chain:
+        description: "Menu chain to scrape (a `menu --chain` value), or all"
+        default: all
 
 jobs:
   scrape:
@@ -49,7 +53,8 @@ jobs:
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           USDA_API_KEY: ${{ secrets.USDA_API_KEY }}
-        run: python -m foodeals.cli menu --chain all --write-db
+          CHAIN: ${{ inputs.chain || 'all' }}
+        run: python -m foodeals.cli menu --chain "$CHAIN" --write-db
 
       - name: Re-source published nutrition (McDonald's)
         if: always()
@@ -68,6 +73,15 @@ jobs:
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
         run: python -m foodeals.cli nutrition --chain jack_in_the_box --apply
+
+      # Hand-checked figures (estimated tier), not a live fetch: re-applied
+      # weekly so items the menu step adds get linked. Runs after the menu
+      # step, which creates the item rows it links to.
+      - name: Apply hand-checked nutrition (Wingstop)
+        if: always()
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: python -m foodeals.cli nutrition --chain wingstop --apply
 
       - name: Check ingestion freshness
         if: always()

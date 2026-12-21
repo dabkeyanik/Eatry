@@ -263,6 +263,7 @@ table):
 | Sonic Drive-In | `sonic_drive_in` | estimated | 24 of 49 eligible (most misses are flavor/size selectors with no stated default, or items discontinued on the source despite still being active, priced rows in our own scrape) |
 | Carl's Jr. | `carl_s_jr` | estimated | 9 of 46 eligible — see below, this brand's low yield is a real, separate finding |
 | Hardee's | `hardee_s` | estimated | 25 of 46 eligible |
+| Wingstop | `wingstop` | estimated | 7 of 10 eligible — 19th brand, added 2026-12-20. 10 wings stored as "(Plain)": flavor changes calories, not protein. Crispy Tenders and the Chicken Sandwich have no trustworthy source page yet; see `nutrition/wingstop.py` |
 | Subway | `subway` | estimated | 40 of 81 eligible — 17th brand, added whole (menu + prices + nutrition) 2026-08-13, see below |
 
 **Carl's Jr. and Hardee's share one identical stored menu — and it's
