@@ -118,6 +118,29 @@ def _next_data(html: str) -> dict[str, Any] | None:
         return None
 
 
+def _menu_categories(data: dict[str, Any]) -> list[dict[str, Any]]:
+    return (
+        data.get("props", {})
+        .get("pageProps", {})
+        .get("menuCategoryProps", {})
+        .get("menuProductCategories")
+        or []
+    )
+
+
+def _category_products(data: dict[str, Any]) -> list[dict[str, Any]]:
+    """The full product objects on a category page such as `/food/burritos`."""
+    return data.get("props", {}).get("pageProps", {}).get("products") or []
+
+
+def _collect(seen: dict[str, dict[str, Any]], products: list[dict[str, Any]]) -> None:
+    """Add products that carry a page path, keyed by that path."""
+    for product in products:
+        path = product.get("url")
+        if path:
+            seen.setdefault(path, product)
+
+
 class TacoBellNutritionSource(ChainNutritionSource):
     chain_slug = "taco_bell"
     chain_name = "Taco Bell"
@@ -137,27 +160,40 @@ class TacoBellNutritionSource(ChainNutritionSource):
 
         A product appears under several headings — "Best sellers" and
         "Burritos" both carry the same burrito — so the path is the key.
+
+        Since December 2026 `/food` lists each category's products as bare
+        codes (`{"code": "30179"}`), with no name or page path, and every
+        run parsed zero. Each category's own page (`/food/burritos`) still
+        carries the full product objects, so when `/food` gives no paths the
+        categories are fetched one by one.
         """
-        response = self._session.get(MENU_URL, timeout=40)
-        response.raise_for_status()
-        data = _next_data(response.text)
+        data = self._page_data(MENU_URL)
         if data is None:
             return []
-
-        categories = (
-            data.get("props", {})
-            .get("pageProps", {})
-            .get("menuCategoryProps", {})
-            .get("menuProductCategories")
-            or []
-        )
+        categories = _menu_categories(data)
         seen: dict[str, dict[str, Any]] = {}
-        for category in categories:
-            for product in category.get("products") or []:
-                path = product.get("url")
-                if path:
-                    seen.setdefault(path, product)
+        _collect(seen, [p for c in categories for p in c.get("products") or []])
+        if seen:
+            return list(seen.values())
+
+        codes = [c.get("code") for c in categories if c.get("code")]
+        log.info("Taco Bell: /food lists codes only; reading %d category pages", len(codes))
+        for code in codes:
+            if self.delay:
+                time.sleep(self.delay)
+            try:
+                page = self._page_data(f"{MENU_URL}/{code}")
+            except requests.RequestException as exc:
+                log.warning("Taco Bell category %s: %s", code, exc)
+                continue
+            if page is not None:
+                _collect(seen, _category_products(page))
         return list(seen.values())
+
+    def _page_data(self, url: str) -> dict[str, Any] | None:
+        response = self._session.get(url, timeout=40)
+        response.raise_for_status()
+        return _next_data(response.text)
 
     def label_url(self, path: str) -> tuple[str | None, str, float | None]:
         """The product's label URL, its name, and Taco Bell's own calorie figure.

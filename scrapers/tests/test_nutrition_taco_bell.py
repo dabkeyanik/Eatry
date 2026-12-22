@@ -136,3 +136,43 @@ class TestNextData:
             + "</script>"
         )
         assert _next_data(html) == payload
+
+
+class TestProductsFallback:
+    """`/food` lists bare product codes since December 2026; the category
+    pages still carry the products with their page paths."""
+
+    @staticmethod
+    def _blob(page_props: dict) -> dict:
+        return {"props": {"pageProps": page_props}}
+
+    def _source(self, pages: dict[str, dict]) -> TacoBellNutritionSource:
+        source = TacoBellNutritionSource(delay=0)
+        source._page_data = lambda url: pages.get(url)  # type: ignore[method-assign]
+        return source
+
+    def test_reads_category_pages_when_food_lists_codes(self) -> None:
+        site = "https://www.tacobell.com/food"
+        food = self._blob({"menuCategoryProps": {"menuProductCategories": [
+            {"code": "burritos", "products": [{"code": "1"}, {"code": "2"}]},
+            {"code": "best-sellers", "products": [{"code": "1"}]},
+        ]}})
+        burritos = self._blob({"products": [
+            {"code": "1", "url": "/food/burritos/bean-burrito", "name": "Bean Burrito"},
+            {"code": "2", "url": "/food/burritos/beefy-5-layer", "name": "Beefy 5-Layer"},
+        ]})
+        best = self._blob({"products": [
+            {"code": "1", "url": "/food/burritos/bean-burrito", "name": "Bean Burrito"},
+        ]})
+        source = self._source({site: food, f"{site}/burritos": burritos, f"{site}/best-sellers": best})
+        paths = sorted(p["url"] for p in source.products())
+        assert paths == ["/food/burritos/bean-burrito", "/food/burritos/beefy-5-layer"]
+
+    def test_uses_food_page_when_it_still_has_paths(self) -> None:
+        site = "https://www.tacobell.com/food"
+        food = self._blob({"menuCategoryProps": {"menuProductCategories": [
+            {"code": "tacos", "products": [{"code": "9", "url": "/food/tacos/crunchy-taco"}]},
+        ]}})
+        source = self._source({site: food})
+        assert [p["url"] for p in source.products()] == ["/food/tacos/crunchy-taco"]
+
