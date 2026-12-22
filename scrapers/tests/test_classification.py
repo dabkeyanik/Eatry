@@ -169,6 +169,48 @@ class TestCondiments:
         assert result["protein_ranking_eligible"] is False, name
 
 
+class TestSauceAsTopping:
+    """A sauce word before the food word is a topping, not the item.
+
+    Del Taco's "Queso Loaded Fries" and "Epic Loaded Queso Burrito" were
+    classed as sauces, so their nutrition was rejected as a condiment with
+    20+ g of protein.
+    """
+
+    @pytest.mark.parametrize(
+        ("name", "expected"),
+        [
+            ("Queso Loaded Fries", "side"),
+            ("3 Layer Queso Nachos", "side"),
+            ("Epic Loaded Queso Chicken Burrito", "entree"),
+            ("Salsa Verde Chicken Bowl", "entree"),
+            ("Honey Mustard Chicken Sandwich", "entree"),
+        ],
+    )
+    def test_topping_then_food_is_food(self, name: str, expected: str) -> None:
+        result = classify_menu_item(item_name=name)
+        assert result["item_kind"] == expected, name
+        assert result["protein_ranking_eligible"] is True, name
+
+    @pytest.mark.parametrize(
+        "name",
+        [
+            "Big Mac Sauce",
+            "Chips & Queso",
+            "Chips and Guacamole",
+            "Nacho Cheese Sauce",
+            "Queso Dip",
+            "Guacamole Side",
+            "Dipping Sauce for Chicken",
+            "Side of Salsa",
+        ],
+    )
+    def test_sauce_last_is_still_sauce(self, name: str) -> None:
+        result = classify_menu_item(item_name=name)
+        assert result["item_kind"] == "sauce", name
+        assert result["protein_ranking_eligible"] is False, name
+
+
 class TestOrdinaryItems:
     @pytest.mark.parametrize(
         ("name", "expected"),

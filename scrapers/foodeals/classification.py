@@ -72,7 +72,7 @@ _SIDE = (
     "fries", "tots", "totchos", "chips", "nuggets", "nugget", "nuggs",
     "side", "sides", "salad", "coleslaw", "slaw", "biscuit", "hash brown",
     "hash browns", "onion rings", "apple slices", "mac and cheese",
-    "mozzarella sticks",
+    "mozzarella sticks", "nachos",
 )
 
 _BREAKFAST = (
@@ -95,6 +95,21 @@ _ENTREE = (
 )
 
 _SNACK = ("snack", "snacks", "slider", "sliders", "popper", "poppers", "bites")
+
+# A sauce word names the item only when it is the head of the name. In
+# "Queso Loaded Fries" or "Loaded Queso Burrito" it is a topping, and the food
+# word after it is what you are buying; in "Big Mac Sauce" or "Chips & Queso"
+# the sauce word comes last and the item is the condiment. Modifiers like
+# "double" and the catch-all "side" are left out: "Guacamole Side" is guacamole.
+_FOOD_HEAD = tuple(
+    p
+    for p in _ENTREE + _SIDE + _DESSERT + _SNACK
+    if p not in {"jr", "double", "triple", "side", "sides"}
+)
+
+# "Dipping Sauce for Chicken" is still a sauce: a food word after "for" names
+# what the sauce goes with, not what the item is.
+_FOR = "for"
 
 
 def tokenize(text: str) -> list[str]:
@@ -124,6 +139,31 @@ def _matches(tokens: Sequence[str], phrases: Iterable[str]) -> bool:
     return False
 
 
+def _last_match_end(tokens: Sequence[str], phrases: Iterable[str]) -> int:
+    """Index just past the last whole-token match of any phrase, or -1."""
+    end = -1
+    for phrase in phrases:
+        parts = _TOKEN_RE.findall(phrase.lower())
+        if not parts:
+            continue
+        span = len(parts)
+        for start in range(len(tokens) - span + 1):
+            if list(tokens[start : start + span]) == parts:
+                end = max(end, start + span)
+    return end
+
+
+def _is_condiment(name_tokens: Sequence[str]) -> bool:
+    """A sauce word is in the name and no food word follows it."""
+    end = _last_match_end(name_tokens, _SAUCE)
+    if end < 0:
+        return False
+    tail = list(name_tokens[end:])
+    if _FOR in tail:
+        tail = tail[: tail.index(_FOR)]
+    return not _matches(tail, _FOOD_HEAD)
+
+
 def classify_menu_item(
     *,
     item_name: str,
@@ -144,7 +184,7 @@ def classify_menu_item(
     # Decided on the name alone. A condiment or a drink is what its name says
     # it is, and the surrounding section header is often wrong or generic.
     is_shake = _matches(name_tokens, _SHAKE)
-    is_sauce = (not is_shake) and _matches(name_tokens, _SAUCE)
+    is_sauce = (not is_shake) and _is_condiment(name_tokens)
     is_beverage = is_shake or (
         (not is_sauce) and _matches(name_tokens, _BEVERAGE)
     )
