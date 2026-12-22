@@ -296,6 +296,31 @@ class TestVerifyBeforeWriting:
         assert not safe
         assert any(f.rule == "nutrition_per_100g" for f in report.errors)
 
+    def test_a_light_menu_with_real_serving_weights_writes(self) -> None:
+        """Taco Bell, December 2026: few items over 700 kcal, every label
+        with its own serving weight. Not per 100 g, and not refused as such."""
+        items = [stored(i, f"Item {i}") for i in range(1, 31)]
+        links = [
+            self._link(
+                item,
+                fact(item["name"], 250 + item["id"], 12, serving_size_g=150.0 + item["id"]),
+            )
+            for item in items
+        ]
+        safe, report = verify_links(links, items, BRAND)
+        assert len(safe) == 30
+        assert not any(f.rule == "nutrition_per_100g" for f in report.errors)
+
+    def test_a_100g_serving_weight_is_still_judged(self) -> None:
+        items = [stored(i, f"Item {i}") for i in range(1, 31)]
+        links = [
+            self._link(item, fact(item["name"], 250 + item["id"], 12, serving_size_g=100.0))
+            for item in items
+        ]
+        safe, report = verify_links(links, items, BRAND)
+        assert not safe
+        assert any(f.rule == "nutrition_per_100g" for f in report.errors)
+
     def test_good_data_writes(self) -> None:
         items = [
             stored(1, "Big Mac"),

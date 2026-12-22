@@ -147,6 +147,15 @@ def verify_links(
                 "protein_ranking_eligible": item["protein_ranking_eligible"],
                 "calories": link.fact.calories,
                 "protein_g": link.fact.protein_g,
+                # A label that gives a real serving weight is per serving by
+                # construction, so the per-100 g heuristic has nothing to
+                # guess at. Without this, a light menu (Taco Bell, December
+                # 2026: few items over 700 kcal) was refused wholesale as
+                # "per 100 g". A fact with no weight, or exactly 100 g, is
+                # still judged — a source can say per serving and be wrong.
+                "serving_basis": (
+                    PER_SERVING if _has_serving_weight(link.fact) else None
+                ),
             }
         )
 
@@ -202,6 +211,16 @@ def verify_links(
             continue
         safe.append(link)
     return safe, report
+
+
+def _has_serving_weight(fact: NutritionFact) -> bool:
+    weight = fact.serving_size_g
+    return (
+        fact.basis == PER_SERVING
+        and weight is not None
+        and weight > 0
+        and abs(weight - 100) > 0.5
+    )
 
 
 _UPSERT_SQL = """
