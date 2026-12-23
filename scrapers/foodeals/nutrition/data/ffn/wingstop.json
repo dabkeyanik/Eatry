@@ -1,0 +1,309 @@
+{
+ "chain": "wingstop",
+ "source": "https://fastfoodnutrition.org/wingstop",
+ "generated_at": "2026-12-23T22:12:15Z",
+ "pages_crawled": 121,
+ "counts": {
+  "ambiguous": 5,
+  "review": 1,
+  "unmatched": 7
+ },
+ "how_to_review": "Set status to 'accepted' or 'excluded' and reviewed to true. Only 'accepted' rows are written; reviewed rows survive a rerun.",
+ "items": [
+  {
+   "menu_name": "10 Wings (Plain)",
+   "status": "review",
+   "method": "fuzzy",
+   "score": 0.6666666666666666,
+   "page": {
+    "name": "Plain Wings",
+    "path": "/wingstop/plain-jumbo-wings",
+    "calories": 140.0,
+    "protein_g": 15.0,
+    "fat_g": 8.0,
+    "carbs_g": 1.0,
+    "serving": "2 wings",
+    "updated": "9/8/2021"
+   },
+   "candidates": [
+    {
+     "name": "Plain Wings",
+     "path": "/wingstop/plain-jumbo-wings",
+     "score": 0.67
+    },
+    {
+     "name": "Plain Boneless Wings",
+     "path": "/wingstop/plain-boneless-wings",
+     "score": 0.5
+    },
+    {
+     "name": "Atomic Wings",
+     "path": "/wingstop/atomic-wings",
+     "score": 0.25
+    }
+   ],
+   "note": "",
+   "reviewed": false
+  },
+  {
+   "menu_name": "52 oz Simply Lemonade",
+   "status": "unmatched",
+   "method": "",
+   "score": 0.14285714285714285,
+   "page": null,
+   "candidates": [
+    {
+     "name": "Minute Maid Lemonade Large",
+     "path": "/wingstop/minute-maid-lemonade/large",
+     "score": 0.14
+    },
+    {
+     "name": "Minute Maid Lemonade Regular",
+     "path": "/wingstop/minute-maid-lemonade/regular",
+     "score": 0.14
+    }
+   ],
+   "note": "",
+   "reviewed": false
+  },
+  {
+   "menu_name": "7 Crispy Tenders",
+   "status": "unmatched",
+   "method": "",
+   "score": 0.2,
+   "page": null,
+   "candidates": [
+    {
+     "name": "Atomic Chicken Tenders",
+     "path": "/wingstop/atomic-chicken-tenders",
+     "score": 0.2
+    },
+    {
+     "name": "Cajun Chicken Tenders",
+     "path": "/wingstop/cajun-chicken-tenders",
+     "score": 0.2
+    },
+    {
+     "name": "Hawaiian Chicken Tenders",
+     "path": "/wingstop/hawaiian-chicken-tenders",
+     "score": 0.2
+    }
+   ],
+   "note": "",
+   "reviewed": false
+  },
+  {
+   "menu_name": "Buffalo Ranch Fries",
+   "status": "ambiguous",
+   "method": "fuzzy",
+   "score": 0.75,
+   "page": null,
+   "candidates": [
+    {
+     "name": "Buffalo Ranch Fries Large",
+     "path": "/wingstop/buffalo-ranch-fries/large",
+     "score": 0.75
+    },
+    {
+     "name": "Buffalo Ranch Fries Regular",
+     "path": "/wingstop/buffalo-ranch-fries/regular",
+     "score": 0.75
+    },
+    {
+     "name": "Cheese Fries Large",
+     "path": "/wingstop/cheese-fries/large",
+     "score": 0.2
+    }
+   ],
+   "note": "the two closest pages score too close to choose",
+   "reviewed": false
+  },
+  {
+   "menu_name": "Cajun Fried Corn",
+   "status": "ambiguous",
+   "method": "fuzzy",
+   "score": 0.75,
+   "page": null,
+   "candidates": [
+    {
+     "name": "Cajun Fried Corn Large",
+     "path": "/wingstop/cajun-fried-corn/large",
+     "score": 0.75
+    },
+    {
+     "name": "Cajun Fried Corn Regular",
+     "path": "/wingstop/cajun-fried-corn/regular",
+     "score": 0.75
+    },
+    {
+     "name": "Cajun Wings",
+     "path": "/wingstop/cajun-wings",
+     "score": 0.25
+    }
+   ],
+   "note": "the two closest pages score too close to choose",
+   "reviewed": false
+  },
+  {
+   "menu_name": "Cheese Fries",
+   "status": "ambiguous",
+   "method": "fuzzy",
+   "score": 0.6666666666666666,
+   "page": null,
+   "candidates": [
+    {
+     "name": "Cheese Fries Large",
+     "path": "/wingstop/cheese-fries/large",
+     "score": 0.67
+    },
+    {
+     "name": "Cheese Fries Regular",
+     "path": "/wingstop/cheese-fries/regular",
+     "score": 0.67
+    },
+    {
+     "name": "Seasoned Fries Large",
+     "path": "/wingstop/seasoned-fries/large",
+     "score": 0.25
+    }
+   ],
+   "note": "the two closest pages score too close to choose",
+   "reviewed": false
+  },
+  {
+   "menu_name": "Chicken Sandwich",
+   "status": "unmatched",
+   "method": "",
+   "score": 0.25,
+   "page": null,
+   "candidates": [
+    {
+     "name": "Atomic Chicken Tenders",
+     "path": "/wingstop/atomic-chicken-tenders",
+     "score": 0.25
+    },
+    {
+     "name": "Atomic Chicken Thigh",
+     "path": "/wingstop/atomic-chicken-thigh",
+     "score": 0.25
+    },
+    {
+     "name": "Cajun Chicken Tenders",
+     "path": "/wingstop/cajun-chicken-tenders",
+     "score": 0.25
+    }
+   ],
+   "note": "",
+   "reviewed": false
+  },
+  {
+   "menu_name": "Dasani Bottled Water",
+   "status": "unmatched",
+   "method": "",
+   "score": 0.0,
+   "page": null,
+   "candidates": [],
+   "note": "",
+   "reviewed": false
+  },
+  {
+   "menu_name": "Louisiana Voodoo Fries",
+   "status": "ambiguous",
+   "method": "fuzzy",
+   "score": 0.75,
+   "page": null,
+   "candidates": [
+    {
+     "name": "Louisiana Voodoo Fries Large",
+     "path": "/wingstop/louisiana-voodoo-fries/large",
+     "score": 0.75
+    },
+    {
+     "name": "Louisiana Voodoo Fries Regular",
+     "path": "/wingstop/louisiana-voodoo-fries/regular",
+     "score": 0.75
+    },
+    {
+     "name": "Cheese Fries Large",
+     "path": "/wingstop/cheese-fries/large",
+     "score": 0.2
+    }
+   ],
+   "note": "the two closest pages score too close to choose",
+   "reviewed": false
+  },
+  {
+   "menu_name": "Seasoned Fries",
+   "status": "ambiguous",
+   "method": "fuzzy",
+   "score": 0.6666666666666666,
+   "page": null,
+   "candidates": [
+    {
+     "name": "Seasoned Fries Large",
+     "path": "/wingstop/seasoned-fries/large",
+     "score": 0.67
+    },
+    {
+     "name": "Seasoned Fries Regular",
+     "path": "/wingstop/seasoned-fries/regular",
+     "score": 0.67
+    },
+    {
+     "name": "Cheese Fries Large",
+     "path": "/wingstop/cheese-fries/large",
+     "score": 0.25
+    }
+   ],
+   "note": "the two closest pages score too close to choose",
+   "reviewed": false
+  },
+  {
+   "menu_name": "Soft Drinks",
+   "status": "unmatched",
+   "method": "",
+   "score": 0.0,
+   "page": null,
+   "candidates": [],
+   "note": "",
+   "reviewed": false
+  },
+  {
+   "menu_name": "Triple Chocolate Chunk Brownie",
+   "status": "unmatched",
+   "method": "",
+   "score": 0.25,
+   "page": null,
+   "candidates": [
+    {
+     "name": "Brownie",
+     "path": "/wingstop/brownie",
+     "score": 0.25
+    }
+   ],
+   "note": "",
+   "reviewed": false
+  },
+  {
+   "menu_name": "Veggie Sticks",
+   "status": "unmatched",
+   "method": "",
+   "score": 0.3333333333333333,
+   "page": null,
+   "candidates": [
+    {
+     "name": "Carrot Sticks",
+     "path": "/wingstop/carrot-sticks",
+     "score": 0.33
+    },
+    {
+     "name": "Celery Sticks",
+     "path": "/wingstop/celery-sticks",
+     "score": 0.33
+    }
+   ],
+   "note": "",
+   "reviewed": false
+  }
+ ]
+}

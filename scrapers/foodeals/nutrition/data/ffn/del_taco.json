@@ -1,0 +1,2486 @@
+{
+ "chain": "del_taco",
+ "source": "https://fastfoodnutrition.org/del-taco",
+ "generated_at": "2026-12-23T22:07:53Z",
+ "pages_crawled": 142,
+ "counts": {
+  "accepted": 18,
+  "ambiguous": 18,
+  "failed_check": 3,
+  "review": 12,
+  "unmatched": 38
+ },
+ "how_to_review": "Set status to 'accepted' or 'excluded' and reviewed to true. Only 'accepted' rows are written; reviewed rows survive a rerun.",
+ "items": [
+  {
+   "menu_name": "8 Layer Veggie Burrito",
+   "status": "accepted",
+   "method": "exact",
+   "score": 1.0,
+   "page": {
+    "name": "8 Layer Veggie Burrito",
+    "path": "/del-taco/8-layer-veggie-burrito",
+    "calories": 530.0,
+    "protein_g": 18.0,
+    "fat_g": 18.0,
+    "carbs_g": 72.0,
+    "serving": "1 burrito",
+    "updated": "8/14/2020"
+   },
+   "candidates": [
+    {
+     "name": "8 Layer Veggie Burrito",
+     "path": "/del-taco/8-layer-veggie-burrito",
+     "score": 1.0
+    },
+    {
+     "name": "Beyond Meat 8 Layer Burrito",
+     "path": "/del-taco/beyond-meat-8-layer-burrito",
+     "score": 0.5
+    },
+    {
+     "name": "Del Beef Burrito",
+     "path": "/del-taco/beef-burrito",
+     "score": 0.17
+    }
+   ],
+   "note": "",
+   "reviewed": false
+  },
+  {
+   "menu_name": "Bacon Double Del Cheeseburger",
+   "status": "accepted",
+   "method": "exact",
+   "score": 1.0,
+   "page": {
+    "name": "Bacon Double Del Cheeseburger",
+    "path": "/del-taco/bacon-double-del-cheeseburger",
+    "calories": 740.0,
+    "protein_g": 33.0,
+    "fat_g": 51.0,
+    "carbs_g": 35.0,
+    "serving": "1 burger",
+    "updated": "8/14/2020"
+   },
+   "candidates": [
+    {
+     "name": "Bacon Double Del Cheeseburger",
+     "path": "/del-taco/bacon-double-del-cheeseburger",
+     "score": 1.0
+    },
+    {
+     "name": "Double Del Cheeseburger",
+     "path": "/del-taco/double-del-cheeseburger",
+     "score": 0.75
+    },
+    {
+     "name": "Double Cheese Breakfast Taco Hashbrowns & Bacon",
+     "path": "/del-taco/double-cheese-breakfast-taco/hashbrowns-bacon",
+     "score": 0.25
+    }
+   ],
+   "note": "",
+   "reviewed": false
+  },
+  {
+   "menu_name": "Bean & Cheese Cup",
+   "status": "accepted",
+   "method": "exact",
+   "score": 1.0,
+   "page": {
+    "name": "Bean & Cheese Cup",
+    "path": "/del-taco/bean-cheese-cup",
+    "calories": 320.0,
+    "protein_g": 20.0,
+    "fat_g": 4.0,
+    "carbs_g": 52.0,
+    "serving": "1 cup",
+    "updated": "8/14/2020"
+   },
+   "candidates": [
+    {
+     "name": "Bean & Cheese Cup",
+     "path": "/del-taco/bean-cheese-cup",
+     "score": 1.0
+    },
+    {
+     "name": "Bean & Cheese Burrito with Green Sauce",
+     "path": "/del-taco/12-lb-bean-cheese-burrito/with-green-sauce",
+     "score": 0.33
+    },
+    {
+     "name": "Bean & Cheese Burrito with Red Sauce",
+     "path": "/del-taco/12-lb-bean-cheese-burrito/with-red-sauce",
+     "score": 0.33
+    }
+   ],
+   "note": "",
+   "reviewed": false
+  },
+  {
+   "menu_name": "Beer Battered Fish Taco",
+   "status": "accepted",
+   "method": "exact",
+   "score": 1.0,
+   "page": {
+    "name": "Beer Battered Fish Taco",
+    "path": "/del-taco/beer-battered-fish-taco",
+    "calories": 230.0,
+    "protein_g": 7.0,
+    "fat_g": 12.0,
+    "carbs_g": 26.0,
+    "serving": "1 taco",
+    "updated": "8/14/2020"
+   },
+   "candidates": [
+    {
+     "name": "Beer Battered Fish Taco",
+     "path": "/del-taco/beer-battered-fish-taco",
+     "score": 1.0
+    },
+    {
+     "name": "Beyond Meat Taco",
+     "path": "/del-taco/beyond-taco",
+     "score": 0.17
+    },
+    {
+     "name": "Crispy Chicken Taco",
+     "path": "/del-taco/crispy-chicken-taco",
+     "score": 0.17
+    }
+   ],
+   "note": "",
+   "reviewed": false
+  },
+  {
+   "menu_name": "Cheddar Quesadilla",
+   "status": "accepted",
+   "method": "exact",
+   "score": 1.0,
+   "page": {
+    "name": "Quesadilla Cheddar",
+    "path": "/del-taco/quesadilla/cheddar",
+    "calories": 460.0,
+    "protein_g": 22.0,
+    "fat_g": 26.0,
+    "carbs_g": 31.0,
+    "serving": "1 quesadilla",
+    "updated": "8/14/2020"
+   },
+   "candidates": [
+    {
+     "name": "Quesadilla Cheddar",
+     "path": "/del-taco/quesadilla/cheddar",
+     "score": 1.0
+    },
+    {
+     "name": "Chicken Quesadilla Cheddar",
+     "path": "/del-taco/chicken-quesadilla/cheddar",
+     "score": 0.67
+    },
+    {
+     "name": "Mini Quesadilla Cheddar",
+     "path": "/del-taco/mini-quesadilla/cheddar",
+     "score": 0.67
+    }
+   ],
+   "note": "",
+   "reviewed": false
+  },
+  {
+   "menu_name": "Chicken Cheddar Quesadilla",
+   "status": "accepted",
+   "method": "exact",
+   "score": 1.0,
+   "page": {
+    "name": "Chicken Quesadilla Cheddar",
+    "path": "/del-taco/chicken-quesadilla/cheddar",
+    "calories": 550.0,
+    "protein_g": 34.0,
+    "fat_g": 31.0,
+    "carbs_g": 33.0,
+    "serving": "1 quesadilla",
+    "updated": "8/14/2020"
+   },
+   "candidates": [
+    {
+     "name": "Chicken Quesadilla Cheddar",
+     "path": "/del-taco/chicken-quesadilla/cheddar",
+     "score": 1.0
+    },
+    {
+     "name": "Quesadilla Cheddar",
+     "path": "/del-taco/quesadilla/cheddar",
+     "score": 0.67
+    },
+    {
+     "name": "Chicken Quesadilla Snacker",
+     "path": "/del-taco/chicken-quesadilla-snacker",
+     "score": 0.5
+    }
+   ],
+   "note": "",
+   "reviewed": false
+  },
+  {
+   "menu_name": "Chili Cheddar Fries",
+   "status": "accepted",
+   "method": "exact",
+   "score": 1.0,
+   "page": {
+    "name": "Chili Cheddar Fries",
+    "path": "/del-taco/chili-cheddar-fries",
+    "calories": 570.0,
+    "protein_g": 15.0,
+    "fat_g": 35.0,
+    "carbs_g": 42.0,
+    "serving": "1 basket of fries",
+    "updated": "8/14/2020"
+   },
+   "candidates": [
+    {
+     "name": "Chili Cheddar Fries",
+     "path": "/del-taco/chili-cheddar-fries",
+     "score": 1.0
+    },
+    {
+     "name": "Deluxe Chili Cheddar Fries",
+     "path": "/del-taco/deluxe-chili-cheddar-fries",
+     "score": 0.75
+    },
+    {
+     "name": "Quesadilla Cheddar",
+     "path": "/del-taco/quesadilla/cheddar",
+     "score": 0.25
+    }
+   ],
+   "note": "",
+   "reviewed": false
+  },
+  {
+   "menu_name": "Del Beef Burrito",
+   "status": "accepted",
+   "method": "exact",
+   "score": 1.0,
+   "page": {
+    "name": "Del Beef Burrito",
+    "path": "/del-taco/beef-burrito",
+    "calories": 500.0,
+    "protein_g": 27.0,
+    "fat_g": 24.0,
+    "carbs_g": 40.0,
+    "serving": "1 burrito",
+    "updated": "8/14/2020"
+   },
+   "candidates": [
+    {
+     "name": "Del Beef Burrito",
+     "path": "/del-taco/beef-burrito",
+     "score": 1.0
+    },
+    {
+     "name": "Del Combo Burrito Beef",
+     "path": "/del-taco/combo-burrito/beef",
+     "score": 0.75
+    },
+    {
+     "name": "Del Combo Burrito Turkey",
+     "path": "/del-taco/combo-burrito/turkey",
+     "score": 0.4
+    }
+   ],
+   "note": "",
+   "reviewed": false
+  },
+  {
+   "menu_name": "Deluxe Chili Cheddar Fries",
+   "status": "accepted",
+   "method": "exact",
+   "score": 1.0,
+   "page": {
+    "name": "Deluxe Chili Cheddar Fries",
+    "path": "/del-taco/deluxe-chili-cheddar-fries",
+    "calories": 610.0,
+    "protein_g": 16.0,
+    "fat_g": 37.0,
+    "carbs_g": 44.0,
+    "serving": "1 basket of fries",
+    "updated": "8/14/2020"
+   },
+   "candidates": [
+    {
+     "name": "Deluxe Chili Cheddar Fries",
+     "path": "/del-taco/deluxe-chili-cheddar-fries",
+     "score": 1.0
+    },
+    {
+     "name": "Chili Cheddar Fries",
+     "path": "/del-taco/chili-cheddar-fries",
+     "score": 0.75
+    },
+    {
+     "name": "Quesadilla Cheddar",
+     "path": "/del-taco/quesadilla/cheddar",
+     "score": 0.2
+    }
+   ],
+   "note": "",
+   "reviewed": false
+  },
+  {
+   "menu_name": "Double Del Cheeseburger",
+   "status": "accepted",
+   "method": "exact",
+   "score": 1.0,
+   "page": {
+    "name": "Double Del Cheeseburger",
+    "path": "/del-taco/double-del-cheeseburger",
+    "calories": 690.0,
+    "protein_g": 30.0,
+    "fat_g": 47.0,
+    "carbs_g": 35.0,
+    "serving": "1 burger",
+    "updated": "8/14/2020"
+   },
+   "candidates": [
+    {
+     "name": "Double Del Cheeseburger",
+     "path": "/del-taco/double-del-cheeseburger",
+     "score": 1.0
+    },
+    {
+     "name": "Bacon Double Del Cheeseburger",
+     "path": "/del-taco/bacon-double-del-cheeseburger",
+     "score": 0.75
+    },
+    {
+     "name": "Del Beef Burrito",
+     "path": "/del-taco/beef-burrito",
+     "score": 0.2
+    }
+   ],
+   "note": "",
+   "reviewed": false
+  },
+  {
+   "menu_name": "Grilled Chicken Taco",
+   "status": "accepted",
+   "method": "exact",
+   "score": 1.0,
+   "page": {
+    "name": "Grilled Chicken Taco",
+    "path": "/del-taco/grilled-chicken-taco",
+    "calories": 210.0,
+    "protein_g": 12.0,
+    "fat_g": 12.0,
+    "carbs_g": 16.0,
+    "serving": "1 taco",
+    "updated": "8/14/2020"
+   },
+   "candidates": [
+    {
+     "name": "Grilled Chicken Taco",
+     "path": "/del-taco/grilled-chicken-taco",
+     "score": 1.0
+    },
+    {
+     "name": "Stuffed Quesadilla Taco Grilled Chicken",
+     "path": "/del-taco/stuffed-quesadilla-taco/grilled-chicken",
+     "score": 0.6
+    },
+    {
+     "name": "Crispy Chicken Taco",
+     "path": "/del-taco/crispy-chicken-taco",
+     "score": 0.5
+    }
+   ],
+   "note": "",
+   "reviewed": false
+  },
+  {
+   "menu_name": "Mini Cheddar Quesadilla",
+   "status": "accepted",
+   "method": "exact",
+   "score": 1.0,
+   "page": {
+    "name": "Mini Quesadilla Cheddar",
+    "path": "/del-taco/mini-quesadilla/cheddar",
+    "calories": 130.0,
+    "protein_g": 5.0,
+    "fat_g": 6.0,
+    "carbs_g": 14.0,
+    "serving": "1 mini quesadilla",
+    "updated": "8/14/2020"
+   },
+   "candidates": [
+    {
+     "name": "Mini Quesadilla Cheddar",
+     "path": "/del-taco/mini-quesadilla/cheddar",
+     "score": 1.0
+    },
+    {
+     "name": "Quesadilla Cheddar",
+     "path": "/del-taco/quesadilla/cheddar",
+     "score": 0.67
+    },
+    {
+     "name": "Chicken Quesadilla Cheddar",
+     "path": "/del-taco/chicken-quesadilla/cheddar",
+     "score": 0.5
+    }
+   ],
+   "note": "",
+   "reviewed": false
+  },
+  {
+   "menu_name": "Mini Chocolate Shake",
+   "status": "accepted",
+   "method": "exact",
+   "score": 1.0,
+   "page": {
+    "name": "Chocolate Shake Mini",
+    "path": "/del-taco/chocolate-shake/mini",
+    "calories": 250.0,
+    "protein_g": 7.0,
+    "fat_g": 4.0,
+    "carbs_g": 50.0,
+    "serving": "1 shake",
+    "updated": "8/14/2020"
+   },
+   "candidates": [
+    {
+     "name": "Chocolate Shake Mini",
+     "path": "/del-taco/chocolate-shake/mini",
+     "score": 1.0
+    },
+    {
+     "name": "Chocolate Shake Large",
+     "path": "/del-taco/chocolate-shake/large",
+     "score": 0.5
+    },
+    {
+     "name": "Chocolate Shake Regular",
+     "path": "/del-taco/chocolate-shake/regular",
+     "score": 0.5
+    }
+   ],
+   "note": "",
+   "reviewed": false
+  },
+  {
+   "menu_name": "Mini Vanilla Shake",
+   "status": "accepted",
+   "method": "exact",
+   "score": 1.0,
+   "page": {
+    "name": "Vanilla Shake Mini",
+    "path": "/del-taco/vanilla-shake/mini",
+    "calories": 220.0,
+    "protein_g": 7.0,
+    "fat_g": 4.0,
+    "carbs_g": 42.0,
+    "serving": "1 shake",
+    "updated": "8/14/2020"
+   },
+   "candidates": [
+    {
+     "name": "Vanilla Shake Mini",
+     "path": "/del-taco/vanilla-shake/mini",
+     "score": 1.0
+    },
+    {
+     "name": "Chocolate Shake Mini",
+     "path": "/del-taco/chocolate-shake/mini",
+     "score": 0.5
+    },
+    {
+     "name": "Strawberry Shake Mini",
+     "path": "/del-taco/strawberry-shake/mini",
+     "score": 0.5
+    }
+   ],
+   "note": "",
+   "reviewed": false
+  },
+  {
+   "menu_name": "Queso Loaded Fries",
+   "status": "accepted",
+   "method": "exact",
+   "score": 1.0,
+   "page": {
+    "name": "Queso Loaded Fries",
+    "path": "/del-taco/queso-loaded-fries",
+    "calories": 650.0,
+    "protein_g": 20.0,
+    "fat_g": 42.0,
+    "carbs_g": 47.0,
+    "serving": "1 basket of fries",
+    "updated": "8/14/2020"
+   },
+   "candidates": [
+    {
+     "name": "Queso Loaded Fries",
+     "path": "/del-taco/queso-loaded-fries",
+     "score": 1.0
+    },
+    {
+     "name": "Epic Loaded Queso Burrito Chicken",
+     "path": "/del-taco/epic-loaded-queso-burrito/chicken",
+     "score": 0.33
+    },
+    {
+     "name": "Queso Loaded Nachos Large Beef",
+     "path": "/del-taco/queso-loaded-nachos/large-beef",
+     "score": 0.33
+    }
+   ],
+   "note": "",
+   "reviewed": false
+  },
+  {
+   "menu_name": "Spicy Jack Chicken Quesadilla",
+   "status": "accepted",
+   "method": "exact",
+   "score": 1.0,
+   "page": {
+    "name": "Chicken Quesadilla Spicy Jack",
+    "path": "/del-taco/chicken-quesadilla/spicy-jack",
+    "calories": 550.0,
+    "protein_g": 34.0,
+    "fat_g": 31.0,
+    "carbs_g": 36.0,
+    "serving": "1 quesadilla",
+    "updated": "8/14/2020"
+   },
+   "candidates": [
+    {
+     "name": "Chicken Quesadilla Spicy Jack",
+     "path": "/del-taco/chicken-quesadilla/spicy-jack",
+     "score": 1.0
+    },
+    {
+     "name": "Quesadilla Spicy Jack",
+     "path": "/del-taco/quesadilla/spicy-jack",
+     "score": 0.75
+    },
+    {
+     "name": "Chicken Quesadilla Snacker",
+     "path": "/del-taco/chicken-quesadilla-snacker",
+     "score": 0.4
+    }
+   ],
+   "note": "",
+   "reviewed": false
+  },
+  {
+   "menu_name": "Spicy Jack Quesadilla",
+   "status": "accepted",
+   "method": "exact",
+   "score": 1.0,
+   "page": {
+    "name": "Quesadilla Spicy Jack",
+    "path": "/del-taco/quesadilla/spicy-jack",
+    "calories": 460.0,
+    "protein_g": 23.0,
+    "fat_g": 27.0,
+    "carbs_g": 33.0,
+    "serving": "1 quesadilla",
+    "updated": "8/14/2020"
+   },
+   "candidates": [
+    {
+     "name": "Quesadilla Spicy Jack",
+     "path": "/del-taco/quesadilla/spicy-jack",
+     "score": 1.0
+    },
+    {
+     "name": "Chicken Quesadilla Spicy Jack",
+     "path": "/del-taco/chicken-quesadilla/spicy-jack",
+     "score": 0.75
+    },
+    {
+     "name": "Quesadilla Cheddar",
+     "path": "/del-taco/quesadilla/cheddar",
+     "score": 0.25
+    }
+   ],
+   "note": "",
+   "reviewed": false
+  },
+  {
+   "menu_name": "The Del Taco (soft)",
+   "status": "accepted",
+   "method": "exact",
+   "score": 1.0,
+   "page": {
+    "name": "The Del Taco Soft",
+    "path": "/del-taco/the-del-taco/soft",
+    "calories": 300.0,
+    "protein_g": 18.0,
+    "fat_g": 18.0,
+    "carbs_g": 17.0,
+    "serving": "1 taco",
+    "updated": "8/14/2020"
+   },
+   "candidates": [
+    {
+     "name": "The Del Taco Soft",
+     "path": "/del-taco/the-del-taco/soft",
+     "score": 1.0
+    },
+    {
+     "name": "The Del Taco Crunchy",
+     "path": "/del-taco/the-del-taco/crunchy",
+     "score": 0.5
+    },
+    {
+     "name": "Value Taco Soft",
+     "path": "/del-taco/value-taco/soft",
+     "score": 0.5
+    }
+   ],
+   "note": "",
+   "reviewed": false
+  },
+  {
+   "menu_name": "2 Crispy Chicken Big Fat Tacos",
+   "status": "unmatched",
+   "method": "",
+   "score": 0.2857142857142857,
+   "page": null,
+   "candidates": [
+    {
+     "name": "Crispy Chicken Taco",
+     "path": "/del-taco/crispy-chicken-taco",
+     "score": 0.29
+    },
+    {
+     "name": "Habanero Crispy Chicken Taco",
+     "path": "/del-taco/habanero-crispy-chicken-taco",
+     "score": 0.25
+    },
+    {
+     "name": "Epic Crispy Chicken & Guac Burrito",
+     "path": "/del-taco/epic-crispy-chicken-guac-burrito",
+     "score": 0.22
+    }
+   ],
+   "note": "",
+   "reviewed": false
+  },
+  {
+   "menu_name": "3 Carnitas Street Tacos",
+   "status": "unmatched",
+   "method": "",
+   "score": 0.16666666666666666,
+   "page": null,
+   "candidates": [
+    {
+     "name": "Street Taco Chicken",
+     "path": "/del-taco/street-taco/chicken",
+     "score": 0.17
+    },
+    {
+     "name": "3 Layer Queso Nachos",
+     "path": "/del-taco/3-layer-queso-nachos",
+     "score": 0.14
+    },
+    {
+     "name": "Street Taco Carne Asada",
+     "path": "/del-taco/street-taco/carne-asada",
+     "score": 0.14
+    }
+   ],
+   "note": "",
+   "reviewed": false
+  },
+  {
+   "menu_name": "3 Layer Queso Nachos",
+   "status": "review",
+   "method": "exact",
+   "score": 1.0,
+   "page": {
+    "name": "3 Layer Queso Nachos",
+    "path": "/del-taco/3-layer-queso-nachos",
+    "calories": 270.0,
+    "protein_g": 9.0,
+    "fat_g": 11.0,
+    "carbs_g": 36.0,
+    "serving": "156g",
+    "updated": "8/14/2020"
+   },
+   "candidates": [
+    {
+     "name": "3 Layer Queso Nachos",
+     "path": "/del-taco/3-layer-queso-nachos",
+     "score": 1.0
+    },
+    {
+     "name": "Queso Loaded Nachos Large Beef",
+     "path": "/del-taco/queso-loaded-nachos/large-beef",
+     "score": 0.29
+    },
+    {
+     "name": "Queso Loaded Nachos Large Chicken",
+     "path": "/del-taco/queso-loaded-nachos/large-chicken",
+     "score": 0.29
+    }
+   ],
+   "note": "serving is '156g', not one item: check the price is for this size",
+   "reviewed": false
+  },
+  {
+   "menu_name": "3 Pc. Crispy Chicken & Fries",
+   "status": "unmatched",
+   "method": "",
+   "score": 0.3333333333333333,
+   "page": null,
+   "candidates": [
+    {
+     "name": "Crispy Chicken Taco",
+     "path": "/del-taco/crispy-chicken-taco",
+     "score": 0.33
+    },
+    {
+     "name": "Habanero Crispy Chicken Taco",
+     "path": "/del-taco/habanero-crispy-chicken-taco",
+     "score": 0.29
+    },
+    {
+     "name": "Epic Crispy Chicken & Guac Burrito",
+     "path": "/del-taco/epic-crispy-chicken-guac-burrito",
+     "score": 0.25
+    }
+   ],
+   "note": "",
+   "reviewed": false
+  },
+  {
+   "menu_name": "Barq's Root Beer",
+   "status": "unmatched",
+   "method": "",
+   "score": 0.14285714285714285,
+   "page": null,
+   "candidates": [
+    {
+     "name": "Beer Battered Fish Taco",
+     "path": "/del-taco/beer-battered-fish-taco",
+     "score": 0.14
+    }
+   ],
+   "note": "",
+   "reviewed": false
+  },
+  {
+   "menu_name": "Bottled Water",
+   "status": "unmatched",
+   "method": "",
+   "score": 0.0,
+   "page": null,
+   "candidates": [],
+   "note": "",
+   "reviewed": false
+  },
+  {
+   "menu_name": "Caramel Cheesecake Bites",
+   "status": "ambiguous",
+   "method": "fuzzy",
+   "score": 0.6,
+   "page": null,
+   "candidates": [
+    {
+     "name": "Caramel Cheesecake Bites 2 Piece",
+     "path": "/del-taco/caramel-cheesecake-bites/2-piece",
+     "score": 0.6
+    },
+    {
+     "name": "Caramel Cheesecake Bites 4 Piece",
+     "path": "/del-taco/caramel-cheesecake-bites/4-piece",
+     "score": 0.6
+    },
+    {
+     "name": "Donut Bites",
+     "path": "/del-taco/donut-bites",
+     "score": 0.25
+    }
+   ],
+   "note": "the two closest pages score too close to choose",
+   "reviewed": false
+  },
+  {
+   "menu_name": "Carne Asada Steak Big Fat Taco",
+   "status": "unmatched",
+   "method": "",
+   "score": 0.42857142857142855,
+   "page": null,
+   "candidates": [
+    {
+     "name": "Street Taco Carne Asada",
+     "path": "/del-taco/street-taco/carne-asada",
+     "score": 0.43
+    },
+    {
+     "name": "Stuffed Quesadilla Taco Carne Asada",
+     "path": "/del-taco/stuffed-quesadilla-taco/carne-asada",
+     "score": 0.38
+    },
+    {
+     "name": "Stuffed Quesadilla Taco Carne Asada & Guac",
+     "path": "/del-taco/stuffed-quesadilla-taco/carne-asada-guac",
+     "score": 0.33
+    }
+   ],
+   "note": "",
+   "reviewed": false
+  },
+  {
+   "menu_name": "Carne Asada Steak Fries",
+   "status": "review",
+   "method": "fuzzy",
+   "score": 0.75,
+   "page": {
+    "name": "Carne Asada Fries",
+    "path": "/del-taco/carne-asada-fries",
+    "calories": 810.0,
+    "protein_g": 24.0,
+    "fat_g": 59.0,
+    "carbs_g": 46.0,
+    "serving": "1 basket of fries",
+    "updated": "8/14/2020"
+   },
+   "candidates": [
+    {
+     "name": "Carne Asada Fries",
+     "path": "/del-taco/carne-asada-fries",
+     "score": 0.75
+    },
+    {
+     "name": "Breakfast Burrito Carne Asada",
+     "path": "/del-taco/breakfast-burrito/carne-asada",
+     "score": 0.33
+    },
+    {
+     "name": "Street Taco Carne Asada",
+     "path": "/del-taco/street-taco/carne-asada",
+     "score": 0.33
+    }
+   ],
+   "note": "",
+   "reviewed": false
+  },
+  {
+   "menu_name": "Carne Asada Steak Street Taco",
+   "status": "review",
+   "method": "fuzzy",
+   "score": 0.8,
+   "page": {
+    "name": "Street Taco Carne Asada",
+    "path": "/del-taco/street-taco/carne-asada",
+    "calories": 180.0,
+    "protein_g": 11.0,
+    "fat_g": 7.0,
+    "carbs_g": 20.0,
+    "serving": "1 taco",
+    "updated": null
+   },
+   "candidates": [
+    {
+     "name": "Street Taco Carne Asada",
+     "path": "/del-taco/street-taco/carne-asada",
+     "score": 0.8
+    },
+    {
+     "name": "Stuffed Quesadilla Taco Carne Asada",
+     "path": "/del-taco/stuffed-quesadilla-taco/carne-asada",
+     "score": 0.43
+    },
+    {
+     "name": "Stuffed Quesadilla Taco Carne Asada & Guac",
+     "path": "/del-taco/stuffed-quesadilla-taco/carne-asada-guac",
+     "score": 0.38
+    }
+   ],
+   "note": "",
+   "reviewed": false
+  },
+  {
+   "menu_name": "Carnitas Big Fat Taco",
+   "status": "unmatched",
+   "method": "",
+   "score": 0.16666666666666666,
+   "page": null,
+   "candidates": [
+    {
+     "name": "Beyond Meat Taco",
+     "path": "/del-taco/beyond-taco",
+     "score": 0.17
+    },
+    {
+     "name": "Crispy Chicken Taco",
+     "path": "/del-taco/crispy-chicken-taco",
+     "score": 0.17
+    },
+    {
+     "name": "Grilled Chicken Taco",
+     "path": "/del-taco/grilled-chicken-taco",
+     "score": 0.17
+    }
+   ],
+   "note": "",
+   "reviewed": false
+  },
+  {
+   "menu_name": "Carnitas Combo Burrito",
+   "status": "unmatched",
+   "method": "",
+   "score": 0.5,
+   "page": null,
+   "candidates": [
+    {
+     "name": "Macho Combo Burrito",
+     "path": "/del-taco/macho-combo-burrito",
+     "score": 0.5
+    },
+    {
+     "name": "Del Combo Burrito Beef",
+     "path": "/del-taco/combo-burrito/beef",
+     "score": 0.4
+    },
+    {
+     "name": "Del Combo Burrito Turkey",
+     "path": "/del-taco/combo-burrito/turkey",
+     "score": 0.4
+    }
+   ],
+   "note": "",
+   "reviewed": false
+  },
+  {
+   "menu_name": "Carnitas Loaded Fries",
+   "status": "unmatched",
+   "method": "",
+   "score": 0.5,
+   "page": null,
+   "candidates": [
+    {
+     "name": "Queso Loaded Fries",
+     "path": "/del-taco/queso-loaded-fries",
+     "score": 0.5
+    },
+    {
+     "name": "Carne Asada Fries",
+     "path": "/del-taco/carne-asada-fries",
+     "score": 0.2
+    },
+    {
+     "name": "Chili Cheddar Fries",
+     "path": "/del-taco/chili-cheddar-fries",
+     "score": 0.2
+    }
+   ],
+   "note": "",
+   "reviewed": false
+  },
+  {
+   "menu_name": "Carnitas Quesadilla",
+   "status": "unmatched",
+   "method": "",
+   "score": 0.3333333333333333,
+   "page": null,
+   "candidates": [
+    {
+     "name": "Quesadilla Cheddar",
+     "path": "/del-taco/quesadilla/cheddar",
+     "score": 0.33
+    },
+    {
+     "name": "Chicken Quesadilla Snacker",
+     "path": "/del-taco/chicken-quesadilla-snacker",
+     "score": 0.25
+    },
+    {
+     "name": "Chicken Quesadilla Cheddar",
+     "path": "/del-taco/chicken-quesadilla/cheddar",
+     "score": 0.25
+    }
+   ],
+   "note": "",
+   "reviewed": false
+  },
+  {
+   "menu_name": "Carnitas Queso Loaded Nachos",
+   "status": "unmatched",
+   "method": "",
+   "score": 0.5,
+   "page": null,
+   "candidates": [
+    {
+     "name": "Queso Loaded Nachos Large Beef",
+     "path": "/del-taco/queso-loaded-nachos/large-beef",
+     "score": 0.5
+    },
+    {
+     "name": "Queso Loaded Nachos Large Chicken",
+     "path": "/del-taco/queso-loaded-nachos/large-chicken",
+     "score": 0.5
+    },
+    {
+     "name": "Queso Loaded Nachos Regular Beef",
+     "path": "/del-taco/queso-loaded-nachos/regular-beef",
+     "score": 0.5
+    }
+   ],
+   "note": "",
+   "reviewed": false
+  },
+  {
+   "menu_name": "Cherry Coke",
+   "status": "unmatched",
+   "method": "",
+   "score": 0.0,
+   "page": null,
+   "candidates": [],
+   "note": "",
+   "reviewed": false
+  },
+  {
+   "menu_name": "Chipotle Chicken Cheddar Roller",
+   "status": "unmatched",
+   "method": "",
+   "score": 0.4,
+   "page": null,
+   "candidates": [
+    {
+     "name": "Chicken Quesadilla Cheddar",
+     "path": "/del-taco/chicken-quesadilla/cheddar",
+     "score": 0.4
+    },
+    {
+     "name": "Chicken Rollers Chipotle",
+     "path": "/del-taco/chicken-rollers/chipotle",
+     "score": 0.4
+    },
+    {
+     "name": "Quesadilla Cheddar",
+     "path": "/del-taco/quesadilla/cheddar",
+     "score": 0.2
+    }
+   ],
+   "note": "",
+   "reviewed": false
+  },
+  {
+   "menu_name": "Chipotle Crispy Chicken Taco",
+   "status": "ambiguous",
+   "method": "fuzzy",
+   "score": 0.75,
+   "page": null,
+   "candidates": [
+    {
+     "name": "Crispy Chicken Taco",
+     "path": "/del-taco/crispy-chicken-taco",
+     "score": 0.75
+    },
+    {
+     "name": "Habanero Crispy Chicken Taco",
+     "path": "/del-taco/habanero-crispy-chicken-taco",
+     "score": 0.6
+    },
+    {
+     "name": "Honey Mango Crispy Chicken Taco",
+     "path": "/del-taco/honey-mango-crispy-chicken-taco",
+     "score": 0.5
+    }
+   ],
+   "note": "the same page matched several menu items",
+   "reviewed": false
+  },
+  {
+   "menu_name": "Chips & Fresh House-made Guac",
+   "status": "unmatched",
+   "method": "",
+   "score": 0.3333333333333333,
+   "page": null,
+   "candidates": [
+    {
+     "name": "Chips & Guac Large",
+     "path": "/del-taco/chips-guac/large",
+     "score": 0.33
+    },
+    {
+     "name": "Chips & Guac Snack Size",
+     "path": "/del-taco/chips-guac/snack-size",
+     "score": 0.29
+    },
+    {
+     "name": "Chips & Queso Dip Large",
+     "path": "/del-taco/chips-queso-dip/large",
+     "score": 0.12
+    }
+   ],
+   "note": "",
+   "reviewed": false
+  },
+  {
+   "menu_name": "Chips & Queso",
+   "status": "unmatched",
+   "method": "",
+   "score": 0.5,
+   "page": null,
+   "candidates": [
+    {
+     "name": "Chips & Queso Dip Large",
+     "path": "/del-taco/chips-queso-dip/large",
+     "score": 0.5
+    },
+    {
+     "name": "Chips & Queso Dip Regular",
+     "path": "/del-taco/chips-queso-dip/regular",
+     "score": 0.5
+    },
+    {
+     "name": "Chicken Rollers Queso",
+     "path": "/del-taco/chicken-rollers/queso",
+     "score": 0.25
+    }
+   ],
+   "note": "",
+   "reviewed": false
+  },
+  {
+   "menu_name": "Chocolate Shake",
+   "status": "ambiguous",
+   "method": "fuzzy",
+   "score": 0.6666666666666666,
+   "page": null,
+   "candidates": [
+    {
+     "name": "Chocolate Shake Large",
+     "path": "/del-taco/chocolate-shake/large",
+     "score": 0.67
+    },
+    {
+     "name": "Chocolate Shake Mini",
+     "path": "/del-taco/chocolate-shake/mini",
+     "score": 0.67
+    },
+    {
+     "name": "Chocolate Shake Regular",
+     "path": "/del-taco/chocolate-shake/regular",
+     "score": 0.67
+    }
+   ],
+   "note": "the two closest pages score too close to choose",
+   "reviewed": false
+  },
+  {
+   "menu_name": "Coca-Cola",
+   "status": "unmatched",
+   "method": "",
+   "score": 0.0,
+   "page": null,
+   "candidates": [],
+   "note": "",
+   "reviewed": false
+  },
+  {
+   "menu_name": "Crinkle Cut Fries",
+   "status": "ambiguous",
+   "method": "fuzzy",
+   "score": 0.75,
+   "page": null,
+   "candidates": [
+    {
+     "name": "Crinkle Cut Fries Kids",
+     "path": "/del-taco/crinkle-cut-fries/kids",
+     "score": 0.75
+    },
+    {
+     "name": "Crinkle Cut Fries Macho",
+     "path": "/del-taco/crinkle-cut-fries/macho",
+     "score": 0.75
+    },
+    {
+     "name": "Crinkle Cut Fries Medium",
+     "path": "/del-taco/crinkle-cut-fries/medium",
+     "score": 0.75
+    }
+   ],
+   "note": "the two closest pages score too close to choose",
+   "reviewed": false
+  },
+  {
+   "menu_name": "Crispy Chicken Big Fat Taco",
+   "status": "ambiguous",
+   "method": "fuzzy",
+   "score": 0.6,
+   "page": null,
+   "candidates": [
+    {
+     "name": "Crispy Chicken Taco",
+     "path": "/del-taco/crispy-chicken-taco",
+     "score": 0.6
+    },
+    {
+     "name": "Habanero Crispy Chicken Taco",
+     "path": "/del-taco/habanero-crispy-chicken-taco",
+     "score": 0.5
+    },
+    {
+     "name": "Honey Mango Crispy Chicken Taco",
+     "path": "/del-taco/honey-mango-crispy-chicken-taco",
+     "score": 0.43
+    }
+   ],
+   "note": "the two closest pages score too close to choose",
+   "reviewed": false
+  },
+  {
+   "menu_name": "Crunchtada Tostada",
+   "status": "failed_check",
+   "method": "fuzzy",
+   "score": 0.6666666666666666,
+   "page": {
+    "name": "Crunchtada Tostada Vegetarian",
+    "path": "/del-taco/crunchtada-tostada/vegetarian",
+    "calories": 330.0,
+    "protein_g": null,
+    "fat_g": 14.0,
+    "carbs_g": 38.0,
+    "serving": "1 tostada",
+    "updated": "4/29/2021"
+   },
+   "candidates": [
+    {
+     "name": "Crunchtada Tostada Vegetarian",
+     "path": "/del-taco/crunchtada-tostada/vegetarian",
+     "score": 0.67
+    },
+    {
+     "name": "Crunchtada Tostada Chicken Guacamole",
+     "path": "/del-taco/crunchtada-tostada/chicken-guacamole",
+     "score": 0.5
+    },
+    {
+     "name": "Crunchtada Tostada Queso Beef",
+     "path": "/del-taco/crunchtada-tostada/queso-beef",
+     "score": 0.5
+    }
+   ],
+   "note": "panel is missing a macro",
+   "reviewed": false
+  },
+  {
+   "menu_name": "Del Cheeseburger",
+   "status": "ambiguous",
+   "method": "fuzzy",
+   "score": 0.6666666666666666,
+   "page": null,
+   "candidates": [
+    {
+     "name": "Double Del Cheeseburger",
+     "path": "/del-taco/double-del-cheeseburger",
+     "score": 0.67
+    },
+    {
+     "name": "Bacon Double Del Cheeseburger",
+     "path": "/del-taco/bacon-double-del-cheeseburger",
+     "score": 0.5
+    },
+    {
+     "name": "Del Beef Burrito",
+     "path": "/del-taco/beef-burrito",
+     "score": 0.25
+    }
+   ],
+   "note": "this page is the exact match for 'Double Del Cheeseburger'",
+   "reviewed": false
+  },
+  {
+   "menu_name": "Del Classic Chicken Burrito",
+   "status": "review",
+   "method": "fuzzy",
+   "score": 0.6,
+   "page": {
+    "name": "Grilled Chicken Burrito Classic",
+    "path": "/del-taco/grilled-chicken-burrito/classic",
+    "calories": 530.0,
+    "protein_g": 20.0,
+    "fat_g": 33.0,
+    "carbs_g": 40.0,
+    "serving": "1 burrito",
+    "updated": "8/14/2020"
+   },
+   "candidates": [
+    {
+     "name": "Grilled Chicken Burrito Classic",
+     "path": "/del-taco/grilled-chicken-burrito/classic",
+     "score": 0.6
+    },
+    {
+     "name": "Del Beef Burrito",
+     "path": "/del-taco/beef-burrito",
+     "score": 0.4
+    },
+    {
+     "name": "Chicken Crunch Burrito",
+     "path": "/del-taco/chicken-crunch-burrito",
+     "score": 0.4
+    }
+   ],
+   "note": "",
+   "reviewed": false
+  },
+  {
+   "menu_name": "Del Combo Burrito",
+   "status": "ambiguous",
+   "method": "fuzzy",
+   "score": 0.75,
+   "page": null,
+   "candidates": [
+    {
+     "name": "Del Combo Burrito Beef",
+     "path": "/del-taco/combo-burrito/beef",
+     "score": 0.75
+    },
+    {
+     "name": "Del Combo Burrito Turkey",
+     "path": "/del-taco/combo-burrito/turkey",
+     "score": 0.75
+    },
+    {
+     "name": "Del Beef Burrito",
+     "path": "/del-taco/beef-burrito",
+     "score": 0.5
+    }
+   ],
+   "note": "the two closest pages score too close to choose",
+   "reviewed": false
+  },
+  {
+   "menu_name": "Diet Coke",
+   "status": "unmatched",
+   "method": "",
+   "score": 0.0,
+   "page": null,
+   "candidates": [],
+   "note": "",
+   "reviewed": false
+  },
+  {
+   "menu_name": "Donut Bites",
+   "status": "review",
+   "method": "exact",
+   "score": 1.0,
+   "page": {
+    "name": "Donut Bites",
+    "path": "/del-taco/donut-bites",
+    "calories": 240.0,
+    "protein_g": 3.0,
+    "fat_g": 16.0,
+    "carbs_g": 22.0,
+    "serving": "51g",
+    "updated": "8/14/2020"
+   },
+   "candidates": [
+    {
+     "name": "Donut Bites",
+     "path": "/del-taco/donut-bites",
+     "score": 1.0
+    },
+    {
+     "name": "Caramel Cheesecake Bites 2 Piece",
+     "path": "/del-taco/caramel-cheesecake-bites/2-piece",
+     "score": 0.17
+    },
+    {
+     "name": "Caramel Cheesecake Bites 4 Piece",
+     "path": "/del-taco/caramel-cheesecake-bites/4-piece",
+     "score": 0.17
+    }
+   ],
+   "note": "serving is '51g', not one item: check the price is for this size",
+   "reviewed": false
+  },
+  {
+   "menu_name": "Dr Pepper",
+   "status": "unmatched",
+   "method": "",
+   "score": 0.0,
+   "page": null,
+   "candidates": [],
+   "note": "",
+   "reviewed": false
+  },
+  {
+   "menu_name": "Epic Carne Asada Steak Cali Bacon Burrito",
+   "status": "review",
+   "method": "fuzzy",
+   "score": 0.8571428571428571,
+   "page": {
+    "name": "Epic Cali Bacon Burrito Carne Asada",
+    "path": "/del-taco/epic-cali-bacon-burrito/carne-asada",
+    "calories": 1060.0,
+    "protein_g": 51.0,
+    "fat_g": 60.0,
+    "carbs_g": 73.0,
+    "serving": "1 burrito",
+    "updated": "8/14/2020"
+   },
+   "candidates": [
+    {
+     "name": "Epic Cali Bacon Burrito Carne Asada",
+     "path": "/del-taco/epic-cali-bacon-burrito/carne-asada",
+     "score": 0.86
+    },
+    {
+     "name": "Epic Cali Bacon Burrito Chicken",
+     "path": "/del-taco/epic-cali-bacon-burrito/chicken",
+     "score": 0.5
+    },
+    {
+     "name": "Epic Scrambler Burrito Carne Asada",
+     "path": "/del-taco/epic-scrambler-burrito/carne-asada",
+     "score": 0.5
+    }
+   ],
+   "note": "",
+   "reviewed": false
+  },
+  {
+   "menu_name": "Epic Carne Asada Steak Fresh Guacamole Burrito",
+   "status": "ambiguous",
+   "method": "fuzzy",
+   "score": 0.625,
+   "page": null,
+   "candidates": [
+    {
+     "name": "Epic Fresh Avocado Burrito Carne Asada",
+     "path": "/del-taco/epic-fresh-avocado-burrito/carne-asada",
+     "score": 0.62
+    },
+    {
+     "name": "Epic Scrambler Burrito Carne Asada",
+     "path": "/del-taco/epic-scrambler-burrito/carne-asada",
+     "score": 0.5
+    },
+    {
+     "name": "Epic Cali Bacon Burrito Carne Asada",
+     "path": "/del-taco/epic-cali-bacon-burrito/carne-asada",
+     "score": 0.44
+    }
+   ],
+   "note": "the two closest pages score too close to choose",
+   "reviewed": false
+  },
+  {
+   "menu_name": "Epic Carne Asada Steak Loaded Queso Burrito",
+   "status": "review",
+   "method": "fuzzy",
+   "score": 0.8571428571428571,
+   "page": {
+    "name": "Epic Loaded Queso Burrito Carne Asada",
+    "path": "/del-taco/epic-loaded-queso-burrito/carne-asada",
+    "calories": 910.0,
+    "protein_g": 48.0,
+    "fat_g": 44.0,
+    "carbs_g": 76.0,
+    "serving": "1 burrito",
+    "updated": "8/14/2020"
+   },
+   "candidates": [
+    {
+     "name": "Epic Loaded Queso Burrito Carne Asada",
+     "path": "/del-taco/epic-loaded-queso-burrito/carne-asada",
+     "score": 0.86
+    },
+    {
+     "name": "Epic Loaded Queso Burrito Chicken",
+     "path": "/del-taco/epic-loaded-queso-burrito/chicken",
+     "score": 0.5
+    },
+    {
+     "name": "Epic Scrambler Burrito Carne Asada",
+     "path": "/del-taco/epic-scrambler-burrito/carne-asada",
+     "score": 0.5
+    }
+   ],
+   "note": "",
+   "reviewed": false
+  },
+  {
+   "menu_name": "Epic Combo Beef & Bean Burrito",
+   "status": "unmatched",
+   "method": "",
+   "score": 0.5,
+   "page": null,
+   "candidates": [
+    {
+     "name": "Del Combo Burrito Beef",
+     "path": "/del-taco/combo-burrito/beef",
+     "score": 0.5
+    },
+    {
+     "name": "Del Beef Burrito",
+     "path": "/del-taco/beef-burrito",
+     "score": 0.33
+    },
+    {
+     "name": "Macho Combo Burrito",
+     "path": "/del-taco/macho-combo-burrito",
+     "score": 0.33
+    }
+   ],
+   "note": "",
+   "reviewed": false
+  },
+  {
+   "menu_name": "Epic Grilled Chicken Cali Bacon Burrito",
+   "status": "review",
+   "method": "fuzzy",
+   "score": 0.8333333333333334,
+   "page": {
+    "name": "Epic Cali Bacon Burrito Chicken",
+    "path": "/del-taco/epic-cali-bacon-burrito/chicken",
+    "calories": 1030.0,
+    "protein_g": 47.0,
+    "fat_g": 60.0,
+    "carbs_g": 71.0,
+    "serving": "1 burrito",
+    "updated": "8/14/2020"
+   },
+   "candidates": [
+    {
+     "name": "Epic Cali Bacon Burrito Chicken",
+     "path": "/del-taco/epic-cali-bacon-burrito/chicken",
+     "score": 0.83
+    },
+    {
+     "name": "Epic Cali Bacon Burrito Beyond Meat",
+     "path": "/del-taco/epic-cali-bacon-burrito/beyond-meat",
+     "score": 0.5
+    },
+    {
+     "name": "Epic Cali Bacon Burrito Carne Asada",
+     "path": "/del-taco/epic-cali-bacon-burrito/carne-asada",
+     "score": 0.5
+    }
+   ],
+   "note": "",
+   "reviewed": false
+  },
+  {
+   "menu_name": "Epic Grilled Chicken Fresh Guacamole Burrito",
+   "status": "unmatched",
+   "method": "",
+   "score": 0.5714285714285714,
+   "page": null,
+   "candidates": [
+    {
+     "name": "Epic Fresh Avocado Burrito Chicken",
+     "path": "/del-taco/epic-fresh-avocado-burrito/chicken",
+     "score": 0.57
+    },
+    {
+     "name": "Grilled Chicken Burrito Classic",
+     "path": "/del-taco/grilled-chicken-burrito/classic",
+     "score": 0.43
+    },
+    {
+     "name": "Grilled Chicken Burrito Spicy",
+     "path": "/del-taco/grilled-chicken-burrito/spicy",
+     "score": 0.43
+    }
+   ],
+   "note": "",
+   "reviewed": false
+  },
+  {
+   "menu_name": "Epic Grilled Chicken Loaded Queso Burrito",
+   "status": "review",
+   "method": "fuzzy",
+   "score": 0.8333333333333334,
+   "page": {
+    "name": "Epic Loaded Queso Burrito Chicken",
+    "path": "/del-taco/epic-loaded-queso-burrito/chicken",
+    "calories": 880.0,
+    "protein_g": 45.0,
+    "fat_g": 45.0,
+    "carbs_g": 74.0,
+    "serving": "1 burrito",
+    "updated": "8/14/2020"
+   },
+   "candidates": [
+    {
+     "name": "Epic Loaded Queso Burrito Chicken",
+     "path": "/del-taco/epic-loaded-queso-burrito/chicken",
+     "score": 0.83
+    },
+    {
+     "name": "Epic Loaded Queso Burrito Beyond Meat",
+     "path": "/del-taco/epic-loaded-queso-burrito/beyond-meat",
+     "score": 0.5
+    },
+    {
+     "name": "Epic Loaded Queso Burrito Carne Asada",
+     "path": "/del-taco/epic-loaded-queso-burrito/carne-asada",
+     "score": 0.5
+    }
+   ],
+   "note": "",
+   "reviewed": false
+  },
+  {
+   "menu_name": "Fanta Orange",
+   "status": "unmatched",
+   "method": "",
+   "score": 0.25,
+   "page": null,
+   "candidates": [
+    {
+     "name": "Simply Orange Juice",
+     "path": "/del-taco/simply-orange-juice",
+     "score": 0.25
+    }
+   ],
+   "note": "",
+   "reviewed": false
+  },
+  {
+   "menu_name": "Funnel Cake Fries",
+   "status": "unmatched",
+   "method": "",
+   "score": 0.2,
+   "page": null,
+   "candidates": [
+    {
+     "name": "Carne Asada Fries",
+     "path": "/del-taco/carne-asada-fries",
+     "score": 0.2
+    },
+    {
+     "name": "Chili Cheddar Fries",
+     "path": "/del-taco/chili-cheddar-fries",
+     "score": 0.2
+    },
+    {
+     "name": "Queso Loaded Fries",
+     "path": "/del-taco/queso-loaded-fries",
+     "score": 0.2
+    }
+   ],
+   "note": "",
+   "reviewed": false
+  },
+  {
+   "menu_name": "Gold Peak Real Brewed Tea (Sweetened)",
+   "status": "unmatched",
+   "method": "",
+   "score": 0.14285714285714285,
+   "page": null,
+   "candidates": [
+    {
+     "name": "Iced Tea",
+     "path": "/del-taco/iced-tea",
+     "score": 0.14
+    }
+   ],
+   "note": "",
+   "reviewed": false
+  },
+  {
+   "menu_name": "Gold Peak Real Brewed Tea (Unsweetened)",
+   "status": "unmatched",
+   "method": "",
+   "score": 0.14285714285714285,
+   "page": null,
+   "candidates": [
+    {
+     "name": "Iced Tea",
+     "path": "/del-taco/iced-tea",
+     "score": 0.14
+    }
+   ],
+   "note": "",
+   "reviewed": false
+  },
+  {
+   "menu_name": "Grilled Chicken Big Fat Taco",
+   "status": "ambiguous",
+   "method": "fuzzy",
+   "score": 0.6,
+   "page": null,
+   "candidates": [
+    {
+     "name": "Grilled Chicken Taco",
+     "path": "/del-taco/grilled-chicken-taco",
+     "score": 0.6
+    },
+    {
+     "name": "Stuffed Quesadilla Taco Grilled Chicken",
+     "path": "/del-taco/stuffed-quesadilla-taco/grilled-chicken",
+     "score": 0.43
+    },
+    {
+     "name": "Stuffed Quesadilla Taco Grilled Chicken & Guac",
+     "path": "/del-taco/stuffed-quesadilla-taco/grilled-chicken-guac",
+     "score": 0.38
+    }
+   ],
+   "note": "this page is the exact match for 'Grilled Chicken Taco'",
+   "reviewed": false
+  },
+  {
+   "menu_name": "Grilled Chicken Snacker",
+   "status": "unmatched",
+   "method": "",
+   "score": 0.5,
+   "page": null,
+   "candidates": [
+    {
+     "name": "Chicken Quesadilla Snacker",
+     "path": "/del-taco/chicken-quesadilla-snacker",
+     "score": 0.5
+    },
+    {
+     "name": "Grilled Chicken Taco",
+     "path": "/del-taco/grilled-chicken-taco",
+     "score": 0.5
+    },
+    {
+     "name": "Grilled Chicken Burrito Classic",
+     "path": "/del-taco/grilled-chicken-burrito/classic",
+     "score": 0.4
+    }
+   ],
+   "note": "",
+   "reviewed": false
+  },
+  {
+   "menu_name": "Grilled Chicken Street Taco",
+   "status": "ambiguous",
+   "method": "fuzzy",
+   "score": 0.75,
+   "page": null,
+   "candidates": [
+    {
+     "name": "Grilled Chicken Taco",
+     "path": "/del-taco/grilled-chicken-taco",
+     "score": 0.75
+    },
+    {
+     "name": "Street Taco Chicken",
+     "path": "/del-taco/street-taco/chicken",
+     "score": 0.75
+    },
+    {
+     "name": "Stuffed Quesadilla Taco Grilled Chicken",
+     "path": "/del-taco/stuffed-quesadilla-taco/grilled-chicken",
+     "score": 0.5
+    }
+   ],
+   "note": "the two closest pages score too close to choose",
+   "reviewed": false
+  },
+  {
+   "menu_name": "Hot Coffee",
+   "status": "failed_check",
+   "method": "exact",
+   "score": 1.0,
+   "page": {
+    "name": "Hot Coffee",
+    "path": "/del-taco/hot-coffee",
+    "calories": 10.0,
+    "protein_g": 0.0,
+    "fat_g": 0.0,
+    "carbs_g": 2.0,
+    "serving": "454g",
+    "updated": "8/14/2020"
+   },
+   "candidates": [
+    {
+     "name": "Hot Coffee",
+     "path": "/del-taco/hot-coffee",
+     "score": 1.0
+    },
+    {
+     "name": "Iced Coffee",
+     "path": "/del-taco/iced-coffee",
+     "score": 0.33
+    }
+   ],
+   "note": "4P+4C+9F is -20% from the stated calories",
+   "reviewed": false
+  },
+  {
+   "menu_name": "Iced Coffee",
+   "status": "review",
+   "method": "exact",
+   "score": 1.0,
+   "page": {
+    "name": "Iced Coffee",
+    "path": "/del-taco/iced-coffee",
+    "calories": 140.0,
+    "protein_g": 3.0,
+    "fat_g": 2.0,
+    "carbs_g": 29.0,
+    "serving": "269g",
+    "updated": "8/14/2020"
+   },
+   "candidates": [
+    {
+     "name": "Iced Coffee",
+     "path": "/del-taco/iced-coffee",
+     "score": 1.0
+    },
+    {
+     "name": "Hot Coffee",
+     "path": "/del-taco/hot-coffee",
+     "score": 0.33
+    },
+    {
+     "name": "Iced Tea",
+     "path": "/del-taco/iced-tea",
+     "score": 0.33
+    }
+   ],
+   "note": "serving is '269g', not one item: check the price is for this size",
+   "reviewed": false
+  },
+  {
+   "menu_name": "Mini Cinnamon Churros",
+   "status": "review",
+   "method": "fuzzy",
+   "score": 0.6666666666666666,
+   "page": {
+    "name": "Mini Churros",
+    "path": "/del-taco/cinnamon-churro",
+    "calories": 200.0,
+    "protein_g": 1.0,
+    "fat_g": 10.0,
+    "carbs_g": 25.0,
+    "serving": "2 churros",
+    "updated": "8/14/2020"
+   },
+   "candidates": [
+    {
+     "name": "Mini Churros",
+     "path": "/del-taco/cinnamon-churro",
+     "score": 0.67
+    },
+    {
+     "name": "Chocolate Shake Mini",
+     "path": "/del-taco/chocolate-shake/mini",
+     "score": 0.2
+    },
+    {
+     "name": "Mini Quesadilla Bacon",
+     "path": "/del-taco/mini-quesadilla/bacon",
+     "score": 0.2
+    }
+   ],
+   "note": "",
+   "reviewed": false
+  },
+  {
+   "menu_name": "Mini Real Strawberry Shake",
+   "status": "review",
+   "method": "fuzzy",
+   "score": 0.75,
+   "page": {
+    "name": "Strawberry Shake Mini",
+    "path": "/del-taco/strawberry-shake/mini",
+    "calories": 240.0,
+    "protein_g": 7.0,
+    "fat_g": 4.0,
+    "carbs_g": 48.0,
+    "serving": "1 shake",
+    "updated": "8/14/2020"
+   },
+   "candidates": [
+    {
+     "name": "Strawberry Shake Mini",
+     "path": "/del-taco/strawberry-shake/mini",
+     "score": 0.75
+    },
+    {
+     "name": "Chocolate Shake Mini",
+     "path": "/del-taco/chocolate-shake/mini",
+     "score": 0.4
+    },
+    {
+     "name": "Strawberry Shake Large",
+     "path": "/del-taco/strawberry-shake/large",
+     "score": 0.4
+    }
+   ],
+   "note": "",
+   "reviewed": false
+  },
+  {
+   "menu_name": "Minute Maid Zero Sugar Lemonade",
+   "status": "unmatched",
+   "method": "",
+   "score": 0.16666666666666666,
+   "page": null,
+   "candidates": [
+    {
+     "name": "Strawberry Lemonade",
+     "path": "/del-taco/strawberry-lemonade",
+     "score": 0.17
+    },
+    {
+     "name": "Blueberry Lemonade Poppers",
+     "path": "/del-taco/blueberry-lemonade-poppers",
+     "score": 0.14
+    },
+    {
+     "name": "Peach Lemonade Poppers Large",
+     "path": "/del-taco/peach-lemonade-poppers/large",
+     "score": 0.12
+    }
+   ],
+   "note": "",
+   "reviewed": false
+  },
+  {
+   "menu_name": "Orange Cream Shake",
+   "status": "unmatched",
+   "method": "",
+   "score": 0.2,
+   "page": null,
+   "candidates": [
+    {
+     "name": "Chocolate Shake Large",
+     "path": "/del-taco/chocolate-shake/large",
+     "score": 0.2
+    },
+    {
+     "name": "Chocolate Shake Mini",
+     "path": "/del-taco/chocolate-shake/mini",
+     "score": 0.2
+    },
+    {
+     "name": "Chocolate Shake Regular",
+     "path": "/del-taco/chocolate-shake/regular",
+     "score": 0.2
+    }
+   ],
+   "note": "",
+   "reviewed": false
+  },
+  {
+   "menu_name": "Original Chicken Cheddar Roller",
+   "status": "unmatched",
+   "method": "",
+   "score": 0.4,
+   "page": null,
+   "candidates": [
+    {
+     "name": "Chicken Quesadilla Cheddar",
+     "path": "/del-taco/chicken-quesadilla/cheddar",
+     "score": 0.4
+    },
+    {
+     "name": "Chicken Rollers Original",
+     "path": "/del-taco/chicken-rollers/original",
+     "score": 0.4
+    },
+    {
+     "name": "Epic Original Mex Burrito Chicken",
+     "path": "/del-taco/epic-original-mex-burrito/chicken",
+     "score": 0.29
+    }
+   ],
+   "note": "",
+   "reviewed": false
+  },
+  {
+   "menu_name": "Queso Loaded Nachos",
+   "status": "ambiguous",
+   "method": "fuzzy",
+   "score": 0.6,
+   "page": null,
+   "candidates": [
+    {
+     "name": "Queso Loaded Nachos Large Beef",
+     "path": "/del-taco/queso-loaded-nachos/large-beef",
+     "score": 0.6
+    },
+    {
+     "name": "Queso Loaded Nachos Large Chicken",
+     "path": "/del-taco/queso-loaded-nachos/large-chicken",
+     "score": 0.6
+    },
+    {
+     "name": "Queso Loaded Nachos Regular Beef",
+     "path": "/del-taco/queso-loaded-nachos/regular-beef",
+     "score": 0.6
+    }
+   ],
+   "note": "the two closest pages score too close to choose",
+   "reviewed": false
+  },
+  {
+   "menu_name": "Ranch Chicken Cheddar Roller",
+   "status": "unmatched",
+   "method": "",
+   "score": 0.4,
+   "page": null,
+   "candidates": [
+    {
+     "name": "Chicken Quesadilla Cheddar",
+     "path": "/del-taco/chicken-quesadilla/cheddar",
+     "score": 0.4
+    },
+    {
+     "name": "Chicken Rollers Ranch",
+     "path": "/del-taco/chicken-rollers/ranch",
+     "score": 0.4
+    },
+    {
+     "name": "Chicken Bacon Avocado Salad w/ Ranch Dressing",
+     "path": "/del-taco/chicken-bacon-avocado-salad/w-ranch-dressing",
+     "score": 0.22
+    }
+   ],
+   "note": "",
+   "reviewed": false
+  },
+  {
+   "menu_name": "Ranch Crispy Chicken Taco",
+   "status": "ambiguous",
+   "method": "fuzzy",
+   "score": 0.75,
+   "page": null,
+   "candidates": [
+    {
+     "name": "Crispy Chicken Taco",
+     "path": "/del-taco/crispy-chicken-taco",
+     "score": 0.75
+    },
+    {
+     "name": "Habanero Crispy Chicken Taco",
+     "path": "/del-taco/habanero-crispy-chicken-taco",
+     "score": 0.6
+    },
+    {
+     "name": "Honey Mango Crispy Chicken Taco",
+     "path": "/del-taco/honey-mango-crispy-chicken-taco",
+     "score": 0.5
+    }
+   ],
+   "note": "the same page matched several menu items",
+   "reviewed": false
+  },
+  {
+   "menu_name": "Real Strawberry Lemonade",
+   "status": "failed_check",
+   "method": "fuzzy",
+   "score": 0.6666666666666666,
+   "page": {
+    "name": "Strawberry Lemonade",
+    "path": "/del-taco/strawberry-lemonade",
+    "calories": 35.0,
+    "protein_g": 0.0,
+    "fat_g": 0.0,
+    "carbs_g": 8.0,
+    "serving": "528g",
+    "updated": "8/14/2020"
+   },
+   "candidates": [
+    {
+     "name": "Strawberry Lemonade",
+     "path": "/del-taco/strawberry-lemonade",
+     "score": 0.67
+    },
+    {
+     "name": "Blueberry Lemonade Poppers",
+     "path": "/del-taco/blueberry-lemonade-poppers",
+     "score": 0.2
+    },
+    {
+     "name": "Strawberry Shake Large",
+     "path": "/del-taco/strawberry-shake/large",
+     "score": 0.2
+    }
+   ],
+   "note": "4P+4C+9F is -9% from the stated calories",
+   "reviewed": false
+  },
+  {
+   "menu_name": "Real Strawberry Shake",
+   "status": "unmatched",
+   "method": "",
+   "score": 0.5,
+   "page": null,
+   "candidates": [
+    {
+     "name": "Strawberry Shake Large",
+     "path": "/del-taco/strawberry-shake/large",
+     "score": 0.5
+    },
+    {
+     "name": "Strawberry Shake Mini",
+     "path": "/del-taco/strawberry-shake/mini",
+     "score": 0.5
+    },
+    {
+     "name": "Strawberry Shake Regular",
+     "path": "/del-taco/strawberry-shake/regular",
+     "score": 0.5
+    }
+   ],
+   "note": "",
+   "reviewed": false
+  },
+  {
+   "menu_name": "Real Strawberry Sprite",
+   "status": "unmatched",
+   "method": "",
+   "score": 0.25,
+   "page": null,
+   "candidates": [
+    {
+     "name": "Strawberry Lemonade",
+     "path": "/del-taco/strawberry-lemonade",
+     "score": 0.25
+    },
+    {
+     "name": "Strawberry Shake Large",
+     "path": "/del-taco/strawberry-shake/large",
+     "score": 0.2
+    },
+    {
+     "name": "Strawberry Shake Mini",
+     "path": "/del-taco/strawberry-shake/mini",
+     "score": 0.2
+    }
+   ],
+   "note": "",
+   "reviewed": false
+  },
+  {
+   "menu_name": "Seasoned Beef Big Fat Taco",
+   "status": "unmatched",
+   "method": "",
+   "score": 0.2222222222222222,
+   "page": null,
+   "candidates": [
+    {
+     "name": "Double Cheese Breakfast Taco Hashbrowns & Beef",
+     "path": "/del-taco/double-cheese-breakfast-taco/hashbrowns-beef",
+     "score": 0.22
+    },
+    {
+     "name": "Del Beef Burrito",
+     "path": "/del-taco/beef-burrito",
+     "score": 0.14
+    },
+    {
+     "name": "Beyond Meat Taco",
+     "path": "/del-taco/beyond-taco",
+     "score": 0.14
+    }
+   ],
+   "note": "",
+   "reviewed": false
+  },
+  {
+   "menu_name": "Snack Taco",
+   "status": "unmatched",
+   "method": "",
+   "score": 0.25,
+   "page": null,
+   "candidates": [
+    {
+     "name": "Beyond Meat Taco",
+     "path": "/del-taco/beyond-taco",
+     "score": 0.25
+    },
+    {
+     "name": "Crispy Chicken Taco",
+     "path": "/del-taco/crispy-chicken-taco",
+     "score": 0.25
+    },
+    {
+     "name": "Grilled Chicken Taco",
+     "path": "/del-taco/grilled-chicken-taco",
+     "score": 0.25
+    }
+   ],
+   "note": "",
+   "reviewed": false
+  },
+  {
+   "menu_name": "Snack Taco (soft)",
+   "status": "unmatched",
+   "method": "",
+   "score": 0.5,
+   "page": null,
+   "candidates": [
+    {
+     "name": "The Del Taco Soft",
+     "path": "/del-taco/the-del-taco/soft",
+     "score": 0.5
+    },
+    {
+     "name": "Value Taco Soft",
+     "path": "/del-taco/value-taco/soft",
+     "score": 0.5
+    },
+    {
+     "name": "Beyond Meat Taco",
+     "path": "/del-taco/beyond-taco",
+     "score": 0.2
+    }
+   ],
+   "note": "",
+   "reviewed": false
+  },
+  {
+   "menu_name": "Spicy Jack Bean, Rice, & Cheese Burrito",
+   "status": "unmatched",
+   "method": "",
+   "score": 0.4444444444444444,
+   "page": null,
+   "candidates": [
+    {
+     "name": "Jacked Up Value Bean, Rice & Cheese Burrito",
+     "path": "/del-taco/jacked-up-value-bean-rice-cheese-burrito",
+     "score": 0.44
+    },
+    {
+     "name": "Bean & Cheese Burrito with Green Sauce",
+     "path": "/del-taco/12-lb-bean-cheese-burrito/with-green-sauce",
+     "score": 0.38
+    },
+    {
+     "name": "Bean & Cheese Burrito with Red Sauce",
+     "path": "/del-taco/12-lb-bean-cheese-burrito/with-red-sauce",
+     "score": 0.38
+    }
+   ],
+   "note": "",
+   "reviewed": false
+  },
+  {
+   "menu_name": "Sprite",
+   "status": "unmatched",
+   "method": "",
+   "score": 0.0,
+   "page": null,
+   "candidates": [],
+   "note": "",
+   "reviewed": false
+  },
+  {
+   "menu_name": "Taco Salad With Fresh Guac",
+   "status": "unmatched",
+   "method": "",
+   "score": 0.4,
+   "page": null,
+   "candidates": [
+    {
+     "name": "Mini Taco Salad",
+     "path": "/del-taco/mini-taco-salad",
+     "score": 0.4
+    },
+    {
+     "name": "Signature Taco Salad",
+     "path": "/del-taco/signature-taco-salad",
+     "score": 0.4
+    },
+    {
+     "name": "Stuffed Quesadilla Taco Carne Asada & Guac",
+     "path": "/del-taco/stuffed-quesadilla-taco/carne-asada-guac",
+     "score": 0.25
+    }
+   ],
+   "note": "",
+   "reviewed": false
+  },
+  {
+   "menu_name": "The Del Taco",
+   "status": "ambiguous",
+   "method": "fuzzy",
+   "score": 0.6666666666666666,
+   "page": null,
+   "candidates": [
+    {
+     "name": "The Del Taco Crunchy",
+     "path": "/del-taco/the-del-taco/crunchy",
+     "score": 0.67
+    },
+    {
+     "name": "The Del Taco Soft",
+     "path": "/del-taco/the-del-taco/soft",
+     "score": 0.67
+    },
+    {
+     "name": "Del Beef Burrito",
+     "path": "/del-taco/beef-burrito",
+     "score": 0.25
+    }
+   ],
+   "note": "the two closest pages score too close to choose",
+   "reviewed": false
+  },
+  {
+   "menu_name": "Two Grilled Chicken Big Fat Tacos",
+   "status": "unmatched",
+   "method": "",
+   "score": 0.2857142857142857,
+   "page": null,
+   "candidates": [
+    {
+     "name": "Grilled Chicken Taco",
+     "path": "/del-taco/grilled-chicken-taco",
+     "score": 0.29
+    },
+    {
+     "name": "Grilled Chicken Burrito Classic",
+     "path": "/del-taco/grilled-chicken-burrito/classic",
+     "score": 0.25
+    },
+    {
+     "name": "Grilled Chicken Burrito Spicy",
+     "path": "/del-taco/grilled-chicken-burrito/spicy",
+     "score": 0.25
+    }
+   ],
+   "note": "",
+   "reviewed": false
+  },
+  {
+   "menu_name": "Value Bean & Cheese Green Burrito",
+   "status": "ambiguous",
+   "method": "fuzzy",
+   "score": 0.6666666666666666,
+   "page": null,
+   "candidates": [
+    {
+     "name": "Bean & Cheese Burrito with Green Sauce",
+     "path": "/del-taco/12-lb-bean-cheese-burrito/with-green-sauce",
+     "score": 0.67
+    },
+    {
+     "name": "Jacked Up Value Bean, Rice & Cheese Burrito",
+     "path": "/del-taco/jacked-up-value-bean-rice-cheese-burrito",
+     "score": 0.5
+    },
+    {
+     "name": "Bean & Cheese Burrito with Red Sauce",
+     "path": "/del-taco/12-lb-bean-cheese-burrito/with-red-sauce",
+     "score": 0.43
+    }
+   ],
+   "note": "the same page matched several menu items",
+   "reviewed": false
+  },
+  {
+   "menu_name": "Value Bean & Cheese Red Burrito",
+   "status": "ambiguous",
+   "method": "fuzzy",
+   "score": 0.6666666666666666,
+   "page": null,
+   "candidates": [
+    {
+     "name": "Bean & Cheese Burrito with Red Sauce",
+     "path": "/del-taco/12-lb-bean-cheese-burrito/with-red-sauce",
+     "score": 0.67
+    },
+    {
+     "name": "Jacked Up Value Bean, Rice & Cheese Burrito",
+     "path": "/del-taco/jacked-up-value-bean-rice-cheese-burrito",
+     "score": 0.5
+    },
+    {
+     "name": "Bean & Cheese Burrito with Green Sauce",
+     "path": "/del-taco/12-lb-bean-cheese-burrito/with-green-sauce",
+     "score": 0.43
+    }
+   ],
+   "note": "the same page matched several menu items",
+   "reviewed": false
+  },
+  {
+   "menu_name": "Vanilla Shake",
+   "status": "ambiguous",
+   "method": "fuzzy",
+   "score": 0.6666666666666666,
+   "page": null,
+   "candidates": [
+    {
+     "name": "Vanilla Shake Large",
+     "path": "/del-taco/vanilla-shake/large",
+     "score": 0.67
+    },
+    {
+     "name": "Vanilla Shake Mini",
+     "path": "/del-taco/vanilla-shake/mini",
+     "score": 0.67
+    },
+    {
+     "name": "Vanilla Shake Regular",
+     "path": "/del-taco/vanilla-shake/regular",
+     "score": 0.67
+    }
+   ],
+   "note": "the two closest pages score too close to choose",
+   "reviewed": false
+  },
+  {
+   "menu_name": "½ lb Bean & Cheese Green Burrito",
+   "status": "ambiguous",
+   "method": "fuzzy",
+   "score": 0.6666666666666666,
+   "page": null,
+   "candidates": [
+    {
+     "name": "Bean & Cheese Burrito with Green Sauce",
+     "path": "/del-taco/12-lb-bean-cheese-burrito/with-green-sauce",
+     "score": 0.67
+    },
+    {
+     "name": "Bean & Cheese Burrito with Red Sauce",
+     "path": "/del-taco/12-lb-bean-cheese-burrito/with-red-sauce",
+     "score": 0.43
+    },
+    {
+     "name": "Bean & Cheese Cup",
+     "path": "/del-taco/bean-cheese-cup",
+     "score": 0.33
+    }
+   ],
+   "note": "the same page matched several menu items",
+   "reviewed": false
+  },
+  {
+   "menu_name": "½ lb Bean & Cheese Red Burrito",
+   "status": "ambiguous",
+   "method": "fuzzy",
+   "score": 0.6666666666666666,
+   "page": null,
+   "candidates": [
+    {
+     "name": "Bean & Cheese Burrito with Red Sauce",
+     "path": "/del-taco/12-lb-bean-cheese-burrito/with-red-sauce",
+     "score": 0.67
+    },
+    {
+     "name": "Bean & Cheese Burrito with Green Sauce",
+     "path": "/del-taco/12-lb-bean-cheese-burrito/with-green-sauce",
+     "score": 0.43
+    },
+    {
+     "name": "Bean & Cheese Cup",
+     "path": "/del-taco/bean-cheese-cup",
+     "score": 0.33
+    }
+   ],
+   "note": "the same page matched several menu items",
+   "reviewed": false
+  }
+ ]
+}

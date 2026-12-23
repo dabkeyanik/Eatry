@@ -140,6 +140,21 @@ def build_parser() -> argparse.ArgumentParser:
     )
     nutrition_parser.set_defaults(func=run_nutrition_cmd)
 
+    ffn_parser = subparsers.add_parser(
+        "ffn-propose",
+        help=(
+            "Match a chain's menu to fastfoodnutrition.org pages and write a "
+            "reviewable proposal file (no database needed)"
+        ),
+    )
+    ffn_parser.add_argument("--chain", required=True, help="Menu chain key, e.g. del_taco")
+    ffn_parser.add_argument(
+        "--cache-dir",
+        default=None,
+        help="Keep fetched pages here so a rerun does not crawl again",
+    )
+    ffn_parser.set_defaults(func=run_ffn_propose_cmd)
+
     audit_parser = subparsers.add_parser(
         "audit",
         help="Run the verification rules over the live database (read-only)",
@@ -274,6 +289,42 @@ def run_nutrition_cmd(args: argparse.Namespace) -> int:
                 error_message=str(exc),
             )
         return 1
+
+
+def run_ffn_propose_cmd(args: argparse.Namespace) -> int:
+    """Crawl, match and write `nutrition/data/ffn/<chain>.json` for review."""
+    import json
+    from pathlib import Path
+
+    from .nutrition import ffn
+
+    if args.chain not in ffn.FFN_SLUGS:
+        print(f"No fastfoodnutrition.org path for {args.chain!r}; add it to ffn.FFN_SLUGS")
+        return 1
+    scrapers, _ = _menu_scraper_registry()
+    if args.chain not in scrapers:
+        print(f"No menu scraper for {args.chain!r}")
+        return 1
+
+    names = [name for name, _category in scrapers[args.chain]().fetch_menu_items()]
+    client = ffn.FfnClient(cache_dir=Path(args.cache_dir) if args.cache_dir else None)
+    pages = ffn.crawl(ffn.FFN_SLUGS[args.chain], client)
+    proposals = ffn.match(names, pages)
+
+    path = ffn.data_path(args.chain)
+    previous = json.loads(path.read_text()) if path.exists() else None
+    items = ffn.merge_reviewed(proposals, previous)
+    written = ffn.write_proposals(args.chain, items, pages_crawled=len(pages))
+
+    counts: dict[str, int] = {}
+    for item in items:
+        counts[item["status"]] = counts.get(item["status"], 0) + 1
+    print(f"{args.chain}: {len(names)} menu items, {len(pages)} nutrition pages")
+    for status, n in sorted(counts.items()):
+        print(f"  {status:13} {n}")
+    print(f"wrote {written}")
+    print("Review the 'review' and 'ambiguous' rows; only 'accepted' rows are written.")
+    return 0
 
 
 def run_audit_cmd(args: argparse.Namespace) -> int:
