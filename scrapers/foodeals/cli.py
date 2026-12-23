@@ -153,6 +153,15 @@ def build_parser() -> argparse.ArgumentParser:
         default=None,
         help="Keep fetched pages here so a rerun does not crawl again",
     )
+    ffn_parser.add_argument(
+        "--names",
+        default=None,
+        help=(
+            "Menu names to match, one per line in this file, instead of the "
+            "chain's price page — for chains whose scraper builds its items "
+            "rather than reading them (Raising Cane's)"
+        ),
+    )
     ffn_parser.set_defaults(func=run_ffn_propose_cmd)
 
     audit_parser = subparsers.add_parser(
@@ -301,12 +310,22 @@ def run_ffn_propose_cmd(args: argparse.Namespace) -> int:
     if args.chain not in ffn.FFN_SLUGS:
         print(f"No fastfoodnutrition.org path for {args.chain!r}; add it to ffn.FFN_SLUGS")
         return 1
-    scrapers, _ = _menu_scraper_registry()
-    if args.chain not in scrapers:
-        print(f"No menu scraper for {args.chain!r}")
-        return 1
-
-    names = [name for name, _category in scrapers[args.chain]().fetch_menu_items()]
+    if args.names:
+        names = [
+            line.strip()
+            for line in Path(args.names).read_text().splitlines()
+            if line.strip() and not line.lstrip().startswith("#")
+        ]
+    else:
+        scrapers, _ = _menu_scraper_registry()
+        scraper = scrapers.get(args.chain)
+        if scraper is None or not hasattr(scraper, "fetch_menu_items"):
+            print(
+                f"{args.chain!r} has no price-page item list; pass --names with "
+                "the stored menu names, one per line"
+            )
+            return 1
+        names = [name for name, _category in scraper().fetch_menu_items()]
     client = ffn.FfnClient(cache_dir=Path(args.cache_dir) if args.cache_dir else None)
     pages = ffn.crawl(ffn.FFN_SLUGS[args.chain], client)
     proposals = ffn.match(names, pages)
@@ -675,6 +694,7 @@ _KNOWN_EMPTY_DEAL_SOURCES = {
 # Keep in step with scrape-menu.yml.
 _SCHEDULED_NUTRITION_SOURCES = {
     "mcdonalds", "taco_bell", "jack_in_the_box", "wingstop", "del_taco", "el_pollo_loco",
+    "raising_cane_s",
 }
 
 

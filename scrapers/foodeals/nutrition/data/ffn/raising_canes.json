@@ -1,0 +1,303 @@
+{
+ "chain": "raising_canes",
+ "source": "https://fastfoodnutrition.org/raising-canes",
+ "generated_at": "2026-12-23T23:45:08Z",
+ "pages_crawled": 25,
+ "counts": {
+  "accepted": 9,
+  "excluded": 1
+ },
+ "how_to_review": "Set status to 'accepted' or 'excluded' and reviewed to true. Only 'accepted' rows are written; reviewed rows survive a rerun.",
+ "items": [
+  {
+   "menu_name": "3 Finger Combo",
+   "status": "accepted",
+   "method": "fuzzy",
+   "score": 0.75,
+   "page": {
+    "name": "3 Chicken Finger Combo",
+    "path": "/raising-canes/3-chicken-finger-combo",
+    "calories": 1020.0,
+    "protein_g": 47.0,
+    "fat_g": 56.0,
+    "carbs_g": 81.0,
+    "serving": "1 meal",
+    "updated": "2/14/2021"
+   },
+   "candidates": [
+    {
+     "name": "3 Chicken Finger Combo",
+     "path": "/raising-canes/3-chicken-finger-combo",
+     "score": 0.75
+    },
+    {
+     "name": "Box Combo",
+     "path": "/raising-canes/box-combo",
+     "score": 0.25
+    },
+    {
+     "name": "Caniac Combo",
+     "path": "/raising-canes/caniac-combo",
+     "score": 0.25
+    }
+   ],
+   "note": "reviewed: \"3 Chicken Finger Combo\" is the stored \"3 Finger Combo\"",
+   "reviewed": true
+  },
+  {
+   "menu_name": "Box Combo",
+   "status": "accepted",
+   "method": "exact",
+   "score": 1.0,
+   "page": {
+    "name": "Box Combo",
+    "path": "/raising-canes/box-combo",
+    "calories": 1250.0,
+    "protein_g": 61.0,
+    "fat_g": 68.0,
+    "carbs_g": 97.0,
+    "serving": "1 meal",
+    "updated": "2/14/2021"
+   },
+   "candidates": [
+    {
+     "name": "Box Combo",
+     "path": "/raising-canes/box-combo",
+     "score": 1.0
+    },
+    {
+     "name": "Caniac Combo",
+     "path": "/raising-canes/caniac-combo",
+     "score": 0.33
+    },
+    {
+     "name": "Kids Combo",
+     "path": "/raising-canes/kids-combo",
+     "score": 0.33
+    }
+   ],
+   "note": "",
+   "reviewed": false
+  },
+  {
+   "menu_name": "Caniac Combo",
+   "status": "accepted",
+   "method": "exact",
+   "score": 1.0,
+   "page": {
+    "name": "Caniac Combo",
+    "path": "/raising-canes/caniac-combo",
+    "calories": 1790.0,
+    "protein_g": 89.0,
+    "fat_g": 104.0,
+    "carbs_g": 124.0,
+    "serving": "1 meal",
+    "updated": "2/14/2021"
+   },
+   "candidates": [
+    {
+     "name": "Caniac Combo",
+     "path": "/raising-canes/caniac-combo",
+     "score": 1.0
+    },
+    {
+     "name": "Box Combo",
+     "path": "/raising-canes/box-combo",
+     "score": 0.33
+    },
+    {
+     "name": "Kids Combo",
+     "path": "/raising-canes/kids-combo",
+     "score": 0.33
+    }
+   ],
+   "note": "",
+   "reviewed": false
+  },
+  {
+   "menu_name": "Chicken Finger",
+   "status": "accepted",
+   "method": "exact",
+   "score": 1.0,
+   "page": {
+    "name": "Chicken Fingers",
+    "path": "/raising-canes/chicken-fingers",
+    "calories": 130.0,
+    "protein_g": 13.0,
+    "fat_g": 6.0,
+    "carbs_g": 5.0,
+    "serving": "1 finger",
+    "updated": "2/14/2021"
+   },
+   "candidates": [
+    {
+     "name": "Chicken Fingers",
+     "path": "/raising-canes/chicken-fingers",
+     "score": 1.0
+    },
+    {
+     "name": "3 Chicken Finger Combo",
+     "path": "/raising-canes/3-chicken-finger-combo",
+     "score": 0.5
+    },
+    {
+     "name": "Chicken Sandwich",
+     "path": "/raising-canes/chicken-sandwich",
+     "score": 0.33
+    }
+   ],
+   "note": "",
+   "reviewed": false
+  },
+  {
+   "menu_name": "Coleslaw",
+   "status": "accepted",
+   "method": "exact",
+   "score": 1.0,
+   "page": {
+    "name": "Coleslaw",
+    "path": "/raising-canes/coleslaw",
+    "calories": 100.0,
+    "protein_g": 1.0,
+    "fat_g": 6.0,
+    "carbs_g": 11.0,
+    "serving": "1 serving",
+    "updated": "2/14/2021"
+   },
+   "candidates": [
+    {
+     "name": "Coleslaw",
+     "path": "/raising-canes/coleslaw",
+     "score": 1.0
+    }
+   ],
+   "note": "",
+   "reviewed": false
+  },
+  {
+   "menu_name": "Crinkle-Cut Fries",
+   "status": "accepted",
+   "method": "exact",
+   "score": 1.0,
+   "page": {
+    "name": "Crinkle-Cut Fries",
+    "path": "/raising-canes/crinkle-cut-fries",
+    "calories": 390.0,
+    "protein_g": 5.0,
+    "fat_g": 19.0,
+    "carbs_g": 49.0,
+    "serving": "1 basket",
+    "updated": "2/14/2021"
+   },
+   "candidates": [
+    {
+     "name": "Crinkle-Cut Fries",
+     "path": "/raising-canes/crinkle-cut-fries",
+     "score": 1.0
+    }
+   ],
+   "note": "",
+   "reviewed": false
+  },
+  {
+   "menu_name": "Kids Combo",
+   "status": "accepted",
+   "method": "exact",
+   "score": 1.0,
+   "page": {
+    "name": "Kids Combo",
+    "path": "/raising-canes/kids-combo",
+    "calories": 630.0,
+    "protein_g": 29.0,
+    "fat_g": 40.0,
+    "carbs_g": 38.0,
+    "serving": "1 meal",
+    "updated": "2/14/2021"
+   },
+   "candidates": [
+    {
+     "name": "Kids Combo",
+     "path": "/raising-canes/kids-combo",
+     "score": 1.0
+    },
+    {
+     "name": "Box Combo",
+     "path": "/raising-canes/box-combo",
+     "score": 0.33
+    },
+    {
+     "name": "Caniac Combo",
+     "path": "/raising-canes/caniac-combo",
+     "score": 0.33
+    }
+   ],
+   "note": "",
+   "reviewed": false
+  },
+  {
+   "menu_name": "Sandwich",
+   "status": "accepted",
+   "method": "manual",
+   "score": 0.5,
+   "page": {
+    "name": "Chicken Sandwich",
+    "path": "/raising-canes/chicken-sandwich",
+    "calories": 780.0,
+    "protein_g": 48.0,
+    "fat_g": 39.0,
+    "carbs_g": 66.0,
+    "serving": "1 sandwich",
+    "updated": "2/14/2021"
+   },
+   "candidates": [
+    {
+     "name": "Chicken Sandwich",
+     "path": "/raising-canes/chicken-sandwich",
+     "score": 0.5
+    },
+    {
+     "name": "Chicken Sandwich Combo",
+     "path": "/raising-canes/chicken-sandwich-combo",
+     "score": 0.33
+    }
+   ],
+   "note": "reviewed: Cane's only sandwich is the chicken sandwich; page serving is 1 sandwich",
+   "reviewed": true
+  },
+  {
+   "menu_name": "Texas Toast",
+   "status": "accepted",
+   "method": "exact",
+   "score": 1.0,
+   "page": {
+    "name": "Texas Toast",
+    "path": "/raising-canes/texas-toast",
+    "calories": 140.0,
+    "protein_g": 4.0,
+    "fat_g": 4.0,
+    "carbs_g": 23.0,
+    "serving": "1 piece",
+    "updated": "2/14/2021"
+   },
+   "candidates": [
+    {
+     "name": "Texas Toast",
+     "path": "/raising-canes/texas-toast",
+     "score": 1.0
+    }
+   ],
+   "note": "",
+   "reviewed": false
+  },
+  {
+   "menu_name": "Tailgate",
+   "status": "excluded",
+   "method": "",
+   "score": 0.0,
+   "page": null,
+   "candidates": [],
+   "note": "reviewed: party pack for several people, no single-serving figure",
+   "reviewed": true
+  }
+ ]
+}

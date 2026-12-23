@@ -1,0 +1,12 @@
+# Raising Cane's stored menu_items names. The menu scraper builds the combos
+# from COMBOS; the rest were stored earlier. Keep in step with the database.
+3 Finger Combo
+Box Combo
+Caniac Combo
+Kids Combo
+Tailgate
+Chicken Finger
+Sandwich
+Crinkle-Cut Fries
+Coleslaw
+Texas Toast

@@ -163,3 +163,28 @@ class TestReviewFile:
         assert [f.item_name for f in facts] == ["A"]
         assert facts[0].source_url == ffn.SITE + "/d/a"
         assert facts[0].chain_item_id == "/d/a"
+
+
+class TestRaisingCanesFromFile:
+    """The first chain moved from a hand-typed list to a reviewed file."""
+
+    def test_the_reviewed_file_gives_the_nine_rows(self) -> None:
+        from foodeals.nutrition import RaisingCanesNutritionSource
+        from foodeals.nutrition.linker import canonical_key
+
+        facts = {f.item_name: f for f in RaisingCanesNutritionSource().iter_facts()}
+        assert set(facts) == {
+            "3 Finger Combo", "Box Combo", "Caniac Combo", "Kids Combo",
+            "Chicken Finger", "Sandwich", "Crinkle-Cut Fries", "Coleslaw",
+            "Texas Toast",
+        }
+        finger = facts["Chicken Finger"]
+        assert (finger.calories, finger.protein_g) == (130, 13)
+        for fact in facts.values():
+            assert canonical_key(fact.item_name)
+            energy = 4 * fact.protein_g + 4 * fact.carbs_g + 9 * fact.fat_g
+            assert abs(energy / fact.calories - 1) <= ffn.ATWATER_TOLERANCE, fact.item_name
+
+    def test_plural_and_singular_match(self) -> None:
+        pages = [page("Chicken Fingers", "/rc/chicken-fingers", 130, 13, 6, 5, "1 finger")]
+        assert match_one("Chicken Finger", pages).status == ACCEPTED

@@ -62,6 +62,7 @@ FFN_SLUGS: dict[str, str] = {
     "wingstop": "wingstop",
     "del_taco": "del-taco",
     "el_pollo_loco": "el-pollo-loco",
+    "raising_canes": "raising-canes",
 }
 
 #: How far `4P + 4C + 9F` may sit from the page's calories. The hand-checked
@@ -223,8 +224,16 @@ def crawl(chain_path: str, client: FfnClient) -> list[Page]:
 _PAGE_NOISE = frozenset({"with"})
 
 
+def _singular(token: str) -> str:
+    """'fingers' -> 'finger', 'wings' -> 'wing'; 'glass' stays. Applied to both
+    sides, so a crude rule is enough: it only has to agree with itself."""
+    if len(token) > 3 and token.endswith("s") and not token.endswith("ss"):
+        return token[:-1]
+    return token
+
+
 def _tokens(name: str) -> frozenset[str]:
-    return frozenset(token_set(name) - _PAGE_NOISE)
+    return frozenset(_singular(t) for t in token_set(name) - _PAGE_NOISE)
 
 
 # "1 burrito", "1 basket of fries", "1 mini quesadilla": a serving that is one
