@@ -1,7 +1,7 @@
 {
  "chain": "del_taco",
  "source": "https://fastfoodnutrition.org/del-taco",
- "generated_at": "2026-12-23T23:45:06Z",
+ "generated_at": "2026-12-23T23:56:42Z",
  "pages_crawled": 142,
  "counts": {
   "accepted": 18,
@@ -733,23 +733,23 @@
    "menu_name": "3 Pc. Crispy Chicken & Fries",
    "status": "unmatched",
    "method": "",
-   "score": 0.3333333333333333,
+   "score": 0.4,
    "page": null,
    "candidates": [
     {
      "name": "Crispy Chicken Taco",
      "path": "/del-taco/crispy-chicken-taco",
-     "score": 0.33
+     "score": 0.4
     },
     {
      "name": "Habanero Crispy Chicken Taco",
      "path": "/del-taco/habanero-crispy-chicken-taco",
-     "score": 0.29
+     "score": 0.33
     },
     {
      "name": "Epic Crispy Chicken & Guac Burrito",
      "path": "/del-taco/epic-crispy-chicken-guac-burrito",
-     "score": 0.25
+     "score": 0.29
     }
    ],
    "note": "",
@@ -785,18 +785,18 @@
    "menu_name": "Caramel Cheesecake Bites",
    "status": "ambiguous",
    "method": "fuzzy",
-   "score": 0.6,
+   "score": 0.75,
    "page": null,
    "candidates": [
     {
      "name": "Caramel Cheesecake Bites 2 Piece",
      "path": "/del-taco/caramel-cheesecake-bites/2-piece",
-     "score": 0.6
+     "score": 0.75
     },
     {
      "name": "Caramel Cheesecake Bites 4 Piece",
      "path": "/del-taco/caramel-cheesecake-bites/4-piece",
-     "score": 0.6
+     "score": 0.75
     },
     {
      "name": "Donut Bites",
@@ -1400,12 +1400,12 @@
     {
      "name": "Caramel Cheesecake Bites 2 Piece",
      "path": "/del-taco/caramel-cheesecake-bites/2-piece",
-     "score": 0.17
+     "score": 0.2
     },
     {
      "name": "Caramel Cheesecake Bites 4 Piece",
      "path": "/del-taco/caramel-cheesecake-bites/4-piece",
-     "score": 0.17
+     "score": 0.2
     }
    ],
    "note": "serving is '51g', not one item: check the price is for this size",

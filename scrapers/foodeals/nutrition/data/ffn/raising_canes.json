@@ -1,7 +1,7 @@
 {
  "chain": "raising_canes",
  "source": "https://fastfoodnutrition.org/raising-canes",
- "generated_at": "2026-12-23T23:45:08Z",
+ "generated_at": "2026-12-23T23:56:11Z",
  "pages_crawled": 25,
  "counts": {
   "accepted": 9,
@@ -76,8 +76,8 @@
      "score": 0.33
     }
    ],
-   "note": "",
-   "reviewed": false
+   "note": "reviewed: same page and numbers as the hand-checked list it replaced",
+   "reviewed": true
   },
   {
    "menu_name": "Caniac Combo",
@@ -111,8 +111,8 @@
      "score": 0.33
     }
    ],
-   "note": "",
-   "reviewed": false
+   "note": "reviewed: same page and numbers as the hand-checked list it replaced",
+   "reviewed": true
   },
   {
    "menu_name": "Chicken Finger",
@@ -146,8 +146,8 @@
      "score": 0.33
     }
    ],
-   "note": "",
-   "reviewed": false
+   "note": "reviewed: same page and numbers as the hand-checked list it replaced",
+   "reviewed": true
   },
   {
    "menu_name": "Coleslaw",
@@ -171,8 +171,8 @@
      "score": 1.0
     }
    ],
-   "note": "",
-   "reviewed": false
+   "note": "reviewed: same page and numbers as the hand-checked list it replaced",
+   "reviewed": true
   },
   {
    "menu_name": "Crinkle-Cut Fries",
@@ -196,8 +196,8 @@
      "score": 1.0
     }
    ],
-   "note": "",
-   "reviewed": false
+   "note": "reviewed: same page and numbers as the hand-checked list it replaced",
+   "reviewed": true
   },
   {
    "menu_name": "Kids Combo",
@@ -231,8 +231,8 @@
      "score": 0.33
     }
    ],
-   "note": "",
-   "reviewed": false
+   "note": "reviewed: same page and numbers as the hand-checked list it replaced",
+   "reviewed": true
   },
   {
    "menu_name": "Sandwich",
@@ -286,8 +286,8 @@
      "score": 1.0
     }
    ],
-   "note": "",
-   "reviewed": false
+   "note": "reviewed: same page and numbers as the hand-checked list it replaced",
+   "reviewed": true
   },
   {
    "menu_name": "Tailgate",

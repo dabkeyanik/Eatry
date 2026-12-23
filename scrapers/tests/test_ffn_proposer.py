@@ -188,3 +188,14 @@ class TestRaisingCanesFromFile:
     def test_plural_and_singular_match(self) -> None:
         pages = [page("Chicken Fingers", "/rc/chicken-fingers", 130, 13, 6, 5, "1 finger")]
         assert match_one("Chicken Finger", pages).status == ACCEPTED
+
+
+class TestZaxbysRules:
+    def test_one_serving_is_not_one_item(self) -> None:
+        """Every Zaxby's panel says '1 serving'; Fried Pickles is 860 kcal."""
+        pages = [page("Fried Pickles", "/z/fried-pickles", 860, 7, 69, 54, "1 serving")]
+        assert match_one("Fried Pickles", pages).status == REVIEW
+
+    def test_piece_is_filler(self) -> None:
+        pages = [page("Chicken Fingerz 5 Piece", "/z/cf/5", 610, 46, 39, 19, "1 order")]
+        assert match_one("5 Chicken Fingerz", pages).status == ACCEPTED

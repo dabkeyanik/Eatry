@@ -49,6 +49,7 @@ DTI_KEYS = {
     "wingstop": "wingstop",
     "del_taco": "deltaco",
     "el_pollo_loco": "elpolloloco",
+    "zaxby_s": "zaxbys",
 }
 
 # Anything outside this is a data problem, not a price level.

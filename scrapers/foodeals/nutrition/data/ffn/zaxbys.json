@@ -1,0 +1,940 @@
+{
+ "chain": "zaxbys",
+ "source": "https://fastfoodnutrition.org/zaxbys",
+ "generated_at": "2026-12-23T23:56:12Z",
+ "pages_crawled": 95,
+ "counts": {
+  "accepted": 10,
+  "excluded": 4,
+  "unmatched": 21
+ },
+ "how_to_review": "Set status to 'accepted' or 'excluded' and reviewed to true. Only 'accepted' rows are written; reviewed rows survive a rerun.",
+ "items": [
+  {
+   "menu_name": "10 Boneless Wings",
+   "status": "accepted",
+   "method": "exact",
+   "score": 1.0,
+   "page": {
+    "name": "Boneless Wings 10 Piece",
+    "path": "/zaxbys/boneless-wings/10-piece",
+    "calories": 790.0,
+    "protein_g": 39.0,
+    "fat_g": 48.0,
+    "carbs_g": 51.0,
+    "serving": "1 serving",
+    "updated": null
+   },
+   "candidates": [
+    {
+     "name": "Boneless Wings 10 Piece",
+     "path": "/zaxbys/boneless-wings/10-piece",
+     "score": 1.0
+    },
+    {
+     "name": "Boneless Wings 20 Piece",
+     "path": "/zaxbys/boneless-wings/20-piece",
+     "score": 0.5
+    },
+    {
+     "name": "Boneless Wings 5 Piece",
+     "path": "/zaxbys/boneless-wings/5-piece",
+     "score": 0.5
+    }
+   ],
+   "note": "reviewed: see 5 Boneless Wings",
+   "reviewed": true
+  },
+  {
+   "menu_name": "10 Chicken Fingerz",
+   "status": "accepted",
+   "method": "exact",
+   "score": 1.0,
+   "page": {
+    "name": "Chicken Fingerz 10 Piece",
+    "path": "/zaxbys/chicken-fingerz/10-piece",
+    "calories": 1230.0,
+    "protein_g": 92.0,
+    "fat_g": 79.0,
+    "carbs_g": 36.0,
+    "serving": "1 serving",
+    "updated": null
+   },
+   "candidates": [
+    {
+     "name": "Chicken Fingerz 10 Piece",
+     "path": "/zaxbys/chicken-fingerz/10-piece",
+     "score": 1.0
+    },
+    {
+     "name": "Chicken Fingerz 20 Piece",
+     "path": "/zaxbys/chicken-fingerz/20-piece",
+     "score": 0.5
+    },
+    {
+     "name": "Chicken Fingerz 5 Piece",
+     "path": "/zaxbys/chicken-fingerz/5-piece",
+     "score": 0.5
+    }
+   ],
+   "note": "reviewed: plain fingerz; exactly twice the 5",
+   "reviewed": true
+  },
+  {
+   "menu_name": "5 Boneless Wings",
+   "status": "accepted",
+   "method": "exact",
+   "score": 1.0,
+   "page": {
+    "name": "Boneless Wings 5 Piece",
+    "path": "/zaxbys/boneless-wings/5-piece",
+    "calories": 480.0,
+    "protein_g": 20.0,
+    "fat_g": 35.0,
+    "carbs_g": 23.0,
+    "serving": "1 serving",
+    "updated": null
+   },
+   "candidates": [
+    {
+     "name": "Boneless Wings 5 Piece",
+     "path": "/zaxbys/boneless-wings/5-piece",
+     "score": 1.0
+    },
+    {
+     "name": "Boneless Wings 10 Piece",
+     "path": "/zaxbys/boneless-wings/10-piece",
+     "score": 0.5
+    },
+    {
+     "name": "Boneless Wings 20 Piece",
+     "path": "/zaxbys/boneless-wings/20-piece",
+     "score": 0.5
+    }
+   ],
+   "note": "reviewed: protein scales with the 10 (20 g / 39 g); fat does not, so one size likely includes sauce — calories approximate",
+   "reviewed": true
+  },
+  {
+   "menu_name": "5 Chicken Fingerz",
+   "status": "accepted",
+   "method": "exact",
+   "score": 1.0,
+   "page": {
+    "name": "Chicken Fingerz 5 Piece",
+    "path": "/zaxbys/chicken-fingerz/5-piece",
+    "calories": 610.0,
+    "protein_g": 46.0,
+    "fat_g": 39.0,
+    "carbs_g": 19.0,
+    "serving": "1 serving",
+    "updated": null
+   },
+   "candidates": [
+    {
+     "name": "Chicken Fingerz 5 Piece",
+     "path": "/zaxbys/chicken-fingerz/5-piece",
+     "score": 1.0
+    },
+    {
+     "name": "Chicken Fingerz 10 Piece",
+     "path": "/zaxbys/chicken-fingerz/10-piece",
+     "score": 0.5
+    },
+    {
+     "name": "Chicken Fingerz 20 Piece",
+     "path": "/zaxbys/chicken-fingerz/20-piece",
+     "score": 0.5
+    }
+   ],
+   "note": "reviewed: plain fingerz; the 10 is exactly twice the 5",
+   "reviewed": true
+  },
+  {
+   "menu_name": "Banana Pudding Milkshake",
+   "status": "accepted",
+   "method": "exact",
+   "score": 1.0,
+   "page": {
+    "name": "Banana Pudding Milkshake",
+    "path": "/zaxbys/banana-pudding-milkshake",
+    "calories": 790.0,
+    "protein_g": 12.0,
+    "fat_g": 36.0,
+    "carbs_g": 102.0,
+    "serving": "1 serving",
+    "updated": null
+   },
+   "candidates": [
+    {
+     "name": "Banana Pudding Milkshake",
+     "path": "/zaxbys/banana-pudding-milkshake",
+     "score": 1.0
+    },
+    {
+     "name": "Birthday Cake Milkshake",
+     "path": "/zaxbys/birthday-cake-milkshake",
+     "score": 0.2
+    },
+    {
+     "name": "Chocolate Cookie Milkshake",
+     "path": "/zaxbys/chocolate-cookie-milkshake",
+     "score": 0.2
+    }
+   ],
+   "note": "reviewed: one size sold",
+   "reviewed": true
+  },
+  {
+   "menu_name": "Basket of Texas Toast",
+   "status": "accepted",
+   "method": "exact",
+   "score": 1.0,
+   "page": {
+    "name": "Basket of Texas Toast",
+    "path": "/zaxbys/basket-of-texas-toast",
+    "calories": 440.0,
+    "protein_g": 10.0,
+    "fat_g": 20.0,
+    "carbs_g": 60.0,
+    "serving": "1 serving",
+    "updated": null
+   },
+   "candidates": [
+    {
+     "name": "Basket of Texas Toast",
+     "path": "/zaxbys/basket-of-texas-toast",
+     "score": 1.0
+    },
+    {
+     "name": "Basket of Celery",
+     "path": "/zaxbys/basket-of-celery",
+     "score": 0.25
+    },
+    {
+     "name": "Club Sandwich Basket",
+     "path": "/zaxbys/club-sandwich-basket",
+     "score": 0.2
+    }
+   ],
+   "note": "reviewed: same product",
+   "reviewed": true
+  },
+  {
+   "menu_name": "Birthday Cake Milkshake",
+   "status": "accepted",
+   "method": "exact",
+   "score": 1.0,
+   "page": {
+    "name": "Birthday Cake Milkshake",
+    "path": "/zaxbys/birthday-cake-milkshake",
+    "calories": 860.0,
+    "protein_g": 10.0,
+    "fat_g": 38.0,
+    "carbs_g": 115.0,
+    "serving": "1 serving",
+    "updated": null
+   },
+   "candidates": [
+    {
+     "name": "Birthday Cake Milkshake",
+     "path": "/zaxbys/birthday-cake-milkshake",
+     "score": 1.0
+    },
+    {
+     "name": "Banana Pudding Milkshake",
+     "path": "/zaxbys/banana-pudding-milkshake",
+     "score": 0.2
+    },
+    {
+     "name": "Chocolate Cookie Milkshake",
+     "path": "/zaxbys/chocolate-cookie-milkshake",
+     "score": 0.2
+    }
+   ],
+   "note": "reviewed: one size sold",
+   "reviewed": true
+  },
+  {
+   "menu_name": "Chocolate Chip Cookies",
+   "status": "accepted",
+   "method": "exact",
+   "score": 1.0,
+   "page": {
+    "name": "Chocolate Chip Cookie",
+    "path": "/zaxbys/chocolate-chip-cookie",
+    "calories": 160.0,
+    "protein_g": 2.0,
+    "fat_g": 7.0,
+    "carbs_g": 23.0,
+    "serving": "1 serving",
+    "updated": null
+   },
+   "candidates": [
+    {
+     "name": "Chocolate Chip Cookie",
+     "path": "/zaxbys/chocolate-chip-cookie",
+     "score": 1.0
+    },
+    {
+     "name": "Chocolate Cookie Milkshake",
+     "path": "/zaxbys/chocolate-cookie-milkshake",
+     "score": 0.5
+    },
+    {
+     "name": "White Chocolate Macadamia Nut Cookie",
+     "path": "/zaxbys/white-chocolate-macadamia-nut-cookie",
+     "score": 0.33
+    }
+   ],
+   "note": "reviewed: priced at $1.31, one cookie",
+   "reviewed": true
+  },
+  {
+   "menu_name": "Crinkle Fries",
+   "status": "accepted",
+   "method": "manual",
+   "score": 0.6666666666666666,
+   "page": {
+    "name": "Crinkle Fries Regular",
+    "path": "/zaxbys/crinkle-fries/regular",
+    "calories": 360.0,
+    "protein_g": 6.0,
+    "fat_g": 16.0,
+    "carbs_g": 48.0,
+    "serving": "1 serving",
+    "updated": null
+   },
+   "candidates": [
+    {
+     "name": "Crinkle Fries Large",
+     "path": "/zaxbys/crinkle-fries/large",
+     "score": 0.67
+    },
+    {
+     "name": "Crinkle Fries Regular",
+     "path": "/zaxbys/crinkle-fries/regular",
+     "score": 0.67
+    }
+   ],
+   "note": "reviewed: stored price is the Regular ($3.68)",
+   "reviewed": true
+  },
+  {
+   "menu_name": "Fried Pickles",
+   "status": "accepted",
+   "method": "exact",
+   "score": 1.0,
+   "page": {
+    "name": "Fried Pickles",
+    "path": "/zaxbys/fried-pickles",
+    "calories": 860.0,
+    "protein_g": 7.0,
+    "fat_g": 69.0,
+    "carbs_g": 54.0,
+    "serving": "1 serving",
+    "updated": null
+   },
+   "candidates": [
+    {
+     "name": "Fried Pickles",
+     "path": "/zaxbys/fried-pickles",
+     "score": 1.0
+    },
+    {
+     "name": "Fried Pickles Side",
+     "path": "/zaxbys/fried-pickles-side",
+     "score": 0.67
+    },
+    {
+     "name": "Spicy Fried Mushrooms",
+     "path": "/zaxbys/spicy-fried-mushrooms",
+     "score": 0.25
+    }
+   ],
+   "note": "reviewed: the $6.59 appetizer basket; \"Fried Pickles Side\" is a separate page",
+   "reviewed": true
+  },
+  {
+   "menu_name": "10 Sauced Chicken Fingerz",
+   "status": "excluded",
+   "method": "fuzzy",
+   "score": 0.75,
+   "page": null,
+   "candidates": [
+    {
+     "name": "Chicken Fingerz 10 Piece",
+     "path": "/zaxbys/chicken-fingerz/10-piece",
+     "score": 0.75
+    },
+    {
+     "name": "Chicken Fingerz 20 Piece",
+     "path": "/zaxbys/chicken-fingerz/20-piece",
+     "score": 0.4
+    },
+    {
+     "name": "Chicken Fingerz 5 Piece",
+     "path": "/zaxbys/chicken-fingerz/5-piece",
+     "score": 0.4
+    }
+   ],
+   "note": "reviewed: no page for sauced fingerz; the sauce changes the numbers",
+   "reviewed": true
+  },
+  {
+   "menu_name": "10 Traditional Wings",
+   "status": "unmatched",
+   "method": "",
+   "score": 0.5,
+   "page": null,
+   "candidates": [
+    {
+     "name": "Boneless Wings 10 Piece",
+     "path": "/zaxbys/boneless-wings/10-piece",
+     "score": 0.5
+    },
+    {
+     "name": "Buffalo Wings 10 Piece",
+     "path": "/zaxbys/buffalo-wings/10-piece",
+     "score": 0.5
+    },
+    {
+     "name": "Boneless Wings 20 Piece",
+     "path": "/zaxbys/boneless-wings/20-piece",
+     "score": 0.2
+    }
+   ],
+   "note": "",
+   "reviewed": false
+  },
+  {
+   "menu_name": "2 Nibblerz",
+   "status": "unmatched",
+   "method": "",
+   "score": 0.0,
+   "page": null,
+   "candidates": [],
+   "note": "",
+   "reviewed": false
+  },
+  {
+   "menu_name": "3 Nibblerz",
+   "status": "unmatched",
+   "method": "",
+   "score": 0.0,
+   "page": null,
+   "candidates": [],
+   "note": "",
+   "reviewed": false
+  },
+  {
+   "menu_name": "5 Sauced Chicken Fingerz",
+   "status": "excluded",
+   "method": "fuzzy",
+   "score": 0.75,
+   "page": null,
+   "candidates": [
+    {
+     "name": "Chicken Fingerz 5 Piece",
+     "path": "/zaxbys/chicken-fingerz/5-piece",
+     "score": 0.75
+    },
+    {
+     "name": "Chicken Fingerz 10 Piece",
+     "path": "/zaxbys/chicken-fingerz/10-piece",
+     "score": 0.4
+    },
+    {
+     "name": "Chicken Fingerz 20 Piece",
+     "path": "/zaxbys/chicken-fingerz/20-piece",
+     "score": 0.4
+    }
+   ],
+   "note": "reviewed: no page for sauced fingerz; the sauce changes the numbers",
+   "reviewed": true
+  },
+  {
+   "menu_name": "5 Traditional Wings",
+   "status": "unmatched",
+   "method": "",
+   "score": 0.5,
+   "page": null,
+   "candidates": [
+    {
+     "name": "Boneless Wings 5 Piece",
+     "path": "/zaxbys/boneless-wings/5-piece",
+     "score": 0.5
+    },
+    {
+     "name": "Buffalo Wings 5 Piece",
+     "path": "/zaxbys/buffalo-wings/5-piece",
+     "score": 0.5
+    },
+    {
+     "name": "Boneless Wings 10 Piece",
+     "path": "/zaxbys/boneless-wings/10-piece",
+     "score": 0.2
+    }
+   ],
+   "note": "",
+   "reviewed": false
+  },
+  {
+   "menu_name": "Asian Slaw",
+   "status": "unmatched",
+   "method": "",
+   "score": 0.3333333333333333,
+   "page": null,
+   "candidates": [
+    {
+     "name": "Cole Slaw",
+     "path": "/zaxbys/cole-slaw",
+     "score": 0.33
+    },
+    {
+     "name": "Asian Zensation Zalad Fried",
+     "path": "/zaxbys/asian-zensation-zalad/fried",
+     "score": 0.2
+    },
+    {
+     "name": "Asian Zensation Zalad Grilled",
+     "path": "/zaxbys/asian-zensation-zalad/grilled",
+     "score": 0.2
+    }
+   ],
+   "note": "",
+   "reviewed": false
+  },
+  {
+   "menu_name": "Asian Zensation Zalad",
+   "status": "excluded",
+   "method": "fuzzy",
+   "score": 0.75,
+   "page": null,
+   "candidates": [
+    {
+     "name": "Asian Zensation Zalad Fried",
+     "path": "/zaxbys/asian-zensation-zalad/fried",
+     "score": 0.75
+    },
+    {
+     "name": "Asian Zensation Zalad Grilled",
+     "path": "/zaxbys/asian-zensation-zalad/grilled",
+     "score": 0.75
+    },
+    {
+     "name": "Asian Zensation Zalad Garden (vegetarian)",
+     "path": "/zaxbys/asian-zensation-zalad/garden-vegetarian",
+     "score": 0.6
+    }
+   ],
+   "note": "reviewed: the price does not say fried or grilled chicken (640 vs 530 kcal)",
+   "reviewed": true
+  },
+  {
+   "menu_name": "Blue Zalad",
+   "status": "unmatched",
+   "method": "",
+   "score": 0.25,
+   "page": null,
+   "candidates": [
+    {
+     "name": "Blue Cheese Dressing",
+     "path": "/zaxbys/blue-cheese-dressing",
+     "score": 0.25
+    },
+    {
+     "name": "Asian Zensation Zalad Fried",
+     "path": "/zaxbys/asian-zensation-zalad/fried",
+     "score": 0.2
+    },
+    {
+     "name": "Asian Zensation Zalad Grilled",
+     "path": "/zaxbys/asian-zensation-zalad/grilled",
+     "score": 0.2
+    }
+   ],
+   "note": "",
+   "reviewed": false
+  },
+  {
+   "menu_name": "Chicken Bacon Ranch Loaded Fries",
+   "status": "unmatched",
+   "method": "",
+   "score": 0.16666666666666666,
+   "page": null,
+   "candidates": [
+    {
+     "name": "Chicken Salad",
+     "path": "/zaxbys/chicken-salad",
+     "score": 0.17
+    },
+    {
+     "name": "Ranch Dressing",
+     "path": "/zaxbys/ranch-dressing",
+     "score": 0.17
+    },
+    {
+     "name": "Ranch Sauce",
+     "path": "/zaxbys/ranch-sauce",
+     "score": 0.17
+    }
+   ],
+   "note": "",
+   "reviewed": false
+  },
+  {
+   "menu_name": "Chicken Bacon Ranch Quesadilla",
+   "status": "unmatched",
+   "method": "",
+   "score": 0.2,
+   "page": null,
+   "candidates": [
+    {
+     "name": "Chicken Salad",
+     "path": "/zaxbys/chicken-salad",
+     "score": 0.2
+    },
+    {
+     "name": "Ranch Dressing",
+     "path": "/zaxbys/ranch-dressing",
+     "score": 0.2
+    },
+    {
+     "name": "Ranch Sauce",
+     "path": "/zaxbys/ranch-sauce",
+     "score": 0.2
+    }
+   ],
+   "note": "",
+   "reviewed": false
+  },
+  {
+   "menu_name": "Chicken Bacon Ranch Wrap",
+   "status": "unmatched",
+   "method": "",
+   "score": 0.2,
+   "page": null,
+   "candidates": [
+    {
+     "name": "Chicken Salad",
+     "path": "/zaxbys/chicken-salad",
+     "score": 0.2
+    },
+    {
+     "name": "Ranch Dressing",
+     "path": "/zaxbys/ranch-dressing",
+     "score": 0.2
+    },
+    {
+     "name": "Ranch Sauce",
+     "path": "/zaxbys/ranch-sauce",
+     "score": 0.2
+    }
+   ],
+   "note": "",
+   "reviewed": false
+  },
+  {
+   "menu_name": "Chicken Fajita Quesadilla",
+   "status": "unmatched",
+   "method": "",
+   "score": 0.25,
+   "page": null,
+   "candidates": [
+    {
+     "name": "Chicken Salad",
+     "path": "/zaxbys/chicken-salad",
+     "score": 0.25
+    },
+    {
+     "name": "Chicken Finger Nibbler",
+     "path": "/zaxbys/chicken-finger-nibbler",
+     "score": 0.2
+    },
+    {
+     "name": "Chicken Fingerz 10 Piece",
+     "path": "/zaxbys/chicken-fingerz/10-piece",
+     "score": 0.2
+    }
+   ],
+   "note": "",
+   "reviewed": false
+  },
+  {
+   "menu_name": "Chocolate Milkshake",
+   "status": "excluded",
+   "method": "fuzzy",
+   "score": 0.6666666666666666,
+   "page": {
+    "name": "Chocolate Cookie Milkshake",
+    "path": "/zaxbys/chocolate-cookie-milkshake",
+    "calories": 945.0,
+    "protein_g": 11.0,
+    "fat_g": 38.0,
+    "carbs_g": 128.0,
+    "serving": "1 serving",
+    "updated": null
+   },
+   "candidates": [
+    {
+     "name": "Chocolate Cookie Milkshake",
+     "path": "/zaxbys/chocolate-cookie-milkshake",
+     "score": 0.67
+    },
+    {
+     "name": "Banana Pudding Milkshake",
+     "path": "/zaxbys/banana-pudding-milkshake",
+     "score": 0.25
+    },
+    {
+     "name": "Birthday Cake Milkshake",
+     "path": "/zaxbys/birthday-cake-milkshake",
+     "score": 0.25
+    }
+   ],
+   "note": "reviewed: the proposed page is a Chocolate Cookie Milkshake, a different product",
+   "reviewed": true
+  },
+  {
+   "menu_name": "Fried Cheesecake Bites with Strawberry Sauce",
+   "status": "unmatched",
+   "method": "",
+   "score": 0.3333333333333333,
+   "page": null,
+   "candidates": [
+    {
+     "name": "Fried White Cheddar Bites w/ Marinara Sauce",
+     "path": "/zaxbys/fried-white-cheddar-bites-w-marinara-sauce",
+     "score": 0.33
+    },
+    {
+     "name": "BBQ Sauce",
+     "path": "/zaxbys/bbq-sauce",
+     "score": 0.17
+    },
+    {
+     "name": "Fried Pickles",
+     "path": "/zaxbys/fried-pickles",
+     "score": 0.17
+    }
+   ],
+   "note": "",
+   "reviewed": false
+  },
+  {
+   "menu_name": "Fried White Cheddar Bites",
+   "status": "unmatched",
+   "method": "",
+   "score": 0.5714285714285714,
+   "page": null,
+   "candidates": [
+    {
+     "name": "Fried White Cheddar Bites w/ Marinara Sauce",
+     "path": "/zaxbys/fried-white-cheddar-bites-w-marinara-sauce",
+     "score": 0.57
+    },
+    {
+     "name": "Fried Pickles",
+     "path": "/zaxbys/fried-pickles",
+     "score": 0.2
+    },
+    {
+     "name": "Fried Pickles Side",
+     "path": "/zaxbys/fried-pickles-side",
+     "score": 0.17
+    }
+   ],
+   "note": "",
+   "reviewed": false
+  },
+  {
+   "menu_name": "Frozen Lemonade",
+   "status": "unmatched",
+   "method": "",
+   "score": 0.2,
+   "page": null,
+   "candidates": [
+    {
+     "name": "Minute Maid Lite Lemonade",
+     "path": "/zaxbys/minute-maid-lite-lemonade",
+     "score": 0.2
+    }
+   ],
+   "note": "",
+   "reviewed": false
+  },
+  {
+   "menu_name": "Handcrafted Lemonade",
+   "status": "unmatched",
+   "method": "",
+   "score": 0.2,
+   "page": null,
+   "candidates": [
+    {
+     "name": "Minute Maid Lite Lemonade",
+     "path": "/zaxbys/minute-maid-lite-lemonade",
+     "score": 0.2
+    }
+   ],
+   "note": "",
+   "reviewed": false
+  },
+  {
+   "menu_name": "Handcrafted Peach Sweet Tea",
+   "status": "unmatched",
+   "method": "",
+   "score": 0.5,
+   "page": null,
+   "candidates": [
+    {
+     "name": "Sweet Tea",
+     "path": "/zaxbys/sweet-tea",
+     "score": 0.5
+    },
+    {
+     "name": "Unsweet Tea",
+     "path": "/zaxbys/unsweet-tea",
+     "score": 0.2
+    },
+    {
+     "name": "Sweet & Spicy Glaze",
+     "path": "/zaxbys/sweet-spicy-glaze",
+     "score": 0.17
+    }
+   ],
+   "note": "",
+   "reviewed": false
+  },
+  {
+   "menu_name": "Handcrafted Strawberry Lemonade",
+   "status": "unmatched",
+   "method": "",
+   "score": 0.16666666666666666,
+   "page": null,
+   "candidates": [
+    {
+     "name": "Minute Maid Lite Lemonade",
+     "path": "/zaxbys/minute-maid-lite-lemonade",
+     "score": 0.17
+    }
+   ],
+   "note": "",
+   "reviewed": false
+  },
+  {
+   "menu_name": "Strawberry Milkshake",
+   "status": "unmatched",
+   "method": "",
+   "score": 0.25,
+   "page": null,
+   "candidates": [
+    {
+     "name": "Banana Pudding Milkshake",
+     "path": "/zaxbys/banana-pudding-milkshake",
+     "score": 0.25
+    },
+    {
+     "name": "Birthday Cake Milkshake",
+     "path": "/zaxbys/birthday-cake-milkshake",
+     "score": 0.25
+    },
+    {
+     "name": "Chocolate Cookie Milkshake",
+     "path": "/zaxbys/chocolate-cookie-milkshake",
+     "score": 0.25
+    }
+   ],
+   "note": "",
+   "reviewed": false
+  },
+  {
+   "menu_name": "The Cobb Zalad",
+   "status": "unmatched",
+   "method": "",
+   "score": 0.2,
+   "page": null,
+   "candidates": [
+    {
+     "name": "Asian Zensation Zalad Fried",
+     "path": "/zaxbys/asian-zensation-zalad/fried",
+     "score": 0.2
+    },
+    {
+     "name": "Asian Zensation Zalad Grilled",
+     "path": "/zaxbys/asian-zensation-zalad/grilled",
+     "score": 0.2
+    },
+    {
+     "name": "Cobb Salad No Chicken",
+     "path": "/zaxbys/cobb-salad/no-chicken",
+     "score": 0.2
+    }
+   ],
+   "note": "",
+   "reviewed": false
+  },
+  {
+   "menu_name": "The House Zalad",
+   "status": "unmatched",
+   "method": "",
+   "score": 0.2,
+   "page": null,
+   "candidates": [
+    {
+     "name": "Asian Zensation Zalad Fried",
+     "path": "/zaxbys/asian-zensation-zalad/fried",
+     "score": 0.2
+    },
+    {
+     "name": "Asian Zensation Zalad Grilled",
+     "path": "/zaxbys/asian-zensation-zalad/grilled",
+     "score": 0.2
+    },
+    {
+     "name": "House Salad No Chicken",
+     "path": "/zaxbys/house-salad/no-chicken",
+     "score": 0.2
+    }
+   ],
+   "note": "",
+   "reviewed": false
+  },
+  {
+   "menu_name": "Vanilla Milkshake",
+   "status": "unmatched",
+   "method": "",
+   "score": 0.25,
+   "page": null,
+   "candidates": [
+    {
+     "name": "Banana Pudding Milkshake",
+     "path": "/zaxbys/banana-pudding-milkshake",
+     "score": 0.25
+    },
+    {
+     "name": "Birthday Cake Milkshake",
+     "path": "/zaxbys/birthday-cake-milkshake",
+     "score": 0.25
+    },
+    {
+     "name": "Chocolate Cookie Milkshake",
+     "path": "/zaxbys/chocolate-cookie-milkshake",
+     "score": 0.25
+    }
+   ],
+   "note": "",
+   "reviewed": false
+  },
+  {
+   "menu_name": "Veggie Egg Rolls",
+   "status": "unmatched",
+   "method": "",
+   "score": 0.0,
+   "page": null,
+   "candidates": [],
+   "note": "",
+   "reviewed": false
+  }
+ ]
+}

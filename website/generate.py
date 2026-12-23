@@ -74,6 +74,7 @@ BRAND_SLUGS = {
     "wendy_s": "wendys",
     "whataburger": "whataburger",
     "wingstop": "wingstop",
+    "zaxby_s": "zaxbys",
     "del_taco": "del-taco",
     "el_pollo_loco": "el-pollo-loco",
 }
@@ -103,6 +104,7 @@ BRAND_WIKIDATA = {
     "wendy_s": ["Q550258"],
     "whataburger": ["Q376627"],
     "wingstop": ["Q8025339"],
+    "zaxby_s": ["Q8067525"],
     "del_taco": ["Q1183818"],
     "el_pollo_loco": ["Q2353849"],
 }
@@ -129,6 +131,7 @@ BRAND_EMOJI = {
     "wendy_s": "🍔",
     "whataburger": "🍔",
     "wingstop": "🍗",
+    "zaxby_s": "🍗",
     "del_taco": "🌯",
     "el_pollo_loco": "🍗",
 }

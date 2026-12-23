@@ -266,6 +266,7 @@ table):
 | Wingstop | `wingstop` | estimated | 7 of 10 eligible — 19th brand, added 2026-12-20. 10 wings stored as "(Plain)": flavor changes calories, not protein. Crispy Tenders and the Chicken Sandwich have no trustworthy source page yet; see `nutrition/wingstop.py` |
 | Del Taco | `del_taco` | estimated | 25 of 46 food items — added 2026-12-20. Misses are size/protein not in the stored name (nachos, chips, fries), possible renames, or no source page; see `nutrition/del_taco.py` |
 | El Pollo Loco | `el_pollo_loco` | estimated | 10 of 31 food items — added 2026-12-20. Sides are priced with no size (small vs. large differ 2-3x) and chicken pieces only come in meals; see `nutrition/el_pollo_loco.py` |
+| Zaxby's | `zaxby_s` | estimated | 10 of 35 stored items — added 2026-12-23, the first chain whose nutrition came from `ffn-propose` (reviewed file, `data/ffn/zaxbys.json`) instead of hand transcription. Sandwiches are only priced as meals, so not stored; traditional wings, Zalads, quesadillas and Nibblerz have no close page. |
 | Subway | `subway` | estimated | 40 of 81 eligible — 17th brand, added whole (menu + prices + nutrition) 2026-08-13, see below |
 
 **Carl's Jr. and Hardee's share one identical stored menu — and it's

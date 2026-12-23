@@ -91,7 +91,7 @@ def build_parser() -> argparse.ArgumentParser:
     menu_parser.add_argument(
         "--chain",
         required=True,
-        choices=["all", "mcdonalds", "burger_king", "wendys", "jack_in_the_box", "whataburger", "sonic", "hardees", "dominos", "chick_fil_a", "taco_bell", "popeyes", "kfc", "panera", "panda_express", "raising_canes", "arbys", "wingstop", "del_taco", "el_pollo_loco"],
+        choices=["all", "mcdonalds", "burger_king", "wendys", "jack_in_the_box", "whataburger", "sonic", "hardees", "dominos", "chick_fil_a", "taco_bell", "popeyes", "kfc", "panera", "panda_express", "raising_canes", "arbys", "wingstop", "del_taco", "el_pollo_loco", "zaxbys"],
         help="Chain to scrape, or 'all'",
     )
     menu_parser.add_argument(
@@ -475,6 +475,7 @@ def _menu_scraper_registry() -> tuple[dict[str, type], dict[str, str]]:
         wendys_menu,
         whataburger_menu,
         wingstop_menu,
+        zaxbys_menu,
     )
 
     scrapers: dict[str, type] = {
@@ -497,6 +498,7 @@ def _menu_scraper_registry() -> tuple[dict[str, type], dict[str, str]]:
         "wingstop": wingstop_menu.WingstopMenuScraper,
         "del_taco": del_taco_menu.DelTacoMenuScraper,
         "el_pollo_loco": el_pollo_loco_menu.ElPolloLocoMenuScraper,
+        "zaxbys": zaxbys_menu.ZaxbysMenuScraper,
     }
     price_sources: dict[str, str] = {
         "arbys": arbys_menu.PRICES_URL,
@@ -518,6 +520,7 @@ def _menu_scraper_registry() -> tuple[dict[str, type], dict[str, str]]:
         "wingstop": wingstop_menu.PRICES_URL,
         "del_taco": del_taco_menu.PRICES_URL,
         "el_pollo_loco": el_pollo_loco_menu.PRICES_URL,
+        "zaxbys": zaxbys_menu.PRICES_URL,
     }
     return scrapers, price_sources
 
@@ -694,7 +697,7 @@ _KNOWN_EMPTY_DEAL_SOURCES = {
 # Keep in step with scrape-menu.yml.
 _SCHEDULED_NUTRITION_SOURCES = {
     "mcdonalds", "taco_bell", "jack_in_the_box", "wingstop", "del_taco", "el_pollo_loco",
-    "raising_cane_s",
+    "raising_cane_s", "zaxbys",
 }
 
 

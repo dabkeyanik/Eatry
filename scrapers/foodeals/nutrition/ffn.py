@@ -63,6 +63,7 @@ FFN_SLUGS: dict[str, str] = {
     "del_taco": "del-taco",
     "el_pollo_loco": "el-pollo-loco",
     "raising_canes": "raising-canes",
+    "zaxbys": "zaxbys",
 }
 
 #: How far `4P + 4C + 9F` may sit from the page's calories. The hand-checked
@@ -221,7 +222,8 @@ def crawl(chain_path: str, client: FfnClient) -> list[Page]:
 # -- matching ----------------------------------------------------------------
 
 # Words a page name carries that say nothing about which item it is.
-_PAGE_NOISE = frozenset({"with"})
+# "piece"/"pc": "Chicken Fingerz 5 Piece" is the stored "5 Chicken Fingerz".
+_PAGE_NOISE = frozenset({"with", "piece", "pieces", "pc", "pcs"})
 
 
 def _singular(token: str) -> str:
@@ -239,8 +241,10 @@ def _tokens(name: str) -> frozenset[str]:
 # "1 burrito", "1 basket of fries", "1 mini quesadilla": a serving that is one
 # of something, which is what a per-item price buys. "51g" or "269g" says
 # nothing about which size the menu's price is for (Donut Bites, Iced
-# Coffee), so an exact name alone does not settle it.
-_ONE_UNIT_RE = re.compile(r"^\s*1\s+[a-z]", re.I)
+# Coffee), so an exact name alone does not settle it. Nor does "1 serving",
+# which is how the site labels every Zaxby's page: Fried Pickles at 860 kcal
+# is a shareable basket, and only a person can say the price is for that.
+_ONE_UNIT_RE = re.compile(r"^\s*1\s+(?!servings?\b)[a-z]", re.I)
 
 
 def _one_unit(serving: str | None) -> bool:
