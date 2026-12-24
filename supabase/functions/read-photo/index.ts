@@ -227,7 +227,7 @@ Deno.serve(async (request) => {
   const configured = (Deno.env.get("OPENROUTER_MODELS") ?? "")
     .split(",").map((m) => m.trim()).filter((m) => m.endsWith(":free"));
   const models = configured.length ? configured : DEFAULT_MODELS;
-  const body = (model: string) => JSON.stringify({
+  const payload = (model: string) => JSON.stringify({
     model,
     temperature: 0,
     // Only route to providers that honour the JSON schema.
@@ -267,7 +267,7 @@ Deno.serve(async (request) => {
           "HTTP-Referer": "https://eatry-web.onrender.com",
           "X-Title": "Eatry",
         },
-        body: body(model),
+        body: payload(model),
         signal: AbortSignal.timeout(Math.max(5_000, deadline - Date.now())),
       });
     } catch (e) {
