@@ -14,6 +14,7 @@
 // Free models only: any model id not ending in ":free" is dropped, even
 // when set through OPENROUTER_MODELS, so a call can never be billed.
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { type Kind, outOfFreeReads, parseReply, shapeOk } from "./reply.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -22,18 +23,25 @@ const corsHeaders = {
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 
-// Free vision models that support strict JSON-schema output, tried in order.
+// Free vision models, tried in order. The first two support strict
+// JSON-schema output; the Gemma models only promise "some JSON", so they get
+// the schema in the prompt and their reply is shape-checked before use.
+// Free providers come and go, so more than one family is on the list.
 const DEFAULT_MODELS = [
-  "nvidia/nemotron-3.5-super-vl:free",
   "particle-ai/particle-1:free",
+  "nvidia/nemotron-3.5-super-vl:free",
+  "google/gemma-4-31b-it:free",
+  "google/gemma-4-26b-a4b-it:free",
 ];
+const STRICT_MODELS = new Set([
+  "particle-ai/particle-1:free",
+  "nvidia/nemotron-3.5-super-vl:free",
+]);
 const MAX_IMAGE_CHARS = 6_000_000; // ~4.5 MB of JPEG as base64
 const MAX_MENU_NAMES = 400;
 const MAX_LINES = 80;
 const PER_IP_PER_HOUR = 20;
 const ALL_PER_DAY = 500;
-
-type Kind = "menu" | "receipt";
 
 const nullableNumber = { type: ["number", "null"] };
 const nullableString = { type: ["string", "null"] };
@@ -227,17 +235,21 @@ Deno.serve(async (request) => {
   const configured = (Deno.env.get("OPENROUTER_MODELS") ?? "")
     .split(",").map((m) => m.trim()).filter((m) => m.endsWith(":free"));
   const models = configured.length ? configured : DEFAULT_MODELS;
-  const payload = (model: string) => JSON.stringify({
+  const payload = (model: string) => {
+    const strict = STRICT_MODELS.has(model);
+    const system = prompt(kind, brand, names) + (strict ? "" :
+      "\nReply with one JSON object and nothing else, matching this JSON " +
+      "schema:\n" + JSON.stringify(SCHEMAS[kind]));
+    return JSON.stringify({
     model,
     temperature: 0,
-    // Only route to providers that honour the JSON schema.
+    // Only route to providers that honour response_format.
     provider: { require_parameters: true },
-    response_format: {
-      type: "json_schema",
-      json_schema: { name: kind, strict: true, schema: SCHEMAS[kind] },
-    },
+    response_format: strict
+      ? { type: "json_schema", json_schema: { name: kind, strict: true, schema: SCHEMAS[kind] } }
+      : { type: "json_object" },
     messages: [
-      { role: "system", content: prompt(kind, brand, names) },
+      { role: "system", content: system },
       {
         role: "user",
         content: [
@@ -246,15 +258,17 @@ Deno.serve(async (request) => {
         ],
       },
     ],
-  });
+    });
+  };
 
   // Free providers often answer 429 or 5xx for a moment, so go through the
-  // models twice before giving up, within a budget the page's 90 s timeout
-  // leaves room for. A key problem (401-403) won't fix itself: stop there.
+  // models, then the first two again, within a budget the page's 90 s
+  // timeout leaves room for. Six tries at most: each one counts against the
+  // free daily cap. A key problem (401-403) won't fix itself: stop there.
   const deadline = Date.now() + 70_000;
   let upstream = 0;
   let reason = "";
-  for (const model of [...models, ...models]) {
+  for (const model of [...models, ...models.slice(0, 2)].slice(0, 6)) {
     if (Date.now() > deadline) break;
     if (upstream >= 401 && upstream <= 403) break;
     let res: Response;
@@ -283,16 +297,21 @@ Deno.serve(async (request) => {
       // 403 key limit or guardrail, 429 rate limit); neither holds anything
       // secret once links are stripped.
       upstream = res.status;
-      try { reason = String(JSON.parse(text)?.error?.message ?? "").replace(/https?:\/\/\S+/g, "").slice(0, 120); } catch { reason = ""; }
+      let message = "";
+      try { message = String(JSON.parse(text)?.error?.message ?? ""); } catch { /* none */ }
+      reason = message.replace(/https?:\/\/\S+/g, "").slice(0, 120);
+      if (outOfFreeReads(res.status, message)) {
+        return json({
+          error: "Photo reading is out of free reads for today. Type a price below instead.",
+          upstream: 429, reason, quota: true,
+        }, 429);
+      }
       continue;
     }
     const data = await res.json().catch(() => null);
     const content = data?.choices?.[0]?.message?.content;
-    let parsed: Record<string, unknown> | null = null;
-    try {
-      parsed = typeof content === "string" ? JSON.parse(content) : content;
-    } catch { /* handled below */ }
-    if (!parsed || typeof parsed !== "object") {
+    const parsed = parseReply(content);
+    if (!parsed || !shapeOk(kind, parsed)) {
       console.error("unparseable", data?.model ?? model, String(content).slice(0, 300));
       upstream = 1; // our own marker: a reply we couldn't use; worth retrying
       reason = "Unreadable reply";
@@ -300,5 +319,8 @@ Deno.serve(async (request) => {
     }
     return json({ ...clean(kind, parsed), model: data?.model ?? model });
   }
-  return json({ error: "Couldn't read the photo. Try again.", upstream, reason }, 502);
+  return json({
+    error: "Couldn't read the photo. Try again, or type a price below.",
+    upstream, reason,
+  }, 502);
 });

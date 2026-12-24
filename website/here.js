@@ -926,6 +926,16 @@
         : 'Couldn\u2019t read the photo. Check your signal and try again.';
       var head = app.querySelector('.here-head');
       if (head) head.after(note);
+      // One typed price scales the whole menu, so the trip isn't wasted:
+      // open that form and point to it.
+      var fix = app.querySelector('details.here-fix');
+      if (fix) {
+        fix.open = true;
+        if (!/below/.test(note.textContent)) note.textContent += ' Or type one price from the board below.';
+        var input = fix.querySelector('#here-fix-price');
+        if (input) input.focus({ preventScroll: true });
+        fix.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      }
     });
   }
 

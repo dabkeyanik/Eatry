@@ -974,10 +974,15 @@ They are deliberately not written to `menu_item_price_observations`:
 `get_top_items` takes each item's newest observation regardless of
 `location_id`, so one store's price there would become the national price.
 
-- `read-photo` (edge function): photo in, JSON lines out, via OpenRouter
-  with a strict JSON schema, free models only (ids ending ":free"; anything
-  else is dropped, so a call is never billed). Rate-limited per hashed IP and per day through
-  `photo_reads`. Deployed by `.github/workflows/deploy-functions.yml`.
+- `read-photo` (edge function): photo in, JSON lines out, via OpenRouter,
+  free models only (ids ending ":free"; anything else is dropped, so a call
+  is never billed). Tries particle-1 and Nemotron with a strict JSON schema,
+  then two Gemma 4 models in JSON mode with the schema in the prompt; a
+  reply is used only if it parses and has the right shape (`reply.ts`,
+  tested in `test_read_photo_reply.py`). Six tries at most; stops at once on
+  a key error or OpenRouter's daily free cap. On failure the walk-in page
+  opens its "type one price" form. Rate-limited per hashed IP and per day
+  through `photo_reads`. Deployed by `.github/workflows/deploy-functions.yml`.
 - `submit_prices(jsonb)`: accepts a line within 0.6x-2x of the national
   price, or once a second phone reports the same item at the same store
   within 5% in 30 days; otherwise `pending`. A receipt whose lines didn't
