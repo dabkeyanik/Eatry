@@ -68,7 +68,8 @@ def test_condiments_and_sharing_sizes_left_out(facts) -> None:
         assert word not in names
     # "Saucy Bites" are a real item, not a sauce.
     assert facts["10 Saucy Bites w/Buffalo"].protein_g == 37
-    assert len(facts) == 30
+    assert "Top-Loaded Buffalo Mac (Large)" not in facts  # sharing size
+    assert len(facts) == 29
 
 
 def test_price_list_items_pass_the_plausibility_checks(facts) -> None:

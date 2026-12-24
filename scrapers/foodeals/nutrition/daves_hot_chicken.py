@@ -45,9 +45,9 @@ The price list (`menu_scrapers/data/daves_hot_chicken_prices.json`) uses
 the same names, so each fact links to its item by exact name.
 
 Sauces, cups, ketchup, the cheese slice and cheese sauce are condiments,
-and the 40-piece Hot Box is a sharing size; none are emitted. The Large
-Top-Loaded Buffalo Mac (2,960 kcal, over 1 kg) is emitted but left off the
-price list: it is a sharing size, over the one-serving calorie ceiling.
+and the 40-piece Hot Box is a sharing size; none are emitted. Neither is
+the Large Top-Loaded Buffalo Mac (2,960 kcal, over 1 kg): a sharing size,
+over the one-serving calorie ceiling the writer's checks enforce.
 """
 
 from __future__ import annotations
@@ -102,6 +102,8 @@ RENAMES = {
 _SKIP_RE = re.compile(
     r"sauce|ranch|ketchup|cheese slice|dipper|packet|hot box", re.I
 )
+#: Sharing sizes by weight, not by name: over the one-serving ceiling.
+_SKIP_NAMES = {"top-loaded buffalo mac (large)"}
 
 
 def _number(text: str) -> float:
@@ -153,6 +155,8 @@ def facts_from_rows(
     for raw, serving, nums in rows:
         base, spice = _spice(raw)
         if spice == "drop":
+            continue
+        if base.lower() in _SKIP_NAMES:
             continue
         if _SKIP_RE.search(base) and "saucy bites" not in base.lower():
             continue
