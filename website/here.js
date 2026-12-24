@@ -267,7 +267,50 @@
     return null;
   }
 
+  // Every item at every chain near a ZIP code, ranked together by one goal.
+  // Each chain's prices are scaled by its own local level (city, else
+  // state; national where Drive Thru Index has none), exactly as its own
+  // screen would show them, so the list compares what each store charges.
+  // `places`: nearby stores ({slug, distance, ...}); the nearest per chain
+  // is the one a row points to.
+  function rankArea(items, opts) {
+    var goal = GOALS[opts.goal] || GOALS.protein;
+    var near = {};
+    (opts.places || []).forEach(function (p) {
+      if (!near[p.slug] || p.distance < near[p.slug].distance) near[p.slug] = p;
+    });
+    var bySlug = {};
+    items.forEach(function (it) {
+      if (near[it.brand_slug]) (bySlug[it.brand_slug] = bySlug[it.brand_slug] || []).push(it);
+    });
+    var levels = {};
+    var split = false;
+    var rows = [];
+    Object.keys(bySlug).forEach(function (slug) {
+      var level = localLevel(opts.index, slug, opts.area);
+      levels[slug] = level;
+      var menu = adjustItems(bySlug[slug], level ? { factor: level.factor } : null);
+      var chainSplit = hasBreakfastMenu(menu, slug);
+      split = split || chainSplit;
+      menu.forEach(function (it) {
+        if (!(it.protein_g > 0 && it.calories > 0 && it.price > 0)) return;
+        if (!inDaypart(it, opts.daypart, chainSplit)) return;
+        rows.push({ item: it, place: near[slug], score: goal.score(it, it.price) });
+      });
+    });
+    rows.sort(function (a, b) {
+      return b.score - a.score || a.place.distance - b.place.distance || a.item.title.localeCompare(b.item.title);
+    });
+    return {
+      rows: opts.limit ? rows.slice(0, opts.limit) : rows,
+      total: rows.length,
+      levels: levels,
+      split: split,
+    };
+  }
+
   root.EatryBasket = {
+    rankArea: rankArea,
     areaSql: areaSql,
     areaFromRows: areaFromRows,
     localLevel: localLevel,
@@ -311,6 +354,8 @@
     savedAt: null,     // set when items came from this browser's cache
     area: null,        // {city, state, stateName} of the user, when known
     priceIndex: null,  // /here/price-index.json, once loaded
+    screen: null,      // 'chain' or 'area': what a goal or daypart tap redraws
+    near: null,        // {zip, label, places, items} after a ZIP search
   };
 
   var indexPromise = null;
@@ -472,6 +517,19 @@
     return page(0);
   }
 
+  // Every nearby chain's menu at once: get_top_items takes a list of brands.
+  function fetchMenus(slugs) {
+    var items = [];
+    function page(offset) {
+      return rpc({ p_metric: 'protein_per_dollar', p_top_n: 50, p_offset: offset, p_brand_slugs: slugs })
+        .then(function (rows) {
+          items = items.concat(rows);
+          return rows.length === 50 && offset < 2000 ? page(offset + 50) : items;
+        });
+    }
+    return page(0);
+  }
+
   // ---------- screens ----------
 
   function render(html) { app.innerHTML = html; app.focus({ preventScroll: true }); }
@@ -515,6 +573,102 @@
       '<details class="here-all"><summary>Somewhere else? ZIP code or all chains</summary>' + zipForm(prefs.zip) + chainButtons() + '</details>';
   }
 
+  function goalChips() {
+    return '<div class="here-controls"><div class="chips" role="group" aria-label="Goal">' +
+      Object.keys(B.GOALS).map(function (g) {
+        return '<button class="chip' + (g === state.goal ? ' on' : '') + '" data-goal="' + g + '" aria-pressed="' + (g === state.goal) + '">' + B.GOALS[g].label + '</button>';
+      }).join('') + '</div></div>';
+  }
+
+  function daypartChips() {
+    return '<div class="chips here-daypart" role="group" aria-label="Menu">' +
+      ['breakfast', 'main'].map(function (d) {
+        return '<button class="chip' + (d === state.daypart ? ' on' : '') + '" data-daypart="' + d + '" aria-pressed="' + (d === state.daypart) + '">' +
+          (d === 'breakfast' ? 'Breakfast' : 'Lunch &amp; dinner') + '</button>';
+      }).join('') + '</div>';
+  }
+
+  function pctLabel(factor) {
+    var pct = Math.round((factor - 1) * 100);
+    return pct === 0 ? 'same' : (pct > 0 ? '+' : '') + pct + '%';
+  }
+
+  // Everything near a ZIP code, every chain on one list, local prices.
+  function areaScreen() {
+    var near = state.near;
+    var goal = B.GOALS[state.goal];
+    var now = Date.now();
+    var ranked = B.rankArea(near.items, {
+      goal: state.goal, places: near.places, index: state.priceIndex, area: state.area,
+      daypart: state.daypart, limit: 25,
+    });
+    state.lastPlaces = near.places;
+
+    var list = ranked.rows.map(function (r) {
+      var it = r.item;
+      var stale = B.isStale(it, now);
+      var tag = it.price_is_deal ? ' <span class="here-deal">deal</span>'
+        : stale ? ' <span class="here-stale">price from ' + esc(monthLabel(it.price_observed_at)) + '</span>' : '';
+      var chain = '<button class="here-chainlink" data-brand="' + esc(r.place.slug) + '" data-place="' +
+        near.places.indexOf(r.place) + '">' + esc(r.place.name) + ' · ' + dist(r.place.distance) + '</button>';
+      return '<li><span class="here-item"><b>' + esc(it.title) + '</b>' + chain + '<small>' + money(it.price) + ' · ' +
+        it.protein_g + ' g · ' + Math.round(it.calories) + ' cal' + tag + '</small></span><em class="mono">' +
+        goal.show(it, it.price) + '</em></li>';
+    }).join('');
+
+    var seen = {};
+    var chains = near.places.filter(function (p) { return !seen[p.slug] && (seen[p.slug] = true); });
+    var scaled = chains.filter(function (p) { return ranked.levels[p.slug]; }).map(function (p) {
+      var level = ranked.levels[p.slug];
+      return esc(p.name) + ' ' + pctLabel(level.factor) + (level.where === (state.area && state.area.city) ? '' : ' (' + esc(level.where) + ')');
+    });
+    var national = chains.filter(function (p) { return !ranked.levels[p.slug]; }).map(function (p) { return esc(p.name); });
+    var asOf = state.priceIndex && state.priceIndex.as_of
+      ? new Date(state.priceIndex.as_of + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+      : null;
+    var local = scaled.length
+      ? '<p class="here-local">Prices adjusted to ' + esc((state.area && (state.area.city || state.area.stateName)) || 'local') +
+        ' levels vs the national average: ' + scaled.join(', ') + '.' +
+        (national.length ? ' National prices for ' + national.join(', ') + '.' : '') +
+        ' <span>Source: <a href="https://drivethruindex.com/" rel="noopener">Drive Thru Index</a>' +
+        (asOf ? ', prices checked ' + esc(asOf) : '') + '. City level where it has one, else the state.</span></p>'
+      : '<p class="here-note">Local price levels aren’t available here, so these are national-average prices.</p>';
+
+    var stores = chains.map(function (p) {
+      return '<button class="here-place" data-brand="' + esc(p.slug) + '" data-place="' + near.places.indexOf(p) +
+        '"><b>' + esc(p.name) + '</b><span class="mono">' + dist(p.distance) + '</span></button>';
+    }).join('');
+
+    return '<div class="here-head"><p class="here-kicker">' + chains.length + ' chains within 3 miles of ' + esc(near.zip) +
+      '</p><h1>Best near ' + esc(near.label) + '</h1>' +
+      '<button class="here-switch" data-action="switch">Somewhere else? Change</button></div>' +
+      local + goalChips() + (ranked.split ? daypartChips() : '') +
+      '<h2 class="here-h2">Top ' + goal.label.toLowerCase() + ' picks nearby</h2>' +
+      (list ? '<ol class="here-list">' + list + '</ol>' : '<p class="here-note">No ranked items at these chains yet.</p>') +
+      '<p class="here-fine">' + ranked.total + ' items ranked across every chain we track near here. Distances are from the middle of the ZIP code. ' +
+      'Tap a chain for its best order on a budget.</p>' +
+      '<h2 class="here-h2">Or order at one chain</h2><div class="here-places">' + stores + '</div>';
+  }
+
+  function redraw() { render(state.screen === 'area' ? areaScreen() : chainScreen()); }
+
+  function openArea() {
+    var near = state.near;
+    state.screen = 'area';
+    if (near.items) return render(areaScreen());
+    var slugs = near.places.map(function (p) { return p.slug; })
+      .filter(function (s, i, all) { return all.indexOf(s) === i; });
+    loading('Ranking every item near ' + near.zip + '…');
+    Promise.all([fetchMenus(slugs), loadPriceIndex()]).then(function (got) {
+      near.items = got[0];
+      render(areaScreen());
+    }, function () {
+      state.screen = null;
+      render(placeList('Near ' + near.label, 'Chains near ' + near.zip, near.places.slice(0, 8),
+        'Couldn’t load the menus to rank them together. Pick a chain.', false));
+    });
+  }
+
   function controls() {
     var goals = Object.keys(B.GOALS).map(function (g) {
       return '<button class="chip' + (g === state.goal ? ' on' : '') + '" data-goal="' + g + '" aria-pressed="' + (g === state.goal) + '">' + B.GOALS[g].label + '</button>';
@@ -536,11 +690,15 @@
       goal: state.goal, budget: state.budget, daypart: state.daypart, brandSlug: state.brand, now: now,
     });
 
-    var head = state.place
+    // "You're at" only for a store the user is standing in: one picked from
+    // a ZIP code or a far-away list keeps no distance or address.
+    var head = state.place && state.place.distance != null
       ? '<p class="here-kicker">You\u2019re at</p><h1>' + esc(brand.name) + '</h1><p class="here-sub">' +
         esc(state.place.address || '') + (state.place.distance != null ? ' · ' + dist(state.place.distance) + ' away' : '') + '</p>'
       : '<p class="here-kicker">Ordering at</p><h1>' + esc(brand.name) + '</h1>';
-    head += '<button class="here-switch" data-action="switch">Not here? Change</button>';
+    head += state.near && state.near.items
+      ? '<button class="here-switch" data-action="area">Back to everything near ' + esc(state.near.zip) + '</button>'
+      : '<button class="here-switch" data-action="switch">Not here? Change</button>';
 
     var daypart = basket.split
       ? '<div class="chips here-daypart" role="group" aria-label="Menu">' +
@@ -646,6 +804,7 @@
     if (!BRAND_BY_SLUG[slug]) return showPicker('Pick a chain');
     state.brand = slug;
     state.place = place || null;
+    state.screen = 'chain';
     state.savedAt = null;
     savePrefs();
     var url = new URL(location.href);
@@ -712,8 +871,8 @@
       if (where.area) { state.area = where.area; loadPriceIndex(); }
       return findNearby(where.lat, where.lng, 5000).then(function (places) {
         if (!places.length) return showPicker('Pick a chain', 'No chains we track within 3 miles of ' + zip);
-        render(placeList('Near ' + where.label, 'Chains near ' + zip, places.slice(0, 8),
-          'Distances are from the middle of the ZIP code, not from you.', false));
+        state.near = { zip: zip, label: where.label, places: places, items: null };
+        openArea();
       });
     }).catch(function () {
       showPicker('Pick a chain', 'Couldn\u2019t look up that ZIP code');
@@ -752,9 +911,10 @@
       var place = picked ? Object.assign({}, picked, el.dataset.inside ? {} : { distance: null, address: null }) : null;
       return openChain(el.dataset.brand, place);
     }
-    if (el.dataset.goal) { state.goal = el.dataset.goal; savePrefs(); return render(chainScreen()); }
-    if (el.dataset.budget) { state.budget = Number(el.dataset.budget); savePrefs(); return render(chainScreen()); }
-    if (el.dataset.daypart) { state.daypart = el.dataset.daypart; return render(chainScreen()); }
+    if (el.dataset.goal) { state.goal = el.dataset.goal; savePrefs(); return redraw(); }
+    if (el.dataset.budget) { state.budget = Number(el.dataset.budget); savePrefs(); return redraw(); }
+    if (el.dataset.daypart) { state.daypart = el.dataset.daypart; return redraw(); }
+    if (el.dataset.action === 'area' && state.near) return openArea();
     if (el.dataset.action === 'locate') return locate();
     if (el.dataset.action === 'reset-adjust') { setAdjust(null); return render(chainScreen()); }
     if (el.dataset.action === 'switch') {

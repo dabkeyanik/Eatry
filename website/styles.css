@@ -835,6 +835,9 @@
   .here-list li:last-child { border-bottom: 0; }
   .here-item { display: grid; gap: 2px; }
   .here-item small { color: var(--ink-secondary); font-size: 13px; }
+  .here-chainlink { justify-self: start; padding: 0; background: none; border: 0; font: inherit; font-size: 13px; font-variation-settings: 'wght' 650; color: var(--coral-ink); cursor: pointer; text-align: left; }
+  .here-chainlink:hover { text-decoration: underline; }
+  .here-chainlink:focus-visible { outline: 2px solid var(--coral); outline-offset: 2px; }
   .here-list em { font-style: normal; font-size: 14px; font-weight: 700; color: var(--coral-ink); white-space: nowrap; }
   .here-fine { font-size: 13px; color: var(--ink-tertiary); margin-top: 16px; }
 

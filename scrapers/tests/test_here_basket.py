@@ -238,3 +238,61 @@ def test_lean_per_dollar_goal_prefers_lean_and_cheap():
     )
     assert got["picks"] >= 1
     assert abs(float(got["show"]) - got["expected"]) < 0.01
+
+
+# ---- ranking every chain near a ZIP code (rankArea) ----
+
+AREA_ITEMS = [
+    # brand_slug, title, price, protein, calories, category
+    {"brand_slug": "wendy_s", "title": "Grilled Chicken Wrap", "price": 4.00, "regular_price": 4.00,
+     "protein_g": 20, "calories": 300, "category": "Wraps", "price_observed_at": "2026-12-01T00:00:00Z"},
+    {"brand_slug": "wendy_s", "title": "Breakfast Baconator", "price": 6.00, "regular_price": 6.00,
+     "protein_g": 30, "calories": 730, "category": "Breakfast", "price_observed_at": "2026-12-01T00:00:00Z"},
+    {"brand_slug": "subway", "title": "Turkey Sub", "price": 4.00, "regular_price": 4.00,
+     "protein_g": 20, "calories": 300, "category": "Subs", "price_observed_at": "2026-12-01T00:00:00Z"},
+    {"brand_slug": "kfc", "title": "Far Away Bucket", "price": 1.00, "regular_price": 1.00,
+     "protein_g": 50, "calories": 500, "category": "Chicken", "price_observed_at": "2026-12-01T00:00:00Z"},
+]
+AREA_PLACES = [
+    {"slug": "wendy_s", "name": "Wendy's", "distance": 900},
+    {"slug": "wendy_s", "name": "Wendy's", "distance": 300},
+    {"slug": "subway", "name": "Subway", "distance": 500},
+]
+AREA_INDEX = {"states": {"IN": {"wendy_s": 125}}, "cities": {}}
+AREA = {"city": "West Lafayette", "state": "IN", "stateName": "Indiana"}
+
+
+def rank_area(**opts):
+    opts = {"goal": "protein", "places": AREA_PLACES, "index": AREA_INDEX, "area": AREA,
+            "daypart": "main", **opts}
+    return run_js(
+        f"(() => {{ const r = B.rankArea({json.dumps(AREA_ITEMS)}, {json.dumps(opts)});"
+        " return {rows: r.rows.map(x => [x.item.title, x.item.price, x.place.distance]),"
+        " total: r.total, split: r.split, levels: r.levels}; })()"
+    )
+
+
+def test_area_scales_each_chain_by_its_own_level():
+    """Same food, same national price: Wendy's is +25% in Indiana, Subway has
+    no local level, so Subway's sub now ranks first."""
+    got = rank_area()
+    assert got["rows"] == [["Turkey Sub", 4.0, 500], ["Grilled Chicken Wrap", 5.0, 300]]
+    assert got["levels"]["wendy_s"]["factor"] == 1.25
+    assert got["levels"]["subway"] is None
+
+
+def test_area_leaves_out_chains_not_nearby():
+    assert "Far Away Bucket" not in [r[0] for r in rank_area()["rows"]]
+
+
+def test_area_rows_point_at_the_nearest_store():
+    wrap = [r for r in rank_area()["rows"] if r[0] == "Grilled Chicken Wrap"][0]
+    assert wrap[2] == 300
+
+
+def test_area_respects_breakfast_hours():
+    got = rank_area(daypart="breakfast")
+    titles = [r[0] for r in got["rows"]]
+    assert got["split"] is True
+    assert "Breakfast Baconator" in titles and "Grilled Chicken Wrap" not in titles
+    assert "Turkey Sub" in titles  # Subway has no breakfast menu to split on
