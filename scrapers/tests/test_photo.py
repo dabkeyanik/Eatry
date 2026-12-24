@@ -174,7 +174,7 @@ class TestStorePrices:
             "P.applyStorePrices(menu, [{menu_item_id: '2', price: 6.19, observed_on: '2026-12-18', kind: 'receipt'}])"
             ".map(i => [i.title, i.price, i.price_observed_at, !!i.store_price])"
         )
-        assert got[1] == ["10 Piece Chicken McNuggets", 6.19, "2026-12-18T12:00:00Z", True]
+        assert got[1] == ["10 Piece Chicken McNuggets", 6.19, "2026-12-18T12:00:00", True]
         assert got[0] == ["McChicken", 3.29, "2026-08-01T00:00:00Z", False]
 
     def test_rows_without_ids_change_nothing(self):

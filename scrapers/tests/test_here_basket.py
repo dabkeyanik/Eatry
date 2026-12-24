@@ -306,6 +306,6 @@ def test_store_screen_offers_photos_and_reports_accuracy():
 
 def test_prices_seen_at_the_store_replace_ours():
     text = render_store_screen("seen")
-    assert "1 price here came from menu and receipt photos" in text
+    assert "2 prices here came from menu and receipt photos" in text
     assert "seen here Dec 18" in text
-    assert "$9.99" in text
+    assert "$1.99" in text

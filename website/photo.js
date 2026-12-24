@@ -207,7 +207,8 @@
       copy.regular_price = Number(p.price);
       copy.price_is_deal = false;
       copy.price_deal = null;
-      copy.price_observed_at = p.observed_on + 'T12:00:00Z';
+      // Local noon: a date, shown as that date in every time zone.
+      copy.price_observed_at = p.observed_on + 'T12:00:00';
       copy.store_price = true;
       return copy;
     });

@@ -26,8 +26,9 @@ globalThis.fetch = (url, opts) => {
     return json(b.p_offset ? [] : items);
   }
   if (url.includes('/rest/v1/rpc/get_store_prices')) {
-    // 'seen': one price photographed at this store (item 0 of the fixture).
-    return json(scenario === 'seen' ? [{ menu_item_id: items[6].item_id, price: 9.99, observed_on: '2026-12-18', kind: 'receipt' }] : []);
+    // 'seen': two prices photographed at this store, a breakfast item and a
+    // burger, so one of them is on the list whatever the time of day.
+    return json(scenario === 'seen' ? [0, 6].map((i) => ({ menu_item_id: items[i].item_id, price: 1.99, observed_on: '2026-12-18', kind: 'receipt' })) : []);
   }
   if (url.includes('/rest/v1/rpc/get_price_accuracy')) return json({ n: 12, median_error: 0.043, within_10pct: 0.9 });
   if (url.endsWith('/here/price-index.json')) return json(index);
