@@ -3,10 +3,11 @@ daves_hot_chicken_menu.py — Dave's Hot Chicken items and prices from a reviewe
 
 The first chain with no price page to scrape: fastfoodmenuprices.com has no
 Dave's page, the chain's own menu shows no prices, and ordering is per store
-through Olo. So the prices are read from one photo of a menu board (through
-the read-photo edge function, then checked by hand) and committed as
-`data/daves_hot_chicken_prices.json`, with the store and the date they were
-seen.
+through Olo. So the prices are checked by hand against a published source
+and committed as `data/daves_hot_chicken_prices.json`, whose `source` block
+names that source, its URL and the date the prices are from. The first
+source (2026-12-24) is daves-menu.us's July 2026 price sheet; a menu-board
+photo read through the read-photo edge function is the intended next one.
 
 The file's item names are the nutrition PDF's names (see
 `nutrition/daves_hot_chicken.py`), so nutrition links by exact name. Items
@@ -29,8 +30,8 @@ from ....models import MenuItem, utc_now_iso
 log = logging.getLogger(__name__)
 
 PRICES_FILE = Path(__file__).resolve().parent / "data" / "daves_hot_chicken_prices.json"
-#: Recorded as each observation's price_source_url: the reviewed file itself,
-#: where the store, date and photo reading are written down.
+#: Recorded as each observation's price_source_url when the file's source has
+#: no URL of its own (a photo): the reviewed file, where it is written down.
 PRICES_URL = (
     "https://github.com/dabkeyanik/Eatry/blob/main/scrapers/foodeals/scrapers/"
     "franchises/menu_scrapers/data/daves_hot_chicken_prices.json"
@@ -43,11 +44,12 @@ def load_price_list(path: Path = PRICES_FILE) -> dict:
 
 
 def source_label(source: dict) -> str | None:
-    """'menu board photo, <store>' — what price_source_name records."""
+    """What price_source_name records: the source's name, and the store if any."""
     if not source.get("observed_on"):
         return None
+    name = source.get("name") or "menu board photo"
     store = source.get("store")
-    return f"menu board photo, {store}" if store else "menu board photo"
+    return f"{name}, {store}" if store else name
 
 
 def items_from_price_list(doc: dict, chain_slug: str, chain_name: str) -> list[MenuItem]:
@@ -90,6 +92,7 @@ class DavesHotChickenMenuScraper:
         source = self.doc.get("source") or {}
         #: Passed to DBWriter.write_menu_items by `cli menu`.
         self.price_source_name = source_label(source)
+        self.price_source_url = source.get("url") or PRICES_URL
         self.observed_at = source.get("observed_on")
 
     def scrape(self, usda=None) -> list[MenuItem]:

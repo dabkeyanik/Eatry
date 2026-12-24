@@ -111,6 +111,19 @@ def test_price_list_needs_a_date() -> None:
     assert source_label({"observed_on": "2026-12-24", "store": "Fresno CA"}) == (
         "menu board photo, Fresno CA"
     )
+    assert source_label({"observed_on": "2026-07-01", "name": "daves-menu.us price sheet"}) == (
+        "daves-menu.us price sheet"
+    )
+
+
+def test_committed_price_list() -> None:
+    scraper = DavesHotChickenMenuScraper()
+    items = {i.name: i.price for i in scraper.scrape()}
+    assert items["#1 Two Tenders & Fries"] == 12.99
+    assert "#5 One Tender & Fries" not in items  # not on the current source
+    assert scraper.observed_at == "2026-07-01"
+    assert scraper.price_source_url.startswith("https://daves-menu.us/")
+    assert scraper.price_source_name == "daves-menu.us price sheet"
 
 
 def test_price_list_rejects_implausible_prices() -> None:

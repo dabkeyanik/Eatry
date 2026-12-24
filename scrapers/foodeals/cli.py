@@ -571,7 +571,8 @@ def run_menu(args: argparse.Namespace) -> int:
                     write_result = writer.write_menu_items(
                         scraper.chain_name,
                         items,
-                        price_source_url=price_sources.get(chain),
+                        price_source_url=getattr(scraper, "price_source_url", None)
+                        or price_sources.get(chain),
                         price_source_name=getattr(scraper, "price_source_name", None),
                         observed_at=getattr(scraper, "observed_at", None),
                     )
