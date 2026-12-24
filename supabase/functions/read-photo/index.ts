@@ -224,56 +224,81 @@ Deno.serve(async (request) => {
   }
   await db.from("photo_reads").insert({ ip_hash: ipHash, kind });
 
-  const models = (Deno.env.get("OPENROUTER_MODELS") ?? "")
+  const configured = (Deno.env.get("OPENROUTER_MODELS") ?? "")
     .split(",").map((m) => m.trim()).filter((m) => m.endsWith(":free"));
-  const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${apiKey}`,
-      "Content-Type": "application/json",
-      "HTTP-Referer": "https://eatry-web.onrender.com",
-      "X-Title": "Eatry",
+  const models = configured.length ? configured : DEFAULT_MODELS;
+  const body = (model: string) => JSON.stringify({
+    model,
+    temperature: 0,
+    // Only route to providers that honour the JSON schema.
+    provider: { require_parameters: true },
+    response_format: {
+      type: "json_schema",
+      json_schema: { name: kind, strict: true, schema: SCHEMAS[kind] },
     },
-    body: JSON.stringify({
-      models: models.length ? models : DEFAULT_MODELS,
-      temperature: 0,
-      // Only route to providers that honour the JSON schema.
-      provider: { require_parameters: true },
-      response_format: {
-        type: "json_schema",
-        json_schema: { name: kind, strict: true, schema: SCHEMAS[kind] },
+    messages: [
+      { role: "system", content: prompt(kind, brand, names) },
+      {
+        role: "user",
+        content: [
+          { type: "text", text: `Read this ${kind} photo.` },
+          { type: "image_url", image_url: { url: image } },
+        ],
       },
-      messages: [
-        { role: "system", content: prompt(kind, brand, names) },
-        {
-          role: "user",
-          content: [
-            { type: "text", text: `Read this ${kind} photo.` },
-            { type: "image_url", image_url: { url: image } },
-          ],
-        },
-      ],
-    }),
+    ],
   });
-  if (!res.ok) {
-    const text = await res.text();
-    console.error("openrouter", res.status, text.slice(0, 500));
-    // The upstream status and message say which side failed (401 key, 402
-    // credits, 403 key limit or guardrail, 429 rate limit); neither holds
-    // anything secret.
-    let reason = "";
-    try { reason = String(JSON.parse(text)?.error?.message ?? "").replace(/https?:\/\/\S+/g, "").slice(0, 120); } catch { /* not JSON */ }
-    return json({ error: "Couldn't read the photo. Try again.", upstream: res.status, reason }, 502);
+
+  // Free providers often answer 429 or 5xx for a moment, so go through the
+  // models twice before giving up, within a budget the page's 90 s timeout
+  // leaves room for. A key problem (401-403) won't fix itself: stop there.
+  const deadline = Date.now() + 70_000;
+  let upstream = 0;
+  let reason = "";
+  for (const model of [...models, ...models]) {
+    if (Date.now() > deadline) break;
+    if (upstream >= 401 && upstream <= 403) break;
+    let res: Response;
+    try {
+      res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${apiKey}`,
+          "Content-Type": "application/json",
+          "HTTP-Referer": "https://eatry-web.onrender.com",
+          "X-Title": "Eatry",
+        },
+        body: body(model),
+        signal: AbortSignal.timeout(Math.max(5_000, deadline - Date.now())),
+      });
+    } catch (e) {
+      console.error("openrouter fetch", model, String(e).slice(0, 200));
+      upstream = 504;
+      reason = "Timed out";
+      continue;
+    }
+    if (!res.ok) {
+      const text = await res.text();
+      console.error("openrouter", model, res.status, text.slice(0, 500));
+      // The status and message say which side failed (401 key, 402 credits,
+      // 403 key limit or guardrail, 429 rate limit); neither holds anything
+      // secret once links are stripped.
+      upstream = res.status;
+      try { reason = String(JSON.parse(text)?.error?.message ?? "").replace(/https?:\/\/\S+/g, "").slice(0, 120); } catch { reason = ""; }
+      continue;
+    }
+    const data = await res.json().catch(() => null);
+    const content = data?.choices?.[0]?.message?.content;
+    let parsed: Record<string, unknown> | null = null;
+    try {
+      parsed = typeof content === "string" ? JSON.parse(content) : content;
+    } catch { /* handled below */ }
+    if (!parsed || typeof parsed !== "object") {
+      console.error("unparseable", data?.model ?? model, String(content).slice(0, 300));
+      upstream = 1; // our own marker: a reply we couldn't use; worth retrying
+      reason = "Unreadable reply";
+      continue;
+    }
+    return json({ ...clean(kind, parsed), model: data?.model ?? model });
   }
-  const data = await res.json();
-  const content = data?.choices?.[0]?.message?.content;
-  let parsed: Record<string, unknown>;
-  try {
-    parsed = typeof content === "string" ? JSON.parse(content) : content;
-    if (!parsed || typeof parsed !== "object") throw new Error("empty");
-  } catch {
-    console.error("unparseable", data?.model, String(content).slice(0, 300));
-    return json({ error: "Couldn't read the photo. Try again." }, 502);
-  }
-  return json({ ...clean(kind, parsed), model: data?.model ?? null });
+  return json({ error: "Couldn't read the photo. Try again.", upstream, reason }, 502);
 });
