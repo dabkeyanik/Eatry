@@ -1,0 +1,144 @@
+{
+  "_about": "Dave's Hot Chicken prices, read from one menu-board photo and checked by hand. Names match the nutrition PDF's (nutrition/daves_hot_chicken.py) so each item links to its facts by exact name; board_name is what the board says. Items with a null price are not stored. To refresh: read a new board photo, update the prices and the source block, and commit.",
+  "chain": "Dave's Hot Chicken",
+  "source": {
+    "name": null,
+    "store": null,
+    "observed_on": null,
+    "read_by": null
+  },
+  "items": [
+    {
+      "name": "#1 Two Tenders & Fries",
+      "category": "Combos",
+      "board_name": null,
+      "price": null
+    },
+    {
+      "name": "#2 Two Sliders & Fries",
+      "category": "Combos",
+      "board_name": null,
+      "price": null
+    },
+    {
+      "name": "#3 Slider, Tender & Fries",
+      "category": "Combos",
+      "board_name": null,
+      "price": null
+    },
+    {
+      "name": "#4 One Slider & Fries",
+      "category": "Combos",
+      "board_name": null,
+      "price": null
+    },
+    {
+      "name": "#5 One Tender & Fries",
+      "category": "Combos",
+      "board_name": null,
+      "price": null
+    },
+    {
+      "name": "10 Dave's Bites",
+      "category": "Chicken",
+      "board_name": null,
+      "price": null
+    },
+    {
+      "name": "10 Dave's Bites & Fries",
+      "category": "Chicken",
+      "board_name": null,
+      "price": null
+    },
+    {
+      "name": "10 Saucy Bites w/Buffalo Sauce",
+      "category": "Chicken",
+      "board_name": null,
+      "price": null
+    },
+    {
+      "name": "10 Saucy Bites w/Mikes Hot Honey",
+      "category": "Chicken",
+      "board_name": null,
+      "price": null
+    },
+    {
+      "name": "10 Saucy Bites w/Spicy BBQ",
+      "category": "Chicken",
+      "board_name": null,
+      "price": null
+    },
+    {
+      "name": "Single Slider",
+      "category": "Chicken",
+      "board_name": null,
+      "price": null
+    },
+    {
+      "name": "Single Tender",
+      "category": "Chicken",
+      "board_name": null,
+      "price": null
+    },
+    {
+      "name": "Mac & Cheese",
+      "category": "Sides",
+      "board_name": null,
+      "price": null
+    },
+    {
+      "name": "Kale Slaw",
+      "category": "Sides",
+      "board_name": null,
+      "price": null
+    },
+    {
+      "name": "French Fries",
+      "category": "Sides",
+      "board_name": null,
+      "price": null
+    },
+    {
+      "name": "Cheese Fries",
+      "category": "Sides",
+      "board_name": null,
+      "price": null
+    },
+    {
+      "name": "Top-Loaded Fries (Small)",
+      "category": "Sides",
+      "board_name": null,
+      "price": null
+    },
+    {
+      "name": "Top-Loaded Fries (Regular)",
+      "category": "Sides",
+      "board_name": null,
+      "price": null
+    },
+    {
+      "name": "Top-Loaded Fries (Large)",
+      "category": "Sides",
+      "board_name": null,
+      "price": null
+    },
+    {
+      "name": "Top-Loaded Buffalo Mac (Small)",
+      "category": "Sides",
+      "board_name": null,
+      "price": null
+    },
+    {
+      "name": "Top-Loaded Buffalo Mac (Regular)",
+      "category": "Sides",
+      "board_name": null,
+      "price": null
+    },
+    {
+      "name": "Top-Loaded Buffalo Mac (Large)",
+      "category": "Sides",
+      "board_name": null,
+      "price": null
+    }
+  ]
+}

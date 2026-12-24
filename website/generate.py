@@ -109,6 +109,7 @@ BRAND_SLUGS = {
     "zaxby_s": "zaxbys",
     "del_taco": "del-taco",
     "el_pollo_loco": "el-pollo-loco",
+    "dave_s_hot_chicken": "daves-hot-chicken",
 }
 
 # db brand_slug -> the Wikidata IDs OpenStreetMap tags its stores with
@@ -139,6 +140,7 @@ BRAND_WIKIDATA = {
     "zaxby_s": ["Q8067525"],
     "del_taco": ["Q1183818"],
     "el_pollo_loco": ["Q2353849"],
+    "dave_s_hot_chicken": ["Q108292298"],
 }
 
 # Purely decorative, one per brand so /brands/ and the homepage's compact
@@ -166,6 +168,7 @@ BRAND_EMOJI = {
     "zaxby_s": "🍗",
     "del_taco": "🌯",
     "el_pollo_loco": "🍗",
+    "dave_s_hot_chicken": "🌶️",
 }
 
 

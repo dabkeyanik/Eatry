@@ -213,7 +213,17 @@ class DBWriter:
         chain_name: str,
         items: list[MenuItem],
         price_source_url: str | None = None,
+        price_source_name: str | None = None,
+        observed_at: str | None = None,
     ) -> WriteResult:
+        """Upsert items, their nutrition, and one price observation each.
+
+        `price_source_name` defaults to fastfoodmenuprices.com whenever a
+        source URL is given. `observed_at` (ISO date or timestamp) is for a
+        dated, reviewed price list: the observation keeps the date the price
+        was seen instead of now, and an identical observation already stored
+        is not written again, so re-running the weekly job adds nothing.
+        """
         result = WriteResult(chain_name=chain_name)
         with self.con.cursor() as cur:
             brand_id = self._get_or_create_brand(cur, chain_name, result)
@@ -233,6 +243,8 @@ class DBWriter:
                     self._insert_price_observation(
                         cur, item_id, item.price, result,
                         price_source_url=price_source_url,
+                        price_source_name=price_source_name,
+                        observed_at=observed_at,
                     )
                 else:
                     result.skipped_no_price += 1
@@ -469,7 +481,22 @@ class DBWriter:
         price_amount: float,
         result: WriteResult,
         price_source_url: str | None = None,
+        price_source_name: str | None = None,
+        observed_at: str | None = None,
     ) -> None:
+        source_name = price_source_name or (_PRICE_SOURCE_NAME if price_source_url else None)
+        if observed_at is not None:
+            cur.execute(
+                """
+                SELECT 1 FROM menu_item_price_observations
+                WHERE menu_item_id = %s AND price_kind = 'base_menu'
+                  AND price_amount = %s AND observed_at = %s::timestamptz
+                LIMIT 1
+                """,
+                (item_id, price_amount, observed_at),
+            )
+            if cur.fetchone():
+                return
         cur.execute(
             """
             INSERT INTO menu_item_price_observations (
@@ -482,15 +509,16 @@ class DBWriter:
                 price_source_name,
                 price_source_url
             )
-            VALUES (%s, %s, %s, %s, NOW(), %s, %s, %s)
+            VALUES (%s, %s, %s, %s, COALESCE(%s::timestamptz, NOW()), %s, %s, %s)
             """,
             (
                 item_id,
                 "base_menu",
                 price_amount,
                 "USD",
+                observed_at,
                 True,
-                _PRICE_SOURCE_NAME if price_source_url else None,
+                source_name,
                 price_source_url,
             ),
         )

@@ -91,7 +91,7 @@ def build_parser() -> argparse.ArgumentParser:
     menu_parser.add_argument(
         "--chain",
         required=True,
-        choices=["all", "mcdonalds", "burger_king", "wendys", "jack_in_the_box", "whataburger", "sonic", "hardees", "dominos", "chick_fil_a", "taco_bell", "popeyes", "kfc", "panera", "panda_express", "raising_canes", "arbys", "wingstop", "del_taco", "el_pollo_loco", "zaxbys"],
+        choices=["all", "mcdonalds", "burger_king", "wendys", "jack_in_the_box", "whataburger", "sonic", "hardees", "dominos", "chick_fil_a", "taco_bell", "popeyes", "kfc", "panera", "panda_express", "raising_canes", "arbys", "wingstop", "del_taco", "el_pollo_loco", "zaxbys", "daves_hot_chicken"],
         help="Chain to scrape, or 'all'",
     )
     menu_parser.add_argument(
@@ -459,6 +459,7 @@ def _menu_scraper_registry() -> tuple[dict[str, type], dict[str, str]]:
         arbys_menu,
         burger_king_menu,
         chick_fil_a_menu,
+        daves_hot_chicken_menu,
         del_taco_menu,
         dominos_menu,
         el_pollo_loco_menu,
@@ -499,6 +500,8 @@ def _menu_scraper_registry() -> tuple[dict[str, type], dict[str, str]]:
         "del_taco": del_taco_menu.DelTacoMenuScraper,
         "el_pollo_loco": el_pollo_loco_menu.ElPolloLocoMenuScraper,
         "zaxbys": zaxbys_menu.ZaxbysMenuScraper,
+        # A reviewed price list, not a scraped page; its PRICES_URL is the file.
+        "daves_hot_chicken": daves_hot_chicken_menu.DavesHotChickenMenuScraper,
     }
     price_sources: dict[str, str] = {
         "arbys": arbys_menu.PRICES_URL,
@@ -521,6 +524,7 @@ def _menu_scraper_registry() -> tuple[dict[str, type], dict[str, str]]:
         "del_taco": del_taco_menu.PRICES_URL,
         "el_pollo_loco": el_pollo_loco_menu.PRICES_URL,
         "zaxbys": zaxbys_menu.PRICES_URL,
+        "daves_hot_chicken": daves_hot_chicken_menu.PRICES_URL,
     }
     return scrapers, price_sources
 
@@ -568,6 +572,8 @@ def run_menu(args: argparse.Namespace) -> int:
                         scraper.chain_name,
                         items,
                         price_source_url=price_sources.get(chain),
+                        price_source_name=getattr(scraper, "price_source_name", None),
+                        observed_at=getattr(scraper, "observed_at", None),
                     )
                     print(f"  -> db: {write_result}")
                 if writer:
@@ -697,7 +703,7 @@ _KNOWN_EMPTY_DEAL_SOURCES = {
 # Keep in step with scrape-menu.yml.
 _SCHEDULED_NUTRITION_SOURCES = {
     "mcdonalds", "taco_bell", "jack_in_the_box", "wingstop", "del_taco", "el_pollo_loco",
-    "raising_cane_s", "zaxbys",
+    "raising_cane_s", "zaxbys", "daves_hot_chicken",
 }
 
 

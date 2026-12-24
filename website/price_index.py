@@ -27,8 +27,9 @@ from pathlib import Path
 BASE_URL = "https://drivethruindex.com/data/"
 SOURCE_URL = "https://drivethruindex.com/"
 
-# Eatry brand slug -> Drive Thru Index column prefix. Panera and Subway
-# aren't covered by Drive Thru Index, so they stay on national prices.
+# Eatry brand slug -> Drive Thru Index column prefix. Panera, Subway and
+# Dave's Hot Chicken aren't covered by Drive Thru Index, so they stay on
+# their listed prices.
 DTI_KEYS = {
     "arby_s": "arbys",
     "burger_king": "burgerking",
