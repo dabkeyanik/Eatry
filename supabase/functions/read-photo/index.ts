@@ -254,7 +254,9 @@ Deno.serve(async (request) => {
   });
   if (!res.ok) {
     console.error("openrouter", res.status, (await res.text()).slice(0, 500));
-    return json({ error: "Couldn't read the photo. Try again." }, 502);
+    // The upstream status says which side failed (401 key, 402 credits, 429
+    // rate limit) without exposing anything secret.
+    return json({ error: "Couldn't read the photo. Try again.", upstream: res.status }, 502);
   }
   const data = await res.json();
   const content = data?.choices?.[0]?.message?.content;
