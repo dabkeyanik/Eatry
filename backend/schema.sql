@@ -371,6 +371,11 @@ CREATE TABLE IF NOT EXISTS menu_item_price_observations (
 );
 
 
+-- Store prices read from walk-in page photos: see
+-- supabase/migrations/20261223000001_photo_prices.sql (price_submissions,
+-- photo_reads, submit_prices, get_store_prices, get_price_accuracy).
+
+
 -- =============================================================================
 -- 7. Deals
 -- =============================================================================

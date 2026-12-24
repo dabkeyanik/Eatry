@@ -4,8 +4,8 @@
 // it saw, so the walk-in page still opens with no signal inside a store.
 // Menu data isn't cached here: here.js keeps the last menu per chain in
 // localStorage and labels it with when it was saved.
-var CACHE = 'eatry-here-v1';
-var SHELL = ['/here/', '/here.js', '/styles.css', '/deals.js',
+var CACHE = 'eatry-here-v2';
+var SHELL = ['/here/', '/here.js', '/photo.js', '/styles.css', '/deals.js',
              '/fonts/DMSans-Variable.ttf', '/fonts/JetBrainsMono-Variable.ttf'];
 
 self.addEventListener('install', function (event) {

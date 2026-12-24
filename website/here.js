@@ -335,6 +335,7 @@
   if (!app) return;
 
   var B = window.EatryBasket;
+  var P = window.EatryPhoto;
   var SUPABASE_URL = 'https://tyaqdgclmkiucqhgwcez.supabase.co';
   var ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InR5YXFkZ2NsbWtpdWNxaGd3Y2V6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzU5Njg2OTQsImV4cCI6MjA5MTU0NDY5NH0.PiuVOp7NBjT7wcnbOo1RW-np3hZ6wWwKvPcQHd07iZ8';
   var BRANDS = JSON.parse(document.getElementById('here-brands').textContent);
@@ -356,7 +357,19 @@
     priceIndex: null,  // /here/price-index.json, once loaded
     screen: null,      // 'chain' or 'area': what a goal or daypart tap redraws
     near: null,        // {zip, label, places, items} after a ZIP search
+    storePrices: [],   // get_store_prices rows for state.place
+    photo: null,       // {kind, result, matches, check, sent} after a photo
+    accuracy: null,    // get_price_accuracy(), once loaded
   };
+
+  // A random id per phone, so two phones agreeing on a price counts as a
+  // check (submit_prices) and one phone can't count twice.
+  var CLIENT_KEY = 'eatry.here.client';
+  var clientId = load(CLIENT_KEY);
+  if (!clientId) {
+    clientId = (Date.now().toString(36) + Math.random().toString(36).slice(2, 10));
+    save(CLIENT_KEY, clientId);
+  }
 
   var indexPromise = null;
   function loadPriceIndex() {
@@ -424,10 +437,12 @@
     return ts ? new Date(ts).toLocaleDateString('en-US', { month: 'short', year: 'numeric' }) : 'unknown date';
   }
 
-  function rpc(body, timeoutMs) {
+  function rpc(body, timeoutMs) { return call('/rest/v1/rpc/get_top_items', body, timeoutMs); }
+
+  function call(path, body, timeoutMs) {
     var ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
     var timer = ctrl && setTimeout(function () { ctrl.abort(); }, timeoutMs || 12000);
-    return fetch(SUPABASE_URL + '/rest/v1/rpc/get_top_items', {
+    return fetch(SUPABASE_URL + path, {
       method: 'POST',
       headers: {
         apikey: ANON_KEY,
@@ -438,9 +453,34 @@
       signal: ctrl ? ctrl.signal : undefined,
     }).then(function (r) {
       if (timer) clearTimeout(timer);
-      if (!r.ok) throw new Error('HTTP ' + r.status);
-      return r.json();
+      return r.json().catch(function () { return null; }).then(function (j) {
+        if (!r.ok) {
+          var err = new Error((j && (j.error || j.message)) || 'HTTP ' + r.status);
+          err.status = r.status;
+          throw err;
+        }
+        return j;
+      });
     });
+  }
+
+  // Prices people photographed at this store (submit_prices, accepted).
+  function loadStorePrices(place, slug) {
+    state.storePrices = [];
+    if (!place || !place.key) return Promise.resolve([]);
+    return call('/rest/v1/rpc/get_store_prices', { p_place_key: place.key, p_brand_slug: slug }, 8000)
+      .then(function (rows) { state.storePrices = rows || []; return rows; })
+      .catch(function () { return []; });
+  }
+
+  var accuracyPromise = null;
+  function loadAccuracy() {
+    if (!accuracyPromise) {
+      accuracyPromise = call('/rest/v1/rpc/get_price_accuracy', {}, 8000)
+        .then(function (j) { state.accuracy = j; return j; })
+        .catch(function () { return null; });
+    }
+    return accuracyPromise;
   }
 
   var ALL_QIDS = [].concat.apply([], BRANDS.map(function (b) { return b.qids || []; }));
@@ -650,7 +690,9 @@
       '<h2 class="here-h2">Or order at one chain</h2><div class="here-places">' + stores + '</div>';
   }
 
-  function redraw() { render(state.screen === 'area' ? areaScreen() : chainScreen()); }
+  function redraw() {
+    render(state.screen === 'area' ? areaScreen() : state.screen === 'photo' ? photoScreen() : chainScreen());
+  }
 
   function openArea() {
     var near = state.near;
@@ -685,7 +727,9 @@
     var goal = B.GOALS[state.goal];
     var now = Date.now();
     var adj = currentAdjust();
-    var items = B.adjustItems(state.items, adj);
+    // Prices seen at this store beat any adjustment of national ones.
+    var items = P.applyStorePrices(B.adjustItems(state.items, adj), state.storePrices);
+    var seenHere = items.filter(function (it) { return it.store_price; }).length;
     var basket = B.buildBasket(items, {
       goal: state.goal, budget: state.budget, daypart: state.daypart, brandSlug: state.brand, now: now,
     });
@@ -742,7 +786,8 @@
       .slice(0, 12);
     var list = ranked.map(function (it) {
       var stale = B.isStale(it, now);
-      var tag = it.price_is_deal ? '<span class="here-deal">deal</span>'
+      var tag = it.store_price ? '<span class="here-seen">seen here ' + esc(dayLabel(it.price_observed_at)) + '</span>'
+        : it.price_is_deal ? '<span class="here-deal">deal</span>'
         : stale ? '<span class="here-stale">price from ' + esc(monthLabel(it.price_observed_at)) + '</span>' : '';
       return '<li><span class="here-item"><b>' + esc(it.title) + '</b><small>' + money(it.price) + ' · ' + it.protein_g + ' g · ' +
         Math.round(it.calories) + ' cal ' + tag + '</small></span><em class="mono">' + goal.show(it, it.price) + '</em></li>';
@@ -766,7 +811,11 @@
       notes += '<p class="here-local">Prices adjusted for ' + esc(adj.local.where) + ': ' +
         (lp === 0 ? 'same as' : (lp > 0 ? '+' : '') + lp + '% vs') + ' the national average for ' + esc(brand.name) +
         '. <span>Source: <a href="https://drivethruindex.com/" rel="noopener">Drive Thru Index</a>' +
-        (asOf ? ', prices checked ' + esc(asOf) : '') + '.</span></p>';
+        (asOf ? ', prices checked ' + esc(asOf) : '') + '.' + accuracyNote() + '</span></p>';
+    }
+    if (seenHere) {
+      notes += '<p class="here-local">' + seenHere + (seenHere === 1 ? ' price' : ' prices') +
+        ' here came from menu and receipt photos taken at this store, marked \u201cseen here.\u201d</p>';
     }
     if (adj && !adj.auto) {
       var pct = Math.round((adj.factor - 1) * 100);
@@ -793,9 +842,185 @@
       '<p class="here-fine">Every price at this store is scaled by the same amount. Saved on this phone only.</p></form></details>';
     state.fixable = fixable;
 
-    return '<div class="here-head">' + head + '</div>' + saved + notes + controls() + daypart + order + fix +
+    return '<div class="here-head">' + head + '</div>' + saved + notes + controls() + daypart + order + photoButtons() + fix +
       '<h2 class="here-h2">Top ' + goal.label.toLowerCase() + ' picks here</h2><ol class="here-list">' + list + '</ol>' +
       '<p class="here-fine">Prices are national averages and deal prices; your store may differ. Items with a price older than 60 days are marked and left out of the best order.</p>';
+  }
+
+  function dayLabel(ts) {
+    return ts ? new Date(ts).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '';
+  }
+
+  function accuracyNote() {
+    var a = state.accuracy;
+    if (!a || !(a.n >= 5) || a.median_error == null) return '';
+    return ' Checked against ' + a.n + ' prices people paid: typically within ' +
+      Math.max(1, Math.round(a.median_error * 100)) + '%.';
+  }
+
+  // ---------- photos ----------
+
+  function photoButtons() {
+    return '<section class="here-photo" aria-label="Photos"><p class="here-photo-label">Prices here look off?</p>' +
+      '<div class="here-photo-actions">' +
+      '<label class="btn btn-ink">Read the menu board<input type="file" accept="image/*" capture="environment" data-photo="menu" hidden></label>' +
+      '<label class="btn">Scan my receipt<input type="file" accept="image/*" capture="environment" data-photo="receipt" hidden></label>' +
+      '</div><p class="here-fine">An AI model reads the photo, then we rank what it found with this store\u2019s real prices. ' +
+      'The photo isn\u2019t kept.</p></section>';
+  }
+
+  // Phone photos are 3-12 MB; the model reads a 2000 px JPEG as well, and
+  // redrawing it also drops the photo's location metadata.
+  function shrink(file) {
+    return new Promise(function (resolve, reject) {
+      var url = URL.createObjectURL(file);
+      var img = new Image();
+      img.onload = function () {
+        var scale = Math.min(1, 2000 / Math.max(img.naturalWidth, img.naturalHeight));
+        var canvas = document.createElement('canvas');
+        canvas.width = Math.round(img.naturalWidth * scale);
+        canvas.height = Math.round(img.naturalHeight * scale);
+        canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+        URL.revokeObjectURL(url);
+        resolve(canvas.toDataURL('image/jpeg', 0.82));
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); reject(new Error('Couldn\u2019t open that photo.')); };
+      img.src = url;
+    });
+  }
+
+  // The price we would have shown for an item here: what a photo is
+  // checked against, and what get_price_accuracy compares with.
+  function expectedPrice(item) {
+    var one = B.adjustItems([item], currentAdjust())[0];
+    return one.regular_price || one.price;
+  }
+
+  function readPhoto(kind, file) {
+    var brand = BRAND_BY_SLUG[state.brand];
+    loading(kind === 'menu' ? 'Reading the menu\u2026' : 'Reading the receipt\u2026');
+    shrink(file).then(function (image) {
+      return call('/functions/v1/read-photo', {
+        kind: kind,
+        image: image,
+        brand_name: brand.name,
+        menu_names: state.items.map(function (it) { return it.title; }),
+      }, 90000);
+    }).then(function (result) {
+      var lines = result.items || [];
+      state.photo = {
+        kind: kind,
+        result: result,
+        matches: P.matchLines(lines, state.items, state.brand),
+        check: kind === 'receipt' ? P.receiptCheck(result) : null,
+        sent: null,
+      };
+      state.screen = 'photo';
+      render(photoScreen());
+    }).catch(function (err) {
+      render(chainScreen());
+      var note = document.createElement('p');
+      note.className = 'here-note here-fix-error';
+      note.textContent = (err && err.name === 'AbortError') ? 'Reading the photo took too long. Try again.'
+        : (err && err.message && !/^HTTP|Failed to fetch/.test(err.message)) ? err.message
+        : 'Couldn\u2019t read the photo. Check your signal and try again.';
+      var head = app.querySelector('.here-head');
+      if (head) head.after(note);
+    });
+  }
+
+  function photoScreen() {
+    var ph = state.photo;
+    var brand = BRAND_BY_SLUG[state.brand];
+    var goal = B.GOALS[state.goal];
+    var isMenu = ph.kind === 'menu';
+    var items = P.photoItems(ph.matches, expectedPrice);
+    var ranked = items.filter(function (it) { return it.protein_g > 0 && it.calories > 0; })
+      .sort(function (a, b) { return goal.score(b, b.price) - goal.score(a, a.price); });
+
+    var list = ranked.map(function (it) {
+      return '<li><span class="here-item"><b>' + esc(it.title) + '</b><small>' + money(it.price) + ' · ' + it.protein_g + ' g · ' +
+        Math.round(it.calories) + ' cal <span class="here-seen">from your photo</span></small></span><em class="mono">' +
+        goal.show(it, it.price) + '</em></li>';
+    }).join('');
+
+    var fuzzy = '', misread = [], unknown = [];
+    ph.matches.forEach(function (m, i) {
+      if (!m.price) return;  // discounts, unreadable prices: nothing to rank or save
+      if (m.item && m.method === 'fuzzy' && !m.confirmed) {
+        fuzzy += '<div class="here-confirm"><span>Is <b>' + esc(m.line.name) + '</b> our <b>' + esc(m.item.title) + '</b>?</span>' +
+          '<button class="chip" data-confirm="' + i + '">Yes</button><button class="chip" data-reject="' + i + '">No</button></div>';
+      } else if (m.item && m.price && m.method !== 'ambiguous' && (m.method !== 'fuzzy' || m.confirmed) &&
+                 !P.priceCheck(m.price, expectedPrice(m.item))) {
+        misread.push(m);
+      } else if (!m.item || m.method === 'ambiguous') {
+        unknown.push(m);
+      }
+    });
+
+    var check = '';
+    if (!ph.result.ok) {
+      check = '<p class="here-note here-fix-error">That doesn\u2019t look like a ' + (isMenu ? 'menu' : 'receipt') + '. Try another photo.</p>';
+    } else if (ph.check && ph.check.ok) {
+      check = '<p class="here-local">The lines add up to the ' + money(ph.check.subtotal) + ' subtotal, so the prices were read right.</p>';
+    } else if (ph.check) {
+      check = '<p class="here-note">The lines add up to ' + money(ph.check.sum) + ' but the subtotal says ' + money(ph.check.subtotal) +
+        ', so a price may be misread. Check them before sending.</p>';
+    }
+
+    var sub = P.submission({
+      kind: ph.kind, brandSlug: state.brand, place: state.place, area: state.area, matches: ph.matches,
+      expected: expectedPrice, observedOn: ph.result.date, receiptOk: ph.check ? ph.check.ok : null, clientId: clientId,
+    });
+    var send = ph.sent
+      ? '<p class="here-local">' + esc(ph.sent) + '</p>'
+      : sub && !(state.place && state.place.key)
+        ? '<p class="here-fine">To save these prices for other people, open this page with your location on so we know which store this is.</p>'
+      : sub ? '<button class="btn btn-ink here-send" data-action="send-photo">Save ' + sub.lines.length +
+          (sub.lines.length === 1 ? ' price' : ' prices') + ' for this store</button>' +
+          '<p class="here-fine">Everyone who opens ' + esc(brand.name) + ' here sees them. Saved: item, price and store, nothing else.</p>'
+        : '';
+
+    var unknownList = unknown.length
+      ? '<details class="here-fix"><summary>' + unknown.length + ' more ' + (unknown.length === 1 ? 'line' : 'lines') +
+        ' we don\u2019t have nutrition for</summary><ul class="here-plain">' + unknown.map(function (m) {
+          var cal = m.line.calories > 0 && m.price ? ' · ' + Math.round(m.line.calories) + ' cal · ' + Math.round(m.line.calories / m.price) + ' cal/$' : '';
+          return '<li>' + esc(m.line.name) + (m.price ? ' · ' + money(m.price) : '') + cal + '</li>';
+        }).join('') + '</ul></details>'
+      : '';
+    var misreadList = misread.length
+      ? '<p class="here-fine">Left out, price looks misread: ' + misread.map(function (m) {
+          return esc(m.item.title) + ' ' + money(m.price);
+        }).join(', ') + '.</p>'
+      : '';
+
+    return '<div class="here-head"><p class="here-kicker">From your ' + (isMenu ? 'menu photo' : 'receipt') + '</p><h1>' + esc(brand.name) + '</h1>' +
+      '<button class="here-switch" data-action="chain">Back to ' + esc(brand.name) + '</button></div>' +
+      check + goalChips() + fuzzy +
+      '<h2 class="here-h2">' + (ranked.length ? 'Ranked at these prices' : 'Nothing we could rank') + '</h2>' +
+      (list ? '<ol class="here-list">' + list + '</ol>'
+        : '<p class="here-note">We couldn\u2019t match any priced item in the photo to our menu. Try a closer, straighter photo.</p>') +
+      misreadList + send + unknownList;
+  }
+
+  function sendPhoto() {
+    var ph = state.photo;
+    var sub = P.submission({
+      kind: ph.kind, brandSlug: state.brand, place: state.place, area: state.area, matches: ph.matches,
+      expected: expectedPrice, observedOn: ph.result.date, receiptOk: ph.check ? ph.check.ok : null, clientId: clientId,
+    });
+    if (!sub) return;
+    var btn = app.querySelector('[data-action="send-photo"]');
+    if (btn) { btn.disabled = true; btn.textContent = 'Saving\u2026'; }
+    call('/rest/v1/rpc/submit_prices', { p: sub }, 15000).then(function (r) {
+      ph.sent = r.accepted
+        ? 'Saved ' + r.accepted + (r.accepted === 1 ? ' price' : ' prices') + ' for this store.' +
+          (r.pending ? ' ' + r.pending + ' more will show once someone else sees the same price.' : '')
+        : 'Thanks. These prices will show once someone else sees the same ones.';
+      return loadStorePrices(state.place, state.brand);
+    }).catch(function () {
+      ph.sent = 'Couldn\u2019t save the prices. Try again later.';
+    }).then(function () { if (state.screen === 'photo') render(photoScreen()); });
   }
 
   // ---------- flow ----------
@@ -811,7 +1036,9 @@
     url.searchParams.set('chain', BRAND_BY_SLUG[slug].url_slug);
     history.replaceState(null, '', url);
     loading('Ranking the ' + BRAND_BY_SLUG[slug].name + ' menu…');
-    Promise.all([fetchMenu(slug), state.area ? loadPriceIndex() : null]).then(function (got) {
+    state.photo = null;
+    loadAccuracy();
+    Promise.all([fetchMenu(slug), state.area ? loadPriceIndex() : null, loadStorePrices(state.place, slug)]).then(function (got) {
       var items = got[0];
       state.items = items;
       save('eatry.here.menu.' + slug, { at: Date.now(), items: items });
@@ -915,12 +1142,26 @@
     if (el.dataset.budget) { state.budget = Number(el.dataset.budget); savePrefs(); return redraw(); }
     if (el.dataset.daypart) { state.daypart = el.dataset.daypart; return redraw(); }
     if (el.dataset.action === 'area' && state.near) return openArea();
+    if (el.dataset.action === 'chain' && state.items) { state.screen = 'chain'; return render(chainScreen()); }
+    if (el.dataset.action === 'send-photo' && state.photo) return sendPhoto();
+    if (el.dataset.confirm != null && state.photo) { state.photo.matches[Number(el.dataset.confirm)].confirmed = true; return redraw(); }
+    if (el.dataset.reject != null && state.photo) {
+      var m = state.photo.matches[Number(el.dataset.reject)];
+      m.item = null; m.method = null;
+      return redraw();
+    }
     if (el.dataset.action === 'locate') return locate();
     if (el.dataset.action === 'reset-adjust') { setAdjust(null); return render(chainScreen()); }
     if (el.dataset.action === 'switch') {
       history.replaceState(null, '', location.pathname);
       return showPicker('Pick a chain', 'Where are you?');
     }
+  });
+
+  app.addEventListener('change', function (e) {
+    var input = e.target;
+    if (!input.matches || !input.matches('input[data-photo]') || !input.files || !input.files[0]) return;
+    readPhoto(input.dataset.photo, input.files[0]);
   });
 
   if ('serviceWorker' in navigator) {

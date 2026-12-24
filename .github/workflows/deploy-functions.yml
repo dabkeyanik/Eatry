@@ -1,0 +1,59 @@
+name: Deploy edge functions
+
+# Deploys read-photo (menu and receipt photos for /here/) and passes it the
+# OpenRouter key. Needs two repository secrets:
+#   SUPABASE_ACCESS_TOKEN  - supabase.com > Account > Access Tokens
+#   OPENROUTER_API_KEY     - openrouter.ai > Keys
+# Optional repository variable OPENROUTER_MODELS (comma-separated) overrides
+# the models read-photo tries.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "supabase/functions/read-photo/**"
+      - ".github/workflows/deploy-functions.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  PROJECT_REF: tyaqdgclmkiucqhgwcez
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check secrets
+        id: check
+        env:
+          TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          KEY: ${{ secrets.OPENROUTER_API_KEY }}
+        run: |
+          if [ -z "$TOKEN" ] || [ -z "$KEY" ]; then
+            echo "::warning::SUPABASE_ACCESS_TOKEN or OPENROUTER_API_KEY not set; skipping deploy."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: supabase/setup-cli@v1
+        if: steps.check.outputs.ready == 'true'
+        with:
+          version: latest
+      - name: Set function secrets
+        if: steps.check.outputs.ready == 'true'
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          OPENROUTER_MODELS: ${{ vars.OPENROUTER_MODELS }}
+        run: |
+          supabase secrets set --project-ref "$PROJECT_REF" "OPENROUTER_API_KEY=$OPENROUTER_API_KEY"
+          if [ -n "$OPENROUTER_MODELS" ]; then
+            supabase secrets set --project-ref "$PROJECT_REF" "OPENROUTER_MODELS=$OPENROUTER_MODELS"
+          fi
+      - name: Deploy read-photo
+        if: steps.check.outputs.ready == 'true'
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: supabase functions deploy read-photo --project-ref "$PROJECT_REF" --use-api

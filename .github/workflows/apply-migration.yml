@@ -1,0 +1,32 @@
+name: Apply migration
+
+# Applies one supabase/migrations/*.sql file to the live database, in a
+# single transaction. CLAUDE.md: migrations are applied one at a time by
+# hand, never with `supabase db push`; this is the same thing run where the
+# DATABASE_URL secret lives.
+on:
+  workflow_dispatch:
+    inputs:
+      file:
+        description: "Migration file, e.g. supabase/migrations/20261223000001_photo_prices.sql"
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the file
+        env:
+          FILE: ${{ inputs.file }}
+        run: |
+          [[ "$FILE" =~ ^supabase/migrations/[0-9A-Za-z_]+\.sql$ ]] || { echo "::error::not a migration path"; exit 1; }
+          [ -f "$FILE" ] || { echo "::error::$FILE not found"; exit 1; }
+      - name: Apply
+        env:
+          FILE: ${{ inputs.file }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 --single-transaction -q -f "$FILE"

@@ -296,3 +296,16 @@ def test_area_respects_breakfast_hours():
     assert got["split"] is True
     assert "Breakfast Baconator" in titles and "Grilled Chicken Wrap" not in titles
     assert "Turkey Sub" in titles  # Subway has no breakfast menu to split on
+
+
+def test_store_screen_offers_photos_and_reports_accuracy():
+    text = render_store_screen("city")
+    assert "Read the menu board" in text and "Scan my receipt" in text
+    assert "Checked against 12 prices people paid: typically within 4%." in text
+
+
+def test_prices_seen_at_the_store_replace_ours():
+    text = render_store_screen("seen")
+    assert "1 price here came from menu and receipt photos" in text
+    assert "seen here Dec 18" in text
+    assert "$9.99" in text

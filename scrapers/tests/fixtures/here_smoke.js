@@ -4,7 +4,8 @@
 //   node here_smoke.js <here.js> <items.json> <price-index.json> <scenario>
 const fs = require('fs');
 const [hereJs, itemsPath, indexPath, scenario] = process.argv.slice(2);
-const items = JSON.parse(fs.readFileSync(itemsPath, 'utf8'));
+const items = JSON.parse(fs.readFileSync(itemsPath, 'utf8'))
+  .map((it, i) => Object.assign({ item_id: String(i + 1) }, it));
 const index = JSON.parse(fs.readFileSync(indexPath, 'utf8'));
 
 const app = { innerHTML: '', focus() {}, addEventListener() {} };
@@ -24,6 +25,11 @@ globalThis.fetch = (url, opts) => {
     const b = JSON.parse(opts.body);
     return json(b.p_offset ? [] : items);
   }
+  if (url.includes('/rest/v1/rpc/get_store_prices')) {
+    // 'seen': one price photographed at this store (item 0 of the fixture).
+    return json(scenario === 'seen' ? [{ menu_item_id: items[6].item_id, price: 9.99, observed_on: '2026-12-18', kind: 'receipt' }] : []);
+  }
+  if (url.includes('/rest/v1/rpc/get_price_accuracy')) return json({ n: 12, median_error: 0.043, within_10pct: 0.9 });
   if (url.endsWith('/here/price-index.json')) return json(index);
   if (url.includes('postpass')) {
     const sql = new URLSearchParams(opts.body).get('data');
@@ -41,6 +47,7 @@ Object.defineProperty(globalThis, 'navigator', {
   value: { geolocation: { getCurrentPosition: (ok) => ok({ coords: { latitude: 32.73, longitude: -117.19, accuracy: 10 } }) } },
 });
 
+require(require('path').join(require('path').dirname(hereJs), 'photo.js'));
 require(hereJs);
 setTimeout(() => {
   const text = app.innerHTML.replace(/<[^>]+>/g, ' ').replace(/&#39;/g, "'").replace(/&amp;/g, '&')

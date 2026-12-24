@@ -1299,6 +1299,7 @@ def render_here(brands: list[dict], generated_at: str) -> str:
   <noscript><p class="here-note">This page needs JavaScript to find where you are. <a href="/items/">Browse every chain's ranked menu instead.</a></p></noscript>
 </main>
 <script type="application/json" id="here-brands">{brands_json}</script>
+<script src="/photo.js" defer></script>
 <script src="/here.js" defer></script>
 """
     return (

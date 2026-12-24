@@ -88,6 +88,17 @@ Pages:
     best order for the goal and budget (each deal prices one item,
     breakfast and the main menu never mixed, prices over 60 days old left
     out; a chain whose prices are all old gets no order at all).
+  - **Menu and receipt photos:** on a chain's screen, "Read the menu board"
+    or "Scan my receipt" shrinks the photo on the phone and sends it to the
+    `read-photo` edge function, which asks a vision model on OpenRouter for
+    JSON in a strict schema (the photo isn't stored). `photo.js` matches the
+    lines to our menu (a port of `linker.token_set`, checked against it),
+    checks a receipt's lines add up to its subtotal, drops prices far from
+    what we'd expect, and ranks the rest at the photographed prices. "Save
+    prices for this store" sends them to `submit_prices`; accepted ones come
+    back through `get_store_prices` as "seen here" for everyone at that
+    store. Rules: `supabase/migrations/20261223000001_photo_prices.sql`;
+    tests: `test_photo.py` and `test_photo_prices_sql.py`.
   Goal, budget, last ZIP and the last menu per chain are kept in
   `localStorage`. `here/sw.js`, `here/manifest.webmanifest` and the icons
   make it installable and let it open offline. Rules are tested under Node

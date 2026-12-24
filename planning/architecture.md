@@ -965,6 +965,26 @@ not missing logic for most deal shapes.
     the real state of a plain-fetch BK scrape. Carl's Jr./Hardee's remain
     moot (no deal engine — see above, unrelated to this check).
 
+## Store prices from photos
+
+`price_submissions` holds prices read from menu and receipt photos on the
+walk-in page, one row per matched item, keyed by the OpenStreetMap store id.
+They are deliberately not written to `menu_item_price_observations`:
+`get_top_items` takes each item's newest observation regardless of
+`location_id`, so one store's price there would become the national price.
+
+- `read-photo` (edge function): photo in, JSON lines out, via OpenRouter
+  with a strict JSON schema. Rate-limited per hashed IP and per day through
+  `photo_reads`. Deployed by `.github/workflows/deploy-functions.yml`.
+- `submit_prices(jsonb)`: accepts a line within 0.6x-2x of the national
+  price, or once a second phone reports the same item at the same store
+  within 5% in 30 days; otherwise `pending`. A receipt whose lines didn't
+  sum to its subtotal is never auto-accepted.
+- `get_store_prices(place_key, brand_slug)`: newest accepted price per item
+  at one store, last 120 days. The walk-in page shows these as "seen here".
+- `get_price_accuracy()`: median error of the page's local estimate
+  (national x Drive Thru Index level) against accepted prices.
+
 ## The price pipeline
 
 Every chain's prices come from one source, `fastfoodmenuprices.com`
