@@ -48,7 +48,39 @@ METRICS = [
     ("protein_per_dollar", "protein", "Protein/$", "g/$"),
     ("calories_per_dollar", "calories", "Cals/$", "cal/$"),
     ("protein_per_calorie", "lean", "Lean", "cal/g"),
+    # Not an RPC metric: derived here from the two above (see lean_value()),
+    # so it needs no database change. db_metric None marks that.
+    (None, "leanvalue", "Lean/$", ""),
 ]
+
+
+def lean_value(protein_per_calorie, protein_per_dollar):
+    """Calories per gram of protein x dollars per gram of protein; lower is
+    better. Rewards items that are both lean and cheap per gram of protein:
+    dividing the lean score by price instead would rank the pricier of two
+    equally lean items first. Same ordering as protein^2 / (calories x $)."""
+    if not protein_per_calorie or not protein_per_dollar:
+        return None
+    return round(1 / (protein_per_calorie * protein_per_dollar), 2)
+
+
+def rank_lean_value(rows: list[dict]) -> list[dict]:
+    """Re-rank an already-fetched list by lean value, lowest first.
+
+    Takes any complete per-metric list (every one holds the same rows) and
+    returns copies with `rank` and `brand_rank` renumbered for this order;
+    rows without a value are left out, as the RPC leaves out unrankable ones.
+    """
+    ordered = sorted(
+        (dict(r, highlight_metric="leanvalue") for r in rows if r.get("leanvalue") is not None),
+        key=lambda r: (r["leanvalue"], r["title"]),
+    )
+    per_brand: dict[str, int] = {}
+    for i, row in enumerate(ordered, start=1):
+        row["rank"] = i
+        per_brand[row["brand_slug"]] = per_brand.get(row["brand_slug"], 0) + 1
+        row["brand_rank"] = per_brand[row["brand_slug"]]
+    return ordered
 
 # db brand_slug -> clean URL slug, for every brand in the brands table (not
 # just ones with a page today — see module docstring for the per-page-type
@@ -225,6 +257,7 @@ def format_deal(deal: dict, metric_key: str) -> dict:
         "protein_per_dollar": m.get("protein_per_dollar"),
         "calories_per_dollar": m.get("calories_per_dollar"),
         "lean": lean,
+        "leanvalue": lean_value(m.get("protein_per_calorie"), m.get("protein_per_dollar")),
         "highlight_metric": metric_key,
     }
 
@@ -251,6 +284,7 @@ def format_item(item: dict, metric_key: str) -> dict:
         "protein_per_dollar": m.get("protein_per_dollar"),
         "calories_per_dollar": m.get("calories_per_dollar"),
         "lean": lean,
+        "leanvalue": lean_value(m.get("protein_per_calorie"), m.get("protein_per_dollar")),
         "highlight_metric": metric_key,
     }
 
@@ -276,11 +310,11 @@ def money(value) -> str:
 
 
 def metric_value(deal: dict, metric_key: str) -> str:
-    value = deal.get({"protein": "protein_per_dollar", "calories": "calories_per_dollar", "lean": "lean"}[metric_key])
+    value = deal.get({"protein": "protein_per_dollar", "calories": "calories_per_dollar", "lean": "lean", "leanvalue": "leanvalue"}[metric_key])
     if value is None:
         return "&mdash;"
-    unit = {"protein": "g/$", "calories": "cal/$", "lean": "cal/g"}[metric_key]
-    decimals = 0 if metric_key == "calories" else 1
+    unit = {"protein": "g/$", "calories": "cal/$", "lean": "cal/g", "leanvalue": ""}[metric_key]
+    decimals = {"calories": 0, "leanvalue": 2}.get(metric_key, 1)
     return f'{value:,.{decimals}f}<span class="unit">{unit}</span>'
 
 
@@ -441,13 +475,18 @@ def stat_card(*, value: str, unit: str, label: str, caption: str, href: str) -> 
         </a>"""
 
 
-METRIC_LABELS = {"protein": "Protein per dollar", "calories": "Calories per dollar", "lean": "Lean score"}
+METRIC_LABELS = {
+    "protein": "Protein per dollar",
+    "calories": "Calories per dollar",
+    "lean": "Lean score",
+    "leanvalue": "Lean per dollar",
+}
 
 
 def secondary_metrics_html(deal: dict, primary_key: str) -> str:
     """The two metrics *not* currently primary, always in protein/calories/lean
     order, so a card reads consistently regardless of which panel it's in."""
-    css_class = {"protein": "amber", "calories": "amber", "lean": "neutral"}
+    css_class = {"protein": "amber", "calories": "amber", "lean": "neutral", "leanvalue": "neutral"}
     parts = []
     for _, key, _, _ in METRICS:
         if key == primary_key:
@@ -1042,6 +1081,7 @@ def render_about(generated_at: str) -> str:
         <li><strong>Protein per dollar</strong> &mdash; grams of protein for every dollar spent. Higher is better.</li>
         <li><strong>Calories per dollar</strong> &mdash; how much energy you're getting for the price. Higher is better if you're optimizing for volume/cost.</li>
         <li><strong>Lean score</strong> &mdash; calories per gram of protein. Lower is better: it means less of the calorie total is coming from fat and carbs relative to the protein.</li>
+        <li><strong>Lean per dollar</strong> &mdash; calories per gram of protein &times; dollars per gram of protein. Lower is better: it finds protein that is both lean and cheap. (The lean score alone ignores price, and dividing it by price would rank the pricier of two equally lean items first.)</li>
       </ul>
 
       <h2>Where the numbers come from</h2>
@@ -1059,8 +1099,8 @@ def render_about(generated_at: str) -> str:
 """
     faq = faq_json_ld([
         (
-            "What do protein per dollar, calories per dollar, and lean score mean?",
-            "Protein per dollar is grams of protein for every dollar spent (higher is better). Calories per dollar is how much energy you get for the price (higher is better if you're optimizing for volume/cost). Lean score is calories per gram of protein (lower is better -- it means less of the calorie total is coming from fat and carbs relative to the protein).",
+            "What do protein per dollar, calories per dollar, lean score, and lean per dollar mean?",
+            "Protein per dollar is grams of protein for every dollar spent (higher is better). Calories per dollar is how much energy you get for the price (higher is better if you're optimizing for volume/cost). Lean score is calories per gram of protein (lower is better -- it means less of the calorie total is coming from fat and carbs relative to the protein). Lean per dollar multiplies the lean score by the price of each gram of protein (calories per gram x dollars per gram, lower is better), so it finds protein that is both lean and cheap.",
         ),
         (
             "Where does Eatry's nutrition data come from?",
@@ -1313,7 +1353,7 @@ OAUTH_FORWARD_SCRIPT = """<script>
 </script>"""
 
 
-DEALS_JS = """// Client-side metric toggle. All three metrics' tables are already
+DEALS_JS = """// Client-side metric toggle. Every metric's table is already
 // present in the page HTML (see generate.py) so a crawler sees every
 // number regardless of JS -- this only controls which one is *visible*.
 document.querySelectorAll('.metric-toggle').forEach(function (toggle) {
@@ -1355,8 +1395,9 @@ document.querySelectorAll('.table-filter').forEach(function (input) {
 """
 
 
-_METRIC_SORT_FIELD = {"protein": "protein_per_dollar", "calories": "calories_per_dollar", "lean": "lean"}
-_METRIC_SORT_DESC = {"protein": True, "calories": True, "lean": False}  # lean: lower is better
+_METRIC_SORT_FIELD = {"protein": "protein_per_dollar", "calories": "calories_per_dollar", "lean": "lean", "leanvalue": "leanvalue"}
+# lean and leanvalue: lower is better
+_METRIC_SORT_DESC = {"protein": True, "calories": True, "lean": False, "leanvalue": False}
 
 
 def main() -> None:
@@ -1381,9 +1422,12 @@ def main() -> None:
     # ---- /deals ----
     all_by_metric: dict[str, list[dict]] = {}
     for db_metric, key, _, _ in METRICS:
+        if db_metric is None:
+            continue
         raw = fetch_deals(cur, metric=db_metric, brand_slugs=None)
         all_by_metric[key] = [format_deal(d, key) for d in raw]
         remember(all_by_metric[key])
+    all_by_metric["leanvalue"] = rank_lean_value(all_by_metric["protein"])
 
     deals_dir = ROOT / "deals"
     deals_dir.mkdir(exist_ok=True)
@@ -1406,9 +1450,12 @@ def main() -> None:
 
         by_metric: dict[str, list[dict]] = {}
         for db_metric, key, _, _ in METRICS:
+            if db_metric is None:
+                continue
             raw = fetch_deals(cur, metric=db_metric, brand_slugs=[db_slug])
             by_metric[key] = [format_deal(d, key) for d in raw]
             remember(by_metric[key])
+        by_metric["leanvalue"] = rank_lean_value(by_metric["protein"])
 
         brand_deal_count[db_slug] = len(by_metric["protein"])
         if not any(by_metric.values()):
@@ -1452,8 +1499,11 @@ def main() -> None:
     # ---- /items ----
     all_items_by_metric: dict[str, list[dict]] = {}
     for db_metric, key, _, _ in METRICS:
+        if db_metric is None:
+            continue
         raw = fetch_items(cur, metric=db_metric, brand_slugs=None)
         all_items_by_metric[key] = [format_item(i, key) for i in raw]
+    all_items_by_metric["leanvalue"] = rank_lean_value(all_items_by_metric["protein"])
 
     items_dir = ROOT / "items"
     items_dir.mkdir(exist_ok=True)
@@ -1476,8 +1526,11 @@ def main() -> None:
 
         by_metric: dict[str, list[dict]] = {}
         for db_metric, key, _, _ in METRICS:
+            if db_metric is None:
+                continue
             raw = fetch_items(cur, metric=db_metric, brand_slugs=[db_slug])
             by_metric[key] = [format_item(i, key) for i in raw]
+        by_metric["leanvalue"] = rank_lean_value(by_metric["protein"])
 
         item_count = len(by_metric["protein"])
         brand_directory.append({

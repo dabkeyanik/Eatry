@@ -34,6 +34,16 @@
       score: function (it) { return it.protein_g / it.calories; },
       show: function (it) { return (it.calories / it.protein_g).toFixed(1) + ' cal/g'; },
     },
+    leanvalue: {
+      label: 'Lean/$',
+      // Calories per gram of protein x dollars per gram of protein, lower is
+      // better: lean protein that is also cheap. Scored as the reciprocal,
+      // protein^2 / (calories x price), so higher is better like the rest.
+      score: function (it, price) { return (it.protein_g * it.protein_g) / (it.calories * price); },
+      show: function (it, price) {
+        return ((it.calories / it.protein_g) * (price / it.protein_g)).toFixed(2);
+      },
+    },
   };
 
   function isStale(item, now) {

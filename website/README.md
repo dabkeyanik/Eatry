@@ -37,7 +37,7 @@ stopped job is visible on the site itself.
 Pages:
 - `/` — homepage. Implements the design from the Eatry Figma Make file,
   with its stat cards and "Today's top deals" pulling real numbers
-  (`render_homepage()`). Has the same Protein/$ | Cals/$ | Lean toggle as
+  (`render_homepage()`). Has the same Protein/$ | Cals/$ | Lean | Lean/$ toggle as
   `/deals` — all three metrics' top-4 card sets are embedded in the page
   (`.metric-panel[data-metric]`, same `deals.js` that drives `/deals`'
   table toggle), so a crawler sees all three regardless of JS.

@@ -1,8 +1,9 @@
 # Eatry
 
 **Which fast-food item gets you the most protein for your money?** Eatry ranks
-menu items across 18 US chains by protein per dollar, calories per dollar, and
-lean protein (calories per gram of protein). It uses the chains' own nutrition
+menu items across 18 US chains by protein per dollar, calories per dollar,
+lean protein (calories per gram of protein), and lean protein per dollar
+(calories per gram times dollars per gram of protein). It uses the chains' own nutrition
 disclosures and prices that account for any active deal.
 
 **Live:** [eatry-web.onrender.com](https://eatry-web.onrender.com): the

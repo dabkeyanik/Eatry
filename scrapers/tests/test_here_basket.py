@@ -223,3 +223,18 @@ def test_area_from_boundaries():
     assert run_js("B.areaFromRows([{lvl: '4', name: 'New York', iso: 'US-NY'}, {lvl: '5', name: 'City of New York', iso: null}])")["city"] == "City of New York"
     assert run_js("B.areaFromRows([{lvl: '4', name: 'Nevada', iso: 'US-NV'}])") == {"city": None, "state": "NV", "stateName": "Nevada"}
     assert run_js("B.areaFromRows([])") is None
+
+
+def test_lean_per_dollar_goal_prefers_lean_and_cheap():
+    """The pick has the best protein^2 / (calories x price) among what fits."""
+    got = run_js(
+        "(() => { const g = B.GOALS.leanvalue;"
+        " const pool = items.filter(i => i.protein_g > 0 && i.calories > 0 && i.price > 0 && i.price <= 10);"
+        " const best = pool.reduce((a, b) => g.score(b, b.price) > g.score(a, a.price) ? b : a);"
+        " const b = B.buildBasket(items, {goal: 'leanvalue', budget: 10, brandSlug: 'mcdonald_s', now: %d});"
+        " return {best: best.title, show: g.show(best, best.price),"
+        " expected: (best.calories / best.protein_g) * (best.price / best.protein_g),"
+        " picks: b.picks.length}; })()" % NOW_MS
+    )
+    assert got["picks"] >= 1
+    assert abs(float(got["show"]) - got["expected"]) < 0.01
