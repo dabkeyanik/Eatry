@@ -259,7 +259,7 @@ Deno.serve(async (request) => {
     // credits, 403 key limit or guardrail, 429 rate limit); neither holds
     // anything secret.
     let reason = "";
-    try { reason = String(JSON.parse(text)?.error?.message ?? "").slice(0, 200); } catch { /* not JSON */ }
+    try { reason = String(JSON.parse(text)?.error?.message ?? "").replace(/https?:\/\/\S+/g, "").slice(0, 120); } catch { /* not JSON */ }
     return json({ error: "Couldn't read the photo. Try again.", upstream: res.status, reason }, 502);
   }
   const data = await res.json();
