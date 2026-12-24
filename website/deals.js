@@ -1,4 +1,4 @@
-// Client-side metric toggle. All three metrics' tables are already
+// Client-side metric toggle. Every metric's table is already
 // present in the page HTML (see generate.py) so a crawler sees every
 // number regardless of JS -- this only controls which one is *visible*.
 document.querySelectorAll('.metric-toggle').forEach(function (toggle) {
