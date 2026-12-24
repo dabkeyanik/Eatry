@@ -45,7 +45,9 @@ The price list (`menu_scrapers/data/daves_hot_chicken_prices.json`) uses
 the same names, so each fact links to its item by exact name.
 
 Sauces, cups, ketchup, the cheese slice and cheese sauce are condiments,
-and the 40-piece Hot Box is a sharing size; none are emitted.
+and the 40-piece Hot Box is a sharing size; none are emitted. The Large
+Top-Loaded Buffalo Mac (2,960 kcal, over 1 kg) is emitted but left off the
+price list: it is a sharing size, over the one-serving calorie ceiling.
 """
 
 from __future__ import annotations
@@ -92,6 +94,9 @@ RENAMES = {
     "single not chicken slider (no sides)": "Single Not Chicken Slider",
     "not chicken bites (no sides)": "Not Chicken Bites",
     "top-loaded fries": "Top-Loaded Fries",
+    # Its siblings are "w/Mikes Hot Honey" and "w/Spicy BBQ"; with "Sauce"
+    # last, the classifier reads the whole item as a condiment.
+    "10 saucy bites w/buffalo sauce": "10 Saucy Bites w/Buffalo",
 }
 
 _SKIP_RE = re.compile(

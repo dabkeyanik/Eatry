@@ -67,8 +67,26 @@ def test_condiments_and_sharing_sizes_left_out(facts) -> None:
     for word in ("ketchup", "ranch", "dipper", "packet", "hot box", "cheese slice", "cheese sauce"):
         assert word not in names
     # "Saucy Bites" are a real item, not a sauce.
-    assert facts["10 Saucy Bites w/Buffalo Sauce"].protein_g == 37
+    assert facts["10 Saucy Bites w/Buffalo"].protein_g == 37
     assert len(facts) == 30
+
+
+def test_price_list_items_pass_the_plausibility_checks(facts) -> None:
+    # The checks `cli nutrition --apply` runs; the first live run rejected a
+    # "...Buffalo Sauce" item as a condiment and a 2,960 kcal sharing size.
+    from foodeals.classification import classify_menu_item
+    from foodeals.verification import ERROR, check_nutrition_row
+
+    doc = json.loads(PRICES_FILE.read_text(encoding="utf-8"))
+    for row in doc["items"]:
+        fact = facts[row["name"]]
+        cls = classify_menu_item(item_name=row["name"], category=row["category"])
+        report = check_nutrition_row({
+            **cls, "name": row["name"], "calories": fact.calories,
+            "protein_g": fact.protein_g, "carbs_g": fact.carbs_g, "fat_g": fact.fat_g,
+        })
+        errors = [f for f in report.findings if f.severity == ERROR]
+        assert not errors, (row["name"], errors)
 
 
 def test_registered_under_its_brand() -> None:

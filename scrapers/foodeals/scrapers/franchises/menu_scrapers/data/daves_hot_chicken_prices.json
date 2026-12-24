@@ -52,7 +52,7 @@
       "price": 9.99
     },
     {
-      "name": "10 Saucy Bites w/Buffalo Sauce",
+      "name": "10 Saucy Bites w/Buffalo",
       "category": "Chicken",
       "board_name": "Saucy Bites (choice of sauce)",
       "price": 8.99
@@ -134,12 +134,6 @@
       "category": "Sides",
       "board_name": "Regular Top-Loaded Spicy Buffalo Mac",
       "price": 11.29
-    },
-    {
-      "name": "Top-Loaded Buffalo Mac (Large)",
-      "category": "Sides",
-      "board_name": "Large Top-Loaded Spicy Buffalo Mac",
-      "price": 16.49
     }
   ]
 }
