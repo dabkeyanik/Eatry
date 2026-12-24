@@ -974,7 +974,8 @@ They are deliberately not written to `menu_item_price_observations`:
 `location_id`, so one store's price there would become the national price.
 
 - `read-photo` (edge function): photo in, JSON lines out, via OpenRouter
-  with a strict JSON schema. Rate-limited per hashed IP and per day through
+  with a strict JSON schema, free models only (ids ending ":free"; anything
+  else is dropped, so a call is never billed). Rate-limited per hashed IP and per day through
   `photo_reads`. Deployed by `.github/workflows/deploy-functions.yml`.
 - `submit_prices(jsonb)`: accepts a line within 0.6x-2x of the national
   price, or once a second phone reports the same item at the same store

@@ -5,7 +5,7 @@ name: Deploy edge functions
 #   SUPABASE_ACCESS_TOKEN  - supabase.com > Account > Access Tokens
 #   OPENROUTER_API_KEY     - openrouter.ai > Keys
 # Optional repository variable OPENROUTER_MODELS (comma-separated) overrides
-# the models read-photo tries.
+# the models read-photo tries. Only ids ending in ":free" are used.
 on:
   push:
     branches: [main]

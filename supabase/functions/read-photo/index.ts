@@ -10,6 +10,9 @@
 //
 // Secrets: OPENROUTER_API_KEY (required), OPENROUTER_MODELS (optional,
 // comma-separated, tried in order).
+//
+// Free models only: any model id not ending in ":free" is dropped, even
+// when set through OPENROUTER_MODELS, so a call can never be billed.
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const corsHeaders = {
@@ -19,10 +22,10 @@ const corsHeaders = {
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 
-// Free first; the paid fallback costs well under a cent a photo.
+// Free vision models that support strict JSON-schema output, tried in order.
 const DEFAULT_MODELS = [
   "nvidia/nemotron-3.5-super-vl:free",
-  "google/gemini-3.5-flash-lite",
+  "particle-ai/particle-1:free",
 ];
 const MAX_IMAGE_CHARS = 6_000_000; // ~4.5 MB of JPEG as base64
 const MAX_MENU_NAMES = 400;
@@ -222,7 +225,7 @@ Deno.serve(async (request) => {
   await db.from("photo_reads").insert({ ip_hash: ipHash, kind });
 
   const models = (Deno.env.get("OPENROUTER_MODELS") ?? "")
-    .split(",").map((m) => m.trim()).filter(Boolean);
+    .split(",").map((m) => m.trim()).filter((m) => m.endsWith(":free"));
   const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
     method: "POST",
     headers: {
