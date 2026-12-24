@@ -979,7 +979,7 @@ They are deliberately not written to `menu_item_price_observations`:
   is never billed). Tries particle-1 and Nemotron with a strict JSON schema,
   then two Gemma 4 models in JSON mode with the schema in the prompt; a
   reply is used only if it parses and has the right shape (`reply.ts`,
-  tested in `test_read_photo_reply.py`). Six tries at most; stops at once on
+  tested in `test_read_photo_reply.py`). Six tries at most, a second or more apart; stops at once on
   a key error or OpenRouter's daily free cap. On failure the walk-in page
   opens its "type one price" form. Rate-limited per hashed IP and per day
   through `photo_reads`. Deployed by `.github/workflows/deploy-functions.yml`.

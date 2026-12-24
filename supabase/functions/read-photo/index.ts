@@ -268,9 +268,15 @@ Deno.serve(async (request) => {
   const deadline = Date.now() + 70_000;
   let upstream = 0;
   let reason = "";
+  // Each try's model and status, returned when all of them fail: which
+  // providers were down is the first thing to know when reading breaks.
+  const tries: { model: string; status: number }[] = [];
   for (const model of [...models, ...models.slice(0, 2)].slice(0, 6)) {
-    if (Date.now() > deadline) break;
     if (upstream >= 401 && upstream <= 403) break;
+    // Free providers' errors often come back in milliseconds and pass in
+    // a second or two: wait a little before the next try.
+    if (tries.length) await new Promise((r) => setTimeout(r, Math.min(4_000, 1_000 * tries.length)));
+    if (Date.now() > deadline) break;
     let res: Response;
     try {
       res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
@@ -288,6 +294,7 @@ Deno.serve(async (request) => {
       console.error("openrouter fetch", model, String(e).slice(0, 200));
       upstream = 504;
       reason = "Timed out";
+      tries.push({ model, status: upstream });
       continue;
     }
     if (!res.ok) {
@@ -297,6 +304,7 @@ Deno.serve(async (request) => {
       // 403 key limit or guardrail, 429 rate limit); neither holds anything
       // secret once links are stripped.
       upstream = res.status;
+      tries.push({ model, status: upstream });
       let message = "";
       try { message = String(JSON.parse(text)?.error?.message ?? ""); } catch { /* none */ }
       reason = message.replace(/https?:\/\/\S+/g, "").slice(0, 120);
@@ -315,12 +323,13 @@ Deno.serve(async (request) => {
       console.error("unparseable", data?.model ?? model, String(content).slice(0, 300));
       upstream = 1; // our own marker: a reply we couldn't use; worth retrying
       reason = "Unreadable reply";
+      tries.push({ model, status: upstream });
       continue;
     }
     return json({ ...clean(kind, parsed), model: data?.model ?? model });
   }
   return json({
     error: "Couldn't read the photo. Try again, or type a price below.",
-    upstream, reason,
+    upstream, reason, tries,
   }, 502);
 });

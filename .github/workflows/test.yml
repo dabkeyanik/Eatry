@@ -20,6 +20,12 @@ jobs:
           python-version: "3.12"
           cache: pip
 
+      # The website JS tests and read-photo's reply.ts run under Node; 24
+      # strips TypeScript types natively.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
       - name: Install foodeals
         run: pip install -e . pytest
 
