@@ -77,6 +77,13 @@ def test_registered_under_its_brand() -> None:
     assert _slugify(DavesHotChickenMenuScraper.chain_name) == "dave_s_hot_chicken"
 
 
+def test_every_source_takes_the_cli_limit_argument() -> None:
+    # `cli nutrition` builds every source as source_class(limit=...); the
+    # first Dave's run failed on exactly this.
+    for key, cls in NUTRITION_SOURCES.items():
+        cls(limit=None)
+
+
 def test_every_price_list_name_links_to_a_fact(facts) -> None:
     doc = json.loads(PRICES_FILE.read_text(encoding="utf-8"))
     rows = [

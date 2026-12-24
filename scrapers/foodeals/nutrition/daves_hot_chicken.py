@@ -179,6 +179,10 @@ class DavesHotChickenNutritionSource(ChainNutritionSource):
     chain_slug = "daves_hot_chicken"
     chain_name = "Dave's Hot Chicken"
 
+    def __init__(self, *, limit: int | None = None) -> None:
+        #: Cap the number of facts, for smoke tests (`cli nutrition --limit`).
+        self.limit = limit
+
     def _pdf(self) -> tuple[bytes, str]:
         resp = requests.get(
             NUTRITION_URL, headers={"User-Agent": self.user_agent}, timeout=60
@@ -199,4 +203,4 @@ class DavesHotChickenNutritionSource(ChainNutritionSource):
                     lines.extend((pdf.pages[index].extract_text() or "").splitlines())
         facts = facts_from_rows(parse_lines(lines), source_url=url)
         log.info("Dave's Hot Chicken: %d facts from %s", len(facts), url)
-        yield from facts
+        yield from facts[: self.limit] if self.limit else facts
