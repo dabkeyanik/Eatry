@@ -35,6 +35,7 @@ from bs4 import BeautifulSoup
 
 from ....models import MenuItem, utc_now_iso
 from ....usda_client import USDAClient
+from .ffmp import note_page
 
 log = logging.getLogger(__name__)
 
@@ -158,6 +159,7 @@ class SubwayMenuScraper:
         try:
             resp = requests.get(PRICES_URL, headers={"User-Agent": _USER_AGENT}, timeout=20)
             resp.raise_for_status()
+            note_page(PRICES_URL, resp.text)
             soup = BeautifulSoup(resp.text, "html.parser")
 
             price_pattern = re.compile(r"\$(\d+\.\d{2})")
@@ -204,6 +206,7 @@ class SubwayMenuScraper:
     def fetch_menu_items(self) -> list[tuple[str, str]]:
         resp = requests.get(PRICES_URL, headers={"User-Agent": _USER_AGENT}, timeout=20)
         resp.raise_for_status()
+        note_page(PRICES_URL, resp.text)
         soup = BeautifulSoup(resp.text, "html.parser")
 
         seen: set[str] = set()

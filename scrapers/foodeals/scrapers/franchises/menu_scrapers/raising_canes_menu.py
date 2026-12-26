@@ -15,7 +15,7 @@ import requests
 
 from ....models import MenuItem, utc_now_iso
 from ....usda_client import USDAClient
-from .ffmp import fetch_rows
+from .ffmp import EmptyPage, fetch_rows
 
 log = logging.getLogger(__name__)
 
@@ -110,7 +110,7 @@ def _fetch_combo_prices() -> dict[str, float]:
     """Scrape combo prices from the prices page (shared ffmp parser)."""
     try:
         return {_normalize(r.name): r.price for r in fetch_rows(PRICES_URL)}
-    except requests.RequestException as exc:
+    except (requests.RequestException, EmptyPage) as exc:
         log.warning("Price page failed: %s", exc)
         return {}
 

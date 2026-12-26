@@ -309,3 +309,35 @@ def test_prices_seen_at_the_store_replace_ours():
     assert "2 prices here came from menu and receipt photos" in text
     assert "seen here Dec 18" in text
     assert "$1.99" in text
+
+
+def test_staleness_is_relative_to_the_chains_newest_price():
+    """Every price of a chain shares its source's "Updated on" date, so a
+    four-month-old source must not empty the best order; an item left
+    behind by the latest update, or a price over a year old, still is stale."""
+    now = NOW_MS  # 2026-12-20
+    aug, jun, last_year = "2026-08-28T12:00:00Z", "2026-06-01T12:00:00Z", "2025-11-01T12:00:00Z"
+    checks = run_js(
+        f"(() => {{ const now = {now};"
+        f" const chain = [{{price_observed_at: '{aug}'}}, {{price_observed_at: '{jun}'}},"
+        f"  {{price_observed_at: '2026-12-19T00:00:00Z', store_price: true}}];"
+        " const newest = B.newestPrice(chain);"
+        " return {newest: new Date(newest).toISOString().slice(0, 10),"
+        "  aug: B.isStale(chain[0], now, newest), jun: B.isStale(chain[1], now, newest),"
+        f"  old: B.isStale({{price_observed_at: '{last_year}'}}, now, Date.parse('{last_year}')),"
+        "  none: B.isStale({}, now, newest)}; })()"
+    )
+    # A photo price from yesterday doesn't move the chain's reference date.
+    assert checks == {"newest": "2026-08-28", "aug": False, "jun": True, "old": True, "none": True}
+
+
+def test_a_chain_priced_months_ago_still_gets_an_order():
+    items = json.loads(FIXTURE.read_text())
+    for it in items:
+        it["price_observed_at"] = "2026-08-28T12:00:00Z"
+    out = run_js(
+        f"(() => {{ const xs = {json.dumps(items)};"
+        f" return B.buildBasket(xs, {{goal: 'protein', budget: 10, brandSlug: 'mcdonald_s',"
+        f" daypart: 'main', now: {NOW_MS}}}).picks.length; }})()"
+    )
+    assert out > 0

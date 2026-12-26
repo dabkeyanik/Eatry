@@ -35,7 +35,7 @@ from bs4 import BeautifulSoup
 
 from ....models import MenuItem, utc_now_iso
 from ....usda_client import USDAClient
-from .ffmp import parse_rows
+from .ffmp import note_page, parse_rows
 
 log = logging.getLogger(__name__)
 
@@ -334,6 +334,7 @@ class DominosMenuScraper:
         try:
             resp = requests.get(PRICES_URL, headers={"User-Agent": _USER_AGENT}, timeout=20)
             resp.raise_for_status()
+            note_page(PRICES_URL, resp.text)
             soup = BeautifulSoup(resp.text, "html.parser")
             self._parse_prices(soup, prices)
         except requests.RequestException as exc:
@@ -403,6 +404,7 @@ class DominosMenuScraper:
     def fetch_menu_items(self) -> list[tuple[str, str]]:
         resp = requests.get(PRICES_URL, headers={"User-Agent": _USER_AGENT}, timeout=20)
         resp.raise_for_status()
+        note_page(PRICES_URL, resp.text)
         soup = BeautifulSoup(resp.text, "html.parser")
 
         seen: set[str] = set()

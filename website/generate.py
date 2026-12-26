@@ -548,10 +548,13 @@ def render_homepage(
     *,
     total_deals: int,
     brand_count: int,
+    item_count: int,
+    item_brand_count: int,
     generated_at: str,
 ) -> str:
-    title = "Eatry — Fast Food Deals Ranked by Value"
-    description = "Find the best-value fast food deals near you, ranked by protein-per-dollar, calories-per-dollar, and lean score. We run the numbers on every deal so you don't have to."
+    title = "Eatry — Fast Food Ranked by Value"
+    description = (f"Every item at {item_brand_count} fast food chains ranked by protein per dollar, "
+                   "calories per dollar and lean score, plus today's deals. Know what to order before you reach the counter.")
 
     protein_top = top_deals["protein"][0] if top_deals["protein"] else None
     calories_top = top_deals["calories"][0] if top_deals["calories"] else None
@@ -576,10 +579,10 @@ def render_homepage(
                 href=f'/deals/{lean_top["brand_url_slug"]}/{lean_top["deal_url_slug"]}/',
             ) if lean_top else "",
             f"""
-        <a class="stat-card" href="/deals/">
-          <div class="stat-value mono">{total_deals}</div>
-          <p class="stat-label">Deals ranked</p>
-          <p class="stat-caption">Across {brand_count} chains</p>
+        <a class="stat-card" href="/items/">
+          <div class="stat-value mono">{item_count:,}</div>
+          <p class="stat-label">Items ranked</p>
+          <p class="stat-caption">Across {item_brand_count} chains</p>
         </a>""",
         ]
     )
@@ -604,9 +607,9 @@ def render_homepage(
   <section class="hero">
     <div class="hero-inner">
       <div>
-        <p class="hero-eyebrow">{total_deals} deals ranked &middot; {brand_count} chains &middot; data refreshed {generated_at}</p>
+        <p class="hero-eyebrow">{item_count:,} items &middot; {item_brand_count} chains &middot; {total_deals} deals today</p>
         <h1>Find the best&#8209;value fast food, ranked.</h1>
-        <p class="hero-sub">Protein-per-dollar. Calories-per-dollar. Lean score. We run the numbers on every deal so you don't have to.</p>
+        <p class="hero-sub">Protein-per-dollar. Calories-per-dollar. Lean score. We run the numbers on every item and deal so you don't have to.</p>
         <div class="hero-actions">
           <a class="btn btn-on-coral" href="/here/">I'm at a restaurant</a>
           <a class="btn btn-ghost-coral" href="/deals/">Browse deals</a>
@@ -647,7 +650,7 @@ def render_homepage(
         <div class="how-step">
           <p class="how-step-index mono">02</p>
           <h3>We track the price</h3>
-          <p>Deals are checked daily. Menu prices are national averages, refreshed weekly &mdash; your store may differ.</p>
+          <p>Deals are checked daily. Menu prices are national averages, dated on every item &mdash; at a restaurant we scale them to your city.</p>
         </div>
         <div class="how-step">
           <p class="how-step-index mono">03</p>
@@ -912,7 +915,7 @@ def render_items_index(items_by_metric: dict[str, list[dict]], generated_at: str
 <main>
   <section class="page-hero">
     <div class="page-hero-inner">
-      <p class="hero-eyebrow">Deals checked daily</p>
+      <p class="hero-eyebrow">{len(items_by_metric["protein"]):,} items ranked</p>
       <h1>Every item we can rank, deal or no deal.</h1>
       <p class="hero-sub">The full menu, not just what's on promotion right now. <a href="/deals/">Looking for today's deals instead? &rarr;</a></p>
       {render_controls('Search items or brands…')}
@@ -1093,7 +1096,7 @@ def render_about(generated_at: str) -> str:
         <li><strong>Confirmed</strong> &mdash; read directly from the chain's own published disclosure (their nutrition page, PDF, or the label their ordering site itself displays).</li>
         <li><strong>Estimated</strong> &mdash; a hand-verified third-party source, used only for chains that don't publish their own per-item nutrition. We check these against the chain's own displayed calorie count where one exists before trusting them.</li>
       </ul>
-      <p>Active deals are checked daily. Menu prices come from a national price survey (fastfoodmenuprices.com) and are refreshed weekly &mdash; they're averages, so the price at your store can differ. Dave's Hot Chicken isn't in that survey, so its prices are a hand-checked list from a published price sheet, dated on every item. A deal only gets ranked once we can tie it to a specific, priced menu item &mdash; a promo that just says "meal deals, starting at $5" with no named item stays listed but unranked, rather than us guessing.</p>
+      <p>Active deals are checked daily. Menu prices come from a national price survey (fastfoodmenuprices.com), checked weekly and dated with the survey's own last update &mdash; they're averages, so the price at your store can differ. Dave's Hot Chicken isn't in that survey, so its prices are a hand-checked list from a published price sheet, dated on every item. A deal only gets ranked once we can tie it to a specific, priced menu item &mdash; a promo that just says "meal deals, starting at $5" with no named item stays listed but unranked, rather than us guessing.</p>
 
       <h2>What we don't do</h2>
       <p>We don't rank every deal a chain runs. Vague bundles, "build your own" offers, and promos with no stated price aren't structured into the ranking &mdash; we'd rather leave a number out than make one up.</p>
@@ -1404,6 +1407,27 @@ _METRIC_SORT_FIELD = {"protein": "protein_per_dollar", "calories": "calories_per
 _METRIC_SORT_DESC = {"protein": True, "calories": True, "lean": False, "leanvalue": False}
 
 
+def remove_stale_pages(root: Path, written_paths: list[str]) -> list[str]:
+    """Delete index.html pages under deals/ and items/ not in written_paths
+    (site paths like "/deals/wendys/"), and folders left empty. Returns the
+    removed paths."""
+    written = set(written_paths)
+    removed: list[str] = []
+    for section in ("deals", "items"):
+        base = root / section
+        if not base.is_dir():
+            continue
+        for page in sorted(base.rglob("index.html")):
+            path = "/" + page.parent.relative_to(root).as_posix() + "/"
+            if path not in written:
+                page.unlink()
+                removed.append(path)
+        for folder in sorted(base.rglob("*"), key=lambda p: len(p.parts), reverse=True):
+            if folder.is_dir() and not any(folder.iterdir()):
+                folder.rmdir()
+    return removed
+
+
 def main() -> None:
     from datetime import date
 
@@ -1603,6 +1627,8 @@ def main() -> None:
             all_by_metric,
             total_deals=len(seen_deals),
             brand_count=brands_with_deals,
+            item_count=len(all_items_by_metric["protein"]),
+            item_brand_count=brands_with_items,
             generated_at=generated_at,
         ),
         encoding="utf-8",
@@ -1635,6 +1661,14 @@ def main() -> None:
     # ---- 404 (not in the sitemap -- it's explicitly noindexed) ----
     (ROOT / "404.html").write_text(render_404(generated_at), encoding="utf-8")
     print("wrote 404.html")
+
+    # ---- remove pages this run didn't write ----
+    # A deal that ended or a chain that dropped out leaves its old page behind
+    # otherwise, still served and reachable from search and old links. Every
+    # page written above is in sitemap_paths; anything else under /deals/ or
+    # /items/ is from an earlier run.
+    for removed in remove_stale_pages(ROOT, sitemap_paths):
+        print(f"removed stale {removed}")
 
     # ---- robots.txt + sitemap.xml ----
     # /app/ is the Flutter SPA -- canvas-rendered, not crawlable (see

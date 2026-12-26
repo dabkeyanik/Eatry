@@ -538,6 +538,7 @@ def run_menu(args: argparse.Namespace) -> int:
     failed.
     """
     from .db_writer import _slugify
+    from .scrapers.franchises.menu_scrapers.ffmp import updated_on
     from .usda_client import USDAClient
 
     menu_scrapers, price_sources = _menu_scraper_registry()
@@ -566,15 +567,21 @@ def run_menu(args: argparse.Namespace) -> int:
                 enriched = sum(1 for i in items if i.calories is not None)
                 priced = sum(1 for i in items if i.price is not None)
                 print(f"  {len(items)} items, {enriched} with nutrition, {priced} with price")
+                if not priced:
+                    # A page that answers but yields nothing is a block or a
+                    # redesign, not a chain with no menu: fail the run.
+                    raise RuntimeError("no items with a price (blocked, or the price page changed)")
 
                 if writer:
+                    source_url = getattr(scraper, "price_source_url", None) or price_sources.get(chain)
                     write_result = writer.write_menu_items(
                         scraper.chain_name,
                         items,
-                        price_source_url=getattr(scraper, "price_source_url", None)
-                        or price_sources.get(chain),
+                        price_source_url=source_url,
                         price_source_name=getattr(scraper, "price_source_name", None),
-                        observed_at=getattr(scraper, "observed_at", None),
+                        # The source's own "Updated on" date, so unchanged
+                        # prices keep their date instead of looking new.
+                        observed_at=getattr(scraper, "observed_at", None) or updated_on(source_url),
                     )
                     print(f"  -> db: {write_result}")
                 if writer:

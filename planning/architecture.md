@@ -996,7 +996,20 @@ They are deliberately not written to `menu_item_price_observations`:
 
 Every chain's prices come from one source, `fastfoodmenuprices.com`
 (`db_writer.py`'s `_PRICE_SOURCE_NAME`), scraped per brand by each
-`menu_scrapers/<chain>_menu.py`. The "Wendy's price data looks bucketed"
+`menu_scrapers/<chain>_menu.py`.
+
+**Price dates (2026-12-26).** A price observation is dated with the source
+page's own "Updated on" date (`ffmp.page_updated_on`), not the scrape time,
+and an identical (item, price, date) row is never inserted twice. Before
+this, every weekly re-scrape re-dated unchanged prices, so August prices
+read "as of Dec". A chain whose page answers with no rows now fails the run
+(`EmptyPage`, and `menu` raises on 0 priced items) instead of reporting
+"0 items". The walk-in page treats a price as stale relative to its chain's
+newest price (60 days), or over 365 days outright, so a slow source doesn't
+empty every chain's best order. McDonald's item list falls back to the
+price page when mcdonalds.com refuses GitHub's runners (403).
+
+The "Wendy's price data looks bucketed"
 question the deals-pipeline audit above left open (2026-08-13) was
 investigated live the same day.
 

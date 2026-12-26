@@ -11,7 +11,13 @@
   'use strict';
 
   var BREAKFAST_ENDS_MIN = 10 * 60 + 30; // 10:30 local
+  // A price is stale when it is over STALE_DAYS older than its chain's
+  // newest price (it didn't come back in the latest update: likely off the
+  // menu), or when it is over MAX_PRICE_DAYS old outright. Relative, because
+  // every price of a chain shares its source's "Updated on" date: an
+  // absolute 60 days would drop whole chains whenever that source is slow.
   var STALE_DAYS = 60;
+  var MAX_PRICE_DAYS = 365;
   var MAX_ITEMS = 4;
   // Breakfast is served all day here, so the daypart split doesn't apply.
   var ALL_DAY_BREAKFAST = { jack_in_the_box: true };
@@ -46,10 +52,31 @@
     },
   };
 
-  function isStale(item, now) {
-    if (!item.price_observed_at) return true;
-    var age = (now - new Date(item.price_observed_at).getTime()) / 86400000;
-    return age > STALE_DAYS;
+  function priceTime(item) {
+    var t = item.price_observed_at ? new Date(item.price_observed_at).getTime() : NaN;
+    return isNaN(t) ? null : t;
+  }
+
+  // The newest price date among one chain's items (ms), or null. Prices
+  // seen at one store (photos) don't count: they are newer than any source
+  // update and would make every national price look stale.
+  function newestPrice(items) {
+    var newest = null;
+    items.forEach(function (it) {
+      if (it.store_price) return;
+      var t = priceTime(it);
+      if (t !== null && (newest === null || t > newest)) newest = t;
+    });
+    return newest;
+  }
+
+  // `newest`: the chain's newest price (newestPrice); omitted, `now`.
+  function isStale(item, now, newest) {
+    var t = priceTime(item);
+    if (t === null) return true;
+    if ((now - t) / 86400000 > MAX_PRICE_DAYS) return true;
+    var ref = newest == null ? now : newest;
+    return (ref - t) / 86400000 > STALE_DAYS;
   }
 
   function isBreakfast(item) {
@@ -87,14 +114,15 @@
   //   1. each deal prices one item; the rest of that deal's items fall back
   //      to their regular price and are re-ranked at it;
   //   2. breakfast and the main menu are never mixed.
-  // Items whose price is over STALE_DAYS old are left out entirely.
+  // Items with a stale price (isStale) are left out entirely.
   function buildBasket(items, opts) {
     var goal = GOALS[opts.goal] || GOALS.protein;
     var now = opts.now || Date.now();
+    var newest = newestPrice(items);
     var split = hasBreakfastMenu(items, opts.brandSlug);
     var pool = items.filter(function (it) {
       return it.protein_g > 0 && it.calories > 0 && it.price > 0 &&
-        !isStale(it, now) && inDaypart(it, opts.daypart, split);
+        !isStale(it, now, newest) && inDaypart(it, opts.daypart, split);
     });
     var picked = [];
     var usedDeals = {};
@@ -323,6 +351,7 @@
     defaultDaypart: defaultDaypart,
     hasBreakfastMenu: hasBreakfastMenu,
     isStale: isStale,
+    newestPrice: newestPrice,
     GOALS: GOALS,
   };
 })(typeof window !== 'undefined' ? window : globalThis);
@@ -339,6 +368,7 @@
   var SUPABASE_URL = 'https://tyaqdgclmkiucqhgwcez.supabase.co';
   var ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InR5YXFkZ2NsbWtpdWNxaGd3Y2V6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzU5Njg2OTQsImV4cCI6MjA5MTU0NDY5NH0.PiuVOp7NBjT7wcnbOo1RW-np3hZ6wWwKvPcQHd07iZ8';
   var BRANDS = JSON.parse(document.getElementById('here-brands').textContent);
+  var STALE_DAYS_TEXT = 'over two months';
   var BRAND_BY_SLUG = {};
   BRANDS.forEach(function (b) { BRAND_BY_SLUG[b.slug] = b; });
   var BUDGETS = [5, 10, 15, 20];
@@ -643,10 +673,13 @@
       daypart: state.daypart, limit: 25,
     });
     state.lastPlaces = near.places;
+    var byBrand = {}, newestBy = {};
+    near.items.forEach(function (it) { (byBrand[it.brand_slug] = byBrand[it.brand_slug] || []).push(it); });
+    Object.keys(byBrand).forEach(function (slug) { newestBy[slug] = B.newestPrice(byBrand[slug]); });
 
     var list = ranked.rows.map(function (r) {
       var it = r.item;
-      var stale = B.isStale(it, now);
+      var stale = B.isStale(it, now, newestBy[it.brand_slug]);
       var tag = it.price_is_deal ? ' <span class="here-deal">deal</span>'
         : stale ? ' <span class="here-stale">price from ' + esc(monthLabel(it.price_observed_at)) + '</span>' : '';
       var chain = '<button class="here-chainlink" data-brand="' + esc(r.place.slug) + '" data-place="' +
@@ -730,6 +763,7 @@
     // Prices seen at this store beat any adjustment of national ones.
     var items = P.applyStorePrices(B.adjustItems(state.items, adj), state.storePrices);
     var seenHere = items.filter(function (it) { return it.store_price; }).length;
+    var newest = B.newestPrice(items);
     var basket = B.buildBasket(items, {
       goal: state.goal, budget: state.budget, daypart: state.daypart, brandSlug: state.brand, now: now,
     });
@@ -764,7 +798,7 @@
           return '<div class="here-order-row"><span>' + esc(p.item.title) + badge + '</span><span class="mono">' + money(p.price) + '</span></div>';
         }).join('') +
         '<p class="here-order-foot">' + basket.protein + ' g protein · ' + basket.calories.toLocaleString() + ' cal · one of each, ' + (adj && adj.noDeals ? 'no deals' : 'each deal used once') + '</p></section>';
-    } else if (!items.some(function (it) { return it.price > 0 && !B.isStale(it, now); })) {
+    } else if (!items.some(function (it) { return it.price > 0 && !B.isStale(it, now, newest); })) {
       // Every price for this chain is old: an "order" built on them would
       // be a guess, so say so instead of suggesting a bigger budget.
       var newest = items.map(function (it) { return it.price_observed_at || ''; }).sort().pop();
@@ -785,7 +819,7 @@
       .sort(function (a, b) { return goal.score(b, b.price) - goal.score(a, a.price); })
       .slice(0, 12);
     var list = ranked.map(function (it) {
-      var stale = B.isStale(it, now);
+      var stale = B.isStale(it, now, newest);
       var tag = it.store_price ? '<span class="here-seen">seen here ' + esc(dayLabel(it.price_observed_at)) + '</span>'
         : it.price_is_deal ? '<span class="here-deal">deal</span>'
         : stale ? '<span class="here-stale">price from ' + esc(monthLabel(it.price_observed_at)) + '</span>' : '';
@@ -844,7 +878,18 @@
 
     return '<div class="here-head">' + head + '</div>' + saved + notes + controls() + daypart + order + photoButtons() + fix +
       '<h2 class="here-h2">Top ' + goal.label.toLowerCase() + ' picks here</h2><ol class="here-list">' + list + '</ol>' +
-      '<p class="here-fine">Prices are national averages and deal prices; your store may differ. Items with a price older than 60 days are marked and left out of the best order.</p>';
+      '<p class="here-fine">' + priceFootnote(newest, adj) + '</p>';
+  }
+
+  // Where the prices on a chain screen come from, in one sentence.
+  function priceFootnote(newest, adj) {
+    var asOf = newest !== null
+      ? new Date(newest).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : null;
+    var scaled = adj && adj.auto && adj.local ? 'scaled to ' + esc(adj.local.where) + ' prices'
+      : adj && !adj.auto ? 'scaled to the price you entered' : null;
+    return 'Prices are national averages' + (asOf ? ' as of ' + esc(asOf) : '') + (scaled ? ', ' + scaled : '') +
+      ', plus current deals; your store may differ. An item priced ' + STALE_DAYS_TEXT +
+      ' before the rest of the menu is marked and left out of the best order.';
   }
 
   function dayLabel(ts) {

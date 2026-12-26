@@ -157,11 +157,52 @@ def parse_rows(html: str) -> list[FfmpRow]:
     return _parse_legacy(soup)
 
 
+class EmptyPage(RuntimeError):
+    """A price page answered but held no menu rows: blocked, or redesigned."""
+
+
+# "Updated on Aug 28, 2026" under each page's title: when the site last
+# changed that page's prices. Stored as the price date, so a re-scrape of
+# unchanged prices doesn't make them look new.
+_UPDATED_RE = re.compile(r"Updated on ([A-Z][a-z]{2,8})\.? (\d{1,2}), (\d{4})")
+_MONTHS = {m: i for i, m in enumerate(
+    ("jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"), 1)}
+_PAGE_DATES: dict[str, str] = {}
+
+
+def page_updated_on(html: str) -> str | None:
+    """The page's "Updated on" date as an ISO timestamp (noon UTC), or None."""
+    m = _UPDATED_RE.search(html)
+    month = _MONTHS.get(m.group(1)[:3].lower()) if m else None
+    if not month:
+        return None
+    return f"{int(m.group(3)):04d}-{month:02d}-{int(m.group(2)):02d}T12:00:00+00:00"
+
+
+def _url_key(url: str) -> str:
+    return re.sub(r"^https?://(www\.)?", "", url).rstrip("/")
+
+
+def note_page(url: str, html: str) -> None:
+    """Remember a fetched price page's date, for updated_on()."""
+    date = page_updated_on(html)
+    if date:
+        _PAGE_DATES[_url_key(url)] = date
+
+
+def updated_on(url: str | None) -> str | None:
+    """The "Updated on" date of a price page fetched in this run, if any."""
+    return _PAGE_DATES.get(_url_key(url)) if url else None
+
+
 def fetch_rows(url: str) -> list[FfmpRow]:
     resp = requests.get(url, headers={"User-Agent": USER_AGENT}, timeout=30)
     resp.raise_for_status()
+    note_page(url, resp.text)
     rows = parse_rows(resp.text)
     log.info("Parsed %d priced rows from %s", len(rows), url)
+    if not rows:
+        raise EmptyPage(f"{url} had no menu rows (blocked, or the page layout changed)")
     return rows
 
 
@@ -312,7 +353,7 @@ class FfmpMenuScraper:
         for url in (self.prices_url, *self.extra_price_urls):
             try:
                 rows = self._rows(url)
-            except requests.RequestException as exc:
+            except (requests.RequestException, EmptyPage) as exc:
                 log.warning("Price page %s failed: %s", url, exc)
                 continue
             for row in rows:

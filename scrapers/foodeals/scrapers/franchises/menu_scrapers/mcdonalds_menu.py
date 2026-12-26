@@ -116,7 +116,20 @@ class McDonaldsMenuScraper(FfmpMenuScraper):
         return _infer_category(name)
 
     def fetch_menu_items(self) -> list[tuple[str, str]]:
-        """(name, category) for every /product/ link on the official full menu."""
+        """(name, category) for every /product/ link on the official full menu.
+
+        mcdonalds.com refuses some networks outright (403 from GitHub's
+        runners, 2026-12); then the price page's own item list stands in,
+        which is the list every other chain uses.
+        """
+        try:
+            items = self._official_menu_items()
+        except Exception as exc:  # noqa: BLE001 - any failure: use the price page
+            log.warning("mcdonalds.com menu failed (%s); using the price page's item list", exc)
+            items = []
+        return items or super().fetch_menu_items()
+
+    def _official_menu_items(self) -> list[tuple[str, str]]:
         from curl_cffi import requests as curl_requests
 
         resp = curl_requests.get(
