@@ -17,9 +17,9 @@
 <meta name="twitter:card" content="summary_large_image">
 
 <link rel="icon" type="image/png" href="/favicon.png">
-<link rel="preload" href="/fonts/DMSans-Variable.ttf" as="font" type="font/ttf" crossorigin>
-<link rel="preload" href="/fonts/JetBrainsMono-Variable.ttf" as="font" type="font/ttf" crossorigin>
-<link rel="stylesheet" href="/styles.css">
+<link rel="preload" href="/fonts/DMSans-Variable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/JetBrainsMono-Variable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/styles.css?v=e093ad4e8c">
 <link rel="manifest" href="/here/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/here/icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -30,26 +30,26 @@
   <div class="header-inner">
     <a class="wordmark" href="/">eat<span>ry</span></a>
     <ul class="main-nav">
-      <li><a class="nav-here" href="/here/">At a restaurant</a></li>
       <li><a href="/deals/">Deals</a></li>
       <li><a href="/items/">Items</a></li>
       <li><a href="/brands/">Brands</a></li>
       <li><a href="/compare/">Compare</a></li>
       <li><a href="/about/">About</a></li>
     </ul>
-    <a class="btn btn-ink" href="/app/">Open app ↗</a>
+    <a class="btn btn-ink" href="/here/">At a restaurant</a>
   </div>
 </header>
 
 <main class="here-main">
   <div id="here-app" class="here-app" tabindex="-1" aria-live="polite">
+    <h1 class="visually-hidden">What to order at the restaurant you're in</h1>
     <div class="here-loading" role="status"><span class="here-spinner"></span>Loading&hellip;</div>
   </div>
   <noscript><p class="here-note">This page needs JavaScript to find where you are. <a href="/items/">Browse every chain's ranked menu instead.</a></p></noscript>
 </main>
 <script type="application/json" id="here-brands">[{"slug":"arby_s","name":"Arby's","url_slug":"arbys","qids":["Q630866"]},{"slug":"burger_king","name":"Burger King","url_slug":"burger-king","qids":["Q177054"]},{"slug":"carl_s_jr","name":"Carl's Jr.","url_slug":"carls-jr","qids":["Q1043486"]},{"slug":"chick_fil_a","name":"Chick-fil-A","url_slug":"chick-fil-a","qids":["Q491516"]},{"slug":"dave_s_hot_chicken","name":"Dave's Hot Chicken","url_slug":"daves-hot-chicken","qids":["Q108292298"]},{"slug":"del_taco","name":"Del Taco","url_slug":"del-taco","qids":["Q1183818"]},{"slug":"domino_s","name":"Domino's","url_slug":"dominos","qids":["Q839466"]},{"slug":"el_pollo_loco","name":"El Pollo Loco","url_slug":"el-pollo-loco","qids":["Q2353849"]},{"slug":"hardee_s","name":"Hardee's","url_slug":"hardees","qids":["Q1585088"]},{"slug":"jack_in_the_box","name":"Jack in the Box","url_slug":"jack-in-the-box","qids":["Q1538507"]},{"slug":"kfc","name":"KFC","url_slug":"kfc","qids":["Q524757"]},{"slug":"mcdonald_s","name":"McDonald's","url_slug":"mcdonalds","qids":["Q38076"]},{"slug":"panda_express","name":"Panda Express","url_slug":"panda-express","qids":["Q1358690"]},{"slug":"panera_bread","name":"Panera Bread","url_slug":"panera-bread","qids":["Q7130852"]},{"slug":"popeyes","name":"Popeyes","url_slug":"popeyes","qids":["Q1330910"]},{"slug":"raising_cane_s","name":"Raising Cane's","url_slug":"raising-canes","qids":["Q7285144"]},{"slug":"sonic_drive_in","name":"Sonic Drive-In","url_slug":"sonic","qids":["Q7561808"]},{"slug":"subway","name":"Subway","url_slug":"subway","qids":["Q244457"]},{"slug":"taco_bell","name":"Taco Bell","url_slug":"taco-bell","qids":["Q752941","Q111972226"]},{"slug":"wendy_s","name":"Wendy's","url_slug":"wendys","qids":["Q550258"]},{"slug":"whataburger","name":"Whataburger","url_slug":"whataburger","qids":["Q376627"]},{"slug":"wingstop","name":"Wingstop","url_slug":"wingstop","qids":["Q8025339"]},{"slug":"zaxby_s","name":"Zaxby's","url_slug":"zaxbys","qids":["Q8067525"]}]</script>
-<script src="/photo.js" defer></script>
-<script src="/here.js" defer></script>
+<script src="/photo.js?v=faa17a1de3" defer></script>
+<script src="/here.js?v=6496312401" defer></script>
 
 <footer class="site-footer">
   <div class="footer-inner">
@@ -67,6 +67,6 @@
     <p class="stale-note" data-generated="2026-12-26" hidden></p>
   </div>
 </footer>
-<script src="/deals.js"></script>
+<script src="/deals.js?v=049c46b63f"></script>
 </body>
 </html>

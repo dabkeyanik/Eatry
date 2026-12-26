@@ -17,9 +17,9 @@
 <meta name="twitter:card" content="summary_large_image">
 
 <link rel="icon" type="image/png" href="/favicon.png">
-<link rel="preload" href="/fonts/DMSans-Variable.ttf" as="font" type="font/ttf" crossorigin>
-<link rel="preload" href="/fonts/JetBrainsMono-Variable.ttf" as="font" type="font/ttf" crossorigin>
-<link rel="stylesheet" href="/styles.css">
+<link rel="preload" href="/fonts/DMSans-Variable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/JetBrainsMono-Variable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/styles.css?v=e093ad4e8c">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"What do protein per dollar, calories per dollar, lean score, and lean per dollar mean?","acceptedAnswer":{"@type":"Answer","text":"Protein per dollar is grams of protein for every dollar spent (higher is better). Calories per dollar is how much energy you get for the price (higher is better if you're optimizing for volume/cost). Lean score is calories per gram of protein (lower is better -- it means less of the calorie total is coming from fat and carbs relative to the protein). Lean per dollar multiplies the lean score by the price of each gram of protein (calories per gram x dollars per gram, lower is better), so it finds protein that is both lean and cheap."}},{"@type":"Question","name":"Where does Eatry's nutrition data come from?","acceptedAnswer":{"@type":"Answer","text":"Either a chain's own published disclosure (labeled 'confirmed'), or a hand-verified third-party source for chains that don't publish their own per-item nutrition (labeled 'estimated'). Every item is labeled with which one it is."}},{"@type":"Question","name":"Does Eatry rank every deal a chain runs?","acceptedAnswer":{"@type":"Answer","text":"No. Vague bundles, build-your-own offers, and promos with no stated price aren't structured into the ranking -- Eatry leaves a number out rather than guessing one."}}]}</script>
 </head>
 <body>
@@ -27,14 +27,13 @@
   <div class="header-inner">
     <a class="wordmark" href="/">eat<span>ry</span></a>
     <ul class="main-nav">
-      <li><a class="nav-here" href="/here/">At a restaurant</a></li>
       <li><a href="/deals/">Deals</a></li>
       <li><a href="/items/">Items</a></li>
       <li><a href="/brands/">Brands</a></li>
       <li><a href="/compare/">Compare</a></li>
       <li><a href="/about/">About</a></li>
     </ul>
-    <a class="btn btn-ink" href="/app/">Open app ↗</a>
+    <a class="btn btn-ink" href="/here/">At a restaurant</a>
   </div>
 </header>
 
@@ -59,12 +58,12 @@
         <li><strong>Confirmed</strong> &mdash; read directly from the chain's own published disclosure (their nutrition page, PDF, or the label their ordering site itself displays).</li>
         <li><strong>Estimated</strong> &mdash; a hand-verified third-party source, used only for chains that don't publish their own per-item nutrition. We check these against the chain's own displayed calorie count where one exists before trusting them.</li>
       </ul>
-      <p>Active deals are checked daily. Menu prices come from a national price survey (fastfoodmenuprices.com) and are refreshed weekly &mdash; they're averages, so the price at your store can differ. Dave's Hot Chicken isn't in that survey, so its prices are a hand-checked list from a published price sheet, dated on every item. A deal only gets ranked once we can tie it to a specific, priced menu item &mdash; a promo that just says "meal deals, starting at $5" with no named item stays listed but unranked, rather than us guessing.</p>
+      <p>Active deals are checked daily. Menu prices come from a national price survey (fastfoodmenuprices.com), checked weekly and dated with the survey's own last update &mdash; they're averages, so the price at your store can differ. Dave's Hot Chicken isn't in that survey, so its prices are a hand-checked list from a published price sheet, dated on every item. A deal only gets ranked once we can tie it to a specific, priced menu item &mdash; a promo that just says "meal deals, starting at $5" with no named item stays listed but unranked, rather than us guessing.</p>
 
       <h2>What we don't do</h2>
       <p>We don't rank every deal a chain runs. Vague bundles, "build your own" offers, and promos with no stated price aren't structured into the ranking &mdash; we'd rather leave a number out than make one up.</p>
 
-      <p>Want the full experience &mdash; location-aware search, saved deals, nearby restaurants? <a href="/app/">Open the app</a>.</p>
+      <p>Standing at the counter? <a href="/here/">The walk-in page</a> finds the chain you're at, scales its prices to your city, and builds the best order for your budget &mdash; or reads the menu board from a photo.</p>
 
     </div>
   </section>
@@ -86,6 +85,6 @@
     <p class="stale-note" data-generated="2026-12-26" hidden></p>
   </div>
 </footer>
-<script src="/deals.js"></script>
+<script src="/deals.js?v=049c46b63f"></script>
 </body>
 </html>
