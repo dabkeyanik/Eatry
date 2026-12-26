@@ -10,10 +10,33 @@ document.querySelectorAll('.metric-toggle').forEach(function (toggle) {
       b.classList.toggle('active', b === button);
     });
     document.querySelectorAll('.metric-panel').forEach(function (panel) {
-      panel.classList.toggle('active', panel.dataset.metric === metric);
+      if (panel.hasAttribute('data-sortable')) sortPanel(panel, metric);
+      else panel.classList.toggle('active', panel.dataset.metric === metric);
     });
   });
 });
+
+// A data-sortable panel is one table for every metric: each row has its
+// rank under each one (data-rank-<metric>) and all four values, of which
+// CSS shows the panel's current metric. Re-order rows by that rank; a row
+// with no rank under it (no value) is hidden.
+function sortPanel(panel, metric) {
+  panel.dataset.metric = metric;
+  var attr = 'data-rank-' + metric;
+  var body = panel.querySelector('tbody');
+  var rows = Array.prototype.slice.call(body.rows);
+  rows.sort(function (a, b) {
+    var ra = a.hasAttribute(attr) ? Number(a.getAttribute(attr)) : Infinity;
+    var rb = b.hasAttribute(attr) ? Number(b.getAttribute(attr)) : Infinity;
+    return ra - rb;
+  });
+  rows.forEach(function (row) {
+    var ranked = row.hasAttribute(attr);
+    row.classList.toggle('unranked', !ranked);
+    row.cells[0].textContent = ranked ? row.getAttribute(attr) : '';
+    body.appendChild(row);
+  });
+}
 
 // Client-side row filter. Every row is already server-rendered (see
 // render_filter_input() in generate.py) -- this only hides non-matching

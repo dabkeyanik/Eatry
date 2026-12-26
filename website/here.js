@@ -226,17 +226,26 @@
   // board: `adj.factor` scales every regular price, and `adj.noDeals`
   // drops national deal prices the store doesn't honor. Corrected prices
   // count as current (`adj.at`): the user just checked the store.
+  // A scaled price as a menu would print it: to the nearest dime, less a
+  // cent ($3.32 -> $3.29). It's an estimate either way; this one reads
+  // like one, and the page marks it with "≈".
+  function menuPrice(p) {
+    return Math.max(0.09, Math.round((Math.round(p * 10) / 10 - 0.01) * 100) / 100);
+  }
+
   function adjustItems(items, adj) {
     if (!adj) return items;
     var factor = adj.factor > 0 ? adj.factor : 1;
+    var scale = function (p) { return factor === 1 ? p : menuPrice(p * factor); };
     return items.map(function (it) {
       var regular = it.regular_price || it.price;
       var keepDeal = it.price_is_deal && !adj.noDeals;
-      var price = keepDeal ? it.price : Math.round(regular * factor * 100) / 100;
+      var price = keepDeal ? it.price : scale(regular);
       var copy = {};
       for (var k in it) copy[k] = it[k];
       copy.price = price;
-      copy.regular_price = Math.round(regular * factor * 100) / 100;
+      copy.regular_price = scale(regular);
+      copy.price_estimated = factor !== 1 && !keepDeal;
       copy.price_is_deal = keepDeal;
       copy.price_deal = keepDeal ? it.price_deal : null;
       if (factor !== 1 && adj.at) copy.price_observed_at = new Date(adj.at).toISOString();
@@ -351,6 +360,8 @@
     defaultDaypart: defaultDaypart,
     hasBreakfastMenu: hasBreakfastMenu,
     isStale: isStale,
+    menuPrice: menuPrice,
+    MAX_ITEMS: MAX_ITEMS,
     newestPrice: newestPrice,
     GOALS: GOALS,
   };
@@ -459,6 +470,8 @@
     });
   }
   function money(n) { return '$' + Number(n).toFixed(2); }
+  // An item's price as shown: "≈" when it's a national price scaled to here.
+  function itemPrice(it) { return (it.price_estimated && !it.store_price ? '\u2248' : '') + money(it.price); }
   function dist(m) {
     var ft = m * 3.28084;
     return ft < 1000 ? Math.round(ft / 10) * 10 + ' ft' : (m / 1609.34).toFixed(1) + ' mi';
@@ -684,8 +697,8 @@
         : stale ? ' <span class="here-stale">price from ' + esc(monthLabel(it.price_observed_at)) + '</span>' : '';
       var chain = '<button class="here-chainlink" data-brand="' + esc(r.place.slug) + '" data-place="' +
         near.places.indexOf(r.place) + '">' + esc(r.place.name) + ' · ' + dist(r.place.distance) + '</button>';
-      return '<li><span class="here-item"><b>' + esc(it.title) + '</b>' + chain + '<small>' + money(it.price) + ' · ' +
-        it.protein_g + ' g · ' + Math.round(it.calories) + ' cal' + tag + '</small></span><em class="mono">' +
+      return '<li><span class="here-item"><b>' + esc(it.title) + '</b>' + chain + '<small>' + itemPrice(it) + ' · ' +
+        Math.round(it.protein_g) + ' g · ' + Math.round(it.calories) + ' cal' + tag + '</small></span><em class="mono">' +
         goal.show(it, it.price) + '</em></li>';
     }).join('');
 
@@ -789,15 +802,16 @@
     var order;
     if (basket.picks.length) {
       var headline = state.goal === 'calories'
-        ? basket.calories.toLocaleString() + ' cal'
-        : basket.protein + ' g protein';
-      order = '<section class="here-order" aria-label="Best order"><p class="here-order-label">Best $' + state.budget +
-        ' order for ' + goal.label.toLowerCase() + '</p><p class="here-order-big">' + headline + ' · ' + money(basket.total) + '</p>' +
+        ? Math.round(basket.calories).toLocaleString() + ' cal'
+        : Math.round(basket.protein) + ' g protein';
+      var estimated = basket.picks.some(function (p) { return p.item.price_estimated && !p.item.store_price && !p.isDeal; });
+      order = '<section class="here-order" aria-label="Best order"><p class="here-order-label">Best order under $' + state.budget +
+        ' for ' + goal.label.toLowerCase() + '</p><p class="here-order-big">' + headline + ' · ' + (estimated ? '\u2248' : '') + money(basket.total) + '</p>' +
         basket.picks.map(function (p) {
           var badge = p.isDeal ? ' <span class="here-deal">deal</span>' : '';
-          return '<div class="here-order-row"><span>' + esc(p.item.title) + badge + '</span><span class="mono">' + money(p.price) + '</span></div>';
+          return '<div class="here-order-row"><span>' + esc(p.item.title) + badge + '</span><span class="mono">' + (p.isDeal ? money(p.price) : itemPrice(p.item)) + '</span></div>';
         }).join('') +
-        '<p class="here-order-foot">' + basket.protein + ' g protein · ' + basket.calories.toLocaleString() + ' cal · one of each, ' + (adj && adj.noDeals ? 'no deals' : 'each deal used once') + '</p></section>';
+        '<p class="here-order-foot">' + Math.round(basket.protein) + ' g protein · ' + Math.round(basket.calories).toLocaleString() + ' cal · up to ' + B.MAX_ITEMS + ' items, one of each, ' + (adj && adj.noDeals ? 'no deals' : 'each deal used once') + '</p></section>';
     } else if (!items.some(function (it) { return it.price > 0 && !B.isStale(it, now, newest); })) {
       // Every price for this chain is old: an "order" built on them would
       // be a guess, so say so instead of suggesting a bigger budget.
@@ -823,7 +837,7 @@
       var tag = it.store_price ? '<span class="here-seen">seen here ' + esc(dayLabel(it.price_observed_at)) + '</span>'
         : it.price_is_deal ? '<span class="here-deal">deal</span>'
         : stale ? '<span class="here-stale">price from ' + esc(monthLabel(it.price_observed_at)) + '</span>' : '';
-      return '<li><span class="here-item"><b>' + esc(it.title) + '</b><small>' + money(it.price) + ' · ' + it.protein_g + ' g · ' +
+      return '<li><span class="here-item"><b>' + esc(it.title) + '</b><small>' + itemPrice(it) + ' · ' + Math.round(it.protein_g) + ' g · ' +
         Math.round(it.calories) + ' cal ' + tag + '</small></span><em class="mono">' + goal.show(it, it.price) + '</em></li>';
     }).join('');
 
@@ -994,7 +1008,7 @@
       .sort(function (a, b) { return goal.score(b, b.price) - goal.score(a, a.price); });
 
     var list = ranked.map(function (it) {
-      return '<li><span class="here-item"><b>' + esc(it.title) + '</b><small>' + money(it.price) + ' · ' + it.protein_g + ' g · ' +
+      return '<li><span class="here-item"><b>' + esc(it.title) + '</b><small>' + itemPrice(it) + ' · ' + Math.round(it.protein_g) + ' g · ' +
         Math.round(it.calories) + ' cal <span class="here-seen">from your photo</span></small></span><em class="mono">' +
         goal.show(it, it.price) + '</em></li>';
     }).join('');

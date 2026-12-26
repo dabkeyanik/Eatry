@@ -32,6 +32,11 @@ def run_js(expr: str):
     return json.loads(out.stdout)
 
 
+def menu_price(p):
+    """Python twin of here.js menuPrice: nearest dime, less a cent."""
+    return max(0.09, round(round(p * 10) / 10 - 0.01, 2))
+
+
 def basket(**opts):
     opts = {"goal": "protein", "budget": 10, "brandSlug": "mcdonald_s", "now": NOW_MS, **opts}
     return run_js(
@@ -148,7 +153,7 @@ def test_store_correction_scales_prices_and_drops_deals():
     )
     assert out["factor"] == pytest.approx(8.49 / 6.29, abs=0.001)
     # McDouble loses its $3.00 deal price and is its $3.99 menu price, scaled.
-    assert out["mcdouble"] == [round(3.99 * out["factor"], 2), False]
+    assert out["mcdouble"] == [menu_price(3.99 * out["factor"]), False]
     assert out["anyDeal"] is False
     assert 0 < out["total"] <= 10
 
@@ -159,7 +164,7 @@ def test_correction_keeps_deals_when_the_store_honors_them():
         " const mc = a.find(i => i.title === 'McDouble'); const cb = a.find(i => i.title === 'Cheeseburger');"
         " return [mc.price, mc.price_is_deal, cb.price]; })()"
     )
-    assert out == [3.0, True, round(2.49 * 1.2, 2)]
+    assert out == [3.0, True, menu_price(2.49 * 1.2)]
 
 
 def test_implausible_corrections_are_refused():
@@ -195,7 +200,10 @@ def test_store_screen_renders_with_city_prices():
     assert "You’re at McDonald's" in text
     assert "Prices adjusted for San Diego: +24%" in text
     assert "Drive Thru Index" in text
-    assert "Best $10 order" in text
+    assert "Best order under $10" in text
+    assert "\u2248$" in text  # scaled prices are marked as estimates
+    assert "scaled to San Diego prices" in text  # and the footnote says so
+    assert "up to 4 items" in text
 
 
 def test_airport_store_screen_turns_deals_off_and_keeps_city_prices():
@@ -276,7 +284,7 @@ def test_area_scales_each_chain_by_its_own_level():
     """Same food, same national price: Wendy's is +25% in Indiana, Subway has
     no local level, so Subway's sub now ranks first."""
     got = rank_area()
-    assert got["rows"] == [["Turkey Sub", 4.0, 500], ["Grilled Chicken Wrap", 5.0, 300]]
+    assert got["rows"] == [["Turkey Sub", 4.0, 500], ["Grilled Chicken Wrap", 4.99, 300]]  # $4 x 1.25, as a menu prints it
     assert got["levels"]["wendy_s"]["factor"] == 1.25
     assert got["levels"]["subway"] is None
 
@@ -341,3 +349,15 @@ def test_a_chain_priced_months_ago_still_gets_an_order():
         f" daypart: 'main', now: {NOW_MS}}}).picks.length; }})()"
     )
     assert out > 0
+
+
+def test_scaled_prices_read_like_menu_prices():
+    out = run_js("[3.32, 3.16, 1.65, 8.04, 0.04].map(B.menuPrice)")
+    assert out == [3.29, 3.19, 1.69, 7.99, 0.09]
+    # Scaled items are marked as estimates; a kept deal price is not.
+    marks = run_js(
+        "(() => { const a = B.adjustItems(items, {factor: 1.07, noDeals: false, at: 1});"
+        " const mc = a.find(i => i.title === 'McDouble'); const cb = a.find(i => i.title === 'Cheeseburger');"
+        " return [mc.price_estimated, cb.price_estimated, String(cb.price).slice(-1)]; })()"
+    )
+    assert marks == [False, True, "9"]

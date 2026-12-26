@@ -780,7 +780,6 @@
   .prose-inner a { color: var(--coral-ink); }
 
   /* ---------- /here/ walk-in page ---------- */
-  .nav-here { color: var(--coral-ink) !important; font-variation-settings: 'wght' 700 !important; }
   .here-main { background: var(--page-bg); min-height: calc(100vh - 72px); padding: 20px 16px 48px; }
   .here-app { max-width: 560px; margin: 0 auto; outline: none; }
   .here-head { margin: 8px 0 16px; }
@@ -898,3 +897,11 @@
     * { transition: none !important; }
     .here-spinner { animation-duration: 3s; }
   }
+
+  /* One table, four metrics (generate.py render_item_metric_panels). */
+  [data-sortable] .mv { display: none; }
+  [data-sortable][data-metric="protein"] .mv[data-m="protein"],
+  [data-sortable][data-metric="calories"] .mv[data-m="calories"],
+  [data-sortable][data-metric="lean"] .mv[data-m="lean"],
+  [data-sortable][data-metric="leanvalue"] .mv[data-m="leanvalue"] { display: inline; }
+  [data-sortable] tr.unranked { display: none; }

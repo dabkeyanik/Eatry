@@ -19,6 +19,7 @@ independent: most brands here have items but no deal coverage yet.
 """
 from __future__ import annotations
 
+import hashlib
 import html
 import json
 import re
@@ -405,10 +406,10 @@ def item_row(item: dict, metric_key: str, *, show_brand: bool) -> str:
       </tr>"""
 
 
-def render_item_table(items: list[dict], metric_key: str, *, show_brand: bool) -> str:
-    if not items:
+def render_item_table(items: list[dict], metric_key: str, *, show_brand: bool, rows_html: str = "") -> str:
+    if not items and not rows_html:
         return '<p class="empty-state">No rankable items for this metric right now &mdash; check back tomorrow.</p>'
-    rows = "\n".join(item_row(i, metric_key, show_brand=show_brand) for i in items)
+    rows = rows_html or "\n".join(item_row(i, metric_key, show_brand=show_brand) for i in items)
     return f"""
     <div class="table-wrap">
       <table class="deal-table">
@@ -429,12 +430,45 @@ def render_item_table(items: list[dict], metric_key: str, *, show_brand: bool) -
 
 
 def render_item_metric_panels(items_by_metric: dict[str, list[dict]], *, show_brand: bool) -> str:
-    panels = []
-    for db_metric, metric_key, label, unit in METRICS:
-        active = "active" if metric_key == "protein" else ""
-        table_html = render_item_table(items_by_metric[metric_key], metric_key, show_brand=show_brand)
-        panels.append(f'<div class="metric-panel {active}" data-metric="{metric_key}">{table_html}</div>')
-    return "\n".join(panels)
+    """One table for every metric, not one per metric: each row carries its
+    rank under every metric (data-rank-<metric>) and all four values, and
+    deals.js re-sorts in place when the toggle changes. Four copies of the
+    all-items table made /items/ 800 KB (site audit, 2026-12-26). With JS
+    off the protein ranking shows, as before."""
+    keys = [key for _, key, _, _ in METRICS]
+    rows: dict = {}
+    ranks: dict[str, dict] = {key: {} for key in keys}
+    for key in keys:
+        for item in items_by_metric[key]:
+            ranks[key][item["item_id"]] = item["rank"] if show_brand else item["brand_rank"]
+            rows.setdefault(item["item_id"], item)
+    if not rows:
+        return ('<div class="metric-panel active" data-metric="protein">'
+                + render_item_table([], "protein", show_brand=show_brand) + "</div>")
+    unranked = float("inf")
+    ordered = sorted(rows, key=lambda iid: ranks["protein"].get(iid, unranked))
+    body = "\n".join(
+        sortable_item_row(rows[iid], {key: ranks[key].get(iid) for key in keys}, show_brand=show_brand)
+        for iid in ordered
+    )
+    table = render_item_table([], "protein", show_brand=show_brand, rows_html=body)
+    return f'<div class="metric-panel active" data-metric="protein" data-sortable>{table}</div>'
+
+
+def sortable_item_row(item: dict, ranks: dict[str, int | None], *, show_brand: bool) -> str:
+    """item_row() with every metric's rank and value; see render_item_metric_panels."""
+    attrs = " ".join(f'data-rank-{key}="{rank}"' for key, rank in ranks.items() if rank is not None)
+    values = "".join(
+        f'<span class="mv" data-m="{key}">{metric_value(item, key)}</span>' for key in ranks
+    )
+    row = item_row(item, "protein", show_brand=show_brand)
+    hidden = "" if ranks.get("protein") else ' class="unranked"'
+    row = row.replace("<tr>", f"<tr {attrs}{hidden}>", 1)
+    row = row.replace(
+        f'<td class="col-rank mono">{item["rank"] if show_brand else item["brand_rank"]}</td>',
+        f'<td class="col-rank mono">{ranks.get("protein") or ""}</td>', 1)
+    head, _, _ = row.rpartition('<td class="col-metric mono">')
+    return f'{head}<td class="col-metric mono">{values}</td>\n      </tr>'
 
 
 def render_toggle() -> str:
@@ -665,7 +699,7 @@ def render_homepage(
     <h2>Stop guessing which combo is worth it.</h2>
     <p>Eatry ranks the whole menu, so you don't have to do the math at the counter.</p>
     <div class="cta-actions">
-      <a class="btn btn-cta-primary" href="/app/">📱 Download the app</a>
+      <a class="btn btn-cta-primary" href="/here/">I'm at a restaurant</a>
       <a class="btn btn-cta-secondary" href="/deals/">Browse deals first</a>
     </div>
   </section>
@@ -798,14 +832,13 @@ PAGE_HEAD = """<!DOCTYPE html>
   <div class="header-inner">
     <a class="wordmark" href="/">eat<span>ry</span></a>
     <ul class="main-nav">
-      <li><a class="nav-here" href="/here/">At a restaurant</a></li>
       <li><a href="/deals/">Deals</a></li>
       <li><a href="/items/">Items</a></li>
       <li><a href="/brands/">Brands</a></li>
       <li><a href="/compare/">Compare</a></li>
       <li><a href="/about/">About</a></li>
     </ul>
-    <a class="btn btn-ink" href="/app/">Open app ↗</a>
+    <a class="btn btn-ink" href="/here/">At a restaurant</a>
   </div>
 </header>
 """
@@ -1101,7 +1134,7 @@ def render_about(generated_at: str) -> str:
       <h2>What we don't do</h2>
       <p>We don't rank every deal a chain runs. Vague bundles, "build your own" offers, and promos with no stated price aren't structured into the ranking &mdash; we'd rather leave a number out than make one up.</p>
 
-      <p>Want the full experience &mdash; location-aware search, saved deals, nearby restaurants? <a href="/app/">Open the app</a>.</p>
+      <p>Standing at the counter? <a href="/here/">The walk-in page</a> finds the chain you're at, scales its prices to your city, and builds the best order for your budget &mdash; or reads the menu board from a photo.</p>
 """
     faq = faq_json_ld([
         (
@@ -1305,8 +1338,8 @@ def render_here(brands: list[dict], generated_at: str) -> str:
   <noscript><p class="here-note">This page needs JavaScript to find where you are. <a href="/items/">Browse every chain's ranked menu instead.</a></p></noscript>
 </main>
 <script type="application/json" id="here-brands">{brands_json}</script>
-<script src="/photo.js" defer></script>
-<script src="/here.js" defer></script>
+<script src="{versioned('/photo.js')}" defer></script>
+<script src="{versioned('/here.js')}" defer></script>
 """
     return (
         page_head(title=title, description=description, canonical=f"{SITE_URL}/here/", json_ld=extra_head)
@@ -1372,10 +1405,33 @@ document.querySelectorAll('.metric-toggle').forEach(function (toggle) {
       b.classList.toggle('active', b === button);
     });
     document.querySelectorAll('.metric-panel').forEach(function (panel) {
-      panel.classList.toggle('active', panel.dataset.metric === metric);
+      if (panel.hasAttribute('data-sortable')) sortPanel(panel, metric);
+      else panel.classList.toggle('active', panel.dataset.metric === metric);
     });
   });
 });
+
+// A data-sortable panel is one table for every metric: each row has its
+// rank under each one (data-rank-<metric>) and all four values, of which
+// CSS shows the panel's current metric. Re-order rows by that rank; a row
+// with no rank under it (no value) is hidden.
+function sortPanel(panel, metric) {
+  panel.dataset.metric = metric;
+  var attr = 'data-rank-' + metric;
+  var body = panel.querySelector('tbody');
+  var rows = Array.prototype.slice.call(body.rows);
+  rows.sort(function (a, b) {
+    var ra = a.hasAttribute(attr) ? Number(a.getAttribute(attr)) : Infinity;
+    var rb = b.hasAttribute(attr) ? Number(b.getAttribute(attr)) : Infinity;
+    return ra - rb;
+  });
+  rows.forEach(function (row) {
+    var ranked = row.hasAttribute(attr);
+    row.classList.toggle('unranked', !ranked);
+    row.cells[0].textContent = ranked ? row.getAttribute(attr) : '';
+    body.appendChild(row);
+  });
+}
 
 // Client-side row filter. Every row is already server-rendered (see
 // render_filter_input() in generate.py) -- this only hides non-matching
@@ -1400,6 +1456,23 @@ document.querySelectorAll('.table-filter').forEach(function (input) {
   });
 });
 """
+
+
+def versioned(path: str, content: str | bytes | None = None) -> str:
+    """'/styles.css' -> '/styles.css?v=<hash of its content>'.
+
+    CSS and JS are served with a year-long cache (render.yaml); the hash
+    changes the URL whenever the file does, so a visitor never runs new
+    HTML against an old cached script."""
+    if content is None:
+        content = (ROOT / path.lstrip("/")).read_bytes()
+    if isinstance(content, str):
+        content = content.encode("utf-8")
+    return f"{path}?v={hashlib.sha256(content).hexdigest()[:10]}"
+
+
+PAGE_HEAD = PAGE_HEAD.replace('href="/styles.css"', f'href="{versioned("/styles.css")}"')
+PAGE_FOOT = PAGE_FOOT.replace('src="/deals.js"', f'src="{versioned("/deals.js", DEALS_JS)}"')
 
 
 _METRIC_SORT_FIELD = {"protein": "protein_per_dollar", "calories": "calories_per_dollar", "lean": "lean", "leanvalue": "leanvalue"}
@@ -1673,7 +1746,7 @@ def main() -> None:
     # ---- robots.txt + sitemap.xml ----
     # /app/ is the Flutter SPA -- canvas-rendered, not crawlable (see
     # food_deals/WEB.md), so crawl budget is better spent on this site's own
-    # real HTML pages, which link to /app/ for anyone who wants the app.
+    # real HTML pages. The site no longer links to /app/ (audit, 2026-12-26).
     robots_txt = f"""User-agent: *
 Allow: /
 Disallow: /app/
