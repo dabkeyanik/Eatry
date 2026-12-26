@@ -388,7 +388,7 @@ def item_row(item: dict, metric_key: str, *, show_brand: bool) -> str:
     )
     # A deal price is today's deal; a menu price is as old as its last check.
     price_as_of = (
-        f'<span class="price-asof">as of {esc(item["price_as_of"])}</span>'
+        f'<span class="price-asof">as of <span class="nowrap">{esc(item["price_as_of"])}</span></span>'
         if item.get("price_as_of") and not item["price_is_deal"]
         else ""
     )
