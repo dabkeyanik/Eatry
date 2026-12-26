@@ -4,9 +4,9 @@
 // it saw, so the walk-in page still opens with no signal inside a store.
 // Menu data isn't cached here: here.js keeps the last menu per chain in
 // localStorage and labels it with when it was saved.
-var CACHE = 'eatry-here-v2';
+var CACHE = 'eatry-here-v3';
 var SHELL = ['/here/', '/here.js', '/photo.js', '/styles.css', '/deals.js',
-             '/fonts/DMSans-Variable.ttf', '/fonts/JetBrainsMono-Variable.ttf'];
+             '/fonts/DMSans-Variable.woff2', '/fonts/JetBrainsMono-Variable.woff2'];
 
 self.addEventListener('install', function (event) {
   event.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(SHELL); }));
@@ -34,6 +34,8 @@ self.addEventListener('fetch', function (event) {
     return res;
   }).catch(function () {
     var path = new URL(req.url).pathname;
-    return caches.match(path === '/here/' ? '/here/' : req);
+    // Scripts and CSS are linked as /here.js?v=<hash>: offline, any cached
+    // copy of the file will do.
+    return caches.match(path === '/here/' ? '/here/' : req, { ignoreSearch: path !== '/here/' });
   }));
 });

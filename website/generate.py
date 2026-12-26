@@ -823,8 +823,8 @@ PAGE_HEAD = """<!DOCTYPE html>
 <meta name="twitter:card" content="summary_large_image">
 
 <link rel="icon" type="image/png" href="/favicon.png">
-<link rel="preload" href="/fonts/DMSans-Variable.ttf" as="font" type="font/ttf" crossorigin>
-<link rel="preload" href="/fonts/JetBrainsMono-Variable.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="preload" href="/fonts/DMSans-Variable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/JetBrainsMono-Variable.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/styles.css">
 {json_ld}</head>
 <body>
@@ -882,7 +882,7 @@ PAGE_FOOT = """
 
 def render_deals_index(deals_by_metric: dict[str, list[dict]], generated_at: str) -> str:
     title = "Fast Food Deals Ranked by Value | Eatry"
-    description = "Every active fast-food deal we can evaluate, ranked by protein-per-dollar, calories-per-dollar, and lean score. Real nutrition, national-average prices, deals checked daily."
+    description = "Every active fast food deal we can evaluate, ranked by protein per dollar, calories per dollar and lean score, with real nutrition. Checked daily."
     panels = render_metric_panels(deals_by_metric, show_brand=True)
     body = f"""
 <main>
@@ -1026,7 +1026,7 @@ def render_deal_option(option: dict, *, index: int, total: int) -> str:
     return f"""
         <div class="option-card">
           <div class="option-card-head">
-            <h3>{heading}</h3>
+            <h2>{heading}</h2>
             <div class="option-price">
               <span class="now mono">{money(option["out_of_pocket"])}</span>
               {f'<span class="save mono">save {money(option["savings"])}</span>' if option.get("savings") else ""}
@@ -1046,8 +1046,10 @@ def render_deal_detail_page(detail: dict, generated_at: str, *, brand_url_slug: 
     # title/description feed straight into <title> text and a quoted meta
     # attribute -- both need real escaping since this text is scraped deal
     # copy, not something we wrote, and could contain '&', '"', etc.
-    title = html.escape(f'{detail["raw_title"]} | {detail["brand_name"]} | Eatry')
-    description = html.escape((detail["summary"] or detail["raw_title"])[:300])
+    title = html.escape(page_title(detail["raw_title"], f' | {detail["brand_name"]} | Eatry'))
+    description = html.escape(meta_description(
+        detail["summary"] or detail["raw_title"],
+        filler=f'{detail["brand_name"]} deal, ranked by protein and calories per dollar with real nutrition.'))
     options_html = "\n".join(
         render_deal_option(o, index=i, total=len(options)) for i, o in enumerate(options)
     )
@@ -1333,6 +1335,7 @@ def render_here(brands: list[dict], generated_at: str) -> str:
     body = f"""
 <main class="here-main">
   <div id="here-app" class="here-app" tabindex="-1" aria-live="polite">
+    <h1 class="visually-hidden">What to order at the restaurant you're in</h1>
     <div class="here-loading" role="status"><span class="here-spinner"></span>Loading&hellip;</div>
   </div>
   <noscript><p class="here-note">This page needs JavaScript to find where you are. <a href="/items/">Browse every chain's ranked menu instead.</a></p></noscript>
@@ -1350,7 +1353,7 @@ def render_here(brands: list[dict], generated_at: str) -> str:
 
 def render_404(generated_at: str) -> str:
     title = "Page Not Found | Eatry"
-    description = "This page doesn't exist. Browse deals, items, or brands instead."
+    description = "This page doesn't exist. Browse every fast food item, deal and chain Eatry ranks by protein and calories per dollar instead."
     body = """
 <main>
   <section class="prose-section">
@@ -1456,6 +1459,26 @@ document.querySelectorAll('.table-filter').forEach(function (input) {
   });
 });
 """
+
+
+def page_title(name: str, suffix: str, limit: int = 65) -> str:
+    """name + suffix, the name cut at a word (with "…") to fit `limit`."""
+    room = limit - len(suffix)
+    if len(name) > room:
+        cut = name[: room - 1].rsplit(" ", 1)[0].rstrip(" -–—,:;&")
+        name = cut + "…"
+    return name + suffix
+
+
+def meta_description(text: str, *, filler: str = "", low: int = 70, high: int = 158) -> str:
+    """A meta description of 70-158 characters: too long is cut at a word
+    (with "…"); too short gets `filler` appended."""
+    text = " ".join(text.split())
+    if len(text) < low and filler:
+        text = f"{text.rstrip('.')}. {filler}"
+    if len(text) > high:
+        text = text[: high - 1].rsplit(" ", 1)[0].rstrip(" -–—,:;&") + "…"
+    return text
 
 
 def versioned(path: str, content: str | bytes | None = None) -> str:

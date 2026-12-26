@@ -48,3 +48,19 @@ def test_committed_site_has_no_unlisted_pages():
     pages = {"/" + p.parent.relative_to(site).as_posix() + "/"
              for section in ("deals", "items") for p in (site / section).rglob("index.html")}
     assert pages - listed == set()
+
+
+def test_titles_fit_65_characters():
+    long = "Happier Hour Drinks - Medium Fountain Drink or Freeze for $1 from 2 - 5 PM"
+    title = gen.page_title(long, " | Taco Bell | Eatry")
+    assert len(title) <= 65 and title.endswith("… | Taco Bell | Eatry")
+    assert gen.page_title("Mix & Match Deal", " | Domino's | Eatry") == "Mix & Match Deal | Domino's | Eatry"
+
+
+def test_descriptions_land_between_70_and_158_characters():
+    short = gen.meta_description("Large 1-Topping Pizza Carryout Deal", filler="Domino's deal, ranked by protein and calories per dollar with real nutrition.")
+    assert 70 <= len(short) <= 158 and short.startswith("Large 1-Topping Pizza Carryout Deal. Domino's deal")
+    long = gen.meta_description("word " * 80)
+    assert len(long) <= 158 and long.endswith("…") and not long.endswith(" …")
+    ok = "x" * 100
+    assert gen.meta_description(ok) == ok

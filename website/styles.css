@@ -1,12 +1,12 @@
   @font-face {
     font-family: 'DM Sans';
-    src: url(/fonts/DMSans-Variable.ttf) format('truetype-variations');
+    src: url(/fonts/DMSans-Variable.woff2) format('woff2-variations'), url(/fonts/DMSans-Variable.woff2) format('woff2'), url(/fonts/DMSans-Variable.ttf) format('truetype-variations');
     font-weight: 100 1000;
     font-display: swap;
   }
   @font-face {
     font-family: 'JetBrains Mono';
-    src: url(/fonts/JetBrainsMono-Variable.ttf) format('truetype-variations');
+    src: url(/fonts/JetBrainsMono-Variable.woff2) format('woff2-variations'), url(/fonts/JetBrainsMono-Variable.woff2) format('woff2'), url(/fonts/JetBrainsMono-Variable.ttf) format('truetype-variations');
     font-weight: 100 800;
     font-display: swap;
   }
@@ -661,7 +661,7 @@
     gap: 16px;
     margin-bottom: 6px;
   }
-  .option-card-head h3 {
+  .option-card-head h2, .option-card-head h3 {
     font-size: 17px;
     font-variation-settings: 'wght' 700;
     margin: 0;
@@ -905,3 +905,8 @@
   [data-sortable][data-metric="lean"] .mv[data-m="lean"],
   [data-sortable][data-metric="leanvalue"] .mv[data-m="leanvalue"] { display: inline; }
   [data-sortable] tr.unranked { display: none; }
+
+  .visually-hidden {
+    position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+    overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+  }

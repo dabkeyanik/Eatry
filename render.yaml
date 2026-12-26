@@ -30,16 +30,30 @@ services:
       - type: rewrite
         source: /app/*
         destination: /app/index.html
-      # Must stay last: only reached once none of the specific rules above
-      # match and no static file exists at the path (same fallthrough
-      # behavior noted above). website/generate.py's render_404() marks
-      # this page noindex, so it's safe regardless of whether Render serves
-      # it with a 200 or the original 404 status.
-      - type: rewrite
-        source: /*
-        destination: /404.html
+      # No catch-all rewrite to /404.html: a rewrite answers 200, so every
+      # mistyped URL was a "soft 404". Render serves the root 404.html for a
+      # missing path itself, with a real 404 status.
 
     headers:
+      # Fonts never change in place (a new font gets a new file name), and
+      # the site links CSS/JS with a content hash (generate.py versioned()),
+      # so all of them can be cached for a year. HTML keeps Render's
+      # default (revalidate), so a deploy shows up at once.
+      - path: /fonts/*
+        name: Cache-Control
+        value: public, max-age=31536000, immutable
+      - path: /styles.css
+        name: Cache-Control
+        value: public, max-age=31536000, immutable
+      - path: /deals.js
+        name: Cache-Control
+        value: public, max-age=31536000, immutable
+      - path: /here.js
+        name: Cache-Control
+        value: public, max-age=31536000, immutable
+      - path: /photo.js
+        name: Cache-Control
+        value: public, max-age=31536000, immutable
       # index.html must not be cached, or browsers keep loading an old build's
       # bootstrap after a deploy and the site appears not to update.
       - path: /app/index.html

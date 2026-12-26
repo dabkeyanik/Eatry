@@ -19,7 +19,8 @@ cp -r website/. dist/
 # "servable" subdirectory, so exclude by name instead of by copying only a
 # known-good list (keeps this working automatically as generate.py adds
 # pages, rather than needing an update here every time it does).
-rm -f dist/generate.py dist/README.md
+rm -f dist/generate.py dist/README.md dist/*.py
+rm -rf dist/__pycache__
 cp -r food_deals/build/web/. dist/app/
 
 echo "==> Built dist/"
