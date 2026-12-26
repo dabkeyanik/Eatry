@@ -588,7 +588,7 @@ def render_homepage(
 ) -> str:
     title = "Eatry — Fast Food Ranked by Value"
     description = (f"Every item at {item_brand_count} fast food chains ranked by protein per dollar, "
-                   "calories per dollar and lean score, plus today's deals. Know what to order before you reach the counter.")
+                   "calories per dollar and lean score, plus today's deals, so you know what to order.")
 
     protein_top = top_deals["protein"][0] if top_deals["protein"] else None
     calories_top = top_deals["calories"][0] if top_deals["calories"] else None
@@ -1189,7 +1189,7 @@ def render_privacy(generated_at: str) -> str:
 """
     return render_prose_page(
         title="Privacy Policy | Eatry",
-        description="What Eatry collects, why, and what we don't do with it.",
+        description="What Eatry collects, why, and what we don't do with it: location for nearby stores, menu photos read and not kept, and we never sell your data.",
         body_html=body_html,
         generated_at=generated_at,
         path="/privacy/",
@@ -1219,7 +1219,7 @@ def render_terms(generated_at: str) -> str:
 """
     return render_prose_page(
         title="Terms of Service | Eatry",
-        description="The terms for using Eatry's website and app.",
+        description="The terms for using Eatry's website and app: rankings are estimates from published nutrition and national prices, and your store's prices may differ.",
         body_html=body_html,
         generated_at=generated_at,
         path="/terms/",
