@@ -1,12 +1,12 @@
 {
-  "_about": "Dave's Hot Chicken prices, checked by hand against a published source. Names match the nutrition PDF's (nutrition/daves_hot_chicken.py) so each item links to its facts by exact name; board_name is the source's own name. Items with a null price are not stored (#5 One Tender & Fries is not on the current source). To refresh: update the prices and the source block, and commit; a menu-board photo read through read-photo is the intended next source.",
+  "_about": "Dave's Hot Chicken prices, checked by hand against a source. Names match the nutrition PDF's (nutrition/daves_hot_chicken.py) so each item links to its facts by exact name; board_name is the source's own name. Items with a null price are not stored this time (they are not on the current source; any older price stays in the database with its own date). To refresh: update the prices and the source block, and commit.",
   "chain": "Dave's Hot Chicken",
   "source": {
-    "name": "daves-menu.us price sheet",
-    "url": "https://daves-menu.us/wp-content/uploads/2026/07/daves_hot_chicken_full_menu_tables.pdf",
-    "store": null,
-    "observed_on": "2026-07-01",
-    "note": "Independent site, not Dave's; published July 2026 (upload folder 2026/07), so dated the first of that month. It says prices vary by location. Its calories match the official nutrition PDF for every item kept here. Reviewed 2026-12-24."
+    "name": "Menu board photo",
+    "url": null,
+    "store": "Trenton, NJ",
+    "observed_on": "2026-12-26",
+    "note": "Photo of the menu board at the Trenton, NJ store, taken 2026-12-26 18:12 EST (iPhone EXIF), read by hand. The 10 Dave's Bites price is partly blurred by glare; read as $6.99 (also the July sheet's price). 'RG $10.99 | SM $6.99' is printed on the Top-Loaded Spicy Buffalo Mac & Cheese poster, under its 'LARGE $15.99'. The Top-Loaded Fries poster and the Saucy Bites have no price on this board. Previous source: daves-menu.us July 2026 price sheet."
   },
   "items": [
     {
@@ -24,13 +24,13 @@
     {
       "name": "#3 Slider, Tender & Fries",
       "category": "Combos",
-      "board_name": "Dave's #3: 1 Tender & 1 Slider w/ Fries",
+      "board_name": "Dave's #3: 1 Tender + 1 Slider w/ Fries",
       "price": 13.99
     },
     {
       "name": "#4 One Slider & Fries",
       "category": "Combos",
-      "board_name": "Dave's #4: 1 Slider with Fries",
+      "board_name": "Dave's #4: 1 Slider w/ Fries",
       "price": 9.99
     },
     {
@@ -42,98 +42,98 @@
     {
       "name": "10 Dave's Bites",
       "category": "Chicken",
-      "board_name": "10pc. Dave's Bites",
+      "board_name": "Dave's Bites: or try 10 Pieces",
       "price": 6.99
     },
     {
       "name": "10 Dave's Bites & Fries",
       "category": "Chicken",
-      "board_name": "10 pc. Dave's Bites w/ Fries",
+      "board_name": "Dave's Bites: 10 Pieces + Fries",
       "price": 9.99
     },
     {
       "name": "10 Saucy Bites w/Buffalo",
       "category": "Chicken",
-      "board_name": "Saucy Bites (choice of sauce)",
-      "price": 8.99
+      "board_name": null,
+      "price": null
     },
     {
       "name": "10 Saucy Bites w/Mikes Hot Honey",
       "category": "Chicken",
-      "board_name": "Saucy Bites (choice of sauce)",
-      "price": 8.99
+      "board_name": null,
+      "price": null
     },
     {
       "name": "10 Saucy Bites w/Spicy BBQ",
       "category": "Chicken",
-      "board_name": "Saucy Bites (choice of sauce)",
-      "price": 8.99
+      "board_name": null,
+      "price": null
     },
     {
       "name": "Single Slider",
       "category": "Chicken",
-      "board_name": "Single Slider",
-      "price": 7.49
+      "board_name": "Add-ons: 1 Slider",
+      "price": 6.99
     },
     {
       "name": "Single Tender",
       "category": "Chicken",
-      "board_name": "Single Tender",
-      "price": 5.99
+      "board_name": "Add-ons: 1 Tender",
+      "price": 4.99
     },
     {
       "name": "Mac & Cheese",
       "category": "Sides",
-      "board_name": "Mac & Cheese",
-      "price": 3.79
+      "board_name": "Sides: Mac & Cheese",
+      "price": 3.99
     },
     {
       "name": "Kale Slaw",
       "category": "Sides",
-      "board_name": "Kale Slaw",
-      "price": 3.79
+      "board_name": "Sides: Kale Slaw",
+      "price": 3.99
     },
     {
       "name": "French Fries",
       "category": "Sides",
-      "board_name": "Fries",
-      "price": 3.79
+      "board_name": "Sides: Fries",
+      "price": 3.49
     },
     {
       "name": "Cheese Fries",
       "category": "Sides",
-      "board_name": "Cheese Fries",
+      "board_name": "Sides: Cheese Fries",
       "price": 4.99
     },
     {
       "name": "Top-Loaded Fries (Small)",
       "category": "Sides",
-      "board_name": "Small Top Loaded Fries",
-      "price": 6.99
+      "board_name": null,
+      "price": null
     },
     {
       "name": "Top-Loaded Fries (Regular)",
       "category": "Sides",
-      "board_name": "Regular Top Loaded Fries",
-      "price": 11.29
+      "board_name": null,
+      "price": null
     },
     {
       "name": "Top-Loaded Fries (Large)",
       "category": "Sides",
-      "board_name": "Large Top Loaded Fries",
-      "price": 16.49
+      "board_name": null,
+      "price": null
     },
     {
       "name": "Top-Loaded Buffalo Mac (Small)",
       "category": "Sides",
-      "board_name": "Small Top-Loaded Spicy Buffalo Mac",
+      "board_name": "Top-Loaded Spicy Buffalo Mac & Cheese: SM",
       "price": 6.99
     },
     {
       "name": "Top-Loaded Buffalo Mac (Regular)",
       "category": "Sides",
-      "board_name": "Regular Top-Loaded Spicy Buffalo Mac",
-      "price": 11.29
+      "board_name": "Top-Loaded Spicy Buffalo Mac & Cheese: RG",
+      "price": 10.99
     }
   ]
 }

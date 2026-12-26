@@ -249,7 +249,7 @@ table):
 | McDonald's | `mcdonald_s` | confirmed | ~100 |
 | Taco Bell | `taco_bell` | confirmed | 37 |
 | Jack in the Box | `jack_in_the_box` | confirmed | 20 |
-| Dave's Hot Chicken | `dave_s_hot_chicken` | confirmed | added 2026-12-24 — the first chain with no price page: prices are a hand-checked list (`menu_scrapers/data/daves_hot_chicken_prices.json`, with its source and date; first source daves-menu.us's July 2026 sheet, 21 items, no #5), nutrition from the chain's lab-tested PDF at the Mild-Reaper spice level (covers Medium). Combos #1-#5 are ranked as served, with fries. No Drive Thru Index coverage, so no city adjustment. |
+| Dave's Hot Chicken | `dave_s_hot_chicken` | confirmed | added 2026-12-24 — the first chain with no price page: prices are a hand-checked list (`menu_scrapers/data/daves_hot_chicken_prices.json`, with its source and date; first source daves-menu.us's July 2026 sheet; since 2026-12-26 a photo of the Trenton, NJ menu board, 14 items priced — Top-Loaded Fries, Saucy Bites and #5 aren't on it and keep their older prices), nutrition from the chain's lab-tested PDF at the Mild-Reaper spice level (covers Medium). Combos #1-#5 are ranked as served, with fries. No Drive Thru Index coverage, so no city adjustment. |
 | Chick-fil-A | `chick_fil_a` | confirmed | 23 of 55 eligible (auto-linked, not hand-curated — most of the rest is real menu the source just doesn't name the same way our rows do; see module docstring) |
 | Arby's | `arby_s` | confirmed | 22 of 57 eligible — 18th brand, added whole 2026-08-13, own published PDF, see below |
 | Wendy's | `wendy_s` | estimated | 25 |

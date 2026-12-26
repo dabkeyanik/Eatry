@@ -6,8 +6,8 @@ Dave's page, the chain's own menu shows no prices, and ordering is per store
 through Olo. So the prices are checked by hand against a published source
 and committed as `data/daves_hot_chicken_prices.json`, whose `source` block
 names that source, its URL and the date the prices are from. The first
-source (2026-12-24) is daves-menu.us's July 2026 price sheet; a menu-board
-photo read through the read-photo edge function is the intended next one.
+source (2026-12-24) was daves-menu.us's July 2026 price sheet; since
+2026-12-26 it is a photo of the Trenton, NJ store's menu board.
 
 The file's item names are the nutrition PDF's names (see
 `nutrition/daves_hot_chicken.py`), so nutrition links by exact name. Items

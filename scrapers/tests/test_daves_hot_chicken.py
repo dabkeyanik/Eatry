@@ -17,6 +17,7 @@ from foodeals.nutrition import NUTRITION_SOURCES, link_facts
 from foodeals.nutrition.daves_hot_chicken import facts_from_rows, parse_lines
 from foodeals.scrapers.franchises.menu_scrapers.daves_hot_chicken_menu import (
     PRICES_FILE,
+    PRICES_URL,
     DavesHotChickenMenuScraper,
     items_from_price_list,
     source_label,
@@ -145,11 +146,16 @@ def test_price_list_needs_a_date() -> None:
 def test_committed_price_list() -> None:
     scraper = DavesHotChickenMenuScraper()
     items = {i.name: i.price for i in scraper.scrape()}
+    # The Trenton, NJ menu board, photographed 2026-12-26.
     assert items["#1 Two Tenders & Fries"] == 12.99
-    assert "#5 One Tender & Fries" not in items  # not on the current source
-    assert scraper.observed_at == "2026-07-01"
-    assert scraper.price_source_url.startswith("https://daves-menu.us/")
-    assert scraper.price_source_name == "daves-menu.us price sheet"
+    assert items["French Fries"] == 3.49 and items["Single Tender"] == 4.99
+    assert len(items) == 14
+    # Not on that board: not stored this time (older prices keep their date).
+    for absent in ("#5 One Tender & Fries", "Top-Loaded Fries (Small)", "10 Saucy Bites w/Buffalo"):
+        assert absent not in items
+    assert scraper.observed_at == "2026-12-26"
+    assert scraper.price_source_url == PRICES_URL  # a photo has no URL of its own
+    assert scraper.price_source_name == "Menu board photo, Trenton, NJ"
 
 
 def test_price_list_rejects_implausible_prices() -> None:
