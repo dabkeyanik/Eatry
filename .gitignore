@@ -28,3 +28,7 @@ scrapers/data/normalized/*
 # before it modifies anything. Local safety net, not source.
 .phase0-restore-point.json
 *-restore-point.json
+
+# Local editor settings and tool logs
+.vscode/
+food_deals/out.txt

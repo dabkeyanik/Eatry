@@ -1,7 +1,7 @@
 # Eatry
 
 **Which fast-food item gets you the most protein for your money?** Eatry ranks
-menu items across 18 US chains by protein per dollar, calories per dollar,
+menu items across 23 US chains by protein per dollar, calories per dollar,
 lean protein (calories per gram of protein), and lean protein per dollar
 (calories per gram times dollars per gram of protein). It uses the chains' own nutrition
 disclosures and prices that account for any active deal.
@@ -13,6 +13,10 @@ ranked deals.
 ![Tests](https://github.com/dabkeyanik/Eatry/actions/workflows/test.yml/badge.svg)
 ![Daily data refresh](https://github.com/dabkeyanik/Eatry/actions/workflows/scrape-deals.yml/badge.svg)
 
+**Engineering write-up:** [How Eatry is built](https://eatry-web.onrender.com/built/)
+
+![Eatry homepage: best protein, calories and lean score per dollar across 23 chains](docs/home.png)
+
 ---
 
 ## What it does
@@ -23,6 +27,11 @@ ranked deals.
   which one you're in (or takes a ZIP code), then shows the most protein (or calories) your budget buys there, as an order
   a counter will actually ring up. It can be added to your phone's home
   screen and opens with no signal.
+- **Reads a menu board from a photo.** At a chain whose prices differ from
+  the national average (or a restaurant it doesn't cover), snap the board:
+  a Supabase Edge Function sends it to a free vision model on OpenRouter for
+  schema-checked JSON, and the browser matches each line to the menu and
+  checks its arithmetic before ranking anything.
 - **Ranks items, not coupons.** A deal is a modifier on an item: each item is
   priced at the cheaper of its menu price and its best qualifying single-item
   deal. A "Free Big Mac with $1 purchase" ranks as a $1 Big Mac. Before this
@@ -46,7 +55,7 @@ ranked deals.
 flowchart LR
   subgraph Sources
     A[Chain nutrition pages & PDFs]
-    B[Price survey site]
+    B[Price survey site + menu-board photos]
     C[Chain deal pages]
   end
   subgraph "scrapers/ (Python, GitHub Actions)"
@@ -57,21 +66,25 @@ flowchart LR
   DB[(Supabase Postgres<br/>get_top_items RPC)]
   W[website/<br/>static SEO site, regenerated daily]
   F[food_deals/<br/>Flutter web app]
+  H[/here/ walk-in page<br/>OSM store lookup · local prices · photo reading/]
   A --> N --> DB
   B --> M --> DB
   C --> D --> DB
   DB --> W
   DB --> F
+  W --> H
 ```
 
 | Area | What's there |
 |---|---|
-| `scrapers/` | Python package `foodeals`: 16 menu/price scrapers on one shared parser, 10 deal scrapers, a deal evaluation engine (BOGO, fixed price, free item, mix-and-match), and a per-chain nutrition pipeline. CLI: `python -m foodeals.cli --help`. |
+| `scrapers/` | Python package `foodeals`: 22 active menu/price scrapers (most on one shared price-page parser), 10 deal scrapers, a deal evaluation engine (BOGO, fixed price, free item, mix-and-match), and a per-chain nutrition pipeline. CLI: `python -m foodeals.cli --help`. |
 | `supabase/migrations/` | Schema history, including `get_top_items`, the ranking RPC (deal-adjusted price, confidence gate, radius filter). |
 | `website/` | Static HTML generated from the database by `generate.py`: a page per chain, deal and ranking, plus a sitemap. Crawlable, unlike a canvas-rendered app. |
 | `food_deals/` | Flutter web app (served at `/app`): search, location-aware ranking, basket builder. |
 | `.github/workflows/` | Daily deal scrape + site rebuild, weekly menu/price scrape, freshness check, tests on every push. |
 | `planning/` | `architecture.md` (current state, in depth) and `product-roadmap.md` (decision history). |
+
+![Full ranking: every item across all chains, sortable by four metrics](docs/items.png)
 
 ## Engineering decisions worth reading
 
@@ -87,7 +100,8 @@ flowchart LR
   Regression tests pin each case that once went wrong.
 - **Failures have to be loud.** Every scraper run is logged per chain, and
   `check-freshness` fails the scheduled job when a source breaks or goes
-  quiet. Sources known to be empty are reported but don't fail the job.
+  quiet. A failed scheduled run opens a GitHub issue (which emails the
+  owner), and the next successful run closes it. Sources known to be empty are reported but don't fail the job.
   Generated pages carry their data date, and if it's more than 10 days old
   they say so on screen.
 - **"Where am I" is a question it's allowed to not answer.** Phone GPS
@@ -125,8 +139,11 @@ python website/generate.py                          # rebuild the static site
   [Drive Thru Index](https://drivethruindex.com/)'s daily per-city price
   levels (20 of 23 chains), and users can correct a store from its menu
   board, but no price shown is a specific store's actual price.
-- Subway and Carl's Jr. price refreshes are paused: the source dropped
-  Subway's size column, and has no Carl's Jr.-only page. Both are explained
-  in `scrapers/foodeals/cli.py`.
+- Hardee's price refreshes are paused: the price source folded Hardee's
+  into a page that now lists Carl's Jr.'s menu, so its weekly scrape would
+  have written the wrong chain's prices. Explained in
+  `scrapers/foodeals/cli.py`.
+- Taco Bell's current deals are "build your own" boxes with no fixed
+  contents, so they're listed but not ranked.
 - `archive/` holds retired prototypes, including an early FastAPI server
   the app never used.
