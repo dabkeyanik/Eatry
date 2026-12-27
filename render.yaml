@@ -16,13 +16,15 @@ services:
 
     routes:
       # Old, already-shared links (no /app prefix) redirect to their new
-      # location. Render only falls through to a rewrite when no static file
-      # exists at the requested path, so these never shadow the marketing
-      # site's own /deals/mcdonalds/ etc. pages.
-      - type: rewrite
+      # location. Render only applies a route when no static file exists at
+      # the requested path, so these never shadow the marketing site's own
+      # /deals/mcdonalds/ etc. pages. They must be redirects, not rewrites:
+      # Render doesn't chain rewrites, so a rewrite to /app/deals/:id (no
+      # file there) answered 200 with an empty body.
+      - type: redirect
         source: /deals/:id
         destination: /app/deals/:id
-      - type: rewrite
+      - type: redirect
         source: /brand/:slug
         destination: /app/brand/:slug
       # The Flutter SPA's own client-side routes (e.g. /app/deals/1234) have
