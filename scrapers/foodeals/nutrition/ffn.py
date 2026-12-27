@@ -409,6 +409,20 @@ def write_proposals(chain: str, items: list[dict[str, Any]], *, pages_crawled: i
     return path
 
 
+_GRAMS_RE = re.compile(r"^\s*(\d+(?:\.\d+)?)\s*(?:g|grams?)\s*$", re.I)
+
+
+def serving_grams(serving: str | None) -> float | None:
+    """'304g' / '341 grams' -> 304.0 / 341.0; '1 wrap' or None -> None.
+
+    Passed on as the fact's serving weight: a stated weight per serving is
+    what tells the writer's per-100 g check this row is per serving (a light
+    menu of six-inch subs otherwise looks like per-100 g figures).
+    """
+    m = _GRAMS_RE.match(serving or "")
+    return float(m.group(1)) if m else None
+
+
 def accepted_facts(doc: dict[str, Any]) -> Iterator[NutritionFact]:
     for item in doc.get("items", []):
         page = item.get("page") or {}
@@ -420,6 +434,7 @@ def accepted_facts(doc: dict[str, Any]) -> Iterator[NutritionFact]:
             protein_g=page.get("protein_g"),
             carbs_g=page.get("carbs_g"),
             fat_g=page.get("fat_g"),
+            serving_size_g=serving_grams(page.get("serving")),
             basis=PER_SERVING,
             source_url=SITE + page["path"],
             chain_item_id=page["path"],

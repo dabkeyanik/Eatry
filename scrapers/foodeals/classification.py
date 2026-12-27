@@ -107,6 +107,14 @@ _FOOD_HEAD = tuple(
     if p not in {"jr", "double", "triple", "side", "sides"}
 )
 
+# Dishes whose name ends in a sauce word: the sauce word is the topping or
+# the shape, not the item (Carl's Jr.'s Biscuit 'N' Gravy and French Toast
+# Dips, 2026-12-26). Kept to named dishes: "Chips & Queso" stays a condiment.
+_DISH_PHRASES = (
+    "biscuit n gravy", "biscuits n gravy", "biscuit and gravy", "biscuits and gravy",
+    "french toast dips",
+)
+
 # "Dipping Sauce for Chicken" is still a sauce: a food word after "for" names
 # what the sauce goes with, not what the item is.
 _FOR = "for"
@@ -155,6 +163,8 @@ def _last_match_end(tokens: Sequence[str], phrases: Iterable[str]) -> int:
 
 def _is_condiment(name_tokens: Sequence[str]) -> bool:
     """A sauce word is in the name and no food word follows it."""
+    if _matches(name_tokens, _DISH_PHRASES):
+        return False
     end = _last_match_end(name_tokens, _SAUCE)
     if end < 0:
         return False

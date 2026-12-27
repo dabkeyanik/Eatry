@@ -58,3 +58,14 @@ def test_ffn_index_plain_links() -> None:
         ("Tuna", "/subway/tuna"),
         ("Chicken & Bacon Ranch", "/subway/chicken-bacon-ranch-melt"),
     ]
+
+
+def test_ffn_serving_weight_passed_on() -> None:
+    assert ffn.serving_grams("304g") == 304.0
+    assert ffn.serving_grams("341 grams") == 341.0
+    assert ffn.serving_grams("1 wrap") is None and ffn.serving_grams(None) is None
+    from foodeals.nutrition.subway import SubwayNutritionSource
+
+    facts = list(SubwayNutritionSource().iter_facts())
+    weighed = [f for f in facts if f.serving_size_g]
+    assert len(facts) - len(weighed) < 20  # too few unweighed rows for the per-100 g guess

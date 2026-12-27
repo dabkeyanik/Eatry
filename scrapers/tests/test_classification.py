@@ -256,3 +256,14 @@ class TestTokenize:
 
     def test_lowercases(self) -> None:
         assert tokenize("BIG MAC") == ["big", "mac"]
+
+
+@pytest.mark.parametrize("name", ["Biscuit 'N' Gravy", "French Toast Dips"])
+def test_dishes_named_after_their_sauce_are_food(name: str) -> None:
+    result = classify_menu_item(item_name=name, category=None, description=None)
+    assert result["protein_ranking_eligible"]
+
+
+def test_chips_and_queso_is_still_a_condiment() -> None:
+    result = classify_menu_item(item_name="Chips & Queso", category=None, description=None)
+    assert not result["protein_ranking_eligible"]
