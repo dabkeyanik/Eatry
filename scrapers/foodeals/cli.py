@@ -91,7 +91,7 @@ def build_parser() -> argparse.ArgumentParser:
     menu_parser.add_argument(
         "--chain",
         required=True,
-        choices=["all", "mcdonalds", "burger_king", "wendys", "jack_in_the_box", "whataburger", "sonic", "hardees", "dominos", "chick_fil_a", "taco_bell", "popeyes", "kfc", "panera", "panda_express", "raising_canes", "arbys", "wingstop", "del_taco", "el_pollo_loco", "zaxbys", "daves_hot_chicken"],
+        choices=["all", "mcdonalds", "burger_king", "wendys", "jack_in_the_box", "whataburger", "sonic", "dominos", "chick_fil_a", "taco_bell", "popeyes", "kfc", "panera", "panda_express", "raising_canes", "arbys", "wingstop", "del_taco", "el_pollo_loco", "zaxbys", "daves_hot_chicken"],
         help="Chain to scrape, or 'all'",
     )
     menu_parser.add_argument(
@@ -440,6 +440,12 @@ def _menu_scraper_registry() -> tuple[dict[str, type], dict[str, str]]:
         the URL it used is the combined Hardee's/Carl's Jr. page, which is how
         Hardee's menu was written onto both brands (architecture.md). Writing
         more of it would only deepen that. Needs a Carl's Jr.-specific source.
+      - hardees (2026-12-26): fastfoodmenuprices.com has no Hardee's page
+        either; hardees-prices/ redirects to the same combined page, and since
+        its 2026-08-28 update that page lists Carl's Jr.'s menu (Famous Star,
+        Western Bacon, Big Carl, Chicken Stars). Scraping it as Hardee's wrote
+        Carl's Jr. prices onto Hardee's items they share (Monster Biscuit
+        $9.09). Hardee's keeps its older prices until it has its own source.
       - subway: the redesigned page dropped the Six Inch/Footlong size column,
         and its sandwich prices now mix both sizes (Black Forest Ham $6.59 vs.
         Ham & Salami $12.85). Subway's nutrition is six-inch, so writing these
@@ -463,7 +469,6 @@ def _menu_scraper_registry() -> tuple[dict[str, type], dict[str, str]]:
         del_taco_menu,
         dominos_menu,
         el_pollo_loco_menu,
-        hardees_menu,
         jack_in_the_box_menu,
         kfc_menu,
         mcdonalds_menu,
@@ -487,7 +492,6 @@ def _menu_scraper_registry() -> tuple[dict[str, type], dict[str, str]]:
         "jack_in_the_box": jack_in_the_box_menu.JackInTheBoxMenuScraper,
         "whataburger": whataburger_menu.WhataburgerMenuScraper,
         "sonic": sonic_menu.SonicMenuScraper,
-        "hardees": hardees_menu.HardeesMenuScraper,
         "dominos": dominos_menu.DominosMenuScraper,
         "chick_fil_a": chick_fil_a_menu.ChickFilAMenuScraper,
         "taco_bell": taco_bell_menu.TacoBellMenuScraper,
@@ -511,7 +515,6 @@ def _menu_scraper_registry() -> tuple[dict[str, type], dict[str, str]]:
         "jack_in_the_box": jack_in_the_box_menu.PRICES_URL,
         "whataburger": whataburger_menu.PRICES_URL,
         "sonic": sonic_menu.PRICES_URL,
-        "hardees": hardees_menu.PRICES_URL,
         "dominos": dominos_menu.PRICES_URL,
         "chick_fil_a": chick_fil_a_menu.PRICES_URL,
         "taco_bell": taco_bell_menu.PRICES_URL,
