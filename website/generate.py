@@ -868,6 +868,7 @@ PAGE_FOOT = """
       <li><a href="/brands/">Brands</a></li>
       <li><a href="/compare/">Compare</a></li>
       <li><a href="/about/">How it works</a></li>
+      <li><a href="/built/">How it&rsquo;s built</a></li>
       <li><a href="/privacy/">Privacy</a></li>
       <li><a href="/terms/">Terms</a></li>
     </ul>
@@ -1137,6 +1138,8 @@ def render_about(generated_at: str) -> str:
       <p>We don't rank every deal a chain runs. Vague bundles, "build your own" offers, and promos with no stated price aren't structured into the ranking &mdash; we'd rather leave a number out than make one up.</p>
 
       <p>Standing at the counter? <a href="/here/">The walk-in page</a> finds the chain you're at, scales its prices to your city, and builds the best order for your budget &mdash; or reads the menu board from a photo.</p>
+
+      <p>Curious about the engineering? <a href="/built/">How Eatry is built</a> covers the scrapers, the data checks and the walk-in page.</p>
 """
     faq = faq_json_ld([
         (
@@ -1159,6 +1162,78 @@ def render_about(generated_at: str) -> str:
         generated_at=generated_at,
         path="/about/",
         json_ld=faq,
+    )
+
+
+def render_built(generated_at: str, *, chain_count: int, item_count: int, deal_count: int) -> str:
+    """/built/ -- the engineering write-up: how the data gets in, how it is
+    checked, and how the walk-in page works. Stats are passed in from main()
+    so they match what this run actually wrote."""
+    stages = [
+        ("Collect", "Python scrapers on a GitHub Actions schedule: deals daily, full menus weekly. Each chain has its own scraper against its own source (a nutrition page or PDF, an ordering-site label, a national price survey, or a reviewed photo of a menu board)."),
+        ("Check", "Every nutrition row passes plausibility checks before it is written. A batch that looks wrong as a whole is refused, not partly written. Every price carries the date its source last updated it."),
+        ("Store", "Supabase Postgres. Ranking is done in SQL functions (<code>get_top_items</code>, <code>get_top_deals</code>), so the site and the walk-in page read the same ranking."),
+        ("Publish", "A Python generator renders every page as static HTML from the database each day and commits it; Render redeploys on the push. No framework and no build step, so pages are crawlable and load fast."),
+        ("Use", "The walk-in page runs in the browser: it finds the chain you are at from OpenStreetMap, scales prices to your city, and can read a menu board from a photo."),
+    ]
+    stage_html = "\n".join(
+        f'        <li><span class="built-step">{i}</span><div><strong>{esc(name)}</strong><p>{text}</p></div></li>'
+        for i, (name, text) in enumerate(stages, 1)
+    )
+    body_html = f"""
+      <h1>How Eatry is built</h1>
+      <p class="prose-meta">Engineering notes &middot; last updated {generated_at}</p>
+
+      <p>Eatry ranks fast-food menu items by protein per dollar, calories per dollar, and how lean the protein is. The point is to be useful at the counter: open it in a restaurant and see the best order for your goal and budget. That turns out to be mostly a data-quality problem. Chains publish nutrition in a dozen formats, prices vary by store and drift every month, and a wrong number ranked first is worse than no number.</p>
+
+      <div class="built-stats">
+        <div><span>{chain_count}</span>chains</div>
+        <div><span>{item_count:,}</span>ranked items</div>
+        <div><span>{deal_count}</span>deals tracked</div>
+        <div><span>500+</span>automated tests</div>
+      </div>
+
+      <h2>The pipeline</h2>
+      <ol class="built-flow">
+{stage_html}
+      </ol>
+
+      <h2>Keeping the numbers honest</h2>
+      <ul>
+        <li><strong>Two nutrition tiers, labelled.</strong> &ldquo;Confirmed&rdquo; figures come from the chain&rsquo;s own disclosure. &ldquo;Estimated&rdquo; figures come from a third-party database, matched name by name by a tool that proposes matches and marks each one accepted, ambiguous or unmatched. Only matches a person has reviewed are written.</li>
+        <li><strong>Checks that catch whole-batch mistakes.</strong> One check found a source giving values per 100 g instead of per serving: almost nothing on a fast-food menu stays under 700 kcal per serving. Another refuses a &ldquo;sauce&rdquo; with real protein in it, which is how biscuits and gravy once got filed as a condiment.</li>
+        <li><strong>Prices dated by their source.</strong> A price shows the month its source last updated it, not the day we scraped it. A footer banner appears on every page if the daily rebuild stops.</li>
+        <li><strong>Leave it out rather than guess.</strong> A deal is ranked only once it can be tied to named, priced menu items. Taco Bell&rsquo;s current deals are &ldquo;build your own&rdquo; boxes with no fixed contents, so they are listed but not ranked.</li>
+        <li><strong>Menus that shrink.</strong> A weekly scrape retires items its source no longer lists, but only if the page still has at least 20 priced items. A page that comes back half-empty does not wipe out a menu.</li>
+      </ul>
+
+      <h2>The walk-in page</h2>
+      <ul>
+        <li><strong>Finding the store.</strong> From your location or a ZIP code, it runs a spatial SQL query against OpenStreetMap (through Geofabrik&rsquo;s read-only Postpass API). Chains are matched by Wikidata brand ID, not by name. The same query flags stores inside an airport, where prices are higher and national deals usually don&rsquo;t apply.</li>
+        <li><strong>Local prices.</strong> Menu prices are national averages. Drive Thru Index publishes, per city and per chain, how prices there compare to that chain&rsquo;s national typical price. The page scales prices by it and credits the source next to each adjusted price. If you correct a price, that store remembers it on your device.</li>
+        <li><strong>Reading a menu board.</strong> Upload a photo and a Supabase Edge Function sends it to a vision model on OpenRouter, asking for structured JSON in a fixed schema. It uses free models only, tried in order: the ones that support strict JSON-schema output first, then ones whose output is validated after the fact. The photo is not stored. Back in the browser, each line is matched to the chain&rsquo;s known menu and its arithmetic is checked before anything is ranked.</li>
+        <li><strong>Best order for a budget.</strong> Given a goal and a dollar amount, it builds an order item by item, each time adding the best remaining value that still fits. A deal&rsquo;s price is used once, the way a register rings it up, and breakfast is never mixed with the main menu.</li>
+      </ul>
+
+      <h2>Running it unattended</h2>
+      <ul>
+        <li>Each data source records every run. A freshness check marks a source BROKEN when its last run failed, or SILENT when it has stopped reporting, and fails the scheduled job.</li>
+        <li>A failed scheduled run opens a GitHub issue, which emails the owner. The next successful run closes it.</li>
+        <li>Database migrations are applied one file at a time through a manual workflow, never in bulk.</li>
+        <li>The test suite runs on every push. It covers each scraper against saved pages, the nutrition checks, the matching rules, and the site generator.</li>
+      </ul>
+
+      <h2>Stack</h2>
+      <p>Python (scrapers, nutrition pipeline, site generator) &middot; PostgreSQL on Supabase (ranking in SQL functions) &middot; Supabase Edge Functions in TypeScript &middot; vanilla JavaScript on the walk-in page &middot; GitHub Actions for scheduling, CI and alerts &middot; Render for hosting &middot; OpenStreetMap, Drive Thru Index and OpenRouter as outside services.</p>
+
+      <p>For what the rankings mean, see <a href="/about/">how the ranking works</a>. To try it, open <a href="/here/">the walk-in page</a>.</p>
+"""
+    return render_prose_page(
+        title="How Eatry Is Built | Eatry",
+        description="The engineering behind Eatry: scheduled scrapers, nutrition checks, SQL ranking, a static site generator, and a walk-in page that reads menu boards with free vision models.",
+        body_html=body_html,
+        generated_at=generated_at,
+        path="/built/",
     )
 
 
@@ -1730,6 +1805,21 @@ def main() -> None:
         encoding="utf-8",
     )
     print(f"wrote index.html ({len(seen_deals)} deals, {brands_with_deals} brands)")
+
+    # ---- /built/ (engineering write-up; stats from this run) ----
+    built_dir = ROOT / "built"
+    built_dir.mkdir(exist_ok=True)
+    (built_dir / "index.html").write_text(
+        render_built(
+            generated_at,
+            chain_count=brands_with_items,
+            item_count=len(all_items_by_metric["protein"]),
+            deal_count=len(seen_deals),
+        ),
+        encoding="utf-8",
+    )
+    sitemap_paths.append("/built/")
+    print("wrote built/index.html")
 
     # ---- static informational pages (no DB dependency, generated here
     # anyway so the header/nav/footer markup lives in one place) ----
