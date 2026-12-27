@@ -1514,3 +1514,14 @@ item card (§ "Where a user actually sees a deal").
   drinks, one names a Naked Chicken Chalupa that isn't on the menu page,
   and the $7 Build Your Own Luxe Cravings Box and the Meals for 2 and 4 have
   no item list in the source. Left unranked rather than guessed.
+
+## Failure alerts (2026-12-26)
+
+Both scheduled workflows (`scrape-deals.yml` daily, `scrape-menu.yml`
+weekly) end with an `alert` job that runs only on scheduled runs. If the
+`scrape` job failed, `.github/scripts/scrape-alert.sh fail` opens an issue
+titled "Scheduled run failing: <workflow>", or comments on it if one is
+already open; GitHub emails the repo owner about it. The next scheduled run
+that succeeds closes the issue. A failing `check-freshness` step fails the
+job, so a chain going silent raises the alert too. Before this, the Dec 6–20
+failures went unnoticed for two weeks.

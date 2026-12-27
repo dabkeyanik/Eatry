@@ -130,3 +130,27 @@ jobs:
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
         run: python -m foodeals.cli check-freshness
+
+  alert:
+    # A scheduled run that fails opens (or updates) an issue, which emails
+    # the repo owner; the next scheduled success closes it. Manual runs are
+    # left alone: whoever started one is already watching it.
+    needs: scrape
+    if: always() && github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/scripts
+      - name: Open or close the failure issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RESULT: ${{ needs.scrape.result }}
+        run: |
+          if [ "$RESULT" = "success" ]; then
+            .github/scripts/scrape-alert.sh ok
+          else
+            .github/scripts/scrape-alert.sh fail
+          fi
