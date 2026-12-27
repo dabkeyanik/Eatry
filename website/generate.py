@@ -1226,7 +1226,7 @@ def render_built(generated_at: str, *, chain_count: int, item_count: int, deal_c
       <h2>Stack</h2>
       <p>Python (scrapers, nutrition pipeline, site generator) &middot; PostgreSQL on Supabase (ranking in SQL functions) &middot; Supabase Edge Functions in TypeScript &middot; vanilla JavaScript on the walk-in page &middot; GitHub Actions for scheduling, CI and alerts &middot; Render for hosting &middot; OpenStreetMap, Drive Thru Index and OpenRouter as outside services.</p>
 
-      <p>For what the rankings mean, see <a href="/about/">how the ranking works</a>. To try it, open <a href="/here/">the walk-in page</a>.</p>
+      <p>The code is on GitHub: <a href="https://github.com/dabkeyanik/Eatry">dabkeyanik/Eatry</a>. For what the rankings mean, see <a href="/about/">how the ranking works</a>. To try it, open <a href="/here/">the walk-in page</a>.</p>
 """
     return render_prose_page(
         title="How Eatry Is Built | Eatry",
