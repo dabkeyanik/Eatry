@@ -262,13 +262,13 @@ table):
 | Panda Express | `panda_express` | estimated | 16 of 18 eligible (cleanest match of any brand — one scoop size per entree, no combo pricing to strip) |
 | KFC | `kfc` | estimated | 11 of 33 eligible (low yield — most of the stored menu is buckets/baskets/fill-ups with no single-item nutrition figure, or a price that doesn't match the quantity the name implies; see module docstring) |
 | Sonic Drive-In | `sonic_drive_in` | estimated | 24 of 49 eligible (most misses are flavor/size selectors with no stated default, or items discontinued on the source despite still being active, priced rows in our own scrape) |
-| Carl's Jr. | `carl_s_jr` | estimated | 9 of 46 eligible — see below, this brand's low yield is a real, separate finding |
-| Hardee's | `hardee_s` | estimated | 25 of 46 eligible |
+| Carl's Jr. | `carl_s_jr` | estimated | 21 of 57 — since 2026-12-26 from a reviewed `data/ffn/carls_jr.json`; the shared Hardee's/Carl's Jr. price page now lists Carl's Jr.'s own menu, and the Hardee's items once stored here are retired (see "Carl's Jr., Hardee's and Subway (2026-12-26)") |
+| Hardee's | `hardee_s` | estimated | 25 of 46 eligible — menu scrape paused 2026-12-26: it has no price page of its own any more; prices are its last Hardee's ones |
 | Wingstop | `wingstop` | estimated | 7 of 10 eligible — 19th brand, added 2026-12-20. 10 wings stored as "(Plain)": flavor changes calories, not protein. Crispy Tenders and the Chicken Sandwich have no trustworthy source page yet; see `nutrition/wingstop.py` |
 | Del Taco | `del_taco` | estimated | 25 of 46 food items — added 2026-12-20. Misses are size/protein not in the stored name (nachos, chips, fries), possible renames, or no source page; see `nutrition/del_taco.py` |
 | El Pollo Loco | `el_pollo_loco` | estimated | 10 of 31 food items — added 2026-12-20. Sides are priced with no size (small vs. large differ 2-3x) and chicken pieces only come in meals; see `nutrition/el_pollo_loco.py` |
 | Zaxby's | `zaxby_s` | estimated | 10 of 35 stored items — added 2026-12-23, the first chain whose nutrition came from `ffn-propose` (reviewed file, `data/ffn/zaxbys.json`) instead of hand transcription. Sandwiches are only priced as meals, so not stored; traditional wings, Zalads, quesadillas and Nibblerz have no close page. |
-| Subway | `subway` | estimated | 40 of 81 eligible — 17th brand, added whole (menu + prices + nutrition) 2026-08-13, see below |
+| Subway | `subway` | estimated | 37 of 88 — rebuilt 2026-12-26: six-inch prices picked by section, reviewed `data/ffn/subway.json`, retired items the page dropped |
 
 **Carl's Jr. and Hardee's share one identical stored menu — and it's
 Hardee's menu, mislabeled onto both brands.** Found 2026-08-13 while
@@ -1487,3 +1487,30 @@ item card (§ "Where a user actually sees a deal").
 - Render deploys are triggered by `git push origin main` — there is no
   staging environment. A pushed commit reaches production within a few
   minutes.
+
+### Carl's Jr., Hardee's and Subway (2026-12-26)
+
+- **The shared CKE page switched chains.** fastfoodmenuprices.com has one
+  Hardee's/Carl's Jr. page (`hardees-prices/` redirects to it). It used to
+  list Hardee's menu, which was written onto both brands; its 2026-08-28
+  version lists Carl's Jr.'s (Famous Star, Western Bacon, Big Carl, Chicken
+  Stars). It is now Carl's Jr.'s source only. Hardee's scrape is paused,
+  and `20261226000002_hardees_drop_carls_prices.sql` removes the Carl's Jr.
+  prices it had already written onto Hardee's items (every row from that
+  version is dated 2026-08-28 12:00 UTC).
+- **Subway's sizes come from sections.** The page lost its size column.
+  "6\" Deli Faves" are six-inch and the same names under "Sandwiches" are
+  footlongs; other "Sandwiches" rows are six-inch, and one above $11 is
+  dropped as a footlong. Salads, Protein Bowls, Protein Pockets and Wraps
+  get a suffix so they don't take the sandwich's price.
+- **Retiring unlisted items.** A scraper with `retire_unlisted = True` (both
+  of these) marks the brand's items its page no longer lists `is_active =
+  false` after a write, only when the page gave at least 20 priced items.
+  The upsert sets `is_active = true` again if an item comes back.
+- **Nutrition** for both now comes from `ffn-propose` and a review
+  (`nutrition/data/ffn/`); `ffn.parse_index` also reads the plain-link
+  chain index Subway's page uses.
+- **Taco Bell's deals** (0 of 7 rank) were checked the same day: three are
+  drinks, one names a Naked Chicken Chalupa that isn't on the menu page,
+  and the $7 Build Your Own Luxe Cravings Box and the Meals for 2 and 4 have
+  no item list in the source. Left unranked rather than guessed.

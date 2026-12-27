@@ -1,0 +1,2682 @@
+{
+ "chain": "subway",
+ "source": "https://fastfoodnutrition.org/subway",
+ "generated_at": "2026-12-27T00:36:03Z",
+ "pages_crawled": 283,
+ "counts": {
+  "accepted": 37,
+  "unmatched": 18,
+  "excluded": 28,
+  "failed_check": 4,
+  "ambiguous": 1
+ },
+ "how_to_review": "Set status to 'accepted' or 'excluded' and reviewed to true. Only 'accepted' rows are written; reviewed rows survive a rerun.",
+ "items": [
+  {
+   "menu_name": "Baja Chicken Protein Pocket",
+   "status": "accepted",
+   "method": "exact",
+   "score": 1.0,
+   "page": {
+    "name": "Baja Chicken Protein Pocket",
+    "path": "/subway/baja-chicken-protein-pocket",
+    "calories": 330.0,
+    "protein_g": 24.0,
+    "fat_g": 13.0,
+    "carbs_g": 30.0,
+    "serving": "1 wrap",
+    "updated": "1/21/2026"
+   },
+   "candidates": [
+    {
+     "name": "Baja Chicken Protein Pocket",
+     "path": "/subway/baja-chicken-protein-pocket",
+     "score": 1.0
+    },
+    {
+     "name": "Peppercorn Ranch Chicken Protein Pocket",
+     "path": "/subway/peppercorn-ranch-chicken-protein-pocket",
+     "score": 0.5
+    },
+    {
+     "name": "Italian Trio Protein Pocket",
+     "path": "/subway/italian-trio-protein-pocket",
+     "score": 0.33
+    }
+   ],
+   "note": "",
+   "reviewed": false
+  },
+  {
+   "menu_name": "Italian Trio Protein Pocket",
+   "status": "accepted",
+   "method": "exact",
+   "score": 1.0,
+   "page": {
+    "name": "Italian Trio Protein Pocket",
+    "path": "/subway/italian-trio-protein-pocket",
+    "calories": 480.0,
+    "protein_g": 22.0,
+    "fat_g": 29.0,
+    "carbs_g": 32.0,
+    "serving": "1 wrap",
+    "updated": "1/21/2026"
+   },
+   "candidates": [
+    {
+     "name": "Italian Trio Protein Pocket",
+     "path": "/subway/italian-trio-protein-pocket",
+     "score": 1.0
+    },
+    {
+     "name": "Baja Chicken Protein Pocket",
+     "path": "/subway/baja-chicken-protein-pocket",
+     "score": 0.33
+    },
+    {
+     "name": "Turkey & Ham Protein Pocket",
+     "path": "/subway/turkey-ham-protein-pocket",
+     "score": 0.33
+    }
+   ],
+   "note": "",
+   "reviewed": false
+  },
+  {
+   "menu_name": "Peppercorn Ranch Chicken Protein Pocket",
+   "status": "accepted",
+   "method": "exact",
+   "score": 1.0,
+   "page": {
+    "name": "Peppercorn Ranch Chicken Protein Pocket",
+    "path": "/subway/peppercorn-ranch-chicken-protein-pocket",
+    "calories": 330.0,
+    "protein_g": 24.0,
+    "fat_g": 13.0,
+    "carbs_g": 30.0,
+    "serving": "1 wrap",
+    "updated": "1/21/2026"
+   },
+   "candidates": [
+    {
+     "name": "Peppercorn Ranch Chicken Protein Pocket",
+     "path": "/subway/peppercorn-ranch-chicken-protein-pocket",
+     "score": 1.0
+    },
+    {
+     "name": "Baja Chicken Protein Pocket",
+     "path": "/subway/baja-chicken-protein-pocket",
+     "score": 0.5
+    },
+    {
+     "name": "Chicken & Bacon Ranch Salad",
+     "path": "/subway/chicken-bacon-ranch-melt-salad-includes-ranch-dressing",
+     "score": 0.29
+    }
+   ],
+   "note": "",
+   "reviewed": false
+  },
+  {
+   "menu_name": "Turkey & Ham Protein Pocket",
+   "status": "accepted",
+   "method": "exact",
+   "score": 1.0,
+   "page": {
+    "name": "Turkey & Ham Protein Pocket",
+    "path": "/subway/turkey-ham-protein-pocket",
+    "calories": 320.0,
+    "protein_g": 21.0,
+    "fat_g": 11.0,
+    "carbs_g": 32.0,
+    "serving": "1 wrap",
+    "updated": "1/21/2026"
+   },
+   "candidates": [
+    {
+     "name": "Turkey & Ham Protein Pocket",
+     "path": "/subway/turkey-ham-protein-pocket",
+     "score": 1.0
+    },
+    {
+     "name": "Baja Chicken Protein Pocket",
+     "path": "/subway/baja-chicken-protein-pocket",
+     "score": 0.33
+    },
+    {
+     "name": "Ham & Turkey Stacker 6\"",
+     "path": "/subway/ham-turkey-stacker/6",
+     "score": 0.33
+    }
+   ],
+   "note": "",
+   "reviewed": false
+  },
+  {
+   "menu_name": "5 Meat Italian",
+   "status": "unmatched",
+   "method": "",
+   "score": 0.2,
+   "page": null,
+   "candidates": [
+    {
+     "name": "Italian Hero Salad",
+     "path": "/subway/italian-hero-salad",
+     "score": 0.2
+    },
+    {
+     "name": "Italian Spice Slider",
+     "path": "/subway/italian-spice-slider",
+     "score": 0.2
+    },
+    {
+     "name": "Spicy Italian Flatizza",
+     "path": "/subway/spicy-italian-flatizza",
+     "score": 0.2
+    }
+   ],
+   "note": "",
+   "reviewed": false
+  },
+  {
+   "menu_name": "5 Meat Italian Protein Bowl",
+   "status": "excluded",
+   "method": "",
+   "score": 0.2857142857142857,
+   "page": null,
+   "candidates": [
+    {
+     "name": "Italian Trio Protein Pocket",
+     "path": "/subway/italian-trio-protein-pocket",
+     "score": 0.29
+    },
+    {
+     "name": "Italian BMT No Bready Bowl",
+     "path": "/subway/italian-bmt-protein-bowl",
+     "score": 0.25
+    },
+    {
+     "name": "Spicy Italian No Bready Bowl",
+     "path": "/subway/spicy-italian-protein-bowl",
+     "score": 0.25
+    }
+   ],
+   "note": "reviewed: the bowl's $12-16 price doesn't match a stated portion on any page",
+   "reviewed": true
+  },
+  {
+   "menu_name": "5 Meat Italian Salad",
+   "status": "unmatched",
+   "method": "",
+   "score": 0.4,
+   "page": null,
+   "candidates": [
+    {
+     "name": "Italian Hero Salad",
+     "path": "/subway/italian-hero-salad",
+     "score": 0.4
+    },
+    {
+     "name": "Spicy Italian Salad",
+     "path": "/subway/spicy-italian-salad",
+     "score": 0.4
+    },
+    {
+     "name": "Italian B.M.T. Salad",
+     "path": "/subway/italian-bmt-salad",
+     "score": 0.29
+    }
+   ],
+   "note": "",
+   "reviewed": false
+  },
+  {
+   "menu_name": "All American Club",
+   "status": "accepted",
+   "method": "reviewed",
+   "score": 0.75,
+   "page": {
+    "name": "All American Club 6\"",
+    "path": "/subway/american-club-sandwich/6",
+    "calories": 450.0,
+    "protein_g": 25.0,
+    "fat_g": 24.0,
+    "carbs_g": 39.0,
+    "serving": "225g",
+    "updated": "12/14/2022"
+   },
+   "candidates": [
+    {
+     "name": "All American Club 6\"",
+     "path": "/subway/american-club-sandwich/6",
+     "score": 0.75
+    },
+    {
+     "name": "All American Club Footlong",
+     "path": "/subway/american-club-sandwich/footlong",
+     "score": 0.75
+    },
+    {
+     "name": "All American Club Footlong Pro",
+     "path": "/subway/american-club-sandwich/footlong-pro",
+     "score": 0.6
+    }
+   ],
+   "note": "reviewed: the six-inch page; the price is the six-inch price (subway_menu.py)",
+   "reviewed": true
+  },
+  {
+   "menu_name": "All American Club Protein Bowl",
+   "status": "excluded",
+   "method": "",
+   "score": 0.5,
+   "page": null,
+   "candidates": [
+    {
+     "name": "All American Club 6\"",
+     "path": "/subway/american-club-sandwich/6",
+     "score": 0.5
+    },
+    {
+     "name": "All American Club Footlong",
+     "path": "/subway/american-club-sandwich/footlong",
+     "score": 0.5
+    },
+    {
+     "name": "All American Club Footlong Pro",
+     "path": "/subway/american-club-sandwich/footlong-pro",
+     "score": 0.43
+    }
+   ],
+   "note": "reviewed: the bowl's $12-16 price doesn't match a stated portion on any page",
+   "reviewed": true
+  },
+  {
+   "menu_name": "All American Club Salad",
+   "status": "accepted",
+   "method": "fuzzy",
+   "score": 0.75,
+   "page": {
+    "name": "American Club Salad",
+    "path": "/subway/american-club-salad",
+    "calories": 440.0,
+    "protein_g": 29.0,
+    "fat_g": 23.0,
+    "carbs_g": 23.0,
+    "serving": "1 salad",
+    "updated": "3/5/2021"
+   },
+   "candidates": [
+    {
+     "name": "American Club Salad",
+     "path": "/subway/american-club-salad",
+     "score": 0.75
+    },
+    {
+     "name": "All American Club 6\"",
+     "path": "/subway/american-club-sandwich/6",
+     "score": 0.6
+    },
+    {
+     "name": "All American Club Footlong",
+     "path": "/subway/american-club-sandwich/footlong",
+     "score": 0.6
+    }
+   ],
+   "note": "reviewed: same item, one serving",
+   "reviewed": true
+  },
+  {
+   "menu_name": "B.L.T.",
+   "status": "accepted",
+   "method": "reviewed",
+   "score": 0.75,
+   "page": {
+    "name": "B.L.T. 6\"",
+    "path": "/subway/blt/6",
+    "calories": 330.0,
+    "protein_g": 17.0,
+    "fat_g": 14.0,
+    "carbs_g": 37.0,
+    "serving": "151g",
+    "updated": "12/15/2022"
+   },
+   "candidates": [
+    {
+     "name": "B.L.T. Salad",
+     "path": "/subway/blt-salad",
+     "score": 0.75
+    },
+    {
+     "name": "B.L.T. 6\"",
+     "path": "/subway/blt/6",
+     "score": 0.75
+    },
+    {
+     "name": "B.L.T. Footlong",
+     "path": "/subway/blt/footlong",
+     "score": 0.75
+    }
+   ],
+   "note": "reviewed: the six-inch page; the price is the six-inch price (subway_menu.py)",
+   "reviewed": true
+  },
+  {
+   "menu_name": "B.L.T. Salad",
+   "status": "accepted",
+   "method": "exact",
+   "score": 1.0,
+   "page": {
+    "name": "B.L.T. Salad",
+    "path": "/subway/blt-salad",
+    "calories": 150.0,
+    "protein_g": 10.0,
+    "fat_g": 8.0,
+    "carbs_g": 10.0,
+    "serving": "304g",
+    "updated": "3/5/2021"
+   },
+   "candidates": [
+    {
+     "name": "B.L.T. Salad",
+     "path": "/subway/blt-salad",
+     "score": 1.0
+    },
+    {
+     "name": "B.L.T. 6\"",
+     "path": "/subway/blt/6",
+     "score": 0.6
+    },
+    {
+     "name": "B.L.T. Footlong",
+     "path": "/subway/blt/footlong",
+     "score": 0.6
+    }
+   ],
+   "note": "reviewed: same item, one serving",
+   "reviewed": true
+  },
+  {
+   "menu_name": "B.M.T.",
+   "status": "accepted",
+   "method": "reviewed",
+   "score": 0.6,
+   "page": {
+    "name": "Italian B.M.T. 6\"",
+    "path": "/subway/italian-bmt/6",
+    "calories": 360.0,
+    "protein_g": 19.0,
+    "fat_g": 16.0,
+    "carbs_g": 39.0,
+    "serving": "213g",
+    "updated": "12/15/2022"
+   },
+   "candidates": [
+    {
+     "name": "Italian B.M.T. Salad",
+     "path": "/subway/italian-bmt-salad",
+     "score": 0.6
+    },
+    {
+     "name": "Italian B.M.T. 6\"",
+     "path": "/subway/italian-bmt/6",
+     "score": 0.6
+    },
+    {
+     "name": "Italian B.M.T. Footlong",
+     "path": "/subway/italian-bmt/footlong",
+     "score": 0.6
+    }
+   ],
+   "note": "reviewed: the six-inch page; the price is the six-inch price (subway_menu.py)",
+   "reviewed": true
+  },
+  {
+   "menu_name": "B.M.T. Protein Bowl",
+   "status": "excluded",
+   "method": "",
+   "score": 0.42857142857142855,
+   "page": null,
+   "candidates": [
+    {
+     "name": "Italian B.M.T. Salad",
+     "path": "/subway/italian-bmt-salad",
+     "score": 0.43
+    },
+    {
+     "name": "Italian B.M.T. 6\"",
+     "path": "/subway/italian-bmt/6",
+     "score": 0.43
+    },
+    {
+     "name": "Italian B.M.T. Footlong",
+     "path": "/subway/italian-bmt/footlong",
+     "score": 0.43
+    }
+   ],
+   "note": "reviewed: the bowl's $12-16 price doesn't match a stated portion on any page",
+   "reviewed": true
+  },
+  {
+   "menu_name": "B.M.T. Salad",
+   "status": "accepted",
+   "method": "fuzzy",
+   "score": 0.8,
+   "page": {
+    "name": "Italian B.M.T. Salad",
+    "path": "/subway/italian-bmt-salad",
+    "calories": 230.0,
+    "protein_g": 14.0,
+    "fat_g": 15.0,
+    "carbs_g": 12.0,
+    "serving": "349g",
+    "updated": "3/5/2021"
+   },
+   "candidates": [
+    {
+     "name": "Italian B.M.T. Salad",
+     "path": "/subway/italian-bmt-salad",
+     "score": 0.8
+    },
+    {
+     "name": "B.L.T. Salad",
+     "path": "/subway/blt-salad",
+     "score": 0.6
+    },
+    {
+     "name": "Italian B.M.T. 6\"",
+     "path": "/subway/italian-bmt/6",
+     "score": 0.5
+    }
+   ],
+   "note": "reviewed: same item, one serving",
+   "reviewed": true
+  },
+  {
+   "menu_name": "Bacon, Egg & Cheese",
+   "status": "excluded",
+   "method": "",
+   "score": 0.5,
+   "page": null,
+   "candidates": [
+    {
+     "name": "Bacon, Egg & Cheese on 6\" Flatbread",
+     "path": "/subway/bacon-egg-cheese-on-6-flatbread",
+     "score": 0.5
+    },
+    {
+     "name": "Bacon, Egg White & Cheese on Flatbread",
+     "path": "/subway/bacon-egg-white-cheese-on-6-flatbread",
+     "score": 0.5
+    },
+    {
+     "name": "Egg & Cheese on 6\" Flatbread",
+     "path": "/subway/egg-cheese-on-6-flatbread",
+     "score": 0.33
+    }
+   ],
+   "note": "reviewed: the pages are on flatbread; the price row names no bread",
+   "reviewed": true
+  },
+  {
+   "menu_name": "Bacon, Egg & Cheese Wrap",
+   "status": "excluded",
+   "method": "",
+   "score": 0.42857142857142855,
+   "page": null,
+   "candidates": [
+    {
+     "name": "Bacon, Egg & Cheese on 6\" Flatbread",
+     "path": "/subway/bacon-egg-cheese-on-6-flatbread",
+     "score": 0.43
+    },
+    {
+     "name": "Bacon, Egg White & Cheese on Flatbread",
+     "path": "/subway/bacon-egg-white-cheese-on-6-flatbread",
+     "score": 0.43
+    },
+    {
+     "name": "Turkey, Bacon & Guacamole Wrap",
+     "path": "/subway/turkey-bacon-guacamole-wrap",
+     "score": 0.33
+    }
+   ],
+   "note": "reviewed: the pages are on flatbread; the price row names no bread",
+   "reviewed": true
+  },
+  {
+   "menu_name": "Black Forest Ham",
+   "status": "accepted",
+   "method": "reviewed",
+   "score": 0.75,
+   "page": {
+    "name": "Black Forest Ham 6\"",
+    "path": "/subway/black-forest-ham/6",
+    "calories": 270.0,
+    "protein_g": 18.0,
+    "fat_g": 4.0,
+    "carbs_g": 41.0,
+    "serving": "219g",
+    "updated": "12/14/2022"
+   },
+   "candidates": [
+    {
+     "name": "Black Forest Ham Salad",
+     "path": "/subway/black-forest-ham-salad",
+     "score": 0.75
+    },
+    {
+     "name": "Black Forest Ham 6\"",
+     "path": "/subway/black-forest-ham/6",
+     "score": 0.75
+    },
+    {
+     "name": "Black Forest Ham Footlong",
+     "path": "/subway/black-forest-ham/footlong",
+     "score": 0.75
+    }
+   ],
+   "note": "reviewed: the six-inch page; the price is the six-inch price (subway_menu.py)",
+   "reviewed": true
+  },
+  {
+   "menu_name": "Black Forest Ham Protein Bowl",
+   "status": "excluded",
+   "method": "",
+   "score": 0.5714285714285714,
+   "page": null,
+   "candidates": [
+    {
+     "name": "Black Forest Ham No Bready Bowl",
+     "path": "/subway/black-forest-ham-protein-bowl",
+     "score": 0.57
+    },
+    {
+     "name": "Black Forest Ham Salad",
+     "path": "/subway/black-forest-ham-salad",
+     "score": 0.5
+    },
+    {
+     "name": "Black Forest Ham 6\"",
+     "path": "/subway/black-forest-ham/6",
+     "score": 0.5
+    }
+   ],
+   "note": "reviewed: the bowl's $12-16 price doesn't match a stated portion on any page",
+   "reviewed": true
+  },
+  {
+   "menu_name": "Black Forest Ham Salad",
+   "status": "failed_check",
+   "method": "exact",
+   "score": 1.0,
+   "page": {
+    "name": "Black Forest Ham Salad",
+    "path": "/subway/black-forest-ham-salad",
+    "calories": 110.0,
+    "protein_g": 12.0,
+    "fat_g": 3.0,
+    "carbs_g": 11.0,
+    "serving": "327 grams",
+    "updated": "3/5/2021"
+   },
+   "candidates": [
+    {
+     "name": "Black Forest Ham Salad",
+     "path": "/subway/black-forest-ham-salad",
+     "score": 1.0
+    },
+    {
+     "name": "Black Forest Ham 6\"",
+     "path": "/subway/black-forest-ham/6",
+     "score": 0.6
+    },
+    {
+     "name": "Black Forest Ham Footlong",
+     "path": "/subway/black-forest-ham/footlong",
+     "score": 0.6
+    }
+   ],
+   "note": "calories don't add up from the macros; left out",
+   "reviewed": true
+  },
+  {
+   "menu_name": "Black Forest Ham, Egg & Cheese",
+   "status": "excluded",
+   "method": "fuzzy",
+   "score": 0.7142857142857143,
+   "page": null,
+   "candidates": [
+    {
+     "name": "Black Forest Ham, Egg & Cheese on Flatbread",
+     "path": "/subway/egg-cheese-with-ham-on-6-flatbread",
+     "score": 0.71
+    },
+    {
+     "name": "Black Forest Ham, Egg White & Cheese on Flatbread",
+     "path": "/subway/egg-white-cheese-with-ham-on-6-flatbread",
+     "score": 0.62
+    },
+    {
+     "name": "Black Forest Ham Salad",
+     "path": "/subway/black-forest-ham-salad",
+     "score": 0.5
+    }
+   ],
+   "note": "reviewed: the pages are on flatbread; the price row names no bread",
+   "reviewed": true
+  },
+  {
+   "menu_name": "Black Forest Ham, Egg & Cheese Wrap",
+   "status": "excluded",
+   "method": "fuzzy",
+   "score": 0.625,
+   "page": null,
+   "candidates": [
+    {
+     "name": "Black Forest Ham, Egg & Cheese on Flatbread",
+     "path": "/subway/egg-cheese-with-ham-on-6-flatbread",
+     "score": 0.62
+    },
+    {
+     "name": "Black Forest Ham, Egg White & Cheese on Flatbread",
+     "path": "/subway/egg-white-cheese-with-ham-on-6-flatbread",
+     "score": 0.56
+    },
+    {
+     "name": "Black Forest Ham Salad",
+     "path": "/subway/black-forest-ham-salad",
+     "score": 0.43
+    }
+   ],
+   "note": "reviewed: the pages are on flatbread; the price row names no bread",
+   "reviewed": true
+  },
+  {
+   "menu_name": "Chicken & Bacon Ranch",
+   "status": "accepted",
+   "method": "reviewed",
+   "score": 0.75,
+   "page": {
+    "name": "Chicken & Bacon Ranch 6\"",
+    "path": "/subway/chicken-bacon-ranch-melt/6",
+    "calories": 530.0,
+    "protein_g": 34.0,
+    "fat_g": 29.0,
+    "carbs_g": 9.0,
+    "serving": "256g",
+    "updated": "12/14/2022"
+   },
+   "candidates": [
+    {
+     "name": "Chicken & Bacon Ranch Salad",
+     "path": "/subway/chicken-bacon-ranch-melt-salad-includes-ranch-dressing",
+     "score": 0.75
+    },
+    {
+     "name": "Chicken & Bacon Ranch 6\"",
+     "path": "/subway/chicken-bacon-ranch-melt/6",
+     "score": 0.75
+    },
+    {
+     "name": "Chicken & Bacon Ranch Footlong",
+     "path": "/subway/chicken-bacon-ranch-melt/footlong",
+     "score": 0.75
+    }
+   ],
+   "note": "reviewed: the six-inch page; the price is the six-inch price (subway_menu.py)",
+   "reviewed": true
+  },
+  {
+   "menu_name": "Chicken & Bacon Ranch Protein Bowl",
+   "status": "excluded",
+   "method": "",
+   "score": 0.5714285714285714,
+   "page": null,
+   "candidates": [
+    {
+     "name": "Chicken & Bacon Ranch No Bready Bowl",
+     "path": "/subway/chicken-bacon-ranch-protein-bowl",
+     "score": 0.57
+    },
+    {
+     "name": "Chicken & Bacon Ranch Salad",
+     "path": "/subway/chicken-bacon-ranch-melt-salad-includes-ranch-dressing",
+     "score": 0.5
+    },
+    {
+     "name": "Chicken & Bacon Ranch 6\"",
+     "path": "/subway/chicken-bacon-ranch-melt/6",
+     "score": 0.5
+    }
+   ],
+   "note": "reviewed: the bowl's $12-16 price doesn't match a stated portion on any page",
+   "reviewed": true
+  },
+  {
+   "menu_name": "Chicken & Bacon Ranch Salad",
+   "status": "accepted",
+   "method": "exact",
+   "score": 1.0,
+   "page": {
+    "name": "Chicken & Bacon Ranch Salad",
+    "path": "/subway/chicken-bacon-ranch-melt-salad-includes-ranch-dressing",
+    "calories": 510.0,
+    "protein_g": 30.0,
+    "fat_g": 38.0,
+    "carbs_g": 14.0,
+    "serving": "437g",
+    "updated": "3/5/2021"
+   },
+   "candidates": [
+    {
+     "name": "Chicken & Bacon Ranch Salad",
+     "path": "/subway/chicken-bacon-ranch-melt-salad-includes-ranch-dressing",
+     "score": 1.0
+    },
+    {
+     "name": "Chicken & Bacon Ranch 6\"",
+     "path": "/subway/chicken-bacon-ranch-melt/6",
+     "score": 0.6
+    },
+    {
+     "name": "Chicken & Bacon Ranch Footlong",
+     "path": "/subway/chicken-bacon-ranch-melt/footlong",
+     "score": 0.6
+    }
+   ],
+   "note": "reviewed: same item, one serving",
+   "reviewed": true
+  },
+  {
+   "menu_name": "Chipotle Philly",
+   "status": "excluded",
+   "method": "",
+   "score": 0.3333333333333333,
+   "page": null,
+   "candidates": [
+    {
+     "name": "The Philly 6\"",
+     "path": "/subway/big-philly-cheesesteak/6",
+     "score": 0.33
+    },
+    {
+     "name": "The Philly Footlong",
+     "path": "/subway/big-philly-cheesesteak/footlong",
+     "score": 0.33
+    },
+    {
+     "name": "The Philly Footlong Pro",
+     "path": "/subway/big-philly-cheesesteak/footlong-pro",
+     "score": 0.25
+    }
+   ],
+   "note": "reviewed: 'The Philly' is not clearly this sandwich",
+   "reviewed": true
+  },
+  {
+   "menu_name": "Chocolate Chip Cookie",
+   "status": "accepted",
+   "method": "exact",
+   "score": 1.0,
+   "page": {
+    "name": "Chocolate Chip Cookie",
+    "path": "/subway/chocolate-chip-cookie",
+    "calories": 220.0,
+    "protein_g": 2.0,
+    "fat_g": 10.0,
+    "carbs_g": 30.0,
+    "serving": "45 grams",
+    "updated": null
+   },
+   "candidates": [
+    {
+     "name": "Chocolate Chip Cookie",
+     "path": "/subway/chocolate-chip-cookie",
+     "score": 1.0
+    },
+    {
+     "name": "Chocolate Chunk Cookie",
+     "path": "/subway/chocolate-chunk-cookie",
+     "score": 0.5
+    },
+    {
+     "name": "Double Chocolate Cookie",
+     "path": "/subway/double-chocolate-cookie",
+     "score": 0.5
+    }
+   ],
+   "note": "reviewed: same item, one serving",
+   "reviewed": true
+  },
+  {
+   "menu_name": "Cold Cut Combo",
+   "status": "accepted",
+   "method": "reviewed",
+   "score": 0.75,
+   "page": {
+    "name": "Cold Cut Combo 6\"",
+    "path": "/subway/cold-cut-combo/6",
+    "calories": 280.0,
+    "protein_g": 17.0,
+    "fat_g": 10.0,
+    "carbs_g": 38.0,
+    "serving": "213g",
+    "updated": "12/15/2022"
+   },
+   "candidates": [
+    {
+     "name": "Cold Cut Combo Salad",
+     "path": "/subway/cold-cut-combo-salad",
+     "score": 0.75
+    },
+    {
+     "name": "Cold Cut Combo 6\"",
+     "path": "/subway/cold-cut-combo/6",
+     "score": 0.75
+    },
+    {
+     "name": "Cold Cut Combo Footlong",
+     "path": "/subway/cold-cut-combo/footlong",
+     "score": 0.75
+    }
+   ],
+   "note": "reviewed: the six-inch page; the price is the six-inch price (subway_menu.py)",
+   "reviewed": true
+  },
+  {
+   "menu_name": "Cold Cut Combo Salad",
+   "status": "failed_check",
+   "method": "exact",
+   "score": 1.0,
+   "page": {
+    "name": "Cold Cut Combo Salad",
+    "path": "/subway/cold-cut-combo-salad",
+    "calories": 180.0,
+    "protein_g": 12.0,
+    "fat_g": 11.0,
+    "carbs_g": 12.0,
+    "serving": "349g",
+    "updated": "3/5/2021"
+   },
+   "candidates": [
+    {
+     "name": "Cold Cut Combo Salad",
+     "path": "/subway/cold-cut-combo-salad",
+     "score": 1.0
+    },
+    {
+     "name": "Cold Cut Combo 6\"",
+     "path": "/subway/cold-cut-combo/6",
+     "score": 0.6
+    },
+    {
+     "name": "Cold Cut Combo Footlong",
+     "path": "/subway/cold-cut-combo/footlong",
+     "score": 0.6
+    }
+   ],
+   "note": "calories don't add up from the macros; left out",
+   "reviewed": true
+  },
+  {
+   "menu_name": "Double Chocolate Cookie",
+   "status": "accepted",
+   "method": "exact",
+   "score": 1.0,
+   "page": {
+    "name": "Double Chocolate Cookie",
+    "path": "/subway/double-chocolate-cookie",
+    "calories": 210.0,
+    "protein_g": 2.0,
+    "fat_g": 9.0,
+    "carbs_g": 30.0,
+    "serving": "45 grams",
+    "updated": null
+   },
+   "candidates": [
+    {
+     "name": "Double Chocolate Cookie",
+     "path": "/subway/double-chocolate-cookie",
+     "score": 1.0
+    },
+    {
+     "name": "Chocolate Chip Cookie",
+     "path": "/subway/chocolate-chip-cookie",
+     "score": 0.5
+    },
+    {
+     "name": "Chocolate Chunk Cookie",
+     "path": "/subway/chocolate-chunk-cookie",
+     "score": 0.5
+    }
+   ],
+   "note": "reviewed: same item, one serving",
+   "reviewed": true
+  },
+  {
+   "menu_name": "Egg & Cheese",
+   "status": "excluded",
+   "method": "",
+   "score": 0.4,
+   "page": null,
+   "candidates": [
+    {
+     "name": "Egg & Cheese on 6\" Flatbread",
+     "path": "/subway/egg-cheese-on-6-flatbread",
+     "score": 0.4
+    },
+    {
+     "name": "Bacon, Egg & Cheese on 6\" Flatbread",
+     "path": "/subway/bacon-egg-cheese-on-6-flatbread",
+     "score": 0.33
+    },
+    {
+     "name": "Bacon, Egg White & Cheese on Flatbread",
+     "path": "/subway/bacon-egg-white-cheese-on-6-flatbread",
+     "score": 0.33
+    }
+   ],
+   "note": "reviewed: the pages are on flatbread; the price row names no bread",
+   "reviewed": true
+  },
+  {
+   "menu_name": "Egg & Cheese Wrap",
+   "status": "excluded",
+   "method": "",
+   "score": 0.3333333333333333,
+   "page": null,
+   "candidates": [
+    {
+     "name": "Chipotle Southwest Steak & Cheese Wrap",
+     "path": "/subway/chipotle-southwest-steak-cheese-wrap",
+     "score": 0.33
+    },
+    {
+     "name": "Egg & Cheese on 6\" Flatbread",
+     "path": "/subway/egg-cheese-on-6-flatbread",
+     "score": 0.33
+    },
+    {
+     "name": "Wrap",
+     "path": "/subway/wrap",
+     "score": 0.33
+    }
+   ],
+   "note": "reviewed: the pages are on flatbread; the price row names no bread",
+   "reviewed": true
+  },
+  {
+   "menu_name": "Grilled Chicken",
+   "status": "unmatched",
+   "method": "",
+   "score": 0.4,
+   "page": null,
+   "candidates": [
+    {
+     "name": "Grilled Chicken & Avocado Sandwich 6\"",
+     "path": "/subway/grilled-chicken-avocado-sandwich/6",
+     "score": 0.4
+    },
+    {
+     "name": "Grilled Chicken & Avocado Sandwich Footlong",
+     "path": "/subway/grilled-chicken-avocado-sandwich/footlong",
+     "score": 0.4
+    },
+    {
+     "name": "Chicken Tortilla",
+     "path": "/subway/chicken-tortilla",
+     "score": 0.33
+    }
+   ],
+   "note": "",
+   "reviewed": false
+  },
+  {
+   "menu_name": "Grilled Chicken & Avocado",
+   "status": "accepted",
+   "method": "reviewed",
+   "score": 0.6,
+   "page": {
+    "name": "Grilled Chicken & Avocado Sandwich 6\"",
+    "path": "/subway/grilled-chicken-avocado-sandwich/6",
+    "calories": 470.0,
+    "protein_g": 35.0,
+    "fat_g": 19.0,
+    "carbs_g": 44.0,
+    "serving": "311g",
+    "updated": "10/14/2025"
+   },
+   "candidates": [
+    {
+     "name": "Grilled Chicken & Avocado Sandwich 6\"",
+     "path": "/subway/grilled-chicken-avocado-sandwich/6",
+     "score": 0.6
+    },
+    {
+     "name": "Grilled Chicken & Avocado Sandwich Footlong",
+     "path": "/subway/grilled-chicken-avocado-sandwich/footlong",
+     "score": 0.6
+    },
+    {
+     "name": "Avocado",
+     "path": "/subway/avocado",
+     "score": 0.33
+    }
+   ],
+   "note": "reviewed: the six-inch page; the price is the six-inch price (subway_menu.py)",
+   "reviewed": true
+  },
+  {
+   "menu_name": "Grilled Chicken Protein Bowl",
+   "status": "excluded",
+   "method": "",
+   "score": 0.3333333333333333,
+   "page": null,
+   "candidates": [
+    {
+     "name": "Baja Chicken Protein Pocket",
+     "path": "/subway/baja-chicken-protein-pocket",
+     "score": 0.33
+    },
+    {
+     "name": "Grilled Chicken & Avocado Sandwich 6\"",
+     "path": "/subway/grilled-chicken-avocado-sandwich/6",
+     "score": 0.29
+    },
+    {
+     "name": "Grilled Chicken & Avocado Sandwich Footlong",
+     "path": "/subway/grilled-chicken-avocado-sandwich/footlong",
+     "score": 0.29
+    }
+   ],
+   "note": "reviewed: the bowl's $12-16 price doesn't match a stated portion on any page",
+   "reviewed": true
+  },
+  {
+   "menu_name": "Grilled Chicken Salad",
+   "status": "unmatched",
+   "method": "",
+   "score": 0.5,
+   "page": null,
+   "candidates": [
+    {
+     "name": "Double Chicken Salad",
+     "path": "/subway/double-chicken-salad",
+     "score": 0.5
+    },
+    {
+     "name": "Chicken & Bacon Ranch Salad",
+     "path": "/subway/chicken-bacon-ranch-melt-salad-includes-ranch-dressing",
+     "score": 0.4
+    },
+    {
+     "name": "Homestyle Crispy Chicken Salad",
+     "path": "/subway/homestyle-crispy-chicken-salad",
+     "score": 0.4
+    }
+   ],
+   "note": "",
+   "reviewed": false
+  },
+  {
+   "menu_name": "Ham & Salami",
+   "status": "unmatched",
+   "method": "",
+   "score": 0.25,
+   "page": null,
+   "candidates": [
+    {
+     "name": "Ham & Jack Slider",
+     "path": "/subway/ham-jack-slider",
+     "score": 0.25
+    },
+    {
+     "name": "Black Forest Ham Salad",
+     "path": "/subway/black-forest-ham-salad",
+     "score": 0.2
+    },
+    {
+     "name": "Black Forest Ham 6\"",
+     "path": "/subway/black-forest-ham/6",
+     "score": 0.2
+    }
+   ],
+   "note": "",
+   "reviewed": false
+  },
+  {
+   "menu_name": "Ham & Salami Salad",
+   "status": "unmatched",
+   "method": "",
+   "score": 0.4,
+   "page": null,
+   "candidates": [
+    {
+     "name": "Black Forest Ham Salad",
+     "path": "/subway/black-forest-ham-salad",
+     "score": 0.4
+    },
+    {
+     "name": "Turkey Breast & Ham Salad",
+     "path": "/subway/turkey-breast-ham-salad",
+     "score": 0.4
+    },
+    {
+     "name": "Tuna Salad",
+     "path": "/subway/tuna-salad",
+     "score": 0.25
+    }
+   ],
+   "note": "",
+   "reviewed": false
+  },
+  {
+   "menu_name": "Ham & Turkey Stacker",
+   "status": "accepted",
+   "method": "reviewed",
+   "score": 0.75,
+   "page": {
+    "name": "Ham & Turkey Stacker 6\"",
+    "path": "/subway/ham-turkey-stacker/6",
+    "calories": 290.0,
+    "protein_g": 20.0,
+    "fat_g": 5.0,
+    "carbs_g": 42.0,
+    "serving": "226g",
+    "updated": "10/14/2025"
+   },
+   "candidates": [
+    {
+     "name": "Ham & Turkey Stacker 6\"",
+     "path": "/subway/ham-turkey-stacker/6",
+     "score": 0.75
+    },
+    {
+     "name": "Ham & Turkey Stacker Footlong",
+     "path": "/subway/ham-turkey-stacker/footlong",
+     "score": 0.75
+    },
+    {
+     "name": "Turkey Breast & Ham Salad",
+     "path": "/subway/turkey-breast-ham-salad",
+     "score": 0.4
+    }
+   ],
+   "note": "reviewed: the six-inch page; the price is the six-inch price (subway_menu.py)",
+   "reviewed": true
+  },
+  {
+   "menu_name": "Honey Mustard",
+   "status": "unmatched",
+   "method": "",
+   "score": 0.4,
+   "page": null,
+   "candidates": [
+    {
+     "name": "Fat Free Honey Mustard Sauce",
+     "path": "/subway/fat-free-honey-mustard-sauce",
+     "score": 0.4
+    },
+    {
+     "name": "6\" Honey Oat Bread",
+     "path": "/subway/6-honey-oat-bread",
+     "score": 0.2
+    },
+    {
+     "name": "Mustard, Yellow & Deli Brown (2 tsp)",
+     "path": "/subway/mustard-yellow-deli-brown-2-tsp",
+     "score": 0.14
+    }
+   ],
+   "note": "",
+   "reviewed": false
+  },
+  {
+   "menu_name": "Honey Mustard Protein Bowl",
+   "status": "excluded",
+   "method": "",
+   "score": 0.2857142857142857,
+   "page": null,
+   "candidates": [
+    {
+     "name": "Fat Free Honey Mustard Sauce",
+     "path": "/subway/fat-free-honey-mustard-sauce",
+     "score": 0.29
+    },
+    {
+     "name": "Tuna Protein No Bready Bowl",
+     "path": "/subway/tuna-protein-bowl",
+     "score": 0.29
+    },
+    {
+     "name": "6\" Honey Oat Bread",
+     "path": "/subway/6-honey-oat-bread",
+     "score": 0.14
+    }
+   ],
+   "note": "reviewed: the bowl's $12-16 price doesn't match a stated portion on any page",
+   "reviewed": true
+  },
+  {
+   "menu_name": "Honey Mustard Salad",
+   "status": "unmatched",
+   "method": "",
+   "score": 0.3333333333333333,
+   "page": null,
+   "candidates": [
+    {
+     "name": "Fat Free Honey Mustard Sauce",
+     "path": "/subway/fat-free-honey-mustard-sauce",
+     "score": 0.33
+    },
+    {
+     "name": "Tuna Salad",
+     "path": "/subway/tuna-salad",
+     "score": 0.25
+    },
+    {
+     "name": "American Club Salad",
+     "path": "/subway/american-club-salad",
+     "score": 0.2
+    }
+   ],
+   "note": "",
+   "reviewed": false
+  },
+  {
+   "menu_name": "Meatball",
+   "status": "accepted",
+   "method": "reviewed",
+   "score": 0.3333333333333333,
+   "page": {
+    "name": "Meatball Marinara 6\"",
+    "path": "/subway/meatball-marinara/6",
+    "calories": 410.0,
+    "protein_g": 20.0,
+    "fat_g": 18.0,
+    "carbs_g": 48.0,
+    "serving": "205g",
+    "updated": "12/15/2022"
+   },
+   "candidates": [
+    {
+     "name": "Meatball Marinara Salad",
+     "path": "/subway/meatball-marinara-salad",
+     "score": 0.33
+    },
+    {
+     "name": "Meatball Marinara 6\"",
+     "path": "/subway/meatball-marinara/6",
+     "score": 0.33
+    },
+    {
+     "name": "Meatball Marinara Footlong",
+     "path": "/subway/meatball-marinara/footlong",
+     "score": 0.33
+    }
+   ],
+   "note": "reviewed: the six-inch page; the price is the six-inch price (subway_menu.py) — Subway's meatball sub is the Meatball Marinara",
+   "reviewed": true
+  },
+  {
+   "menu_name": "Meatball Pepperoni",
+   "status": "unmatched",
+   "method": "",
+   "score": 0.5,
+   "page": null,
+   "candidates": [
+    {
+     "name": "Pepperoni",
+     "path": "/subway/pepperoni",
+     "score": 0.5
+    },
+    {
+     "name": "Pepperoni Flatizza",
+     "path": "/subway/pepperoni-flatizza",
+     "score": 0.33
+    },
+    {
+     "name": "Pepperoni Pizza",
+     "path": "/subway/pepperoni-pizza",
+     "score": 0.33
+    }
+   ],
+   "note": "",
+   "reviewed": false
+  },
+  {
+   "menu_name": "Meatball Protein Bowl",
+   "status": "excluded",
+   "method": "",
+   "score": 0.3333333333333333,
+   "page": null,
+   "candidates": [
+    {
+     "name": "Meatball Marinara No Bready Bowl",
+     "path": "/subway/meatball-marinara-protein-bowl",
+     "score": 0.33
+    },
+    {
+     "name": "Tuna Protein No Bready Bowl",
+     "path": "/subway/tuna-protein-bowl",
+     "score": 0.33
+    },
+    {
+     "name": "Meatball Marinara Salad",
+     "path": "/subway/meatball-marinara-salad",
+     "score": 0.2
+    }
+   ],
+   "note": "reviewed: the bowl's $12-16 price doesn't match a stated portion on any page",
+   "reviewed": true
+  },
+  {
+   "menu_name": "Meatball Salad",
+   "status": "accepted",
+   "method": "fuzzy",
+   "score": 0.6666666666666666,
+   "page": {
+    "name": "Meatball Marinara Salad",
+    "path": "/subway/meatball-marinara-salad",
+    "calories": 310.0,
+    "protein_g": 16.0,
+    "fat_g": 17.0,
+    "carbs_g": 25.0,
+    "serving": "424g",
+    "updated": "3/5/2021"
+   },
+   "candidates": [
+    {
+     "name": "Meatball Marinara Salad",
+     "path": "/subway/meatball-marinara-salad",
+     "score": 0.67
+    },
+    {
+     "name": "Tuna Salad",
+     "path": "/subway/tuna-salad",
+     "score": 0.33
+    },
+    {
+     "name": "American Club Salad",
+     "path": "/subway/american-club-salad",
+     "score": 0.25
+    }
+   ],
+   "note": "reviewed: same item, one serving",
+   "reviewed": true
+  },
+  {
+   "menu_name": "Oatmeal Raisin Cookie",
+   "status": "accepted",
+   "method": "exact",
+   "score": 1.0,
+   "page": {
+    "name": "Oatmeal Raisin Cookie",
+    "path": "/subway/oatmeal-raisin-cookie",
+    "calories": 200.0,
+    "protein_g": 3.0,
+    "fat_g": 8.0,
+    "carbs_g": 30.0,
+    "serving": "45 grams",
+    "updated": null
+   },
+   "candidates": [
+    {
+     "name": "Oatmeal Raisin Cookie",
+     "path": "/subway/oatmeal-raisin-cookie",
+     "score": 1.0
+    },
+    {
+     "name": "M&M Cookie",
+     "path": "/subway/mm-cookie",
+     "score": 0.25
+    },
+    {
+     "name": "Sugar Cookie",
+     "path": "/subway/sugar-cookie",
+     "score": 0.25
+    }
+   ],
+   "note": "reviewed: same item, one serving",
+   "reviewed": true
+  },
+  {
+   "menu_name": "Oven-Roasted Turkey",
+   "status": "accepted",
+   "method": "reviewed",
+   "score": 0.75,
+   "page": {
+    "name": "Oven Roasted Turkey 6\"",
+    "path": "/subway/turkey-breast/6",
+    "calories": 260.0,
+    "protein_g": 20.0,
+    "fat_g": 3.0,
+    "carbs_g": 39.0,
+    "serving": "219g",
+    "updated": "12/15/2022"
+   },
+   "candidates": [
+    {
+     "name": "Oven Roasted Turkey 6\"",
+     "path": "/subway/turkey-breast/6",
+     "score": 0.75
+    },
+    {
+     "name": "Oven Roasted Turkey Footlong",
+     "path": "/subway/turkey-breast/footlong",
+     "score": 0.75
+    },
+    {
+     "name": "Oven Roasted Turkey & Ham 6\"",
+     "path": "/subway/turkey-breast-ham/6",
+     "score": 0.6
+    }
+   ],
+   "note": "reviewed: the six-inch page; the price is the six-inch price (subway_menu.py)",
+   "reviewed": true
+  },
+  {
+   "menu_name": "Oven-Roasted Turkey Protein Bowl",
+   "status": "excluded",
+   "method": "",
+   "score": 0.5,
+   "page": null,
+   "candidates": [
+    {
+     "name": "Oven Roasted Turkey 6\"",
+     "path": "/subway/turkey-breast/6",
+     "score": 0.5
+    },
+    {
+     "name": "Oven Roasted Turkey Footlong",
+     "path": "/subway/turkey-breast/footlong",
+     "score": 0.5
+    },
+    {
+     "name": "Oven Roasted Turkey & Ham 6\"",
+     "path": "/subway/turkey-breast-ham/6",
+     "score": 0.43
+    }
+   ],
+   "note": "reviewed: the bowl's $12-16 price doesn't match a stated portion on any page",
+   "reviewed": true
+  },
+  {
+   "menu_name": "Oven-Roasted Turkey Salad",
+   "status": "ambiguous",
+   "method": "fuzzy",
+   "score": 0.6,
+   "page": null,
+   "candidates": [
+    {
+     "name": "Oven Roasted Chicken Salad",
+     "path": "/subway/oven-roasted-chicken-salad",
+     "score": 0.6
+    },
+    {
+     "name": "Oven Roasted Turkey 6\"",
+     "path": "/subway/turkey-breast/6",
+     "score": 0.6
+    },
+    {
+     "name": "Oven Roasted Turkey Footlong",
+     "path": "/subway/turkey-breast/footlong",
+     "score": 0.6
+    }
+   ],
+   "note": "the two closest pages score too close to choose",
+   "reviewed": false
+  },
+  {
+   "menu_name": "Pizza Sub",
+   "status": "unmatched",
+   "method": "",
+   "score": 0.3333333333333333,
+   "page": null,
+   "candidates": [
+    {
+     "name": "Cheese Pizza",
+     "path": "/subway/cheese-pizza",
+     "score": 0.33
+    },
+    {
+     "name": "Pepperoni Pizza",
+     "path": "/subway/pepperoni-pizza",
+     "score": 0.33
+    },
+    {
+     "name": "Sausage Pizza",
+     "path": "/subway/sausage-pizza",
+     "score": 0.33
+    }
+   ],
+   "note": "",
+   "reviewed": false
+  },
+  {
+   "menu_name": "Pizza Sub Protein Bowl",
+   "status": "excluded",
+   "method": "",
+   "score": 0.2857142857142857,
+   "page": null,
+   "candidates": [
+    {
+     "name": "Tuna Protein No Bready Bowl",
+     "path": "/subway/tuna-protein-bowl",
+     "score": 0.29
+    },
+    {
+     "name": "Cheese Pizza",
+     "path": "/subway/cheese-pizza",
+     "score": 0.2
+    },
+    {
+     "name": "Pepperoni Pizza",
+     "path": "/subway/pepperoni-pizza",
+     "score": 0.2
+    }
+   ],
+   "note": "reviewed: the bowl's $12-16 price doesn't match a stated portion on any page",
+   "reviewed": true
+  },
+  {
+   "menu_name": "Pizza Sub Salad",
+   "status": "unmatched",
+   "method": "",
+   "score": 0.25,
+   "page": null,
+   "candidates": [
+    {
+     "name": "Cheese Pizza",
+     "path": "/subway/cheese-pizza",
+     "score": 0.25
+    },
+    {
+     "name": "Pepperoni Pizza",
+     "path": "/subway/pepperoni-pizza",
+     "score": 0.25
+    },
+    {
+     "name": "Sausage Pizza",
+     "path": "/subway/sausage-pizza",
+     "score": 0.25
+    }
+   ],
+   "note": "",
+   "reviewed": false
+  },
+  {
+   "menu_name": "Raspberry Cheesecake Cookie",
+   "status": "accepted",
+   "method": "exact",
+   "score": 1.0,
+   "page": {
+    "name": "Raspberry Cheesecake Cookie",
+    "path": "/subway/raspberry-cheesecake",
+    "calories": 200.0,
+    "protein_g": 2.0,
+    "fat_g": 9.0,
+    "carbs_g": 29.0,
+    "serving": "45 grams",
+    "updated": null
+   },
+   "candidates": [
+    {
+     "name": "Raspberry Cheesecake Cookie",
+     "path": "/subway/raspberry-cheesecake",
+     "score": 1.0
+    },
+    {
+     "name": "Raspberry Lemonade Cookie",
+     "path": "/subway/raspberry-lemonade-cookie",
+     "score": 0.5
+    },
+    {
+     "name": "M&M Cookie",
+     "path": "/subway/mm-cookie",
+     "score": 0.25
+    }
+   ],
+   "note": "reviewed: same item, one serving",
+   "reviewed": true
+  },
+  {
+   "menu_name": "Roast Beef",
+   "status": "accepted",
+   "method": "reviewed",
+   "score": 0.6666666666666666,
+   "page": {
+    "name": "Roast Beef 6\"",
+    "path": "/subway/roast-beef/6",
+    "calories": 300.0,
+    "protein_g": 22.0,
+    "fat_g": 5.0,
+    "carbs_g": 41.0,
+    "serving": "233g",
+    "updated": "12/15/2022"
+   },
+   "candidates": [
+    {
+     "name": "Roast Beef Salad",
+     "path": "/subway/roast-beef-salad",
+     "score": 0.67
+    },
+    {
+     "name": "Roast Beef 6\"",
+     "path": "/subway/roast-beef/6",
+     "score": 0.67
+    },
+    {
+     "name": "Roast Beef Footlong",
+     "path": "/subway/roast-beef/footlong",
+     "score": 0.67
+    }
+   ],
+   "note": "reviewed: the six-inch page; the price is the six-inch price (subway_menu.py)",
+   "reviewed": true
+  },
+  {
+   "menu_name": "Roast Beef Protein Bowl",
+   "status": "excluded",
+   "method": "",
+   "score": 0.4,
+   "page": null,
+   "candidates": [
+    {
+     "name": "Roast Beef Salad",
+     "path": "/subway/roast-beef-salad",
+     "score": 0.4
+    },
+    {
+     "name": "Roast Beef 6\"",
+     "path": "/subway/roast-beef/6",
+     "score": 0.4
+    },
+    {
+     "name": "Roast Beef Footlong",
+     "path": "/subway/roast-beef/footlong",
+     "score": 0.4
+    }
+   ],
+   "note": "reviewed: the bowl's $12-16 price doesn't match a stated portion on any page",
+   "reviewed": true
+  },
+  {
+   "menu_name": "Roast Beef Salad",
+   "status": "accepted",
+   "method": "exact",
+   "score": 1.0,
+   "page": {
+    "name": "Roast Beef Salad",
+    "path": "/subway/roast-beef-salad",
+    "calories": 140.0,
+    "protein_g": 18.0,
+    "fat_g": 4.0,
+    "carbs_g": 10.0,
+    "serving": "341 grams",
+    "updated": "3/5/2021"
+   },
+   "candidates": [
+    {
+     "name": "Roast Beef Salad",
+     "path": "/subway/roast-beef-salad",
+     "score": 1.0
+    },
+    {
+     "name": "Roast Beef 6\"",
+     "path": "/subway/roast-beef/6",
+     "score": 0.5
+    },
+    {
+     "name": "Roast Beef Footlong",
+     "path": "/subway/roast-beef/footlong",
+     "score": 0.5
+    }
+   ],
+   "note": "reviewed: same item, one serving",
+   "reviewed": true
+  },
+  {
+   "menu_name": "Seasoned Steak & Avocado",
+   "status": "accepted",
+   "method": "reviewed",
+   "score": 0.6,
+   "page": {
+    "name": "Seasoned Steak & Avocado Sandwich 6\"",
+    "path": "/subway/seasoned-steak-avocado-sandwich/6",
+    "calories": 460.0,
+    "protein_g": 35.0,
+    "fat_g": 16.0,
+    "carbs_g": 45.0,
+    "serving": "297g",
+    "updated": "10/14/2025"
+   },
+   "candidates": [
+    {
+     "name": "Seasoned Steak & Avocado Sandwich 6\"",
+     "path": "/subway/seasoned-steak-avocado-sandwich/6",
+     "score": 0.6
+    },
+    {
+     "name": "Seasoned Steak & Avocado Sandwich Footlong",
+     "path": "/subway/seasoned-steak-avocado-sandwich/footlong",
+     "score": 0.6
+    },
+    {
+     "name": "Avocado",
+     "path": "/subway/avocado",
+     "score": 0.33
+    }
+   ],
+   "note": "reviewed: the six-inch page; the price is the six-inch price (subway_menu.py)",
+   "reviewed": true
+  },
+  {
+   "menu_name": "Spicy Italian",
+   "status": "accepted",
+   "method": "reviewed",
+   "score": 0.6666666666666666,
+   "page": {
+    "name": "Spicy Italian 6\"",
+    "path": "/subway/spicy-italian/6",
+    "calories": 430.0,
+    "protein_g": 19.0,
+    "fat_g": 24.0,
+    "carbs_g": 39.0,
+    "serving": "208g",
+    "updated": "12/15/2022"
+   },
+   "candidates": [
+    {
+     "name": "Spicy Italian Flatizza",
+     "path": "/subway/spicy-italian-flatizza",
+     "score": 0.67
+    },
+    {
+     "name": "Spicy Italian Salad",
+     "path": "/subway/spicy-italian-salad",
+     "score": 0.67
+    },
+    {
+     "name": "Spicy Italian 6\"",
+     "path": "/subway/spicy-italian/6",
+     "score": 0.67
+    }
+   ],
+   "note": "reviewed: the six-inch page; the price is the six-inch price (subway_menu.py)",
+   "reviewed": true
+  },
+  {
+   "menu_name": "Spicy Italian Protein Bowl",
+   "status": "excluded",
+   "method": "",
+   "score": 0.5,
+   "page": null,
+   "candidates": [
+    {
+     "name": "Spicy Italian No Bready Bowl",
+     "path": "/subway/spicy-italian-protein-bowl",
+     "score": 0.5
+    },
+    {
+     "name": "Spicy Italian Flatizza",
+     "path": "/subway/spicy-italian-flatizza",
+     "score": 0.4
+    },
+    {
+     "name": "Spicy Italian Salad",
+     "path": "/subway/spicy-italian-salad",
+     "score": 0.4
+    }
+   ],
+   "note": "reviewed: the bowl's $12-16 price doesn't match a stated portion on any page",
+   "reviewed": true
+  },
+  {
+   "menu_name": "Spicy Italian Salad",
+   "status": "accepted",
+   "method": "exact",
+   "score": 1.0,
+   "page": {
+    "name": "Spicy Italian Salad",
+    "path": "/subway/spicy-italian-salad",
+    "calories": 310.0,
+    "protein_g": 15.0,
+    "fat_g": 23.0,
+    "carbs_g": 11.0,
+    "serving": "345g",
+    "updated": "3/5/2021"
+   },
+   "candidates": [
+    {
+     "name": "Spicy Italian Salad",
+     "path": "/subway/spicy-italian-salad",
+     "score": 1.0
+    },
+    {
+     "name": "Italian Hero Salad",
+     "path": "/subway/italian-hero-salad",
+     "score": 0.5
+    },
+    {
+     "name": "Spicy Italian Flatizza",
+     "path": "/subway/spicy-italian-flatizza",
+     "score": 0.5
+    }
+   ],
+   "note": "reviewed: same item, one serving",
+   "reviewed": true
+  },
+  {
+   "menu_name": "Spicy Pepperoni",
+   "status": "unmatched",
+   "method": "",
+   "score": 0.5,
+   "page": null,
+   "candidates": [
+    {
+     "name": "Pepperoni",
+     "path": "/subway/pepperoni",
+     "score": 0.5
+    },
+    {
+     "name": "Pepperoni Flatizza",
+     "path": "/subway/pepperoni-flatizza",
+     "score": 0.33
+    },
+    {
+     "name": "Pepperoni Pizza",
+     "path": "/subway/pepperoni-pizza",
+     "score": 0.33
+    }
+   ],
+   "note": "",
+   "reviewed": false
+  },
+  {
+   "menu_name": "Spicy Pepperoni Salad",
+   "status": "unmatched",
+   "method": "",
+   "score": 0.5,
+   "page": null,
+   "candidates": [
+    {
+     "name": "Spicy Italian Salad",
+     "path": "/subway/spicy-italian-salad",
+     "score": 0.5
+    },
+    {
+     "name": "Pepperoni",
+     "path": "/subway/pepperoni",
+     "score": 0.33
+    },
+    {
+     "name": "Pepperoni Flatizza",
+     "path": "/subway/pepperoni-flatizza",
+     "score": 0.25
+    }
+   ],
+   "note": "",
+   "reviewed": false
+  },
+  {
+   "menu_name": "Steak Philly",
+   "status": "excluded",
+   "method": "",
+   "score": 0.3333333333333333,
+   "page": null,
+   "candidates": [
+    {
+     "name": "The Philly 6\"",
+     "path": "/subway/big-philly-cheesesteak/6",
+     "score": 0.33
+    },
+    {
+     "name": "The Philly Footlong",
+     "path": "/subway/big-philly-cheesesteak/footlong",
+     "score": 0.33
+    },
+    {
+     "name": "The Philly Footlong Pro",
+     "path": "/subway/big-philly-cheesesteak/footlong-pro",
+     "score": 0.25
+    }
+   ],
+   "note": "reviewed: 'The Philly' is not clearly this sandwich",
+   "reviewed": true
+  },
+  {
+   "menu_name": "Steak Philly Protein Bowl",
+   "status": "excluded",
+   "method": "",
+   "score": 0.2857142857142857,
+   "page": null,
+   "candidates": [
+    {
+     "name": "Steak & Cheese No Bready Bowl",
+     "path": "/subway/steak-cheese-protein-bowl",
+     "score": 0.29
+    },
+    {
+     "name": "Tuna Protein No Bready Bowl",
+     "path": "/subway/tuna-protein-bowl",
+     "score": 0.29
+    },
+    {
+     "name": "The Philly 6\"",
+     "path": "/subway/big-philly-cheesesteak/6",
+     "score": 0.2
+    }
+   ],
+   "note": "reviewed: the bowl's $12-16 price doesn't match a stated portion on any page",
+   "reviewed": true
+  },
+  {
+   "menu_name": "Steak Philly Salad",
+   "status": "unmatched",
+   "method": "",
+   "score": 0.5,
+   "page": null,
+   "candidates": [
+    {
+     "name": "Steak & Cheese Salad",
+     "path": "/subway/steak-cheese-salad",
+     "score": 0.5
+    },
+    {
+     "name": "Big Philly Cheesesteak Salad",
+     "path": "/subway/big-philly-cheesesteak-salad",
+     "score": 0.4
+    },
+    {
+     "name": "The Philly 6\"",
+     "path": "/subway/big-philly-cheesesteak/6",
+     "score": 0.25
+    }
+   ],
+   "note": "",
+   "reviewed": false
+  },
+  {
+   "menu_name": "Steak, Egg & Cheese",
+   "status": "excluded",
+   "method": "",
+   "score": 0.5,
+   "page": null,
+   "candidates": [
+    {
+     "name": "Steak and Cheese 6\"",
+     "path": "/subway/steak-and-cheese/6",
+     "score": 0.5
+    },
+    {
+     "name": "Steak and Cheese Footlong",
+     "path": "/subway/steak-and-cheese/footlong",
+     "score": 0.5
+    },
+    {
+     "name": "Steak & Cheese Salad",
+     "path": "/subway/steak-cheese-salad",
+     "score": 0.5
+    }
+   ],
+   "note": "reviewed: the pages are on flatbread; the price row names no bread",
+   "reviewed": true
+  },
+  {
+   "menu_name": "Steak, Egg & Cheese Wrap",
+   "status": "excluded",
+   "method": "",
+   "score": 0.5,
+   "page": null,
+   "candidates": [
+    {
+     "name": "Chipotle Southwest Steak & Cheese Wrap",
+     "path": "/subway/chipotle-southwest-steak-cheese-wrap",
+     "score": 0.5
+    },
+    {
+     "name": "Steak, Egg & Cheese on 6\" Flatbread",
+     "path": "/subway/steak-egg-cheese-on-6-flatbread",
+     "score": 0.43
+    },
+    {
+     "name": "Steak and Cheese 6\"",
+     "path": "/subway/steak-and-cheese/6",
+     "score": 0.4
+    }
+   ],
+   "note": "reviewed: the pages are on flatbread; the price row names no bread",
+   "reviewed": true
+  },
+  {
+   "menu_name": "Subway Club",
+   "status": "accepted",
+   "method": "reviewed",
+   "score": 0.6666666666666666,
+   "page": {
+    "name": "Subway Club 6\"",
+    "path": "/subway/subway-club/6",
+    "calories": 460.0,
+    "protein_g": 29.0,
+    "fat_g": 20.0,
+    "carbs_g": 41.0,
+    "serving": "254g",
+    "updated": "12/14/2022"
+   },
+   "candidates": [
+    {
+     "name": "Subway Club 6\"",
+     "path": "/subway/subway-club/6",
+     "score": 0.67
+    },
+    {
+     "name": "Subway Club Footlong",
+     "path": "/subway/subway-club/footlong",
+     "score": 0.67
+    },
+    {
+     "name": "Subway Club Footlong Pro",
+     "path": "/subway/subway-club/footlong-pro",
+     "score": 0.5
+    }
+   ],
+   "note": "reviewed: the six-inch page; the price is the six-inch price (subway_menu.py)",
+   "reviewed": true
+  },
+  {
+   "menu_name": "Subway Club Protein Bowl",
+   "status": "excluded",
+   "method": "",
+   "score": 0.4,
+   "page": null,
+   "candidates": [
+    {
+     "name": "Subway Club 6\"",
+     "path": "/subway/subway-club/6",
+     "score": 0.4
+    },
+    {
+     "name": "Subway Club Footlong",
+     "path": "/subway/subway-club/footlong",
+     "score": 0.4
+    },
+    {
+     "name": "Subway Club Footlong Pro",
+     "path": "/subway/subway-club/footlong-pro",
+     "score": 0.33
+    }
+   ],
+   "note": "reviewed: the bowl's $12-16 price doesn't match a stated portion on any page",
+   "reviewed": true
+  },
+  {
+   "menu_name": "Subway Club Salad",
+   "status": "unmatched",
+   "method": "",
+   "score": 0.5,
+   "page": null,
+   "candidates": [
+    {
+     "name": "American Club Salad",
+     "path": "/subway/american-club-salad",
+     "score": 0.5
+    },
+    {
+     "name": "Subway Club 6\"",
+     "path": "/subway/subway-club/6",
+     "score": 0.5
+    },
+    {
+     "name": "Subway Club Footlong",
+     "path": "/subway/subway-club/footlong",
+     "score": 0.5
+    }
+   ],
+   "note": "",
+   "reviewed": false
+  },
+  {
+   "menu_name": "Sweet Onion Chicken Teriyaki",
+   "status": "accepted",
+   "method": "reviewed",
+   "score": 0.8,
+   "page": {
+    "name": "Sweet Onion Chicken Teriyaki 6\"",
+    "path": "/subway/sweet-onion-chicken-teriyaki/6",
+    "calories": 340.0,
+    "protein_g": 24.0,
+    "fat_g": 4.0,
+    "carbs_g": 54.0,
+    "serving": "262g",
+    "updated": "12/15/2022"
+   },
+   "candidates": [
+    {
+     "name": "Sweet Onion Chicken Teriyaki Salad",
+     "path": "/subway/sweet-onion-chicken-teriyaki-salad",
+     "score": 0.8
+    },
+    {
+     "name": "Sweet Onion Chicken Teriyaki 6\"",
+     "path": "/subway/sweet-onion-chicken-teriyaki/6",
+     "score": 0.8
+    },
+    {
+     "name": "Sweet Onion Chicken Teriyaki Footlong",
+     "path": "/subway/sweet-onion-chicken-teriyaki/footlong",
+     "score": 0.8
+    }
+   ],
+   "note": "reviewed: the six-inch page; the price is the six-inch price (subway_menu.py)",
+   "reviewed": true
+  },
+  {
+   "menu_name": "Sweet Onion Chicken Teriyaki Protein Bowl",
+   "status": "excluded",
+   "method": "fuzzy",
+   "score": 0.625,
+   "page": null,
+   "candidates": [
+    {
+     "name": "Sweet Onion Chicken Teriyaki No Bready Bowl",
+     "path": "/subway/sweet-onion-chicken-teriyaki-protein-bowl",
+     "score": 0.62
+    },
+    {
+     "name": "Sweet Onion Chicken Teriyaki Salad",
+     "path": "/subway/sweet-onion-chicken-teriyaki-salad",
+     "score": 0.57
+    },
+    {
+     "name": "Sweet Onion Chicken Teriyaki 6\"",
+     "path": "/subway/sweet-onion-chicken-teriyaki/6",
+     "score": 0.57
+    }
+   ],
+   "note": "reviewed: the bowl's $12-16 price doesn't match a stated portion on any page",
+   "reviewed": true
+  },
+  {
+   "menu_name": "Sweet Onion Chicken Teriyaki Salad",
+   "status": "accepted",
+   "method": "exact",
+   "score": 1.0,
+   "page": {
+    "name": "Sweet Onion Chicken Teriyaki Salad",
+    "path": "/subway/sweet-onion-chicken-teriyaki-salad",
+    "calories": 200.0,
+    "protein_g": 20.0,
+    "fat_g": 3.0,
+    "carbs_g": 24.0,
+    "serving": "383 grams",
+    "updated": "3/5/2021"
+   },
+   "candidates": [
+    {
+     "name": "Sweet Onion Chicken Teriyaki Salad",
+     "path": "/subway/sweet-onion-chicken-teriyaki-salad",
+     "score": 1.0
+    },
+    {
+     "name": "Sweet Onion Chicken Teriyaki 6\"",
+     "path": "/subway/sweet-onion-chicken-teriyaki/6",
+     "score": 0.67
+    },
+    {
+     "name": "Sweet Onion Chicken Teriyaki Footlong",
+     "path": "/subway/sweet-onion-chicken-teriyaki/footlong",
+     "score": 0.67
+    }
+   ],
+   "note": "reviewed: same item, one serving",
+   "reviewed": true
+  },
+  {
+   "menu_name": "Tuna",
+   "status": "accepted",
+   "method": "reviewed",
+   "score": 0.5,
+   "page": {
+    "name": "Tuna 6\"",
+    "path": "/subway/tuna/6",
+    "calories": 430.0,
+    "protein_g": 19.0,
+    "fat_g": 25.0,
+    "carbs_g": 37.0,
+    "serving": "223g",
+    "updated": "1/15/2023"
+   },
+   "candidates": [
+    {
+     "name": "Tuna Salad",
+     "path": "/subway/tuna-salad",
+     "score": 0.5
+    },
+    {
+     "name": "Tuna 6\"",
+     "path": "/subway/tuna/6",
+     "score": 0.5
+    },
+    {
+     "name": "Tuna Footlong",
+     "path": "/subway/tuna/footlong",
+     "score": 0.5
+    }
+   ],
+   "note": "reviewed: the six-inch page; the price is the six-inch price (subway_menu.py)",
+   "reviewed": true
+  },
+  {
+   "menu_name": "Tuna Protein Bowl",
+   "status": "excluded",
+   "method": "fuzzy",
+   "score": 0.6,
+   "page": {
+    "name": "Tuna Protein No Bready Bowl",
+    "path": "/subway/tuna-protein-bowl",
+    "calories": 550.0,
+    "protein_g": 26.0,
+    "fat_g": 47.0,
+    "carbs_g": 8.0,
+    "serving": "1 bowl",
+    "updated": "3/5/2021"
+   },
+   "candidates": [
+    {
+     "name": "Tuna Protein No Bready Bowl",
+     "path": "/subway/tuna-protein-bowl",
+     "score": 0.6
+    },
+    {
+     "name": "Tuna Salad",
+     "path": "/subway/tuna-salad",
+     "score": 0.25
+    },
+    {
+     "name": "Tuna 6\"",
+     "path": "/subway/tuna/6",
+     "score": 0.25
+    }
+   ],
+   "note": "reviewed: the bowl's $12-16 price doesn't match a stated portion on any page",
+   "reviewed": true
+  },
+  {
+   "menu_name": "Tuna Salad",
+   "status": "accepted",
+   "method": "exact",
+   "score": 1.0,
+   "page": {
+    "name": "Tuna Salad",
+    "path": "/subway/tuna-salad",
+    "calories": 310.0,
+    "protein_g": 15.0,
+    "fat_g": 24.0,
+    "carbs_g": 10.0,
+    "serving": "360g",
+    "updated": "3/5/2021"
+   },
+   "candidates": [
+    {
+     "name": "Tuna Salad",
+     "path": "/subway/tuna-salad",
+     "score": 1.0
+    },
+    {
+     "name": "Tuna 6\"",
+     "path": "/subway/tuna/6",
+     "score": 0.33
+    },
+    {
+     "name": "Tuna Footlong",
+     "path": "/subway/tuna/footlong",
+     "score": 0.33
+    }
+   ],
+   "note": "reviewed: same item, one serving",
+   "reviewed": true
+  },
+  {
+   "menu_name": "Turkey & Ham",
+   "status": "unmatched",
+   "method": "",
+   "score": 0.5,
+   "page": null,
+   "candidates": [
+    {
+     "name": "Ham & Turkey Stacker 6\"",
+     "path": "/subway/ham-turkey-stacker/6",
+     "score": 0.5
+    },
+    {
+     "name": "Ham & Turkey Stacker Footlong",
+     "path": "/subway/ham-turkey-stacker/footlong",
+     "score": 0.5
+    },
+    {
+     "name": "Turkey Breast & Ham Salad",
+     "path": "/subway/turkey-breast-ham-salad",
+     "score": 0.5
+    }
+   ],
+   "note": "",
+   "reviewed": false
+  },
+  {
+   "menu_name": "Turkey & Ham Protein Bowl",
+   "status": "excluded",
+   "method": "fuzzy",
+   "score": 0.6,
+   "page": null,
+   "candidates": [
+    {
+     "name": "Turkey & Ham Protein Pocket",
+     "path": "/subway/turkey-ham-protein-pocket",
+     "score": 0.6
+    },
+    {
+     "name": "Ham & Turkey Stacker 6\"",
+     "path": "/subway/ham-turkey-stacker/6",
+     "score": 0.33
+    },
+    {
+     "name": "Ham & Turkey Stacker Footlong",
+     "path": "/subway/ham-turkey-stacker/footlong",
+     "score": 0.33
+    }
+   ],
+   "note": "reviewed: the bowl's $12-16 price doesn't match a stated portion on any page",
+   "reviewed": true
+  },
+  {
+   "menu_name": "Turkey & Ham Salad",
+   "status": "failed_check",
+   "method": "fuzzy",
+   "score": 0.75,
+   "page": {
+    "name": "Turkey Breast & Ham Salad",
+    "path": "/subway/turkey-breast-ham-salad",
+    "calories": 110.0,
+    "protein_g": 12.0,
+    "fat_g": 3.0,
+    "carbs_g": 11.0,
+    "serving": "327 grams",
+    "updated": "3/5/2021"
+   },
+   "candidates": [
+    {
+     "name": "Turkey Breast & Ham Salad",
+     "path": "/subway/turkey-breast-ham-salad",
+     "score": 0.75
+    },
+    {
+     "name": "Carved Turkey Salad",
+     "path": "/subway/carved-turkey-salad",
+     "score": 0.5
+    },
+    {
+     "name": "Turkey Breast Salad",
+     "path": "/subway/turkey-breast-salad",
+     "score": 0.5
+    }
+   ],
+   "note": "calories don't add up from the macros; left out",
+   "reviewed": true
+  },
+  {
+   "menu_name": "Turkey & Ranch Delite",
+   "status": "accepted",
+   "method": "reviewed",
+   "score": 0.75,
+   "page": {
+    "name": "Turkey & Ranch Delite 6\"",
+    "path": "/subway/turkey-ranch-delite/6",
+    "calories": 380.0,
+    "protein_g": 26.0,
+    "fat_g": 13.0,
+    "carbs_g": 41.0,
+    "serving": "254g",
+    "updated": "10/14/2025"
+   },
+   "candidates": [
+    {
+     "name": "Turkey & Ranch Delite 6\"",
+     "path": "/subway/turkey-ranch-delite/6",
+     "score": 0.75
+    },
+    {
+     "name": "Turkey & Ranch Delite Footlong",
+     "path": "/subway/turkey-ranch-delite/footlong",
+     "score": 0.75
+    },
+    {
+     "name": "Carved Turkey Salad",
+     "path": "/subway/carved-turkey-salad",
+     "score": 0.2
+    }
+   ],
+   "note": "reviewed: the six-inch page; the price is the six-inch price (subway_menu.py)",
+   "reviewed": true
+  },
+  {
+   "menu_name": "Veggie Delite",
+   "status": "accepted",
+   "method": "reviewed",
+   "score": 0.6666666666666666,
+   "page": {
+    "name": "Veggie Delite 6\"",
+    "path": "/subway/veggie-delite/6",
+    "calories": 200.0,
+    "protein_g": 8.0,
+    "fat_g": 2.0,
+    "carbs_g": 39.0,
+    "serving": "162g",
+    "updated": "12/15/2022"
+   },
+   "candidates": [
+    {
+     "name": "Veggie Delite Salad",
+     "path": "/subway/veggie-delite-salad",
+     "score": 0.67
+    },
+    {
+     "name": "Veggie Delite 6\"",
+     "path": "/subway/veggie-delite/6",
+     "score": 0.67
+    },
+    {
+     "name": "Veggie Delite Footlong",
+     "path": "/subway/veggie-delite/footlong",
+     "score": 0.67
+    }
+   ],
+   "note": "reviewed: the six-inch page; the price is the six-inch price (subway_menu.py)",
+   "reviewed": true
+  },
+  {
+   "menu_name": "Veggie Delite Salad",
+   "status": "failed_check",
+   "method": "exact",
+   "score": 1.0,
+   "page": {
+    "name": "Veggie Delite Salad",
+    "path": "/subway/veggie-delite-salad",
+    "calories": 50.0,
+    "protein_g": 3.0,
+    "fat_g": 1.0,
+    "carbs_g": 9.0,
+    "serving": "271 grams",
+    "updated": "3/5/2021"
+   },
+   "candidates": [
+    {
+     "name": "Veggie Delite Salad",
+     "path": "/subway/veggie-delite-salad",
+     "score": 1.0
+    },
+    {
+     "name": "Veggie Delite 6\"",
+     "path": "/subway/veggie-delite/6",
+     "score": 0.5
+    },
+    {
+     "name": "Veggie Delite Footlong",
+     "path": "/subway/veggie-delite/footlong",
+     "score": 0.5
+    }
+   ],
+   "note": "calories don't add up from the macros; left out",
+   "reviewed": true
+  },
+  {
+   "menu_name": "Veggie Delite Wrap",
+   "status": "unmatched",
+   "method": "",
+   "score": 0.5,
+   "page": null,
+   "candidates": [
+    {
+     "name": "Veggie Delite Salad",
+     "path": "/subway/veggie-delite-salad",
+     "score": 0.5
+    },
+    {
+     "name": "Veggie Delite 6\"",
+     "path": "/subway/veggie-delite/6",
+     "score": 0.5
+    },
+    {
+     "name": "Veggie Delite Footlong",
+     "path": "/subway/veggie-delite/footlong",
+     "score": 0.5
+    }
+   ],
+   "note": "",
+   "reviewed": false
+  },
+  {
+   "menu_name": "Veggie Patty",
+   "status": "accepted",
+   "method": "reviewed",
+   "score": 0.6666666666666666,
+   "page": {
+    "name": "Veggie Patty 6\"",
+    "path": "/subway/veggie-patty/6",
+    "calories": 390.0,
+    "protein_g": 23.0,
+    "fat_g": 7.0,
+    "carbs_g": 56.0,
+    "serving": "247g",
+    "updated": null
+   },
+   "candidates": [
+    {
+     "name": "Veggie Patty 6\"",
+     "path": "/subway/veggie-patty/6",
+     "score": 0.67
+    },
+    {
+     "name": "Veggie Patty Footlong",
+     "path": "/subway/veggie-patty/footlong",
+     "score": 0.67
+    },
+    {
+     "name": "Veggie Flatizza",
+     "path": "/subway/veggie-flatizza",
+     "score": 0.33
+    }
+   ],
+   "note": "reviewed: the six-inch page; the price is the six-inch price (subway_menu.py)",
+   "reviewed": true
+  },
+  {
+   "menu_name": "Veggie Patty Protein Bowl",
+   "status": "excluded",
+   "method": "",
+   "score": 0.4,
+   "page": null,
+   "candidates": [
+    {
+     "name": "Veggie Patty 6\"",
+     "path": "/subway/veggie-patty/6",
+     "score": 0.4
+    },
+    {
+     "name": "Veggie Patty Footlong",
+     "path": "/subway/veggie-patty/footlong",
+     "score": 0.4
+    },
+    {
+     "name": "Tuna Protein No Bready Bowl",
+     "path": "/subway/tuna-protein-bowl",
+     "score": 0.29
+    }
+   ],
+   "note": "reviewed: the bowl's $12-16 price doesn't match a stated portion on any page",
+   "reviewed": true
+  },
+  {
+   "menu_name": "Veggie Patty Salad",
+   "status": "unmatched",
+   "method": "",
+   "score": 0.5,
+   "page": null,
+   "candidates": [
+    {
+     "name": "Veggie Delite Salad",
+     "path": "/subway/veggie-delite-salad",
+     "score": 0.5
+    },
+    {
+     "name": "Veggie Patty 6\"",
+     "path": "/subway/veggie-patty/6",
+     "score": 0.5
+    },
+    {
+     "name": "Veggie Patty Footlong",
+     "path": "/subway/veggie-patty/footlong",
+     "score": 0.5
+    }
+   ],
+   "note": "",
+   "reviewed": false
+  },
+  {
+   "menu_name": "White Chip Macadamia Nut Cookie",
+   "status": "accepted",
+   "method": "fuzzy",
+   "score": 0.8,
+   "page": {
+    "name": "White Macadamia Nut Cookie",
+    "path": "/subway/white-macadamia-nut-cookie",
+    "calories": 220.0,
+    "protein_g": 2.0,
+    "fat_g": 11.0,
+    "carbs_g": 29.0,
+    "serving": "45 grams",
+    "updated": null
+   },
+   "candidates": [
+    {
+     "name": "White Macadamia Nut Cookie",
+     "path": "/subway/white-macadamia-nut-cookie",
+     "score": 0.8
+    },
+    {
+     "name": "Chocolate Chip Cookie",
+     "path": "/subway/chocolate-chip-cookie",
+     "score": 0.33
+    },
+    {
+     "name": "M&M Cookie",
+     "path": "/subway/mm-cookie",
+     "score": 0.17
+    }
+   ],
+   "note": "reviewed: same item, one serving",
+   "reviewed": true
+  }
+ ]
+}

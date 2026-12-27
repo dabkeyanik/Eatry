@@ -113,6 +113,18 @@ jobs:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
         run: python -m foodeals.cli nutrition --chain zaxbys --apply
 
+      - name: Apply reviewed nutrition (Carl's Jr.)
+        if: always()
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: python -m foodeals.cli nutrition --chain carl_s_jr --apply
+
+      - name: Apply reviewed nutrition (Subway)
+        if: always()
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: python -m foodeals.cli nutrition --chain subway --apply
+
       - name: Check ingestion freshness
         if: always()
         env:

@@ -1,0 +1,1603 @@
+{
+ "chain": "carls_jr",
+ "source": "https://fastfoodnutrition.org/carls-jr",
+ "generated_at": "2026-12-27T00:22:39Z",
+ "pages_crawled": 110,
+ "counts": {
+  "accepted": 21,
+  "unmatched": 27,
+  "excluded": 9
+ },
+ "how_to_review": "Set status to 'accepted' or 'excluded' and reviewed to true. Only 'accepted' rows are written; reviewed rows survive a rerun.",
+ "items": [
+  {
+   "menu_name": "Bacon Egg & Cheese Biscuit",
+   "status": "accepted",
+   "method": "exact",
+   "score": 1.0,
+   "page": {
+    "name": "Bacon, Egg & Cheese Biscuit",
+    "path": "/carls-jr/bacon-egg-cheese-biscuit",
+    "calories": 590.0,
+    "protein_g": 20.0,
+    "fat_g": 37.0,
+    "carbs_g": 44.0,
+    "serving": "1 biscuit",
+    "updated": "7/4/2020"
+   },
+   "candidates": [
+    {
+     "name": "Bacon, Egg & Cheese Biscuit",
+     "path": "/carls-jr/bacon-egg-cheese-biscuit",
+     "score": 1.0
+    },
+    {
+     "name": "Sausage, Egg & Cheese Biscuit",
+     "path": "/carls-jr/sausage-egg-cheese-biscuit",
+     "score": 0.6
+    },
+    {
+     "name": "Beyond Sausage Egg & Cheese Biscuit",
+     "path": "/carls-jr/beyond-sausage-egg-cheese-biscuit",
+     "score": 0.5
+    }
+   ],
+   "note": "reviewed: exact page, one item",
+   "reviewed": true
+  },
+  {
+   "menu_name": "Biscuit 'N' Gravy",
+   "status": "accepted",
+   "method": "exact",
+   "score": 1.0,
+   "page": {
+    "name": "Biscuit 'N' Gravy",
+    "path": "/carls-jr/biscuit-n-gravy",
+    "calories": 500.0,
+    "protein_g": 8.0,
+    "fat_g": 27.0,
+    "carbs_g": 53.0,
+    "serving": "1 biscuit",
+    "updated": "7/5/2020"
+   },
+   "candidates": [
+    {
+     "name": "Biscuit 'N' Gravy",
+     "path": "/carls-jr/biscuit-n-gravy",
+     "score": 1.0
+    },
+    {
+     "name": "Monster Biscuit",
+     "path": "/carls-jr/monster-biscuit",
+     "score": 0.25
+    },
+    {
+     "name": "Bacon, Egg & Cheese Biscuit",
+     "path": "/carls-jr/bacon-egg-cheese-biscuit",
+     "score": 0.17
+    }
+   ],
+   "note": "reviewed: exact page, one item",
+   "reviewed": true
+  },
+  {
+   "menu_name": "Monster Biscuit",
+   "status": "accepted",
+   "method": "exact",
+   "score": 1.0,
+   "page": {
+    "name": "Monster Biscuit",
+    "path": "/carls-jr/monster-biscuit",
+    "calories": 850.0,
+    "protein_g": 31.0,
+    "fat_g": 61.0,
+    "carbs_g": 46.0,
+    "serving": "1 biscuit",
+    "updated": "7/4/2020"
+   },
+   "candidates": [
+    {
+     "name": "Monster Biscuit",
+     "path": "/carls-jr/monster-biscuit",
+     "score": 1.0
+    },
+    {
+     "name": "Biscuit 'N' Gravy",
+     "path": "/carls-jr/biscuit-n-gravy",
+     "score": 0.25
+    },
+    {
+     "name": "Monster Angus Thickburger",
+     "path": "/carls-jr/monster-angus-thickburger",
+     "score": 0.25
+    }
+   ],
+   "note": "reviewed: exact page, one item",
+   "reviewed": true
+  },
+  {
+   "menu_name": "The Breakfast Burger",
+   "status": "accepted",
+   "method": "exact",
+   "score": 1.0,
+   "page": {
+    "name": "Breakfast Burger",
+    "path": "/carls-jr/breakfast-burger",
+    "calories": 830.0,
+    "protein_g": 42.0,
+    "fat_g": 44.0,
+    "carbs_g": 67.0,
+    "serving": "1 burger",
+    "updated": "7/4/2020"
+   },
+   "candidates": [
+    {
+     "name": "Breakfast Burger",
+     "path": "/carls-jr/breakfast-burger",
+     "score": 1.0
+    },
+    {
+     "name": "Jalapeno Burger",
+     "path": "/carls-jr/the-jalapeno-six-dollar-burger",
+     "score": 0.33
+    },
+    {
+     "name": "Loaded Breakfast Burrito",
+     "path": "/carls-jr/loaded-breakfast-burrito",
+     "score": 0.25
+    }
+   ],
+   "note": "reviewed: exact page, one item",
+   "reviewed": true
+  },
+  {
+   "menu_name": "1% Milk",
+   "status": "unmatched",
+   "method": "",
+   "score": 0.25,
+   "page": null,
+   "candidates": [
+    {
+     "name": "A.1. Double Cheeseburger",
+     "path": "/carls-jr/bacon-swiss-crispy-chicken-sandwich",
+     "score": 0.25
+    },
+    {
+     "name": "Jalapeno Thickburger® 1/2 lb",
+     "path": "/carls-jr/jalapeno-thickburger/12-lb",
+     "score": 0.17
+    },
+    {
+     "name": "Jalapeno Thickburger® 1/3 lb",
+     "path": "/carls-jr/jalapeno-thickburger/13-lb",
+     "score": 0.17
+    }
+   ],
+   "note": "",
+   "reviewed": false
+  },
+  {
+   "menu_name": "100% Arabica Coffee",
+   "status": "unmatched",
+   "method": "",
+   "score": 0.3333333333333333,
+   "page": null,
+   "candidates": [
+    {
+     "name": "Coffee",
+     "path": "/carls-jr/coffee",
+     "score": 0.33
+    },
+    {
+     "name": "Decaffeinated Coffee",
+     "path": "/carls-jr/decaffeinated-coffee",
+     "score": 0.25
+    }
+   ],
+   "note": "",
+   "reviewed": false
+  },
+  {
+   "menu_name": "6 Piece – Chicken Stars",
+   "status": "accepted",
+   "method": "exact",
+   "score": 1.0,
+   "page": {
+    "name": "Chicken Stars™ 6 Piece",
+    "path": "/carls-jr/chicken-stars/6-piece",
+    "calories": 260.0,
+    "protein_g": 12.0,
+    "fat_g": 16.0,
+    "carbs_g": 18.0,
+    "serving": "91g",
+    "updated": null
+   },
+   "candidates": [
+    {
+     "name": "Chicken Stars™ 6 Piece",
+     "path": "/carls-jr/chicken-stars/6-piece",
+     "score": 1.0
+    },
+    {
+     "name": "Chicken Stars™ 4 Piece",
+     "path": "/carls-jr/chicken-stars/4-piece",
+     "score": 0.5
+    },
+    {
+     "name": "Chicken Stars™ 9 Piece",
+     "path": "/carls-jr/chicken-stars/9-piece",
+     "score": 0.5
+    }
+   ],
+   "note": "reviewed: same product, one item per price",
+   "reviewed": true
+  },
+  {
+   "menu_name": "9 Piece – Chicken Stars",
+   "status": "accepted",
+   "method": "exact",
+   "score": 1.0,
+   "page": {
+    "name": "Chicken Stars™ 9 Piece",
+    "path": "/carls-jr/chicken-stars/9-piece",
+    "calories": 390.0,
+    "protein_g": 18.0,
+    "fat_g": 23.0,
+    "carbs_g": 26.0,
+    "serving": "137g",
+    "updated": null
+   },
+   "candidates": [
+    {
+     "name": "Chicken Stars™ 9 Piece",
+     "path": "/carls-jr/chicken-stars/9-piece",
+     "score": 1.0
+    },
+    {
+     "name": "Chicken Stars™ 4 Piece",
+     "path": "/carls-jr/chicken-stars/4-piece",
+     "score": 0.5
+    },
+    {
+     "name": "Chicken Stars™ 6 Piece",
+     "path": "/carls-jr/chicken-stars/6-piece",
+     "score": 0.5
+    }
+   ],
+   "note": "reviewed: same product, one item per price",
+   "reviewed": true
+  },
+  {
+   "menu_name": "Bacon, Egg, and Cheese Burrito",
+   "status": "excluded",
+   "method": "fuzzy",
+   "score": 0.75,
+   "page": {
+    "name": "Bacon & Egg Burrito",
+    "path": "/carls-jr/bacon-egg-burrito",
+    "calories": 500.0,
+    "protein_g": 27.0,
+    "fat_g": 27.0,
+    "carbs_g": 36.0,
+    "serving": "203g",
+    "updated": null
+   },
+   "candidates": [
+    {
+     "name": "Bacon & Egg Burrito",
+     "path": "/carls-jr/bacon-egg-burrito",
+     "score": 0.75
+    },
+    {
+     "name": "Bacon, Egg & Cheese Biscuit",
+     "path": "/carls-jr/bacon-egg-cheese-biscuit",
+     "score": 0.6
+    },
+    {
+     "name": "Steak & Egg Burrito",
+     "path": "/carls-jr/steak-egg-burrito",
+     "score": 0.4
+    }
+   ],
+   "note": "reviewed: Bacon & Egg Burrito is not stated to be the cheese version",
+   "reviewed": true
+  },
+  {
+   "menu_name": "Big Cheeseburger",
+   "status": "unmatched",
+   "method": "",
+   "score": 0.3333333333333333,
+   "page": null,
+   "candidates": [
+    {
+     "name": "Double Cheeseburger",
+     "path": "/carls-jr/double-cheeseburger",
+     "score": 0.33
+    },
+    {
+     "name": "The Big Carl®",
+     "path": "/carls-jr/the-big-carl",
+     "score": 0.33
+    },
+    {
+     "name": "A.1. Double Cheeseburger",
+     "path": "/carls-jr/bacon-swiss-crispy-chicken-sandwich",
+     "score": 0.25
+    }
+   ],
+   "note": "",
+   "reviewed": false
+  },
+  {
+   "menu_name": "Big Country Breakfast Burrito",
+   "status": "accepted",
+   "method": "exact",
+   "score": 1.0,
+   "page": {
+    "name": "Big Country® Breakfast Burrito",
+    "path": "/carls-jr/big-country-breakfast-burrito",
+    "calories": 690.0,
+    "protein_g": 29.0,
+    "fat_g": 38.0,
+    "carbs_g": 55.0,
+    "serving": "300g",
+    "updated": null
+   },
+   "candidates": [
+    {
+     "name": "Big Country® Breakfast Burrito",
+     "path": "/carls-jr/big-country-breakfast-burrito",
+     "score": 1.0
+    },
+    {
+     "name": "Loaded Breakfast Burrito",
+     "path": "/carls-jr/loaded-breakfast-burrito",
+     "score": 0.4
+    },
+    {
+     "name": "Breakfast Burger",
+     "path": "/carls-jr/breakfast-burger",
+     "score": 0.2
+    }
+   ],
+   "note": "reviewed: same product, one item per price",
+   "reviewed": true
+  },
+  {
+   "menu_name": "Charbroiled BBQ Chicken Sandwich",
+   "status": "accepted",
+   "method": "exact",
+   "score": 1.0,
+   "page": {
+    "name": "Charbroiled BBQ Chicken™ Sandwich",
+    "path": "/carls-jr/charbroiled-bbq-chicken-sandwich",
+    "calories": 390.0,
+    "protein_g": 30.0,
+    "fat_g": 7.0,
+    "carbs_g": 50.0,
+    "serving": "239g",
+    "updated": null
+   },
+   "candidates": [
+    {
+     "name": "Charbroiled BBQ Chicken™ Sandwich",
+     "path": "/carls-jr/charbroiled-bbq-chicken-sandwich",
+     "score": 1.0
+    },
+    {
+     "name": "Charbroiled Chicken Club™ Sandwich",
+     "path": "/carls-jr/charbroiled-chicken-club-sandwich",
+     "score": 0.6
+    },
+    {
+     "name": "Charbroiled Santa Fe Chicken™ Sandwich",
+     "path": "/carls-jr/charbroiled-santa-fe-chicken-sandwich",
+     "score": 0.5
+    }
+   ],
+   "note": "reviewed: same product, one item per price",
+   "reviewed": true
+  },
+  {
+   "menu_name": "Charbroiled Chicken Club Sandwich",
+   "status": "accepted",
+   "method": "exact",
+   "score": 1.0,
+   "page": {
+    "name": "Charbroiled Chicken Club™ Sandwich",
+    "path": "/carls-jr/charbroiled-chicken-club-sandwich",
+    "calories": 580.0,
+    "protein_g": 36.0,
+    "fat_g": 27.0,
+    "carbs_g": 45.0,
+    "serving": "264g",
+    "updated": null
+   },
+   "candidates": [
+    {
+     "name": "Charbroiled Chicken Club™ Sandwich",
+     "path": "/carls-jr/charbroiled-chicken-club-sandwich",
+     "score": 1.0
+    },
+    {
+     "name": "Charbroiled BBQ Chicken™ Sandwich",
+     "path": "/carls-jr/charbroiled-bbq-chicken-sandwich",
+     "score": 0.6
+    },
+    {
+     "name": "Charbroiled Santa Fe Chicken™ Sandwich",
+     "path": "/carls-jr/charbroiled-santa-fe-chicken-sandwich",
+     "score": 0.5
+    }
+   ],
+   "note": "reviewed: same product, one item per price",
+   "reviewed": true
+  },
+  {
+   "menu_name": "Charbroiled Santa Fe Chicken Sandwich",
+   "status": "accepted",
+   "method": "exact",
+   "score": 1.0,
+   "page": {
+    "name": "Charbroiled Santa Fe Chicken™ Sandwich",
+    "path": "/carls-jr/charbroiled-santa-fe-chicken-sandwich",
+    "calories": 570.0,
+    "protein_g": 32.0,
+    "fat_g": 28.0,
+    "carbs_g": 46.0,
+    "serving": "257g",
+    "updated": null
+   },
+   "candidates": [
+    {
+     "name": "Charbroiled Santa Fe Chicken™ Sandwich",
+     "path": "/carls-jr/charbroiled-santa-fe-chicken-sandwich",
+     "score": 1.0
+    },
+    {
+     "name": "Charbroiled BBQ Chicken™ Sandwich",
+     "path": "/carls-jr/charbroiled-bbq-chicken-sandwich",
+     "score": 0.5
+    },
+    {
+     "name": "Charbroiled Chicken Club™ Sandwich",
+     "path": "/carls-jr/charbroiled-chicken-club-sandwich",
+     "score": 0.5
+    }
+   ],
+   "note": "reviewed: same product, one item per price",
+   "reviewed": true
+  },
+  {
+   "menu_name": "Chocolate Cake",
+   "status": "accepted",
+   "method": "exact",
+   "score": 1.0,
+   "page": {
+    "name": "Chocolate Cake",
+    "path": "/carls-jr/chocolate-cake",
+    "calories": 300.0,
+    "protein_g": 3.0,
+    "fat_g": 12.0,
+    "carbs_g": 48.0,
+    "serving": "85g",
+    "updated": null
+   },
+   "candidates": [
+    {
+     "name": "Chocolate Cake",
+     "path": "/carls-jr/chocolate-cake",
+     "score": 1.0
+    },
+    {
+     "name": "Chocolate Malt",
+     "path": "/carls-jr/chocolate-malt",
+     "score": 0.33
+    },
+    {
+     "name": "Chocolate Shake",
+     "path": "/carls-jr/chocolate-shake",
+     "score": 0.33
+    }
+   ],
+   "note": "reviewed: same product, one item per price",
+   "reviewed": true
+  },
+  {
+   "menu_name": "Chocolate Milk",
+   "status": "unmatched",
+   "method": "",
+   "score": 0.3333333333333333,
+   "page": null,
+   "candidates": [
+    {
+     "name": "Chocolate Cake",
+     "path": "/carls-jr/chocolate-cake",
+     "score": 0.33
+    },
+    {
+     "name": "Chocolate Malt",
+     "path": "/carls-jr/chocolate-malt",
+     "score": 0.33
+    },
+    {
+     "name": "Chocolate Shake",
+     "path": "/carls-jr/chocolate-shake",
+     "score": 0.33
+    }
+   ],
+   "note": "",
+   "reviewed": false
+  },
+  {
+   "menu_name": "Chocolatey Chip Cookie",
+   "status": "unmatched",
+   "method": "",
+   "score": 0.4,
+   "page": null,
+   "candidates": [
+    {
+     "name": "Chocolate Chip Cookies (2)",
+     "path": "/carls-jr/chocolate-chip-cookies-2",
+     "score": 0.4
+    },
+    {
+     "name": "OREO® Cookie Malt",
+     "path": "/carls-jr/oreo-cookie-malt",
+     "score": 0.2
+    },
+    {
+     "name": "OREO® Cookie Shake",
+     "path": "/carls-jr/oreo-cookie-shake",
+     "score": 0.2
+    }
+   ],
+   "note": "",
+   "reviewed": false
+  },
+  {
+   "menu_name": "Dasani Water",
+   "status": "unmatched",
+   "method": "",
+   "score": 0.0,
+   "page": null,
+   "candidates": [],
+   "note": "",
+   "reviewed": false
+  },
+  {
+   "menu_name": "Decaf Coffee",
+   "status": "unmatched",
+   "method": "",
+   "score": 0.5,
+   "page": null,
+   "candidates": [
+    {
+     "name": "Coffee",
+     "path": "/carls-jr/coffee",
+     "score": 0.5
+    },
+    {
+     "name": "Decaffeinated Coffee",
+     "path": "/carls-jr/decaffeinated-coffee",
+     "score": 0.33
+    }
+   ],
+   "note": "",
+   "reviewed": false
+  },
+  {
+   "menu_name": "Double Big Carl",
+   "status": "excluded",
+   "method": "fuzzy",
+   "score": 0.6666666666666666,
+   "page": null,
+   "candidates": [
+    {
+     "name": "The Big Carl®",
+     "path": "/carls-jr/the-big-carl",
+     "score": 0.67
+    },
+    {
+     "name": "Double Cheeseburger",
+     "path": "/carls-jr/double-cheeseburger",
+     "score": 0.25
+    },
+    {
+     "name": "A.1. Double Cheeseburger",
+     "path": "/carls-jr/bacon-swiss-crispy-chicken-sandwich",
+     "score": 0.2
+    }
+   ],
+   "note": "reviewed: one Big Carl page for single/double/triple tiers",
+   "reviewed": true
+  },
+  {
+   "menu_name": "Double El Diablo",
+   "status": "unmatched",
+   "method": "",
+   "score": 0.25,
+   "page": null,
+   "candidates": [
+    {
+     "name": "Double Cheeseburger",
+     "path": "/carls-jr/double-cheeseburger",
+     "score": 0.25
+    },
+    {
+     "name": "A.1. Double Cheeseburger",
+     "path": "/carls-jr/bacon-swiss-crispy-chicken-sandwich",
+     "score": 0.2
+    },
+    {
+     "name": "Jalapeno Double Cheeseburger",
+     "path": "/carls-jr/jalapeno-double-cheeseburger",
+     "score": 0.2
+    }
+   ],
+   "note": "",
+   "reviewed": false
+  },
+  {
+   "menu_name": "Double Famous Star",
+   "status": "unmatched",
+   "method": "",
+   "score": 0.5,
+   "page": null,
+   "candidates": [
+    {
+     "name": "Famous Star® with Cheese",
+     "path": "/carls-jr/famous-star-with-cheese",
+     "score": 0.5
+    },
+    {
+     "name": "Beyond Famous Star with Cheese",
+     "path": "/carls-jr/beyond-famous-star-with-cheese",
+     "score": 0.4
+    },
+    {
+     "name": "Double Cheeseburger",
+     "path": "/carls-jr/double-cheeseburger",
+     "score": 0.25
+    }
+   ],
+   "note": "",
+   "reviewed": false
+  },
+  {
+   "menu_name": "Double Guacamole Bacon Burger",
+   "status": "unmatched",
+   "method": "",
+   "score": 0.3333333333333333,
+   "page": null,
+   "candidates": [
+    {
+     "name": "Double Western Bacon Cheeseburger®",
+     "path": "/carls-jr/double-western-bacon-cheeseburger",
+     "score": 0.33
+    },
+    {
+     "name": "Guacamole Bacon Thickburger® 1/2 lb",
+     "path": "/carls-jr/guacamole-bacon-thickburger/12-lb",
+     "score": 0.25
+    },
+    {
+     "name": "Guacamole Bacon Thickburger® 1/3 lb",
+     "path": "/carls-jr/guacamole-bacon-thickburger/13-lb",
+     "score": 0.25
+    }
+   ],
+   "note": "",
+   "reviewed": false
+  },
+  {
+   "menu_name": "Double Western Bacon Cheeseburger",
+   "status": "accepted",
+   "method": "exact",
+   "score": 1.0,
+   "page": {
+    "name": "Double Western Bacon Cheeseburger®",
+    "path": "/carls-jr/double-western-bacon-cheeseburger",
+    "calories": 1000.0,
+    "protein_g": 53.0,
+    "fat_g": 54.0,
+    "carbs_g": 75.0,
+    "serving": "330g",
+    "updated": null
+   },
+   "candidates": [
+    {
+     "name": "Double Western Bacon Cheeseburger®",
+     "path": "/carls-jr/double-western-bacon-cheeseburger",
+     "score": 1.0
+    },
+    {
+     "name": "Western Bacon Cheeseburger®",
+     "path": "/carls-jr/western-bacon-cheeseburger",
+     "score": 0.75
+    },
+    {
+     "name": "Spicy Western Cheeseburger Double",
+     "path": "/carls-jr/spicy-western-cheeseburger/double",
+     "score": 0.6
+    }
+   ],
+   "note": "reviewed: same product, one item per price",
+   "reviewed": true
+  },
+  {
+   "menu_name": "Fiery Chicken Maxx",
+   "status": "unmatched",
+   "method": "",
+   "score": 0.5,
+   "page": null,
+   "candidates": [
+    {
+     "name": "Fiery Chicken Sandwich",
+     "path": "/carls-jr/fiery-chicken-sandwich",
+     "score": 0.5
+    },
+    {
+     "name": "Charbroiled Chicken Salad",
+     "path": "/carls-jr/charbroiled-chicken-salad",
+     "score": 0.2
+    },
+    {
+     "name": "Chicken Stars™ 4 Piece",
+     "path": "/carls-jr/chicken-stars/4-piece",
+     "score": 0.2
+    }
+   ],
+   "note": "",
+   "reviewed": false
+  },
+  {
+   "menu_name": "French Toast Dips",
+   "status": "accepted",
+   "method": "exact",
+   "score": 1.0,
+   "page": {
+    "name": "French Toast Dips",
+    "path": "/carls-jr/french-toast-dips",
+    "calories": 500.0,
+    "protein_g": 9.0,
+    "fat_g": 19.0,
+    "carbs_g": 74.0,
+    "serving": "5 sticks",
+    "updated": "7/2/2020"
+   },
+   "candidates": [
+    {
+     "name": "French Toast Dips",
+     "path": "/carls-jr/french-toast-dips",
+     "score": 1.0
+    }
+   ],
+   "note": "reviewed: same product, one item per price",
+   "reviewed": true
+  },
+  {
+   "menu_name": "Fried Zucchini",
+   "status": "accepted",
+   "method": "exact",
+   "score": 1.0,
+   "page": {
+    "name": "Fried Zucchini",
+    "path": "/carls-jr/fried-zucchini",
+    "calories": 330.0,
+    "protein_g": 6.0,
+    "fat_g": 18.0,
+    "carbs_g": 36.0,
+    "serving": "139g",
+    "updated": null
+   },
+   "candidates": [
+    {
+     "name": "Fried Zucchini",
+     "path": "/carls-jr/fried-zucchini",
+     "score": 1.0
+    }
+   ],
+   "note": "reviewed: same product, one item per price",
+   "reviewed": true
+  },
+  {
+   "menu_name": "Fried Zucchini Star",
+   "status": "excluded",
+   "method": "fuzzy",
+   "score": 0.6666666666666666,
+   "page": null,
+   "candidates": [
+    {
+     "name": "Fried Zucchini",
+     "path": "/carls-jr/fried-zucchini",
+     "score": 0.67
+    },
+    {
+     "name": "Chicken Stars™ 4 Piece",
+     "path": "/carls-jr/chicken-stars/4-piece",
+     "score": 0.2
+    },
+    {
+     "name": "Chicken Stars™ 6 Piece",
+     "path": "/carls-jr/chicken-stars/6-piece",
+     "score": 0.2
+    }
+   ],
+   "note": "reviewed: a different item from the Fried Zucchini side",
+   "reviewed": true
+  },
+  {
+   "menu_name": "Grilled Cheese Breakfast Sandwich",
+   "status": "excluded",
+   "method": "fuzzy",
+   "score": 0.8,
+   "page": null,
+   "candidates": [
+    {
+     "name": "Grilled Cheese Breakfast Sandwich Bacon",
+     "path": "/carls-jr/grilled-cheese-breakfast-sandwich/bacon",
+     "score": 0.8
+    },
+    {
+     "name": "Grilled Cheese Breakfast Sandwich Ham",
+     "path": "/carls-jr/grilled-cheese-breakfast-sandwich/ham",
+     "score": 0.8
+    },
+    {
+     "name": "Grilled Cheese Breakfast Sandwich Sausage",
+     "path": "/carls-jr/grilled-cheese-breakfast-sandwich/sausage",
+     "score": 0.8
+    }
+   ],
+   "note": "reviewed: the price row names no meat; pages are per meat",
+   "reviewed": true
+  },
+  {
+   "menu_name": "Guacamole, Bacon, Egg, and Cheese Burrito",
+   "status": "excluded",
+   "method": "fuzzy",
+   "score": 0.6,
+   "page": null,
+   "candidates": [
+    {
+     "name": "Bacon & Egg Burrito",
+     "path": "/carls-jr/bacon-egg-burrito",
+     "score": 0.6
+    },
+    {
+     "name": "Bacon, Egg & Cheese Biscuit",
+     "path": "/carls-jr/bacon-egg-cheese-biscuit",
+     "score": 0.5
+    },
+    {
+     "name": "Steak & Egg Burrito",
+     "path": "/carls-jr/steak-egg-burrito",
+     "score": 0.33
+    }
+   ],
+   "note": "reviewed: no page for this burrito",
+   "reviewed": true
+  },
+  {
+   "menu_name": "Hand-Breaded Chicken Biscuit",
+   "status": "unmatched",
+   "method": "",
+   "score": 0.5,
+   "page": null,
+   "candidates": [
+    {
+     "name": "Hand-Breaded Chicken Tenders™ 3 Piece",
+     "path": "/carls-jr/hand-breaded-chicken-tenders/3-piece",
+     "score": 0.5
+    },
+    {
+     "name": "Hand-Breaded Chicken Tenders™ 5 Piece",
+     "path": "/carls-jr/hand-breaded-chicken-tenders/5-piece",
+     "score": 0.5
+    },
+    {
+     "name": "Kid's Hand-Breaded Chicken Tenders™ (2 pieces)",
+     "path": "/carls-jr/kids-hand-breaded-chicken-tenders-2-pieces",
+     "score": 0.38
+    }
+   ],
+   "note": "",
+   "reviewed": false
+  },
+  {
+   "menu_name": "Hand-Crafted Lemonade",
+   "status": "unmatched",
+   "method": "",
+   "score": 0.16666666666666666,
+   "page": null,
+   "candidates": [
+    {
+     "name": "Minute Maid Light Lemonade",
+     "path": "/carls-jr/minute-maid-light-lemonade",
+     "score": 0.17
+    },
+    {
+     "name": "Hand-Breaded Chicken Tenders™ 3 Piece",
+     "path": "/carls-jr/hand-breaded-chicken-tenders/3-piece",
+     "score": 0.14
+    },
+    {
+     "name": "Hand-Breaded Chicken Tenders™ 5 Piece",
+     "path": "/carls-jr/hand-breaded-chicken-tenders/5-piece",
+     "score": 0.14
+    }
+   ],
+   "note": "",
+   "reviewed": false
+  },
+  {
+   "menu_name": "Hand-Scooped Triple Berry Ice-Cream Shake",
+   "status": "unmatched",
+   "method": "",
+   "score": 0.125,
+   "page": null,
+   "candidates": [
+    {
+     "name": "Chocolate Shake",
+     "path": "/carls-jr/chocolate-shake",
+     "score": 0.12
+    },
+    {
+     "name": "Strawberry Shake",
+     "path": "/carls-jr/strawberry-shake",
+     "score": 0.12
+    },
+    {
+     "name": "Vanilla Shake",
+     "path": "/carls-jr/vanilla-shake",
+     "score": 0.12
+    }
+   ],
+   "note": "",
+   "reviewed": false
+  },
+  {
+   "menu_name": "Hash Rounds",
+   "status": "unmatched",
+   "method": "",
+   "score": 0.2,
+   "page": null,
+   "candidates": [
+    {
+     "name": "Hash Brown Nuggets Large",
+     "path": "/carls-jr/hash-brown-nuggets/large",
+     "score": 0.2
+    },
+    {
+     "name": "Hash Brown Nuggets Medium",
+     "path": "/carls-jr/hash-brown-nuggets/medium",
+     "score": 0.2
+    },
+    {
+     "name": "Hash Brown Nuggets Small",
+     "path": "/carls-jr/hash-brown-nuggets/small",
+     "score": 0.2
+    }
+   ],
+   "note": "",
+   "reviewed": false
+  },
+  {
+   "menu_name": "Jalapeño POPPERS Bites",
+   "status": "unmatched",
+   "method": "",
+   "score": 0.5,
+   "page": null,
+   "candidates": [
+    {
+     "name": "Jalapeno Poppers 6 Piece",
+     "path": "/carls-jr/jalapeo-poppers/6-piece",
+     "score": 0.5
+    },
+    {
+     "name": "Jalapeno Poppers 9 Piece",
+     "path": "/carls-jr/jalapeo-poppers/9-piece",
+     "score": 0.5
+    },
+    {
+     "name": "Jalapeno Burger",
+     "path": "/carls-jr/the-jalapeno-six-dollar-burger",
+     "score": 0.25
+    }
+   ],
+   "note": "",
+   "reviewed": false
+  },
+  {
+   "menu_name": "Loaded Breakfast Burrito",
+   "status": "accepted",
+   "method": "exact",
+   "score": 1.0,
+   "page": {
+    "name": "Loaded Breakfast Burrito",
+    "path": "/carls-jr/loaded-breakfast-burrito",
+    "calories": 730.0,
+    "protein_g": 34.0,
+    "fat_g": 42.0,
+    "carbs_g": 51.0,
+    "serving": "306g",
+    "updated": null
+   },
+   "candidates": [
+    {
+     "name": "Loaded Breakfast Burrito",
+     "path": "/carls-jr/loaded-breakfast-burrito",
+     "score": 1.0
+    },
+    {
+     "name": "Big Country® Breakfast Burrito",
+     "path": "/carls-jr/big-country-breakfast-burrito",
+     "score": 0.4
+    },
+    {
+     "name": "Breakfast Burger",
+     "path": "/carls-jr/breakfast-burger",
+     "score": 0.25
+    }
+   ],
+   "note": "reviewed: same product, one item per price",
+   "reviewed": true
+  },
+  {
+   "menu_name": "Natural-Cut French Fries",
+   "status": "excluded",
+   "method": "fuzzy",
+   "score": 0.6,
+   "page": null,
+   "candidates": [
+    {
+     "name": "Natural-Cut Fries Kids",
+     "path": "/carls-jr/natural-cut-fries/kids",
+     "score": 0.6
+    },
+    {
+     "name": "Natural-Cut Fries Large",
+     "path": "/carls-jr/natural-cut-fries/large",
+     "score": 0.6
+    },
+    {
+     "name": "Natural-Cut Fries Medium",
+     "path": "/carls-jr/natural-cut-fries/medium",
+     "score": 0.6
+    }
+   ],
+   "note": "reviewed: the price row names no size; pages are per size",
+   "reviewed": true
+  },
+  {
+   "menu_name": "Onion Rings",
+   "status": "accepted",
+   "method": "exact",
+   "score": 1.0,
+   "page": {
+    "name": "Onion Rings",
+    "path": "/carls-jr/onion-rings",
+    "calories": 530.0,
+    "protein_g": 8.0,
+    "fat_g": 28.0,
+    "carbs_g": 61.0,
+    "serving": "128g",
+    "updated": null
+   },
+   "candidates": [
+    {
+     "name": "Onion Rings",
+     "path": "/carls-jr/onion-rings",
+     "score": 1.0
+    }
+   ],
+   "note": "reviewed: same product, one item per price",
+   "reviewed": true
+  },
+  {
+   "menu_name": "Sausage Egg & Cheese Biscuit",
+   "status": "accepted",
+   "method": "exact",
+   "score": 1.0,
+   "page": {
+    "name": "Sausage, Egg & Cheese Biscuit",
+    "path": "/carls-jr/sausage-egg-cheese-biscuit",
+    "calories": 580.0,
+    "protein_g": 20.0,
+    "fat_g": 39.0,
+    "carbs_g": 38.0,
+    "serving": "186g",
+    "updated": null
+   },
+   "candidates": [
+    {
+     "name": "Sausage, Egg & Cheese Biscuit",
+     "path": "/carls-jr/sausage-egg-cheese-biscuit",
+     "score": 1.0
+    },
+    {
+     "name": "Beyond Sausage Egg & Cheese Biscuit",
+     "path": "/carls-jr/beyond-sausage-egg-cheese-biscuit",
+     "score": 0.8
+    },
+    {
+     "name": "Bacon, Egg & Cheese Biscuit",
+     "path": "/carls-jr/bacon-egg-cheese-biscuit",
+     "score": 0.6
+    }
+   ],
+   "note": "reviewed: same product, one item per price",
+   "reviewed": true
+  },
+  {
+   "menu_name": "Simply Orange Orange Juice",
+   "status": "unmatched",
+   "method": "",
+   "score": 0.25,
+   "page": null,
+   "candidates": [
+    {
+     "name": "Fanta Orange",
+     "path": "/carls-jr/fanta-orange",
+     "score": 0.25
+    }
+   ],
+   "note": "",
+   "reviewed": false
+  },
+  {
+   "menu_name": "Single Big Carl",
+   "status": "excluded",
+   "method": "fuzzy",
+   "score": 0.6666666666666666,
+   "page": null,
+   "candidates": [
+    {
+     "name": "The Big Carl®",
+     "path": "/carls-jr/the-big-carl",
+     "score": 0.67
+    },
+    {
+     "name": "Big Hamburger with Cheese",
+     "path": "/carls-jr/big-hamburger/with-cheese",
+     "score": 0.2
+    },
+    {
+     "name": "Beyond BBQ Cheeseburger Single",
+     "path": "/carls-jr/beyond-bbq-cheeseburger/single",
+     "score": 0.17
+    }
+   ],
+   "note": "reviewed: one Big Carl page for single/double/triple tiers",
+   "reviewed": true
+  },
+  {
+   "menu_name": "Single El Diablo",
+   "status": "unmatched",
+   "method": "",
+   "score": 0.16666666666666666,
+   "page": null,
+   "candidates": [
+    {
+     "name": "Beyond BBQ Cheeseburger Single",
+     "path": "/carls-jr/beyond-bbq-cheeseburger/single",
+     "score": 0.17
+    },
+    {
+     "name": "Spicy Western Cheeseburger Single",
+     "path": "/carls-jr/spicy-western-cheeseburger/single",
+     "score": 0.17
+    },
+    {
+     "name": "Spicy Beyond BBQ Cheeseburger Single",
+     "path": "/carls-jr/spicy-beyond-bbq-cheeseburger/single",
+     "score": 0.14
+    }
+   ],
+   "note": "",
+   "reviewed": false
+  },
+  {
+   "menu_name": "Single Famous Star",
+   "status": "accepted",
+   "method": "reviewed",
+   "score": 0.5,
+   "page": {
+    "name": "Famous Star® with Cheese",
+    "path": "/carls-jr/famous-star-with-cheese",
+    "calories": 670.0,
+    "protein_g": 28.0,
+    "fat_g": 37.0,
+    "carbs_g": 57.0,
+    "serving": "286g",
+    "updated": null
+   },
+   "candidates": [
+    {
+     "name": "Famous Star® with Cheese",
+     "path": "/carls-jr/famous-star-with-cheese",
+     "score": 0.5
+    },
+    {
+     "name": "Beyond Famous Star with Cheese",
+     "path": "/carls-jr/beyond-famous-star-with-cheese",
+     "score": 0.4
+    },
+    {
+     "name": "Chicken Stars™ 4 Piece",
+     "path": "/carls-jr/chicken-stars/4-piece",
+     "score": 0.2
+    }
+   ],
+   "note": "reviewed: the Famous Star with Cheese page is the standard single-patty Famous Star",
+   "reviewed": true
+  },
+  {
+   "menu_name": "Single Guacamole Bacon Burger",
+   "status": "unmatched",
+   "method": "",
+   "score": 0.25,
+   "page": null,
+   "candidates": [
+    {
+     "name": "Guacamole Bacon Thickburger® 1/2 lb",
+     "path": "/carls-jr/guacamole-bacon-thickburger/12-lb",
+     "score": 0.25
+    },
+    {
+     "name": "Guacamole Bacon Thickburger® 1/3 lb",
+     "path": "/carls-jr/guacamole-bacon-thickburger/13-lb",
+     "score": 0.25
+    },
+    {
+     "name": "Breakfast Burger",
+     "path": "/carls-jr/breakfast-burger",
+     "score": 0.2
+    }
+   ],
+   "note": "",
+   "reviewed": false
+  },
+  {
+   "menu_name": "Single Western Bacon Cheeseburger",
+   "status": "accepted",
+   "method": "reviewed",
+   "score": 0.75,
+   "page": {
+    "name": "Western Bacon Cheeseburger®",
+    "path": "/carls-jr/western-bacon-cheeseburger",
+    "calories": 740.0,
+    "protein_g": 33.0,
+    "fat_g": 34.0,
+    "carbs_g": 74.0,
+    "serving": "246g",
+    "updated": null
+   },
+   "candidates": [
+    {
+     "name": "Western Bacon Cheeseburger®",
+     "path": "/carls-jr/western-bacon-cheeseburger",
+     "score": 0.75
+    },
+    {
+     "name": "Double Western Bacon Cheeseburger®",
+     "path": "/carls-jr/double-western-bacon-cheeseburger",
+     "score": 0.6
+    },
+    {
+     "name": "Spicy Western Cheeseburger Single",
+     "path": "/carls-jr/spicy-western-cheeseburger/single",
+     "score": 0.6
+    }
+   ],
+   "note": "reviewed: the plain Western Bacon Cheeseburger page is the single; the Double has its own page",
+   "reviewed": true
+  },
+  {
+   "menu_name": "Spicy Chicken Maxx",
+   "status": "unmatched",
+   "method": "",
+   "score": 0.5,
+   "page": null,
+   "candidates": [
+    {
+     "name": "Spicy Chicken Sandwich",
+     "path": "/carls-jr/spicy-chicken-sandwich",
+     "score": 0.5
+    },
+    {
+     "name": "Charbroiled Chicken Salad",
+     "path": "/carls-jr/charbroiled-chicken-salad",
+     "score": 0.2
+    },
+    {
+     "name": "Chicken Stars™ 4 Piece",
+     "path": "/carls-jr/chicken-stars/4-piece",
+     "score": 0.2
+    }
+   ],
+   "note": "",
+   "reviewed": false
+  },
+  {
+   "menu_name": "Spicy Chicken Sandwich",
+   "status": "accepted",
+   "method": "exact",
+   "score": 1.0,
+   "page": {
+    "name": "Spicy Chicken Sandwich",
+    "path": "/carls-jr/spicy-chicken-sandwich",
+    "calories": 460.0,
+    "protein_g": 14.0,
+    "fat_g": 24.0,
+    "carbs_g": 47.0,
+    "serving": "177g",
+    "updated": null
+   },
+   "candidates": [
+    {
+     "name": "Spicy Chicken Sandwich",
+     "path": "/carls-jr/spicy-chicken-sandwich",
+     "score": 1.0
+    },
+    {
+     "name": "Fiery Chicken Sandwich",
+     "path": "/carls-jr/fiery-chicken-sandwich",
+     "score": 0.5
+    },
+    {
+     "name": "Big Chicken Fillet Sandwich",
+     "path": "/carls-jr/big-chicken-fillet-sandwich",
+     "score": 0.4
+    }
+   ],
+   "note": "reviewed: same product, one item per price",
+   "reviewed": true
+  },
+  {
+   "menu_name": "Steak and Egg Burrito",
+   "status": "accepted",
+   "method": "exact",
+   "score": 1.0,
+   "page": {
+    "name": "Steak & Egg Burrito",
+    "path": "/carls-jr/steak-egg-burrito",
+    "calories": 580.0,
+    "protein_g": 36.0,
+    "fat_g": 29.0,
+    "carbs_g": 41.0,
+    "serving": "298g",
+    "updated": null
+   },
+   "candidates": [
+    {
+     "name": "Steak & Egg Burrito",
+     "path": "/carls-jr/steak-egg-burrito",
+     "score": 1.0
+    },
+    {
+     "name": "Bacon & Egg Burrito",
+     "path": "/carls-jr/bacon-egg-burrito",
+     "score": 0.5
+    },
+    {
+     "name": "Beyond Sausage Burrito",
+     "path": "/carls-jr/beyond-sausage-egg-burrito",
+     "score": 0.2
+    }
+   ],
+   "note": "reviewed: same product, one item per price",
+   "reviewed": true
+  },
+  {
+   "menu_name": "Strawberry Hand-Crafted Lemonade",
+   "status": "unmatched",
+   "method": "",
+   "score": 0.2,
+   "page": null,
+   "candidates": [
+    {
+     "name": "Fanta Strawberry",
+     "path": "/carls-jr/fanta-strawberry",
+     "score": 0.2
+    },
+    {
+     "name": "Strawberry Malt",
+     "path": "/carls-jr/strawberry-malt",
+     "score": 0.2
+    },
+    {
+     "name": "Strawberry Shake",
+     "path": "/carls-jr/strawberry-shake",
+     "score": 0.2
+    }
+   ],
+   "note": "",
+   "reviewed": false
+  },
+  {
+   "menu_name": "Triple Berry Frozen",
+   "status": "unmatched",
+   "method": "",
+   "score": 0.16666666666666666,
+   "page": null,
+   "candidates": [
+    {
+     "name": "Spicy Western Cheeseburger Triple",
+     "path": "/carls-jr/spicy-western-cheeseburger/triple",
+     "score": 0.17
+    }
+   ],
+   "note": "",
+   "reviewed": false
+  },
+  {
+   "menu_name": "Triple Berry Lemonade",
+   "status": "unmatched",
+   "method": "",
+   "score": 0.16666666666666666,
+   "page": null,
+   "candidates": [
+    {
+     "name": "Minute Maid Light Lemonade",
+     "path": "/carls-jr/minute-maid-light-lemonade",
+     "score": 0.17
+    },
+    {
+     "name": "Spicy Western Cheeseburger Triple",
+     "path": "/carls-jr/spicy-western-cheeseburger/triple",
+     "score": 0.17
+    }
+   ],
+   "note": "",
+   "reviewed": false
+  },
+  {
+   "menu_name": "Triple Big Carl",
+   "status": "excluded",
+   "method": "fuzzy",
+   "score": 0.6666666666666666,
+   "page": null,
+   "candidates": [
+    {
+     "name": "The Big Carl®",
+     "path": "/carls-jr/the-big-carl",
+     "score": 0.67
+    },
+    {
+     "name": "Big Hamburger with Cheese",
+     "path": "/carls-jr/big-hamburger/with-cheese",
+     "score": 0.2
+    },
+    {
+     "name": "Big Chicken Fillet Sandwich",
+     "path": "/carls-jr/big-chicken-fillet-sandwich",
+     "score": 0.17
+    }
+   ],
+   "note": "reviewed: one Big Carl page for single/double/triple tiers",
+   "reviewed": true
+  },
+  {
+   "menu_name": "Triple El Diablo",
+   "status": "unmatched",
+   "method": "",
+   "score": 0.16666666666666666,
+   "page": null,
+   "candidates": [
+    {
+     "name": "Spicy Western Cheeseburger Triple",
+     "path": "/carls-jr/spicy-western-cheeseburger/triple",
+     "score": 0.17
+    }
+   ],
+   "note": "",
+   "reviewed": false
+  },
+  {
+   "menu_name": "Triple Famous Star",
+   "status": "unmatched",
+   "method": "",
+   "score": 0.5,
+   "page": null,
+   "candidates": [
+    {
+     "name": "Famous Star® with Cheese",
+     "path": "/carls-jr/famous-star-with-cheese",
+     "score": 0.5
+    },
+    {
+     "name": "Beyond Famous Star with Cheese",
+     "path": "/carls-jr/beyond-famous-star-with-cheese",
+     "score": 0.4
+    },
+    {
+     "name": "Chicken Stars™ 4 Piece",
+     "path": "/carls-jr/chicken-stars/4-piece",
+     "score": 0.2
+    }
+   ],
+   "note": "",
+   "reviewed": false
+  },
+  {
+   "menu_name": "Triple Guacamole Bacon Burger",
+   "status": "unmatched",
+   "method": "",
+   "score": 0.25,
+   "page": null,
+   "candidates": [
+    {
+     "name": "Guacamole Bacon Thickburger® 1/2 lb",
+     "path": "/carls-jr/guacamole-bacon-thickburger/12-lb",
+     "score": 0.25
+    },
+    {
+     "name": "Guacamole Bacon Thickburger® 1/3 lb",
+     "path": "/carls-jr/guacamole-bacon-thickburger/13-lb",
+     "score": 0.25
+    },
+    {
+     "name": "Breakfast Burger",
+     "path": "/carls-jr/breakfast-burger",
+     "score": 0.2
+    }
+   ],
+   "note": "",
+   "reviewed": false
+  },
+  {
+   "menu_name": "Triple Western Bacon Cheeseburger",
+   "status": "excluded",
+   "method": "fuzzy",
+   "score": 0.75,
+   "page": null,
+   "candidates": [
+    {
+     "name": "Western Bacon Cheeseburger®",
+     "path": "/carls-jr/western-bacon-cheeseburger",
+     "score": 0.75
+    },
+    {
+     "name": "Double Western Bacon Cheeseburger®",
+     "path": "/carls-jr/double-western-bacon-cheeseburger",
+     "score": 0.6
+    },
+    {
+     "name": "Spicy Western Cheeseburger Triple",
+     "path": "/carls-jr/spicy-western-cheeseburger/triple",
+     "score": 0.6
+    }
+   ],
+   "note": "reviewed: no triple page",
+   "reviewed": true
+  },
+  {
+   "menu_name": "Waffle Fries",
+   "status": "unmatched",
+   "method": "",
+   "score": 0.3333333333333333,
+   "page": null,
+   "candidates": [
+    {
+     "name": "CrissCut® Fries",
+     "path": "/carls-jr/crisscut-fries",
+     "score": 0.33
+    },
+    {
+     "name": "Natural-Cut Fries Kids",
+     "path": "/carls-jr/natural-cut-fries/kids",
+     "score": 0.2
+    },
+    {
+     "name": "Natural-Cut Fries Large",
+     "path": "/carls-jr/natural-cut-fries/large",
+     "score": 0.2
+    }
+   ],
+   "note": "",
+   "reviewed": false
+  }
+ ]
+}

@@ -78,6 +78,9 @@ class CarlsJrMenuScraper(FfmpMenuScraper):
     chain_slug = "carls_jr"
     chain_name = "Carl's Jr."
     prices_url = PRICES_URL
+    # The page is Carl's Jr.'s whole menu: the Hardee's items an older version
+    # of it wrote onto Carl's Jr. are retired, not left ranking.
+    retire_unlisted = True
     skip_words = frozenset(_SKIP_ALWAYS)
     size_prefixes = frozenset(_SIZE_PREFIXES)
 

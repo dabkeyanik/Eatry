@@ -64,6 +64,8 @@ FFN_SLUGS: dict[str, str] = {
     "el_pollo_loco": "el-pollo-loco",
     "raising_canes": "raising-canes",
     "zaxbys": "zaxbys",
+    "subway": "subway",
+    "carls_jr": "carls-jr",
 }
 
 #: How far `4P + 4C + 9F` may sit from the page's calories. The hand-checked
@@ -126,6 +128,13 @@ def _text(fragment: str) -> str:
     return " ".join(html_lib.unescape(_TAG_RE.sub(" ", fragment)).split())
 
 
+#: Chain-page links that are tools or lists, not items.
+_INDEX_UTILITY_SLUGS = frozenset({
+    "calculator", "healthy", "weight-watchers", "popular", "gluten-free",
+    "keto", "low-carb", "vegetarian", "vegan", "allergens", "discontinued",
+})
+
+
 def parse_index(page_html: str, chain_path: str) -> list[tuple[str, str]]:
     """(name, path) for every item the chain page lists, first listing wins."""
     seen: dict[str, str] = {}
@@ -133,6 +142,16 @@ def parse_index(page_html: str, chain_path: str) -> list[tuple[str, str]]:
         if not path.startswith(f"/{chain_path}/"):
             continue
         seen.setdefault(path, html_lib.unescape(title).strip())
+    if not seen:
+        # Some chain pages (Subway, 2026-12) list items as plain links,
+        # `<a href="/subway/tuna">Tuna`, with names escaped twice.
+        link_re = re.compile(r'<a href="(/' + re.escape(chain_path) + r'/[a-z0-9-]+)">([^<]+)')
+        for path, title in link_re.findall(page_html):
+            if path.rsplit("/", 1)[1] in _INDEX_UTILITY_SLUGS:
+                continue
+            name = html_lib.unescape(html_lib.unescape(title)).strip()
+            if name:
+                seen.setdefault(path, name)
     return [(name, path) for path, name in seen.items()]
 
 

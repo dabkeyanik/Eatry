@@ -252,6 +252,36 @@ class DBWriter:
         self.con.commit()
         return result
 
+    def retire_unlisted(self, chain_name: str, listed_names: list[str]) -> list[str]:
+        """Mark the brand's active items that `listed_names` leaves out inactive.
+
+        For a scraper that reads the chain's whole menu from one page: an item
+        the page no longer lists (Subway's Flatizzas, or Hardee's items that a
+        mislabelled page once wrote onto Carl's Jr.) otherwise keeps ranking on
+        its last price forever. Nothing is deleted; prices and nutrition stay,
+        and the upsert turns an item back on if the page lists it again.
+        Returns the names it retired.
+        """
+        keys = sorted({_canonical_key(_TRADEMARK_RE.sub("", n).strip()) for n in listed_names})
+        if not keys:
+            return []
+        with self.con.cursor() as cur:
+            brand_id = self._get_or_create_brand(cur, chain_name, WriteResult(chain_name=chain_name))
+            cur.execute(
+                """
+                UPDATE menu_items
+                   SET is_active = FALSE, updated_at = NOW()
+                 WHERE brand_id = %s
+                   AND is_active
+                   AND NOT (canonical_key = ANY(%s))
+                RETURNING name
+                """,
+                (brand_id, keys),
+            )
+            retired = sorted(row["name"] for row in cur.fetchall())
+        self.con.commit()
+        return retired
+
     def evaluate_deals(self, chain_name: str) -> WriteResult:
         result = WriteResult(chain_name=chain_name)
         with self.con.cursor() as cur:
@@ -392,6 +422,8 @@ class DBWriter:
                         WHEN menu_items.classification_source = 'manual'
                         THEN menu_items.protein_ranking_eligible
                         ELSE EXCLUDED.protein_ranking_eligible END,
+                    -- Listed again: an item retire_unlisted retired comes back.
+                    is_active = TRUE,
                     updated_at = NOW()
             RETURNING id
             """,

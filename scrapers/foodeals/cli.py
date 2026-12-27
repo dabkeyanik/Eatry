@@ -91,7 +91,7 @@ def build_parser() -> argparse.ArgumentParser:
     menu_parser.add_argument(
         "--chain",
         required=True,
-        choices=["all", "mcdonalds", "burger_king", "wendys", "jack_in_the_box", "whataburger", "sonic", "dominos", "chick_fil_a", "taco_bell", "popeyes", "kfc", "panera", "panda_express", "raising_canes", "arbys", "wingstop", "del_taco", "el_pollo_loco", "zaxbys", "daves_hot_chicken"],
+        choices=["all", "mcdonalds", "burger_king", "wendys", "jack_in_the_box", "whataburger", "sonic", "carls_jr", "dominos", "chick_fil_a", "taco_bell", "popeyes", "kfc", "panera", "panda_express", "raising_canes", "arbys", "wingstop", "del_taco", "el_pollo_loco", "zaxbys", "subway", "daves_hot_chicken"],
         help="Chain to scrape, or 'all'",
     )
     menu_parser.add_argument(
@@ -429,6 +429,11 @@ def run_scrape(args: argparse.Namespace) -> int:
     return 1 if had_failure else 0
 
 
+#: A scraper with `retire_unlisted` retires items its page no longer lists only
+#: when the page gave at least this many priced items.
+RETIRE_MIN_PRICED = 20
+
+
 def _menu_scraper_registry() -> tuple[dict[str, type], dict[str, str]]:
     """(cli-arg-name -> scraper class, cli-arg-name -> its PRICES_URL).
 
@@ -436,21 +441,12 @@ def _menu_scraper_registry() -> tuple[dict[str, type], dict[str, str]]:
 
     Paused (2026-12), deliberately absent so neither the weekly run nor
     check-freshness expects them — their modules are kept:
-      - carls_jr: fastfoodmenuprices.com has no Carl's Jr. page of its own;
-        the URL it used is the combined Hardee's/Carl's Jr. page, which is how
-        Hardee's menu was written onto both brands (architecture.md). Writing
-        more of it would only deepen that. Needs a Carl's Jr.-specific source.
       - hardees (2026-12-26): fastfoodmenuprices.com has no Hardee's page
-        either; hardees-prices/ redirects to the same combined page, and since
+        of its own; hardees-prices/ redirects to the same combined page, and since
         its 2026-08-28 update that page lists Carl's Jr.'s menu (Famous Star,
         Western Bacon, Big Carl, Chicken Stars). Scraping it as Hardee's wrote
         Carl's Jr. prices onto Hardee's items they share (Monster Biscuit
         $9.09). Hardee's keeps its older prices until it has its own source.
-      - subway: the redesigned page dropped the Six Inch/Footlong size column,
-        and its sandwich prices now mix both sizes (Black Forest Ham $6.59 vs.
-        Ham & Salami $12.85). Subway's nutrition is six-inch, so writing these
-        would silently halve or double protein-per-dollar. Existing prices stay
-        until a size-labelled source exists.
 
     Not added (2026-12-20): Church's Chicken. Its fastfoodmenuprices.com page
     was last modified 2023-10-27 (every page used here was 2026-08-28) and
@@ -464,6 +460,7 @@ def _menu_scraper_registry() -> tuple[dict[str, type], dict[str, str]]:
     from .scrapers.franchises.menu_scrapers import (
         arbys_menu,
         burger_king_menu,
+        carls_jr_menu,
         chick_fil_a_menu,
         daves_hot_chicken_menu,
         del_taco_menu,
@@ -477,6 +474,7 @@ def _menu_scraper_registry() -> tuple[dict[str, type], dict[str, str]]:
         popeyes_menu,
         raising_canes_menu,
         sonic_menu,
+        subway_menu,
         taco_bell_menu,
         wendys_menu,
         whataburger_menu,
@@ -492,6 +490,7 @@ def _menu_scraper_registry() -> tuple[dict[str, type], dict[str, str]]:
         "jack_in_the_box": jack_in_the_box_menu.JackInTheBoxMenuScraper,
         "whataburger": whataburger_menu.WhataburgerMenuScraper,
         "sonic": sonic_menu.SonicMenuScraper,
+        "carls_jr": carls_jr_menu.CarlsJrMenuScraper,
         "dominos": dominos_menu.DominosMenuScraper,
         "chick_fil_a": chick_fil_a_menu.ChickFilAMenuScraper,
         "taco_bell": taco_bell_menu.TacoBellMenuScraper,
@@ -504,6 +503,7 @@ def _menu_scraper_registry() -> tuple[dict[str, type], dict[str, str]]:
         "del_taco": del_taco_menu.DelTacoMenuScraper,
         "el_pollo_loco": el_pollo_loco_menu.ElPolloLocoMenuScraper,
         "zaxbys": zaxbys_menu.ZaxbysMenuScraper,
+        "subway": subway_menu.SubwayMenuScraper,
         # A reviewed price list, not a scraped page; its PRICES_URL is the file.
         "daves_hot_chicken": daves_hot_chicken_menu.DavesHotChickenMenuScraper,
     }
@@ -515,6 +515,7 @@ def _menu_scraper_registry() -> tuple[dict[str, type], dict[str, str]]:
         "jack_in_the_box": jack_in_the_box_menu.PRICES_URL,
         "whataburger": whataburger_menu.PRICES_URL,
         "sonic": sonic_menu.PRICES_URL,
+        "carls_jr": carls_jr_menu.PRICES_URL,
         "dominos": dominos_menu.PRICES_URL,
         "chick_fil_a": chick_fil_a_menu.PRICES_URL,
         "taco_bell": taco_bell_menu.PRICES_URL,
@@ -527,6 +528,7 @@ def _menu_scraper_registry() -> tuple[dict[str, type], dict[str, str]]:
         "del_taco": del_taco_menu.PRICES_URL,
         "el_pollo_loco": el_pollo_loco_menu.PRICES_URL,
         "zaxbys": zaxbys_menu.PRICES_URL,
+        "subway": subway_menu.PRICES_URL,
         "daves_hot_chicken": daves_hot_chicken_menu.PRICES_URL,
     }
     return scrapers, price_sources
@@ -587,6 +589,15 @@ def run_menu(args: argparse.Namespace) -> int:
                         observed_at=getattr(scraper, "observed_at", None) or updated_on(source_url),
                     )
                     print(f"  -> db: {write_result}")
+                    if getattr(scraper, "retire_unlisted", False):
+                        # Only after a full page: a short read must not retire
+                        # the rest of the menu.
+                        if priced < RETIRE_MIN_PRICED:
+                            raise RuntimeError(
+                                f"only {priced} priced items; not retiring unlisted items"
+                            )
+                        retired = writer.retire_unlisted(scraper.chain_name, [i.name for i in items])
+                        print(f"  retired {len(retired)} items no longer listed: {retired}")
                 if writer:
                     _record_run_safely(
                         writer,
@@ -714,7 +725,7 @@ _KNOWN_EMPTY_DEAL_SOURCES = {
 # Keep in step with scrape-menu.yml.
 _SCHEDULED_NUTRITION_SOURCES = {
     "mcdonalds", "taco_bell", "jack_in_the_box", "wingstop", "del_taco", "el_pollo_loco",
-    "raising_cane_s", "zaxbys", "daves_hot_chicken",
+    "raising_cane_s", "zaxbys", "daves_hot_chicken", "carl_s_jr", "subway",
 }
 
 
