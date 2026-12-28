@@ -1,0 +1,266 @@
+{
+  "brand_slug": "taco_bell",
+  "source": "Drive Thru Index",
+  "proposed_on": "2026-12-27",
+  "stores": [
+    "https://drivethruindex.com/restaurants/us/fl/palm-bay/taco-bell-023300",
+    "https://drivethruindex.com/restaurants/us/ga/carrollton/taco-bell-041930",
+    "https://drivethruindex.com/restaurants/us/ia/davenport/taco-bell-036348",
+    "https://drivethruindex.com/restaurants/us/in/avon/taco-bell-036229",
+    "https://drivethruindex.com/restaurants/us/la/alexandria/taco-bell-002952"
+  ],
+  "rows": [
+    {
+      "canonical_key": "3_cheese_chicken_flatbread_melt",
+      "name": "3 Cheese Chicken Flatbread Melt",
+      "dti_name": "3 Cheese Chicken Flatbread Melt",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "avocado_ranch_chicken_stacker",
+      "name": "Avocado Ranch Chicken Stacker",
+      "dti_name": "Avocado Ranch Chicken Stacker",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "bean_burrito",
+      "name": "Bean Burrito",
+      "dti_name": "Bean Burrito",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "beefy_5_layer_burrito",
+      "name": "Beefy 5-Layer Burrito",
+      "dti_name": "Beefy 5-Layer Burrito",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "beefy_potato_loaded_griller",
+      "name": "Beefy Potato Loaded Griller",
+      "dti_name": "Beefy Potato Loaded Griller",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "black_bean_chalupa_supreme",
+      "name": "Black Bean Chalupa Supreme",
+      "dti_name": "Black Bean Chalupa Supreme",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "black_bean_crunchwrap_supreme",
+      "name": "Black Bean Crunchwrap Supreme",
+      "dti_name": "Black Bean Crunchwrap Supreme",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "black_bean_grilled_cheese_burrito_black_beans",
+      "name": "Black Bean Grilled Cheese Burrito - Black Beans",
+      "dti_name": "Black Bean Grilled Cheese Burrito - Black Beans",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "black_beans",
+      "name": "Black Beans",
+      "dti_name": "Black Beans",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "black_beans_and_rice",
+      "name": "Black Beans and Rice",
+      "dti_name": "Black Beans and Rice",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "burrito_supreme",
+      "name": "Burrito Supreme",
+      "dti_name": "Burrito Supreme - Seasoned Beef",
+      "status": "accepted",
+      "how": "reviewed"
+    },
+    {
+      "canonical_key": "chalupa_supreme",
+      "name": "Chalupa Supreme",
+      "dti_name": "Chalupa Supreme - Seasoned Beef",
+      "status": "accepted",
+      "how": "reviewed"
+    },
+    {
+      "canonical_key": "cheesy_bean_and_rice_burrito",
+      "name": "Cheesy Bean and Rice Burrito",
+      "dti_name": "Cheesy Bean and Rice Burrito",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "cheesy_double_beef_burrito",
+      "name": "Cheesy Double Beef Burrito",
+      "dti_name": "Cheesy Double Beef Burrito",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "cheesy_fiesta_potatoes",
+      "name": "Cheesy Fiesta Potatoes",
+      "dti_name": "Cheesy Fiesta Potatoes",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "cheesy_gordita_crunch",
+      "name": "Cheesy Gordita Crunch",
+      "dti_name": "Cheesy Gordita Crunch",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "cheesy_roll_up",
+      "name": "Cheesy Roll Up",
+      "dti_name": "Cheesy Roll Up",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "cinnamon_twists",
+      "name": "Cinnamon Twists",
+      "dti_name": "Cinnamon Twists",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "crunchwrap_supreme",
+      "name": "Crunchwrap Supreme",
+      "dti_name": "Crunchwrap Supreme",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "crunchy_taco",
+      "name": "Crunchy Taco",
+      "dti_name": "Crunchy Taco",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "crunchy_taco_supreme",
+      "name": "Crunchy Taco Supreme",
+      "dti_name": "Crunchy Taco Supreme",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "doritos_cheesy_gordita_crunch_nacho_cheese",
+      "name": "Doritos Cheesy Gordita Crunch - Nacho Cheese",
+      "dti_name": "Doritos Cheesy Gordita Crunch - Nacho Cheese",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "grilled_cheese_burrito",
+      "name": "Grilled Cheese Burrito",
+      "dti_name": "Grilled Cheese Burrito - Seasoned Beef",
+      "status": "accepted",
+      "how": "reviewed"
+    },
+    {
+      "canonical_key": "mexican_pizza",
+      "name": "Mexican Pizza",
+      "dti_name": "Mexican Pizza",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "nacho_cheese_doritos_locos_tacos",
+      "name": "Nacho Cheese Doritos Locos Tacos",
+      "dti_name": "Nacho Cheese Doritos Locos Tacos",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "nacho_cheese_doritos_locos_tacos_supreme",
+      "name": "Nacho Cheese Doritos Locos Tacos Supreme",
+      "dti_name": "Nacho Cheese Doritos Locos Tacos Supreme",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "nacho_fries",
+      "name": "Nacho Fries",
+      "dti_name": "Nacho Fries",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "nachos_bellgrande",
+      "name": "Nachos BellGrande",
+      "dti_name": "Nachos BellGrande",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "pintos_n_cheese",
+      "name": "Pintos N Cheese",
+      "dti_name": "Pintos N Cheese",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "soft_taco",
+      "name": "Soft Taco",
+      "dti_name": "Soft Taco",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "soft_taco_supreme",
+      "name": "Soft Taco Supreme",
+      "dti_name": "Soft Taco Supreme",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "spicy_potato_soft_taco",
+      "name": "Spicy Potato Soft Taco",
+      "dti_name": "Spicy Potato Soft Taco",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "veggie_mexican_pizza",
+      "name": "Veggie Mexican Pizza",
+      "dti_name": "Veggie Mexican Pizza",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "cantina_chicken_bowl",
+      "name": "Cantina Chicken Bowl",
+      "dti_name": "Cantina Chicken Quesadilla",
+      "status": "excluded",
+      "how": "reviewed: a quesadilla, not the bowl"
+    },
+    {
+      "canonical_key": "cantina_chicken_rolled_quesadilla",
+      "name": "Cantina Chicken Rolled Quesadilla",
+      "dti_name": "Cantina Chicken Quesadilla",
+      "status": "excluded",
+      "how": "reviewed: the folded quesadilla is another item"
+    },
+    {
+      "canonical_key": "onion_and_cilantro_blend",
+      "name": "Onion and Cilantro Blend",
+      "dti_name": null,
+      "status": "unmatched",
+      "how": null
+    }
+  ]
+}

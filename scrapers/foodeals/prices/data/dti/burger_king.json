@@ -1,0 +1,49 @@
+{
+  "brand_slug": "burger_king",
+  "source": "Drive Thru Index",
+  "proposed_on": "2026-12-27",
+  "stores": [
+    "https://drivethruindex.com/restaurants/us/fl/cape-coral/burger-king-6886",
+    "https://drivethruindex.com/restaurants/us/md/jessup/burger-king-10478",
+    "https://drivethruindex.com/restaurants/us/mi/benton-harbor/burger-king-328",
+    "https://drivethruindex.com/restaurants/us/oh/alliance/burger-king-7970",
+    "https://drivethruindex.com/restaurants/us/pa/reading/burger-king-282"
+  ],
+  "rows": [
+    {
+      "canonical_key": "impossible_whopper",
+      "name": "Impossible Whopper",
+      "dti_name": "Impossible Whopper",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "rodeo_burger",
+      "name": "Rodeo Burger",
+      "dti_name": "Rodeo Burger",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "triple_whopper",
+      "name": "Triple Whopper",
+      "dti_name": "Triple Whopper",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "bacon_cheeseburger_deluxe",
+      "name": "Bacon Cheeseburger Deluxe",
+      "dti_name": "Bacon Cheeseburger",
+      "status": "excluded",
+      "how": "reviewed: Deluxe adds toppings; plain Bacon Cheeseburger is another item"
+    },
+    {
+      "canonical_key": "spicy_crispy_chicken_jr",
+      "name": "Spicy Crispy Chicken Jr.",
+      "dti_name": "Spicy Royal Crispy Chicken",
+      "status": "excluded",
+      "how": "reviewed: Royal Crispy is the full-size sandwich, not the Jr."
+    }
+  ]
+}

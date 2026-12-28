@@ -1,0 +1,190 @@
+{
+  "brand_slug": "wendy_s",
+  "source": "Drive Thru Index",
+  "proposed_on": "2026-12-26",
+  "stores": [
+    "https://drivethruindex.com/restaurants/us/co/greeley/wendys-14387",
+    "https://drivethruindex.com/restaurants/us/fl/pensacola/wendys-12030",
+    "https://drivethruindex.com/restaurants/us/ga/flowery-branch/wendys-13536",
+    "https://drivethruindex.com/restaurants/us/in/greenfield/wendys-393",
+    "https://drivethruindex.com/restaurants/us/ks/dodge-city/wendys-13902"
+  ],
+  "rows": [
+    {
+      "canonical_key": "6_pc_regular_or_spicy_chicken_nuggets",
+      "name": "6 Pc. Regular or Spicy Chicken Nuggets",
+      "dti_name": "6 Pc. Chicken Nuggets",
+      "status": "accepted",
+      "how": "reviewed",
+      "allow_jump": true
+    },
+    {
+      "canonical_key": "apple_pecan_chicken",
+      "name": "Apple Pecan Chicken",
+      "dti_name": "Apple Pecan Salad",
+      "status": "accepted",
+      "how": "reviewed"
+    },
+    {
+      "canonical_key": "asiago_ranch_chicken_club",
+      "name": "Asiago Ranch Chicken Club",
+      "dti_name": "Asiago Ranch Club Sandwich, Classic",
+      "status": "accepted",
+      "how": "reviewed"
+    },
+    {
+      "canonical_key": "bacon_cheese_baked_potato",
+      "name": "Bacon Cheese Baked Potato",
+      "dti_name": "Bacon Cheese Baked Potato",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "baconator",
+      "name": "Baconator",
+      "dti_name": "Baconator",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "chili",
+      "name": "Chili",
+      "dti_name": "Chili",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "crispy_chicken_sandwich",
+      "name": "Crispy Chicken Sandwich",
+      "dti_name": "Crispy Chicken Sandwich",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "double_stack",
+      "name": "Double Stack",
+      "dti_name": "Double Stack",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "jr_bacon_cheeseburger",
+      "name": "Jr. Bacon Cheeseburger",
+      "dti_name": "Jr. Bacon Cheeseburger",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "jr_cheeseburger",
+      "name": "Jr. Cheeseburger",
+      "dti_name": "Jr. Cheeseburger",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "jr_cheeseburger_deluxe",
+      "name": "Jr. Cheeseburger Deluxe",
+      "dti_name": "Jr. Cheeseburger Deluxe",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "son_of_baconator",
+      "name": "Son of Baconator",
+      "dti_name": "Son of Baconator",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "spicy_chicken",
+      "name": "Spicy Chicken",
+      "dti_name": "Spicy Chicken Sandwich",
+      "status": "accepted",
+      "how": "reviewed"
+    },
+    {
+      "canonical_key": "4_pc_chicken_nuggets",
+      "name": "4 Pc. Chicken Nuggets",
+      "dti_name": "10 Pc. Chicken Nuggets",
+      "status": "excluded",
+      "how": "reviewed: no 4-piece on DTI"
+    },
+    {
+      "canonical_key": "4_pc_regular_or_spicy_chicken_nuggets",
+      "name": "4 Pc. Regular or Spicy Chicken Nuggets",
+      "dti_name": "10 Pc. Spicy Chicken Nuggets",
+      "status": "excluded",
+      "how": "reviewed: no 4-piece on DTI"
+    },
+    {
+      "canonical_key": "gouda_bacon_cheeseburger",
+      "name": "Gouda Bacon Cheeseburger",
+      "dti_name": "Jr. Bacon Cheeseburger",
+      "status": "excluded",
+      "how": "reviewed: Jr. Bacon Cheeseburger is another item"
+    },
+    {
+      "canonical_key": "grilled_chicken_wrap",
+      "name": "Grilled Chicken Wrap",
+      "dti_name": "Grilled Chicken Ranch Wrap",
+      "status": "excluded",
+      "how": "reviewed: Ranch Wrap may differ"
+    },
+    {
+      "canonical_key": "spicy_chicken_caesar",
+      "name": "Spicy Chicken Caesar",
+      "dti_name": "Spicy Chicken Sandwich",
+      "status": "excluded",
+      "how": "reviewed: a salad, not the sandwich"
+    },
+    {
+      "canonical_key": "asian_cashew_chicken",
+      "name": "Asian Cashew Chicken",
+      "dti_name": null,
+      "status": "unmatched",
+      "how": null
+    },
+    {
+      "canonical_key": "bbq_ranch_chicken",
+      "name": "BBQ Ranch Chicken",
+      "dti_name": null,
+      "status": "unmatched",
+      "how": null
+    },
+    {
+      "canonical_key": "chicken_go_wrap_spicy_or_grilled",
+      "name": "Chicken Go Wrap (Spicy or Grilled)",
+      "dti_name": null,
+      "status": "unmatched",
+      "how": null
+    },
+    {
+      "canonical_key": "dave_s_hot_n_juicy_1_2_lb_double_with_cheese",
+      "name": "Dave’s Hot ‘n Juicy 1/2 lb.. Double with Cheese",
+      "dti_name": null,
+      "status": "unmatched",
+      "how": null
+    },
+    {
+      "canonical_key": "dave_s_hot_n_juicy_1_4_lb_single_with_cheese",
+      "name": "Dave’s Hot ‘n Juicy 1/4 lb. Single with Cheese",
+      "dti_name": null,
+      "status": "unmatched",
+      "how": null
+    },
+    {
+      "canonical_key": "dave_s_hot_n_juicy_3_4_lb_triple_with_cheese",
+      "name": "Dave’s Hot ‘n Juicy 3/4 lb. Triple with Cheese",
+      "dti_name": null,
+      "status": "unmatched",
+      "how": null
+    },
+    {
+      "canonical_key": "rich_meaty_chili",
+      "name": "Rich & Meaty Chili",
+      "dti_name": null,
+      "status": "unmatched",
+      "how": null
+    }
+  ]
+}

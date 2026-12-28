@@ -684,7 +684,7 @@ def render_homepage(
         <div class="how-step">
           <p class="how-step-index mono">02</p>
           <h3>We track the price</h3>
-          <p>Deals are checked daily. Menu prices are national averages, dated on every item &mdash; at a restaurant we scale them to your city.</p>
+          <p>Deals are checked daily. Menu prices are typical US prices, dated on every item &mdash; at a restaurant we scale them to your city.</p>
         </div>
         <div class="how-step">
           <p class="how-step-index mono">03</p>
@@ -872,7 +872,7 @@ PAGE_FOOT = """
       <li><a href="/privacy/">Privacy</a></li>
       <li><a href="/terms/">Terms</a></li>
     </ul>
-    <p class="footer-note">Nutrition from each chain's own disclosures, or a hand-checked third-party source where a chain publishes none (labelled &ldquo;estimated&rdquo;). Menu prices are national averages; your store may differ. Data last refreshed {generated_at}.</p>
+    <p class="footer-note">Nutrition from each chain's own disclosures, or a hand-checked third-party source where a chain publishes none (labelled &ldquo;estimated&rdquo;). Menu prices are typical US prices, mostly from Drive Thru Index; your store may differ. Data last refreshed {generated_at}.</p>
     <p class="stale-note" data-generated="{generated_at}" hidden></p>
   </div>
 </footer>
@@ -1132,7 +1132,7 @@ def render_about(generated_at: str) -> str:
         <li><strong>Confirmed</strong> &mdash; read directly from the chain's own published disclosure (their nutrition page, PDF, or the label their ordering site itself displays).</li>
         <li><strong>Estimated</strong> &mdash; a hand-verified third-party source, used only for chains that don't publish their own per-item nutrition. We check these against the chain's own displayed calorie count where one exists before trusting them.</li>
       </ul>
-      <p>Active deals are checked daily. Menu prices come from a national price survey (fastfoodmenuprices.com), checked weekly and dated with the survey's own last update &mdash; they're averages, so the price at your store can differ. Dave's Hot Chicken isn't in that survey, so its prices are read by hand from a photo of a store's menu board (Trenton, NJ), dated on every item. A deal only gets ranked once we can tie it to a specific, priced menu item &mdash; a promo that just says "meal deals, starting at $5" with no named item stays listed but unranked, rather than us guessing.</p>
+      <p>Active deals are checked daily. Menu prices for most chains come from <a href="https://drivethruindex.com/">Drive Thru Index</a>, which reads every restaurant's pickup prices from the chain's own ordering app each day. Each week we take the median price across several restaurants whose prices sit at that chain's national typical level, dated with the day Drive Thru Index checked them. McDonald's, Subway and Panera aren't covered there, so theirs come from a national price survey (fastfoodmenuprices.com), dated with its own last update. Dave's Hot Chicken is in neither, so its prices are read by hand from a photo of a store's menu board (Trenton, NJ). Every price is dated on its item, and your store's price can differ. A deal only gets ranked once we can tie it to a specific, priced menu item &mdash; a promo that just says "meal deals, starting at $5" with no named item stays listed but unranked, rather than us guessing.</p>
 
       <h2>What we don't do</h2>
       <p>We don't rank every deal a chain runs. Vague bundles, "build your own" offers, and promos with no stated price aren't structured into the ranking &mdash; we'd rather leave a number out than make one up.</p>
@@ -1170,7 +1170,7 @@ def render_built(generated_at: str, *, chain_count: int, item_count: int, deal_c
     checked, and how the walk-in page works. Stats are passed in from main()
     so they match what this run actually wrote."""
     stages = [
-        ("Collect", "Python scrapers on a GitHub Actions schedule: deals daily, full menus weekly. Each chain has its own scraper against its own source (a nutrition page or PDF, an ordering-site label, a national price survey, or a reviewed photo of a menu board)."),
+        ("Collect", "Python scrapers on a GitHub Actions schedule: deals daily, full menus weekly. Each chain has its own scraper against its own source (a nutrition page or PDF, an ordering-site label, prices read from the chains&rsquo; own ordering apps by Drive Thru Index, or a reviewed photo of a menu board)."),
         ("Check", "Every nutrition row passes plausibility checks before it is written. A batch that looks wrong as a whole is refused, not partly written. Every price carries the date its source last updated it."),
         ("Store", "Supabase Postgres. Ranking is done in SQL functions (<code>get_top_items</code>, <code>get_top_deals</code>), so the site and the walk-in page read the same ranking."),
         ("Publish", "A Python generator renders every page as static HTML from the database each day and commits it; Render redeploys on the push. No framework and no build step, so pages are crawlable and load fast."),
@@ -1202,6 +1202,7 @@ def render_built(generated_at: str, *, chain_count: int, item_count: int, deal_c
       <ul>
         <li><strong>Two nutrition tiers, labelled.</strong> &ldquo;Confirmed&rdquo; figures come from the chain&rsquo;s own disclosure. &ldquo;Estimated&rdquo; figures come from a third-party database, matched name by name by a tool that proposes matches and marks each one accepted, ambiguous or unmatched. Only matches a person has reviewed are written.</li>
         <li><strong>Checks that catch whole-batch mistakes.</strong> One check found a source giving values per 100 g instead of per serving: almost nothing on a fast-food menu stays under 700 kcal per serving. Another refuses a &ldquo;sauce&rdquo; with real protein in it, which is how biscuits and gravy once got filed as a condiment.</li>
+        <li><strong>Prices from the chains&rsquo; own apps.</strong> Each week, for each chain, the pipeline picks restaurants in cities priced at that chain&rsquo;s national typical level, keeps those whose own basket is within 3% of typical, and takes each item&rsquo;s median price across them. Items are matched to Eatry&rsquo;s menu through a reviewed file, and a price that jumps more than 1.8&times; from the last one is held back as a likely mismatch.</li>
         <li><strong>Prices dated by their source.</strong> A price shows the month its source last updated it, not the day we scraped it. A footer banner appears on every page if the daily rebuild stops.</li>
         <li><strong>Leave it out rather than guess.</strong> A deal is ranked only once it can be tied to named, priced menu items. Taco Bell&rsquo;s current deals are &ldquo;build your own&rdquo; boxes with no fixed contents, so they are listed but not ranked.</li>
         <li><strong>Menus that shrink.</strong> A weekly scrape retires items its source no longer lists, but only if the page still has at least 20 priced items. A page that comes back half-empty does not wipe out a menu.</li>
@@ -1210,7 +1211,7 @@ def render_built(generated_at: str, *, chain_count: int, item_count: int, deal_c
       <h2>The walk-in page</h2>
       <ul>
         <li><strong>Finding the store.</strong> From your location or a ZIP code, it runs a spatial SQL query against OpenStreetMap (through Geofabrik&rsquo;s read-only Postpass API). Chains are matched by Wikidata brand ID, not by name. The same query flags stores inside an airport, where prices are higher and national deals usually don&rsquo;t apply.</li>
-        <li><strong>Local prices.</strong> Menu prices are national averages. Drive Thru Index publishes, per city and per chain, how prices there compare to that chain&rsquo;s national typical price. The page scales prices by it and credits the source next to each adjusted price. If you correct a price, that store remembers it on your device.</li>
+        <li><strong>Local prices.</strong> Menu prices are national typical prices. Drive Thru Index publishes, per city and per chain, how prices there compare to that chain&rsquo;s national typical price. The page scales prices by it and credits the source next to each adjusted price. If you correct a price, that store remembers it on your device.</li>
         <li><strong>Reading a menu board.</strong> Upload a photo and a Supabase Edge Function sends it to a vision model on OpenRouter, asking for structured JSON in a fixed schema. It uses free models only, tried in order: the ones that support strict JSON-schema output first, then ones whose output is validated after the fact. The photo is not stored. Back in the browser, each line is matched to the chain&rsquo;s known menu and its arithmetic is checked before anything is ranked.</li>
         <li><strong>Best order for a budget.</strong> Given a goal and a dollar amount, it builds an order item by item, each time adding the best remaining value that still fits. A deal&rsquo;s price is used once, the way a register rings it up, and breakfast is never mixed with the main menu.</li>
       </ul>

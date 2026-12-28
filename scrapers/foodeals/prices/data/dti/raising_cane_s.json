@@ -1,0 +1,77 @@
+{
+  "brand_slug": "raising_cane_s",
+  "source": "Drive Thru Index",
+  "proposed_on": "2026-12-27",
+  "stores": [
+    "https://drivethruindex.com/restaurants/us/va/norfolk/raising-canes-154679",
+    "https://drivethruindex.com/restaurants/us/az/chandler/raising-canes-192243",
+    "https://drivethruindex.com/restaurants/us/co/colorado-springs/raising-canes-166748",
+    "https://drivethruindex.com/restaurants/us/fl/clearwater/raising-canes-192290",
+    "https://drivethruindex.com/restaurants/us/mn/minneapolis/raising-canes-156025"
+  ],
+  "rows": [
+    {
+      "canonical_key": "3_finger_combo",
+      "name": "3 Finger Combo",
+      "dti_name": "The 3 Finger Combo Regular",
+      "status": "accepted",
+      "how": "reviewed"
+    },
+    {
+      "canonical_key": "box_combo",
+      "name": "Box Combo",
+      "dti_name": "The Box Combo Regular",
+      "status": "accepted",
+      "how": "reviewed"
+    },
+    {
+      "canonical_key": "caniac_combo",
+      "name": "Caniac Combo",
+      "dti_name": "The Caniac Combo Regular",
+      "status": "accepted",
+      "how": "reviewed"
+    },
+    {
+      "canonical_key": "chicken_finger",
+      "name": "Chicken Finger",
+      "dti_name": "Chicken Finger",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "coleslaw",
+      "name": "Coleslaw",
+      "dti_name": "Coleslaw",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "crinkle_cut_fries",
+      "name": "Crinkle-Cut Fries",
+      "dti_name": "Crinkle-Cut Fries",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "kids_combo",
+      "name": "Kids Combo",
+      "dti_name": "The Kids Combo",
+      "status": "accepted",
+      "how": "reviewed"
+    },
+    {
+      "canonical_key": "sandwich",
+      "name": "Sandwich",
+      "dti_name": "Sandwich",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "texas_toast",
+      "name": "Texas Toast",
+      "dti_name": "Texas Toast",
+      "status": "accepted",
+      "how": "exact"
+    }
+  ]
+}

@@ -1,0 +1,126 @@
+{
+  "brand_slug": "panda_express",
+  "source": "Drive Thru Index",
+  "proposed_on": "2026-12-27",
+  "stores": [
+    "https://drivethruindex.com/restaurants/us/az/bullhead-city/panda-express-111471",
+    "https://drivethruindex.com/restaurants/us/co/brighton/panda-express-113145",
+    "https://drivethruindex.com/restaurants/us/fl/fort-lauderdale/panda-express-266262",
+    "https://drivethruindex.com/restaurants/us/il/orland-park/panda-express-111979",
+    "https://drivethruindex.com/restaurants/us/md/baltimore/panda-express-111794"
+  ],
+  "rows": [
+    {
+      "canonical_key": "chicken_egg_roll",
+      "name": "Chicken Egg Roll",
+      "dti_name": "Chicken Egg Roll Small (1 pc)",
+      "status": "accepted",
+      "how": "reviewed"
+    },
+    {
+      "canonical_key": "cream_cheese_rangoon",
+      "name": "Cream Cheese Rangoon",
+      "dti_name": "Cream Cheese Rangoon Small (3 pcs)",
+      "status": "accepted",
+      "how": "reviewed"
+    },
+    {
+      "canonical_key": "veggie_spring_roll",
+      "name": "Veggie Spring Roll",
+      "dti_name": "Veggie Spring Roll Small (2 pcs)",
+      "status": "accepted",
+      "how": "reviewed"
+    },
+    {
+      "canonical_key": "beijing_beef",
+      "name": "Beijing Beef",
+      "dti_name": "Beijing Beef Large",
+      "status": "excluded",
+      "how": "reviewed: per-serving nutrition vs a la carte Small/Medium/Large unclear"
+    },
+    {
+      "canonical_key": "black_pepper_angus_steak",
+      "name": "Black Pepper Angus Steak",
+      "dti_name": "Black Pepper Sirloin Steak Large",
+      "status": "excluded",
+      "how": "reviewed: now Sirloin; serving vs sizes unclear"
+    },
+    {
+      "canonical_key": "broccoli_beef",
+      "name": "Broccoli Beef",
+      "dti_name": "Bowl Broccoli Beef",
+      "status": "excluded",
+      "how": "reviewed: per-serving nutrition vs a la carte sizes unclear"
+    },
+    {
+      "canonical_key": "chow_mein",
+      "name": "Chow Mein",
+      "dti_name": "Chow Mein Large",
+      "status": "excluded",
+      "how": "reviewed: side serving vs Medium/Large unclear"
+    },
+    {
+      "canonical_key": "fried_rice",
+      "name": "Fried Rice",
+      "dti_name": "Fried Rice Large",
+      "status": "excluded",
+      "how": "reviewed: side serving vs Medium/Large unclear"
+    },
+    {
+      "canonical_key": "grilled_teriyaki_chicken",
+      "name": "Grilled Teriyaki Chicken",
+      "dti_name": "Bowl Grilled Teriyaki Chicken",
+      "status": "excluded",
+      "how": "reviewed: per-serving nutrition vs a la carte sizes unclear"
+    },
+    {
+      "canonical_key": "honey_walnut_shrimp",
+      "name": "Honey Walnut Shrimp",
+      "dti_name": "Bowl Honey Walnut Shrimp",
+      "status": "excluded",
+      "how": "reviewed: per-serving nutrition vs a la carte sizes unclear"
+    },
+    {
+      "canonical_key": "kung_pao_chicken",
+      "name": "Kung Pao Chicken",
+      "dti_name": "Bowl Kung Pao Chicken",
+      "status": "excluded",
+      "how": "reviewed: per-serving nutrition vs a la carte sizes unclear"
+    },
+    {
+      "canonical_key": "mushroom_chicken",
+      "name": "Mushroom Chicken",
+      "dti_name": "Bowl Mushroom Chicken",
+      "status": "excluded",
+      "how": "reviewed: per-serving nutrition vs a la carte sizes unclear"
+    },
+    {
+      "canonical_key": "the_original_orange_chicken",
+      "name": "The Original Orange Chicken",
+      "dti_name": "Bowl The Original Orange Chicken",
+      "status": "excluded",
+      "how": "reviewed: per-serving nutrition vs a la carte sizes unclear"
+    },
+    {
+      "canonical_key": "white_steamed_rice",
+      "name": "White Steamed Rice",
+      "dti_name": "White Steamed Rice Large",
+      "status": "excluded",
+      "how": "reviewed: side serving vs Medium/Large unclear"
+    },
+    {
+      "canonical_key": "black_pepper_chicken",
+      "name": "Black Pepper Chicken",
+      "dti_name": null,
+      "status": "unmatched",
+      "how": null
+    },
+    {
+      "canonical_key": "sweetfire_chicken_breast",
+      "name": "SweetFire Chicken Breast",
+      "dti_name": null,
+      "status": "unmatched",
+      "how": null
+    }
+  ]
+}

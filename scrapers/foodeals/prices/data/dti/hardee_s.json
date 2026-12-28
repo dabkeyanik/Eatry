@@ -1,0 +1,189 @@
+{
+  "brand_slug": "hardee_s",
+  "source": "Drive Thru Index",
+  "proposed_on": "2026-12-27",
+  "stores": [
+    "https://drivethruindex.com/restaurants/us/al/cullman/hardees-293454",
+    "https://drivethruindex.com/restaurants/us/fl/pensacola/hardees-285910",
+    "https://drivethruindex.com/restaurants/us/ga/moultrie/hardees-138964",
+    "https://drivethruindex.com/restaurants/us/ia/cedar-rapids/hardees-161476",
+    "https://drivethruindex.com/restaurants/us/ms/meridian/hardees-293449"
+  ],
+  "rows": [
+    {
+      "canonical_key": "beer_battered_onion_rings",
+      "name": "Beer Battered Onion Rings",
+      "dti_name": "Beer-Battered Onion Rings",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "big_hot_ham_n_cheese",
+      "name": "Big Hot Ham ‘n’ Cheese",
+      "dti_name": "Big Hot Ham 'n' Cheese",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "1_3_lb_bacon_cheese_thickburger",
+      "name": "1/3 lb. Bacon Cheese Thickburger",
+      "dti_name": null,
+      "status": "unmatched",
+      "how": null
+    },
+    {
+      "canonical_key": "1_3_lb_frisco_thickburger",
+      "name": "1/3 lb. Frisco Thickburger",
+      "dti_name": null,
+      "status": "unmatched",
+      "how": null
+    },
+    {
+      "canonical_key": "1_3_lb_mushroom_swiss_thickburger",
+      "name": "1/3 lb. Mushroom & Swiss Thickburger",
+      "dti_name": null,
+      "status": "unmatched",
+      "how": null
+    },
+    {
+      "canonical_key": "1_3_lb_original_thickburger",
+      "name": "1/3 lb. Original Thickburger",
+      "dti_name": null,
+      "status": "unmatched",
+      "how": null
+    },
+    {
+      "canonical_key": "2_3_lb_monster_thickburger",
+      "name": "2/3 lb. Monster Thickburger",
+      "dti_name": null,
+      "status": "unmatched",
+      "how": null
+    },
+    {
+      "canonical_key": "bacon_egg_cheese",
+      "name": "Bacon Egg & Cheese",
+      "dti_name": null,
+      "status": "unmatched",
+      "how": null
+    },
+    {
+      "canonical_key": "beer_battered_cod_fish_sandwich",
+      "name": "Beer-Battered COD Fish Sandwich",
+      "dti_name": null,
+      "status": "unmatched",
+      "how": null
+    },
+    {
+      "canonical_key": "big_chicken_fillet_sandwich",
+      "name": "Big Chicken Fillet Sandwich",
+      "dti_name": null,
+      "status": "unmatched",
+      "how": null
+    },
+    {
+      "canonical_key": "charbroiled_chicken_club",
+      "name": "Charbroiled Chicken Club",
+      "dti_name": null,
+      "status": "unmatched",
+      "how": null
+    },
+    {
+      "canonical_key": "chocolate_chip_cookie",
+      "name": "Chocolate Chip Cookie",
+      "dti_name": null,
+      "status": "unmatched",
+      "how": null
+    },
+    {
+      "canonical_key": "cinnamon_n_raisin_biscuit",
+      "name": "Cinnamon ‘N’ Raisin Biscuit",
+      "dti_name": null,
+      "status": "unmatched",
+      "how": null
+    },
+    {
+      "canonical_key": "country_fried_steak_biscuit",
+      "name": "Country-Fried Steak Biscuit",
+      "dti_name": null,
+      "status": "unmatched",
+      "how": null
+    },
+    {
+      "canonical_key": "crispy_curls",
+      "name": "Crispy Curls",
+      "dti_name": null,
+      "status": "unmatched",
+      "how": null
+    },
+    {
+      "canonical_key": "french_fries",
+      "name": "French Fries",
+      "dti_name": null,
+      "status": "unmatched",
+      "how": null
+    },
+    {
+      "canonical_key": "frisco_breakfast_sandwich",
+      "name": "Frisco Breakfast Sandwich",
+      "dti_name": null,
+      "status": "unmatched",
+      "how": null
+    },
+    {
+      "canonical_key": "hardee_breakfast_platter",
+      "name": "Hardee Breakfast Platter",
+      "dti_name": null,
+      "status": "unmatched",
+      "how": null
+    },
+    {
+      "canonical_key": "hash_rounds",
+      "name": "Hash Rounds",
+      "dti_name": null,
+      "status": "unmatched",
+      "how": null
+    },
+    {
+      "canonical_key": "loaded_breakfast_burrito",
+      "name": "Loaded Breakfast Burrito",
+      "dti_name": null,
+      "status": "unmatched",
+      "how": null
+    },
+    {
+      "canonical_key": "loaded_omelet_biscuit",
+      "name": "Loaded Omelet Biscuit",
+      "dti_name": null,
+      "status": "unmatched",
+      "how": null
+    },
+    {
+      "canonical_key": "monster_biscuit",
+      "name": "Monster Biscuit",
+      "dti_name": null,
+      "status": "unmatched",
+      "how": null
+    },
+    {
+      "canonical_key": "sausage_egg_biscuits",
+      "name": "Sausage & Egg Biscuits",
+      "dti_name": null,
+      "status": "unmatched",
+      "how": null
+    },
+    {
+      "canonical_key": "sausage_biscuit",
+      "name": "Sausage Biscuit",
+      "dti_name": null,
+      "status": "unmatched",
+      "how": null
+    },
+    {
+      "canonical_key": "sunrise_croissant",
+      "name": "Sunrise Croissant",
+      "dti_name": null,
+      "status": "unmatched",
+      "how": null
+    }
+  ]
+}

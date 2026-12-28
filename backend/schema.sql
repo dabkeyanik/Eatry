@@ -141,7 +141,7 @@ CREATE TABLE IF NOT EXISTS parser_runs (
     parsed_deal_count       INTEGER NOT NULL DEFAULT 0,
     started_at              TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     completed_at            TIMESTAMPTZ,
-    CHECK (run_kind IS NULL OR run_kind IN ('deal_scrape', 'menu_scrape', 'nutrition_scrape'))
+    CHECK (run_kind IS NULL OR run_kind IN ('deal_scrape', 'menu_scrape', 'nutrition_scrape', 'price_scrape'))
 );
 
 CREATE INDEX IF NOT EXISTS idx_parser_runs_brand_kind_started

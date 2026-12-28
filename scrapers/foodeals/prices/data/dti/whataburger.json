@@ -1,0 +1,120 @@
+{
+  "brand_slug": "whataburger",
+  "source": "Drive Thru Index",
+  "proposed_on": "2026-12-27",
+  "stores": [
+    "https://drivethruindex.com/restaurants/us/ga/athens/whataburger-1189",
+    "https://drivethruindex.com/restaurants/us/mo/kansas-city/whataburger-1110",
+    "https://drivethruindex.com/restaurants/us/nc/greensboro/whataburger-1280",
+    "https://drivethruindex.com/restaurants/us/nm/albuquerque/whataburger-99",
+    "https://drivethruindex.com/restaurants/us/ok/lawton/whataburger-189"
+  ],
+  "rows": [
+    {
+      "canonical_key": "biscuit_sandwich_egg_cheese",
+      "name": "Biscuit Sandwich (Egg & Cheese)",
+      "dti_name": "Egg and Cheese Biscuit",
+      "status": "accepted",
+      "how": "reviewed"
+    },
+    {
+      "canonical_key": "breakfast_platter",
+      "name": "Breakfast Platter",
+      "dti_name": "Breakfast Platter",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "double_meat_whataburger",
+      "name": "Double Meat Whataburger",
+      "dti_name": "Double Meat Whataburger",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "double_meat_whataburger_jr",
+      "name": "Double Meat Whataburger Jr.",
+      "dti_name": "Double Meat Whataburger Jr.",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "honey_butter_chicken_biscuit",
+      "name": "Honey Butter Chicken Biscuit",
+      "dti_name": "Honey Butter Chicken Biscuit",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "triple_meat_whataburger",
+      "name": "Triple Meat Whataburger",
+      "dti_name": "Triple Meat Whataburger",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "whataburger_jr",
+      "name": "Whataburger Jr.",
+      "dti_name": "Whataburger Jr.",
+      "status": "accepted",
+      "how": "exact",
+      "allow_jump": true
+    },
+    {
+      "canonical_key": "whataburger_patty_melt",
+      "name": "Whataburger Patty Melt",
+      "dti_name": "Whataburger Patty Melt",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "whatachick_n_strips",
+      "name": "Whatachick’n Strips",
+      "dti_name": "Whatachick'n Strips 3 piece",
+      "status": "accepted",
+      "how": "reviewed"
+    },
+    {
+      "canonical_key": "whatachick_n_sandwich",
+      "name": "Whatachick’n Sandwich",
+      "dti_name": "Premium Whatachick'n Sandwich",
+      "status": "excluded",
+      "how": "reviewed: Premium vs Signature unclear"
+    },
+    {
+      "canonical_key": "chop_house_cheddar_burger",
+      "name": "Chop House Cheddar Burger",
+      "dti_name": null,
+      "status": "unmatched",
+      "how": null
+    },
+    {
+      "canonical_key": "justaburger",
+      "name": "Justaburger",
+      "dti_name": null,
+      "status": "unmatched",
+      "how": null
+    },
+    {
+      "canonical_key": "monterey_melt",
+      "name": "Monterey Melt",
+      "dti_name": null,
+      "status": "unmatched",
+      "how": null
+    },
+    {
+      "canonical_key": "whatacatch_sandwich",
+      "name": "Whatacatch Sandwich",
+      "dti_name": null,
+      "status": "unmatched",
+      "how": null
+    },
+    {
+      "canonical_key": "whatachick_n_bites",
+      "name": "Whatachick’n Bites",
+      "dti_name": null,
+      "status": "unmatched",
+      "how": null
+    }
+  ]
+}

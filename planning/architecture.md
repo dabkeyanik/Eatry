@@ -994,9 +994,37 @@ They are deliberately not written to `menu_item_price_observations`:
 
 ## The price pipeline
 
-Every chain's prices come from one source, `fastfoodmenuprices.com`
+**Drive Thru Index (2026-12-27).** For 19 chains, prices now come from
+Drive Thru Index, which reads every US restaurant's pickup prices from the
+chain's own ordering app daily (`scrapers/foodeals/prices/dti.py`). Its
+per-item pages cover only each chain's 60 most popular items (126 of 322
+ranked items), so the national price is built from restaurant pages
+instead: cities priced at the chain's typical level (cities.csv index
+within 100 +/- 2, every state's best city first), keeping restaurants
+whose own basket is within 3% of typical, up to 5 of them, and taking each
+item's `median_low` across at least 3. Burger King's Whopper came out at
+$6.19 against Drive Thru Index's all-store typical of $6.29.
+
+Matching is a reviewed file per chain (`prices/data/dti/<brand>.json`,
+written by `dti-propose`, which reads ranked items from the public
+`get_top_items` RPC so it needs no credentials): exact name matches are
+accepted, near matches wait for review, meal/combo rows are never proposed
+for an item. `dti-prices --write-db`, the weekly step after the menu scrape
+in `scrape-menu.yml`, writes one observation per accepted item dated with
+Drive Thru Index's "checked" date, so it outranks the August price page.
+It never creates items, and holds back any price more than 1.8x from the
+item's last one. A chain with fewer than 3 typical restaurants, or with
+under half its accepted items priced, fails and is logged as
+`price_scrape` (migration `20261227000001`), which `check-freshness`
+watches. McDonald's (only the Big Mac is covered), Subway, Panera and
+Dave's are not on Drive Thru Index and stay on their current sources.
+Hardee's gets prices again this way: its price page was paused because it
+listed Carl's Jr.'s menu.
+
+Before that, every chain's prices came from one source, `fastfoodmenuprices.com`
 (`db_writer.py`'s `_PRICE_SOURCE_NAME`), scraped per brand by each
-`menu_scrapers/<chain>_menu.py`.
+`menu_scrapers/<chain>_menu.py`. It still supplies the item lists, and the
+prices of items Drive Thru Index doesn't match.
 
 **Price dates (2026-12-26).** A price observation is dated with the source
 page's own "Updated on" date (`ffmp.page_updated_on`), not the scrape time,

@@ -1,0 +1,91 @@
+{
+  "brand_slug": "kfc",
+  "source": "Drive Thru Index",
+  "proposed_on": "2026-12-27",
+  "stores": [
+    "https://drivethruindex.com/restaurants/us/ia/cedar-rapids/kfc-C029054",
+    "https://drivethruindex.com/restaurants/us/mo/saint-louis/kfc-D009013",
+    "https://drivethruindex.com/restaurants/us/nc/high-point/kfc-G135195",
+    "https://drivethruindex.com/restaurants/us/az/yuma/kfc-K584005",
+    "https://drivethruindex.com/restaurants/us/ca/bakersfield/kfc-C750083"
+  ],
+  "rows": [
+    {
+      "canonical_key": "cole_slaw",
+      "name": "Cole Slaw",
+      "dti_name": "Cole Slaw",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "kfc_famous_bowl",
+      "name": "KFC Famous Bowl",
+      "dti_name": "Famous Bowl",
+      "status": "accepted",
+      "how": "reviewed"
+    },
+    {
+      "canonical_key": "mac_cheese",
+      "name": "Mac & Cheese",
+      "dti_name": "Mac & Cheese",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "mashed_potatoes",
+      "name": "Mashed Potatoes",
+      "dti_name": "Mashed Potatoes",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "pot_pie",
+      "name": "Pot Pie",
+      "dti_name": "Pot Pie",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "secret_recipe_fries",
+      "name": "Secret Recipe Fries",
+      "dti_name": "Secret Recipe Fries",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "sweet_kernel_corn",
+      "name": "Sweet Kernel Corn",
+      "dti_name": "Sweet Corn",
+      "status": "accepted",
+      "how": "reviewed"
+    },
+    {
+      "canonical_key": "cookies",
+      "name": "Cookies",
+      "dti_name": "4 Cookies",
+      "status": "excluded",
+      "how": "reviewed: our 120 kcal is one cookie; DTI prices 4"
+    },
+    {
+      "canonical_key": "2_biscuits",
+      "name": "2 Biscuits",
+      "dti_name": null,
+      "status": "unmatched",
+      "how": null
+    },
+    {
+      "canonical_key": "baked_beans",
+      "name": "Baked Beans",
+      "dti_name": null,
+      "status": "unmatched",
+      "how": null
+    },
+    {
+      "canonical_key": "green_beans",
+      "name": "Green Beans",
+      "dti_name": null,
+      "status": "unmatched",
+      "how": null
+    }
+  ]
+}

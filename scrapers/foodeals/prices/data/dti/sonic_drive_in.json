@@ -1,0 +1,182 @@
+{
+  "brand_slug": "sonic_drive_in",
+  "source": "Drive Thru Index",
+  "proposed_on": "2026-12-27",
+  "stores": [
+    "https://drivethruindex.com/restaurants/us/ky/bowling-green/sonic-5470",
+    "https://drivethruindex.com/restaurants/us/nc/raleigh/sonic-5864",
+    "https://drivethruindex.com/restaurants/us/tx/allen/sonic-1543",
+    "https://drivethruindex.com/restaurants/us/al/dothan/sonic-5124",
+    "https://drivethruindex.com/restaurants/us/ar/batesville/sonic-5805"
+  ],
+  "rows": [
+    {
+      "canonical_key": "all_american_dog",
+      "name": "All-American Dog",
+      "dti_name": "All-American Dog",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "chili_cheese_coney",
+      "name": "Chili Cheese Coney",
+      "dti_name": "Chili Cheese Coney",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "corn_dog",
+      "name": "Corn Dog",
+      "dti_name": "Corn Dog",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "footlong_quarter_pound_coney",
+      "name": "Footlong Quarter Pound Coney",
+      "dti_name": "Footlong Quarter Pound Coney",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "grilled_cheese",
+      "name": "Grilled Cheese",
+      "dti_name": "Grilled Cheese Sandwich",
+      "status": "accepted",
+      "how": "reviewed"
+    },
+    {
+      "canonical_key": "sonic_cheeseburger",
+      "name": "SONIC Cheeseburger",
+      "dti_name": "Sonic Cheeseburger",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "supersonic_bacon_double_cheeseburger",
+      "name": "SuperSONIC Bacon Double Cheeseburger",
+      "dti_name": "SuperSONIC Bacon Double Cheeseburger",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "supersonic_breakfast_burrito",
+      "name": "SuperSONIC Breakfast Burrito",
+      "dti_name": "SuperSONIC Breakfast Burrito",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "supersonic_double_cheeseburger",
+      "name": "SuperSONIC Double Cheeseburger",
+      "dti_name": "SuperSONIC Double Cheeseburger",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "bacon_cheeseburger_toaster",
+      "name": "Bacon Cheeseburger TOASTER",
+      "dti_name": "Bacon Breakfast Toaster",
+      "status": "excluded",
+      "how": "reviewed: a breakfast toaster, not the burger"
+    },
+    {
+      "canonical_key": "chicken_strip_sandwich",
+      "name": "Chicken Strip Sandwich",
+      "dti_name": "Crispy Chicken Sandwich",
+      "status": "excluded",
+      "how": "reviewed: Crispy Chicken Sandwich is another item"
+    },
+    {
+      "canonical_key": "chili_cheese_tots_or_fries",
+      "name": "Chili Cheese Tots or Fries",
+      "dti_name": "Large Chili Cheese Tots",
+      "status": "excluded",
+      "how": "reviewed: size unclear"
+    },
+    {
+      "canonical_key": "handmade_onion_rings",
+      "name": "Handmade Onion Rings",
+      "dti_name": "Large Onion Rings",
+      "status": "excluded",
+      "how": "reviewed: size unclear"
+    },
+    {
+      "canonical_key": "jr_breakfast_burrito",
+      "name": "Jr. Breakfast Burrito",
+      "dti_name": "Bacon Breakfast Burrito",
+      "status": "excluded",
+      "how": "reviewed: which Jr burrito is unclear"
+    },
+    {
+      "canonical_key": "beef_hot_dog",
+      "name": "Beef Hot Dog",
+      "dti_name": null,
+      "status": "unmatched",
+      "how": null
+    },
+    {
+      "canonical_key": "cheesy_bacon_pretzel_dog",
+      "name": "Cheesy Bacon Pretzel Dog",
+      "dti_name": null,
+      "status": "unmatched",
+      "how": null
+    },
+    {
+      "canonical_key": "chicago_dog",
+      "name": "Chicago Dog",
+      "dti_name": null,
+      "status": "unmatched",
+      "how": null
+    },
+    {
+      "canonical_key": "chicken_club_toaster",
+      "name": "Chicken Club TOASTER",
+      "dti_name": null,
+      "status": "unmatched",
+      "how": null
+    },
+    {
+      "canonical_key": "cinnasnacks",
+      "name": "Cinnasnacks",
+      "dti_name": null,
+      "status": "unmatched",
+      "how": null
+    },
+    {
+      "canonical_key": "jumbo_popcorn_chicken",
+      "name": "Jumbo Popcorn Chicken",
+      "dti_name": null,
+      "status": "unmatched",
+      "how": null
+    },
+    {
+      "canonical_key": "mozzarella_sticks_with_marinara",
+      "name": "Mozzarella Sticks with Marinara",
+      "dti_name": null,
+      "status": "unmatched",
+      "how": null
+    },
+    {
+      "canonical_key": "new_york_dog",
+      "name": "New York Dog",
+      "dti_name": null,
+      "status": "unmatched",
+      "how": null
+    },
+    {
+      "canonical_key": "the_original_pretzel_dog",
+      "name": "The Original Pretzel Dog",
+      "dti_name": null,
+      "status": "unmatched",
+      "how": null
+    },
+    {
+      "canonical_key": "tots_or_fries",
+      "name": "Tots or Fries",
+      "dti_name": null,
+      "status": "unmatched",
+      "how": null
+    }
+  ]
+}

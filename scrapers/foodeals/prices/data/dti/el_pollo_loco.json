@@ -1,0 +1,84 @@
+{
+  "brand_slug": "el_pollo_loco",
+  "source": "Drive Thru Index",
+  "proposed_on": "2026-12-27",
+  "stores": [
+    "https://drivethruindex.com/restaurants/us/ca/fontana/el-pollo-loco-32215",
+    "https://drivethruindex.com/restaurants/us/az/scottsdale/el-pollo-loco-42730",
+    "https://drivethruindex.com/restaurants/us/tx/brownsville/el-pollo-loco-32077",
+    "https://drivethruindex.com/restaurants/us/ca/lakewood/el-pollo-loco-31985",
+    "https://drivethruindex.com/restaurants/us/ca/rialto/el-pollo-loco-32213"
+  ],
+  "rows": [
+    {
+      "canonical_key": "2_churros",
+      "name": "2 Churros",
+      "dti_name": "2 Churros",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "brc_burrito",
+      "name": "BRC Burrito",
+      "dti_name": "Brc Burrito",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "chicken_taco_al_carbon",
+      "name": "Chicken Taco al Carbon",
+      "dti_name": null,
+      "status": "unmatched",
+      "how": null
+    },
+    {
+      "canonical_key": "chips",
+      "name": "Chips",
+      "dti_name": null,
+      "status": "unmatched",
+      "how": null
+    },
+    {
+      "canonical_key": "classic_chicken_burrito",
+      "name": "Classic Chicken Burrito",
+      "dti_name": null,
+      "status": "unmatched",
+      "how": null
+    },
+    {
+      "canonical_key": "classic_tostada",
+      "name": "Classic Tostada",
+      "dti_name": null,
+      "status": "unmatched",
+      "how": null
+    },
+    {
+      "canonical_key": "double_chicken_bowl",
+      "name": "Double Chicken Bowl",
+      "dti_name": null,
+      "status": "unmatched",
+      "how": null
+    },
+    {
+      "canonical_key": "double_chicken_tostada",
+      "name": "Double Chicken Tostada",
+      "dti_name": null,
+      "status": "unmatched",
+      "how": null
+    },
+    {
+      "canonical_key": "grande_chicken_avocado_bowl",
+      "name": "Grande Chicken Avocado Bowl",
+      "dti_name": null,
+      "status": "unmatched",
+      "how": null
+    },
+    {
+      "canonical_key": "original_pollo_bowl",
+      "name": "Original Pollo Bowl",
+      "dti_name": null,
+      "status": "unmatched",
+      "how": null
+    }
+  ]
+}

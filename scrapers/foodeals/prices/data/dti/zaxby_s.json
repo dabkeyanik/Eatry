@@ -1,0 +1,70 @@
+{
+  "brand_slug": "zaxby_s",
+  "source": "Drive Thru Index",
+  "proposed_on": "2026-12-27",
+  "stores": [
+    "https://drivethruindex.com/restaurants/us/al/daphne/zaxbys-175117",
+    "https://drivethruindex.com/restaurants/us/ga/cumming/zaxbys-175191",
+    "https://drivethruindex.com/restaurants/us/ky/frankfort/zaxbys-314858",
+    "https://drivethruindex.com/restaurants/us/la/bossier-city/zaxbys-175426",
+    "https://drivethruindex.com/restaurants/us/sc/simpsonville/zaxbys-260711"
+  ],
+  "rows": [
+    {
+      "canonical_key": "10_boneless_wings",
+      "name": "10 Boneless Wings",
+      "dti_name": "10 Boneless Wings",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "10_chicken_fingerz",
+      "name": "10 Chicken Fingerz",
+      "dti_name": "Chicken Fingerz 10 Fingerz",
+      "status": "accepted",
+      "how": "reviewed"
+    },
+    {
+      "canonical_key": "5_boneless_wings",
+      "name": "5 Boneless Wings",
+      "dti_name": "5 Boneless Wings",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "5_chicken_fingerz",
+      "name": "5 Chicken Fingerz",
+      "dti_name": "Chicken Fingerz 5 Fingerz",
+      "status": "accepted",
+      "how": "reviewed"
+    },
+    {
+      "canonical_key": "basket_of_texas_toast",
+      "name": "Basket of Texas Toast",
+      "dti_name": "Basket of Texas Toast Toast",
+      "status": "accepted",
+      "how": "reviewed"
+    },
+    {
+      "canonical_key": "chocolate_chip_cookies",
+      "name": "Chocolate Chip Cookies",
+      "dti_name": "Chocolate Chip Cookies 1 Chocolate Chip Cookie",
+      "status": "accepted",
+      "how": "reviewed"
+    },
+    {
+      "canonical_key": "fried_pickles",
+      "name": "Fried Pickles",
+      "dti_name": "Fried Pickles Honey Mustard",
+      "status": "accepted",
+      "how": "reviewed"
+    },
+    {
+      "canonical_key": "crinkle_fries",
+      "name": "Crinkle Fries",
+      "dti_name": "Crinkle Fries Large",
+      "status": "excluded",
+      "how": "reviewed: Regular vs Large unclear"
+    }
+  ]
+}

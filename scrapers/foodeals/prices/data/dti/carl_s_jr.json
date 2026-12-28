@@ -1,0 +1,162 @@
+{
+  "brand_slug": "carl_s_jr",
+  "source": "Drive Thru Index",
+  "proposed_on": "2026-12-27",
+  "stores": [
+    "https://drivethruindex.com/restaurants/us/or/albany/carls-jr-168799",
+    "https://drivethruindex.com/restaurants/us/az/surprise/carls-jr-203251",
+    "https://drivethruindex.com/restaurants/us/wa/kennewick/carls-jr-173720",
+    "https://drivethruindex.com/restaurants/us/ca/apple-valley/carls-jr-163596",
+    "https://drivethruindex.com/restaurants/us/or/eugene/carls-jr-168810"
+  ],
+  "rows": [
+    {
+      "canonical_key": "6_piece_chicken_stars",
+      "name": "6 Piece – Chicken Stars",
+      "dti_name": "6 Piece - Chicken Stars",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "9_piece_chicken_stars",
+      "name": "9 Piece – Chicken Stars",
+      "dti_name": "9 Piece - Chicken Stars",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "big_country_breakfast_burrito",
+      "name": "Big Country Breakfast Burrito",
+      "dti_name": "Big Country Breakfast Burrito",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "charbroiled_chicken_club_sandwich",
+      "name": "Charbroiled Chicken Club Sandwich",
+      "dti_name": "Charbroiled Chicken Club Sandwich",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "charbroiled_santa_fe_chicken_sandwich",
+      "name": "Charbroiled Santa Fe Chicken Sandwich",
+      "dti_name": "Charbroiled Santa Fe Chicken Sandwich",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "chocolate_cake",
+      "name": "Chocolate Cake",
+      "dti_name": "Chocolate Cake",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "double_western_bacon_cheeseburger",
+      "name": "Double Western Bacon Cheeseburger",
+      "dti_name": "Double Western Bacon Cheeseburger",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "french_toast_dips",
+      "name": "French Toast Dips",
+      "dti_name": "French Toast Dips",
+      "status": "accepted",
+      "how": "exact",
+      "allow_jump": true
+    },
+    {
+      "canonical_key": "fried_zucchini",
+      "name": "Fried Zucchini",
+      "dti_name": "Fried Zucchini",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "loaded_breakfast_burrito",
+      "name": "Loaded Breakfast Burrito",
+      "dti_name": "Loaded Breakfast Burrito",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "onion_rings",
+      "name": "Onion Rings",
+      "dti_name": "Onion Rings",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "single_famous_star",
+      "name": "Single Famous Star",
+      "dti_name": "Single Famous Star",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "single_western_bacon_cheeseburger",
+      "name": "Single Western Bacon Cheeseburger",
+      "dti_name": "Single Western Bacon Cheeseburger",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "spicy_chicken_sandwich",
+      "name": "Spicy Chicken Sandwich",
+      "dti_name": "Spicy Chicken Sandwich",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "steak_and_egg_burrito",
+      "name": "Steak and Egg Burrito",
+      "dti_name": "Steak & Egg Burrito",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "the_breakfast_burger",
+      "name": "The Breakfast Burger",
+      "dti_name": "The Breakfast Burger",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "bacon_egg_cheese_biscuit",
+      "name": "Bacon Egg & Cheese Biscuit",
+      "dti_name": "Bacon, Egg, and Cheese Burrito",
+      "status": "excluded",
+      "how": "reviewed: a burrito, not the biscuit"
+    },
+    {
+      "canonical_key": "charbroiled_bbq_chicken_sandwich",
+      "name": "Charbroiled BBQ Chicken Sandwich",
+      "dti_name": "Charbroiled Chicken Club Sandwich",
+      "status": "excluded",
+      "how": "reviewed: the Club, not the BBQ sandwich"
+    },
+    {
+      "canonical_key": "biscuit_n_gravy",
+      "name": "Biscuit 'N' Gravy",
+      "dti_name": null,
+      "status": "unmatched",
+      "how": null
+    },
+    {
+      "canonical_key": "monster_biscuit",
+      "name": "Monster Biscuit",
+      "dti_name": null,
+      "status": "unmatched",
+      "how": null
+    },
+    {
+      "canonical_key": "sausage_egg_cheese_biscuit",
+      "name": "Sausage Egg & Cheese Biscuit",
+      "dti_name": null,
+      "status": "unmatched",
+      "how": null
+    }
+  ]
+}

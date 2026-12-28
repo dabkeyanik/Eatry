@@ -1,0 +1,175 @@
+{
+  "brand_slug": "chick_fil_a",
+  "source": "Drive Thru Index",
+  "proposed_on": "2026-12-27",
+  "stores": [
+    "https://drivethruindex.com/restaurants/us/ar/fort-smith/chick-fil-a-06205",
+    "https://drivethruindex.com/restaurants/us/fl/bradenton/chick-fil-a-03172",
+    "https://drivethruindex.com/restaurants/us/ia/cedar-rapids/chick-fil-a-03296",
+    "https://drivethruindex.com/restaurants/us/in/carmel/chick-fil-a-04978",
+    "https://drivethruindex.com/restaurants/us/ky/florence/chick-fil-a-02593"
+  ],
+  "rows": [
+    {
+      "canonical_key": "bacon_egg_cheese_biscuit",
+      "name": "Bacon, Egg & Cheese Biscuit",
+      "dti_name": "Bacon, Egg & Cheese Biscuit",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "chick_fil_a_chicken_biscuit",
+      "name": "Chick-fil-A Chicken Biscuit",
+      "dti_name": "Chick-fil-A Chicken Biscuit",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "chick_fil_a_chicken_sandwich",
+      "name": "Chick-fil-A Chicken Sandwich",
+      "dti_name": "Chick-fil-A Chicken Sandwich",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "chick_fil_a_nuggets",
+      "name": "Chick-fil-A Nuggets",
+      "dti_name": "8 ct Chick-fil-A Nuggets",
+      "status": "accepted",
+      "how": "reviewed"
+    },
+    {
+      "canonical_key": "chocolate_chunk_cookie",
+      "name": "Chocolate Chunk Cookie",
+      "dti_name": "Chocolate Chunk Cookie",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "cobb_salad",
+      "name": "Cobb Salad",
+      "dti_name": "Cobb Salad w/ Nuggets",
+      "status": "accepted",
+      "how": "reviewed"
+    },
+    {
+      "canonical_key": "grilled_chicken_club_sandwich",
+      "name": "Grilled Chicken Club Sandwich",
+      "dti_name": "Grilled Chicken Club w/ Colby Jack",
+      "status": "accepted",
+      "how": "reviewed"
+    },
+    {
+      "canonical_key": "grilled_chicken_sandwich",
+      "name": "Grilled Chicken Sandwich",
+      "dti_name": "Grilled Chicken Sandwich",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "grilled_market_salad_w_grilled_filet_cold",
+      "name": "Grilled Market Salad w/ Grilled Filet (Cold)",
+      "dti_name": "Market Salad w/ Grilled Filet (Cold)",
+      "status": "accepted",
+      "how": "reviewed"
+    },
+    {
+      "canonical_key": "grilled_market_salad_w_grilled_filet_warm",
+      "name": "Grilled Market Salad w/ Grilled Filet (Warm)",
+      "dti_name": "Market Salad w/ Grilled Filet",
+      "status": "accepted",
+      "how": "reviewed"
+    },
+    {
+      "canonical_key": "grilled_market_salad_w_spicy_grilled_filet_cold",
+      "name": "Grilled Market Salad w/ Spicy Grilled Filet (Cold)",
+      "dti_name": "Market Salad w/ Spicy Grilled Filet (Cold)",
+      "status": "accepted",
+      "how": "reviewed"
+    },
+    {
+      "canonical_key": "grilled_nuggets",
+      "name": "Grilled Nuggets",
+      "dti_name": "8 ct Grilled Nuggets",
+      "status": "accepted",
+      "how": "reviewed"
+    },
+    {
+      "canonical_key": "sausage_egg_cheese_biscuit",
+      "name": "Sausage, Egg & Cheese Biscuit",
+      "dti_name": "Sausage, Egg & Cheese Biscuit",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "side_salad",
+      "name": "Side Salad",
+      "dti_name": "Side Salad",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "spicy_chicken_biscuit",
+      "name": "Spicy Chicken Biscuit",
+      "dti_name": "Spicy Chicken Biscuit",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "spicy_chicken_sandwich",
+      "name": "Spicy Chicken Sandwich",
+      "dti_name": "Spicy Chicken Sandwich",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "fruit_cup",
+      "name": "Fruit Cup",
+      "dti_name": "Large Fruit Cup",
+      "status": "excluded",
+      "how": "reviewed: only Large is priced; our 70 kcal is the medium"
+    },
+    {
+      "canonical_key": "hash_browns",
+      "name": "Hash Browns",
+      "dti_name": "Large Hash Browns",
+      "status": "excluded",
+      "how": "reviewed: size unclear: our 270 kcal vs Large"
+    },
+    {
+      "canonical_key": "chick_n_minis",
+      "name": "Chick-n-Minis",
+      "dti_name": null,
+      "status": "unmatched",
+      "how": null
+    },
+    {
+      "canonical_key": "chick_n_strips",
+      "name": "Chick-n-Strips",
+      "dti_name": null,
+      "status": "unmatched",
+      "how": null
+    },
+    {
+      "canonical_key": "icedream_cone",
+      "name": "Icedream Cone",
+      "dti_name": null,
+      "status": "unmatched",
+      "how": null
+    },
+    {
+      "canonical_key": "icedream_cup",
+      "name": "Icedream Cup",
+      "dti_name": null,
+      "status": "unmatched",
+      "how": null
+    },
+    {
+      "canonical_key": "waffle_potato_fries",
+      "name": "Waffle Potato Fries",
+      "dti_name": null,
+      "status": "unmatched",
+      "how": null
+    }
+  ]
+}

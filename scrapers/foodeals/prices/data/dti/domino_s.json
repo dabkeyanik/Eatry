@@ -1,0 +1,76 @@
+{
+  "brand_slug": "domino_s",
+  "source": "Drive Thru Index",
+  "proposed_on": "2026-12-28",
+  "stores": [
+    "https://drivethruindex.com/restaurants/us/ga/covington/dominos-5759",
+    "https://drivethruindex.com/restaurants/us/mi/clinton-township/dominos-1015",
+    "https://drivethruindex.com/restaurants/us/ms/brandon/dominos-5970",
+    "https://drivethruindex.com/restaurants/us/pa/hanover/dominos-4745"
+  ],
+  "rows": [
+    {
+      "canonical_key": "chicken_alfredo_dish",
+      "name": "Chicken Alfredo (Dish)",
+      "dti_name": "Chicken Alfredo Pasta",
+      "status": "accepted",
+      "how": "reviewed"
+    },
+    {
+      "canonical_key": "medium_parmesan_stuffed_crust_pepperoni_italian_sausage_pizza",
+      "name": "Medium Parmesan Stuffed Crust Pepperoni & Italian Sausage Pizza",
+      "dti_name": "Medium (12\") Parmesan Stuffed Crust Pizza",
+      "status": "excluded",
+      "how": "reviewed: toppings not in the base pizza price"
+    },
+    {
+      "canonical_key": "parmesan_bread_bites",
+      "name": "Parmesan Bread Bites",
+      "dti_name": "16-Piece Parmesan Bread Bites",
+      "status": "excluded",
+      "how": "reviewed: piece count of our serving unclear"
+    },
+    {
+      "canonical_key": "pepperoni_pizza_hand_tossed",
+      "name": "Pepperoni Pizza (Hand Tossed)",
+      "dti_name": "Large (14\") Hand Tossed Pizza",
+      "status": "excluded",
+      "how": "reviewed: size unclear; DTI candidate is a plain Large"
+    },
+    {
+      "canonical_key": "specialty_chicken_sweet_bbq_bacon",
+      "name": "Specialty Chicken – Sweet BBQ Bacon",
+      "dti_name": "Loaded Chicken – Sweet Bbq Bacon",
+      "status": "excluded",
+      "how": "reviewed: Loaded Chicken may be a different product"
+    },
+    {
+      "canonical_key": "chicken_carbonara_dish",
+      "name": "Chicken Carbonara (Dish)",
+      "dti_name": null,
+      "status": "unmatched",
+      "how": null
+    },
+    {
+      "canonical_key": "chicken_habanero",
+      "name": "Chicken Habanero",
+      "dti_name": null,
+      "status": "unmatched",
+      "how": null
+    },
+    {
+      "canonical_key": "italian_sausage_marinara_dish",
+      "name": "Italian Sausage Marinara (Dish)",
+      "dti_name": null,
+      "status": "unmatched",
+      "how": null
+    },
+    {
+      "canonical_key": "wings",
+      "name": "Wings",
+      "dti_name": null,
+      "status": "unmatched",
+      "how": null
+    }
+  ]
+}

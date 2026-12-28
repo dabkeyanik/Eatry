@@ -1,0 +1,63 @@
+{
+  "brand_slug": "wingstop",
+  "source": "Drive Thru Index",
+  "proposed_on": "2026-12-27",
+  "stores": [
+    "https://drivethruindex.com/restaurants/us/al/mobile/wingstop-4761571d-8292-4adf-be4a-18cb6e1e3401",
+    "https://drivethruindex.com/restaurants/us/de/middletown/wingstop-4684092f-22e0-46c8-97fe-d0e460f91111",
+    "https://drivethruindex.com/restaurants/us/fl/miami-gardens/wingstop-b4ad1597-8e7c-49f0-975e-3bf1126bb4eb",
+    "https://drivethruindex.com/restaurants/us/ga/columbus/wingstop-4eb8086e-3459-471a-8524-0b6834ac66f6",
+    "https://drivethruindex.com/restaurants/us/la/metairie/wingstop-9d5c4ec0-3b79-488b-a56a-86c50103ab4b"
+  ],
+  "rows": [
+    {
+      "canonical_key": "buffalo_ranch_fries",
+      "name": "Buffalo Ranch Fries",
+      "dti_name": "Buffalo Ranch Fries",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "cheese_fries",
+      "name": "Cheese Fries",
+      "dti_name": "Cheese Fries",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "louisiana_voodoo_fries",
+      "name": "Louisiana Voodoo Fries",
+      "dti_name": "Louisiana Voodoo Fries",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "seasoned_fries",
+      "name": "Seasoned Fries",
+      "dti_name": "Seasoned Fries",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "triple_chocolate_chunk_brownie",
+      "name": "Triple Chocolate Chunk Brownie",
+      "dti_name": "Triple Chocolate Chunk Brownie",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "10_wings_plain",
+      "name": "10 Wings (Plain)",
+      "dti_name": "10 Boneless Wings",
+      "status": "excluded",
+      "how": "reviewed: boneless, not classic wings"
+    },
+    {
+      "canonical_key": "cajun_fried_corn",
+      "name": "Cajun Fried Corn",
+      "dti_name": "10 pc Cajun Fried Corn",
+      "status": "excluded",
+      "how": "reviewed: 5 vs 10 pc unclear"
+    }
+  ]
+}

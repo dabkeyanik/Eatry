@@ -1,0 +1,225 @@
+{
+  "brand_slug": "jack_in_the_box",
+  "source": "Drive Thru Index",
+  "proposed_on": "2026-12-27",
+  "stores": [
+    "https://drivethruindex.com/restaurants/us/ca/camarillo/jack-in-the-box-3259",
+    "https://drivethruindex.com/restaurants/us/in/indianapolis/jack-in-the-box-6209",
+    "https://drivethruindex.com/restaurants/us/mo/florissant/jack-in-the-box-4045",
+    "https://drivethruindex.com/restaurants/us/wa/kennewick/jack-in-the-box-8351",
+    "https://drivethruindex.com/restaurants/us/il/alton/jack-in-the-box-1405"
+  ],
+  "rows": [
+    {
+      "canonical_key": "3pc_classic_french_toast_sticks",
+      "name": "3PC Classic French Toast Sticks",
+      "dti_name": "3pc Classic French Toast Sticks",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "6pc_classic_french_toast_sticks",
+      "name": "6PC Classic French Toast Sticks",
+      "dti_name": "6pc Classic French Toast Sticks",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "bacon_breakfast_jack",
+      "name": "Bacon Breakfast Jack",
+      "dti_name": "Bacon Breakfast Jack",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "bacon_double_smashed_jack",
+      "name": "Bacon Double Smashed Jack",
+      "dti_name": "Bacon Double Smashed Jack",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "bacon_ultimate_cheeseburger",
+      "name": "Bacon Ultimate Cheeseburger",
+      "dti_name": "Bacon Ultimate Cheeseburger",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "cheesecake",
+      "name": "Cheesecake",
+      "dti_name": "Cheesecake",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "chocolate_overload_cake",
+      "name": "Chocolate Overload Cake",
+      "dti_name": "Chocolate Overload Cake",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "classic_crispy_jack_wrap",
+      "name": "Classic Crispy Jack Wrap",
+      "dti_name": "Classic Crispy Jack Wrap",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "classic_grilled_jack_wrap",
+      "name": "Classic Grilled Jack Wrap",
+      "dti_name": "Classic Grilled Jack Wrap",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "classic_smashed_jack",
+      "name": "Classic Smashed Jack",
+      "dti_name": "Classic Smashed Jack",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "hash_brown",
+      "name": "Hash Brown",
+      "dti_name": "Hash Brown",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "homestyle_ranch_chicken_club",
+      "name": "Homestyle Ranch Chicken Club",
+      "dti_name": "Homestyle Ranch Chicken Club",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "jr_bacon_cheeseburger",
+      "name": "Jr. Bacon Cheeseburger",
+      "dti_name": "Jr. Bacon Cheeseburger",
+      "status": "accepted",
+      "how": "exact",
+      "allow_jump": true
+    },
+    {
+      "canonical_key": "jumbo_jack",
+      "name": "Jumbo Jack",
+      "dti_name": "Jumbo Jack",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "loaded_breakfast_sandwich",
+      "name": "Loaded Breakfast Sandwich",
+      "dti_name": "Loaded Breakfast Sandwich",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "mini_churros",
+      "name": "Mini Churros",
+      "dti_name": "Mini Churros",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "sausage_breakfast_jack",
+      "name": "Sausage Breakfast Jack",
+      "dti_name": "Sausage Breakfast Jack",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "sausage_croissant",
+      "name": "Sausage Croissant",
+      "dti_name": "Sausage Breakfast Croissant",
+      "status": "accepted",
+      "how": "reviewed"
+    },
+    {
+      "canonical_key": "side_salad",
+      "name": "Side Salad",
+      "dti_name": "Side Salad",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "sourdough_jack",
+      "name": "Sourdough Jack",
+      "dti_name": "Sourdough Jack",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "spicy_crispy_jack_wrap",
+      "name": "Spicy Crispy Jack Wrap",
+      "dti_name": "Spicy Crispy Jack Wrap",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "spicy_grilled_jack_wrap",
+      "name": "Spicy Grilled Jack Wrap",
+      "dti_name": "Spicy Grilled Jack Wrap",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "ultimate_breakfast",
+      "name": "Ultimate Breakfast",
+      "dti_name": "Ultimate Breakfast Sandwich",
+      "status": "accepted",
+      "how": "reviewed"
+    },
+    {
+      "canonical_key": "ultimate_breakfast_sandwich",
+      "name": "Ultimate Breakfast Sandwich",
+      "dti_name": "Ultimate Breakfast Sandwich",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "ultimate_cheeseburger",
+      "name": "Ultimate Cheeseburger",
+      "dti_name": "Ultimate Cheeseburger",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "bacon_swiss_buttery_jack",
+      "name": "Bacon & Swiss Buttery Jack",
+      "dti_name": "Bacon & Swiss Buttery Smashed Jack",
+      "status": "excluded",
+      "how": "reviewed: Smashed Jack is a different burger"
+    },
+    {
+      "canonical_key": "chicken_sandwich",
+      "name": "Chicken Sandwich",
+      "dti_name": "Grilled Chicken Sandwich",
+      "status": "excluded",
+      "how": "reviewed: the Grilled sandwich is another item"
+    },
+    {
+      "canonical_key": "classic_buttery_jack",
+      "name": "Classic Buttery Jack",
+      "dti_name": "Buttery Smashed Jack",
+      "status": "excluded",
+      "how": "reviewed: Smashed Jack is a different burger"
+    },
+    {
+      "canonical_key": "sourdough_grilled_chicken_club",
+      "name": "Sourdough Grilled Chicken Club",
+      "dti_name": null,
+      "status": "unmatched",
+      "how": null
+    },
+    {
+      "canonical_key": "two_tacos",
+      "name": "Two Tacos",
+      "dti_name": null,
+      "status": "unmatched",
+      "how": null
+    }
+  ]
+}

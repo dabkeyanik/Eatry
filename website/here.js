@@ -221,7 +221,7 @@
       .sort(function (a, b) { return a.distance - b.distance; });
   }
 
-  // Our prices are national averages. A store that charges more (airports,
+  // Our prices are national typical prices. A store that charges more (airports,
   // stadiums, some cities) can be corrected from one price on its menu
   // board: `adj.factor` scales every regular price, and `adj.noDeals`
   // drops national deal prices the store doesn't honor. Corrected prices
@@ -714,7 +714,7 @@
       : null;
     var local = scaled.length
       ? '<p class="here-local">Prices adjusted to ' + esc((state.area && (state.area.city || state.area.stateName)) || 'local') +
-        ' levels vs the national average: ' + scaled.join(', ') + '.' +
+        ' levels vs the national typical price: ' + scaled.join(', ') + '.' +
         (national.length ? ' National prices for ' + national.join(', ') + '.' : '') +
         ' <span>Source: <a href="https://drivethruindex.com/" rel="noopener">Drive Thru Index</a>' +
         (asOf ? ', prices checked ' + esc(asOf) : '') + '. City level where it has one, else the state.</span></p>'
@@ -857,7 +857,7 @@
         ? new Date(state.priceIndex.as_of + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
         : null;
       notes += '<p class="here-local">Prices adjusted for ' + esc(adj.local.where) + ': ' +
-        (lp === 0 ? 'same as' : (lp > 0 ? '+' : '') + lp + '% vs') + ' the national average for ' + esc(brand.name) +
+        (lp === 0 ? 'same as' : (lp > 0 ? '+' : '') + lp + '% vs') + ' the typical price for ' + esc(brand.name) +
         '. <span>Source: <a href="https://drivethruindex.com/" rel="noopener">Drive Thru Index</a>' +
         (asOf ? ', prices checked ' + esc(asOf) : '') + '.' + accuracyNote() + '</span></p>';
     }
@@ -868,7 +868,7 @@
     if (adj && !adj.auto) {
       var pct = Math.round((adj.factor - 1) * 100);
       notes += '<p class="here-note here-adjusted">Prices adjusted to this store: ' +
-        (pct === 0 ? 'same as national average' : (pct > 0 ? '+' : '') + pct + '% vs national average') +
+        (pct === 0 ? 'same as the national price' : (pct > 0 ? '+' : '') + pct + '% vs the national price') +
         (adj.item ? ', from your ' + money(adj.actual) + ' ' + esc(adj.item) : '') +
         (adj.noDeals ? '. Deals off.' : '.') +
         ' <button class="here-switch" data-action="reset-adjust">Reset</button></p>';
@@ -901,7 +901,7 @@
       ? new Date(newest).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : null;
     var scaled = adj && adj.auto && adj.local ? 'scaled to ' + esc(adj.local.where) + ' prices'
       : adj && !adj.auto ? 'scaled to the price you entered' : null;
-    return 'Prices are national averages' + (asOf ? ' as of ' + esc(asOf) : '') + (scaled ? ', ' + scaled : '') +
+    return 'Prices are typical US prices' + (asOf ? ' as of ' + esc(asOf) : '') + (scaled ? ', ' + scaled : '') +
       ', plus current deals; your store may differ. An item priced ' + STALE_DAYS_TEXT +
       ' before the rest of the menu is marked and left out of the best order.';
   }

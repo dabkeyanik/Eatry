@@ -203,6 +203,26 @@ def build_parser() -> argparse.ArgumentParser:
     )
     backfill_parser.set_defaults(func=run_backfill_price_provenance_cmd)
 
+    dti_propose = subparsers.add_parser(
+        "dti-propose",
+        help=(
+            "Match a chain's ranked items to Drive Thru Index menu names and "
+            "write prices/data/dti/<brand>.json for review (no database needed)"
+        ),
+    )
+    dti_propose.add_argument("--chain", required=True, help="Brand slug (e.g. burger_king) or all")
+    dti_propose.add_argument("--cache-dir", default=None, help="Keep fetched pages here")
+    dti_propose.set_defaults(func=run_dti_propose_cmd)
+
+    dti_prices = subparsers.add_parser(
+        "dti-prices",
+        help="Write Drive Thru Index typical prices for reviewed matches (dry run unless --write-db)",
+    )
+    dti_prices.add_argument("--chain", default="all", help="Brand slug (e.g. burger_king) or all")
+    dti_prices.add_argument("--write-db", action="store_true", help="Actually write")
+    dti_prices.add_argument("--cache-dir", default=None, help="Keep fetched pages here")
+    dti_prices.set_defaults(func=run_dti_prices_cmd)
+
     freshness_parser = subparsers.add_parser(
         "check-freshness",
         help="Flag ingestion sources that are broken or have gone quiet (roadmap step 3.3)",
@@ -210,6 +230,151 @@ def build_parser() -> argparse.ArgumentParser:
     freshness_parser.set_defaults(func=run_check_freshness_cmd)
 
     return parser
+
+
+def _dti_chains(arg: str) -> list[str]:
+    from .prices import dti
+
+    if arg == "all":
+        return list(dti.CHAINS)
+    if arg not in dti.CHAINS:
+        raise SystemExit(f"Drive Thru Index has no US prices for {arg!r}; have: {', '.join(dti.CHAINS)}")
+    return [arg]
+
+
+def _dti_cities_csv(fetcher) -> str:
+    return fetcher.get("/data/cities.csv")
+
+
+def _ranked_items(brand_slug: str) -> list[tuple[str, str]]:
+    """(canonical_key, name) of a brand's ranked items, from the public
+    get_top_items RPC with the site's own anon key (website/here.js), so
+    proposing needs no database credentials."""
+    import json
+    import re
+    import urllib.request
+    from pathlib import Path
+
+    here_js = (Path(__file__).resolve().parents[2] / "website" / "here.js").read_text()
+    url = re.search(r"SUPABASE_URL = '([^']+)'", here_js).group(1)
+    key = re.search(r"ANON_KEY = '([^']+)'", here_js).group(1)
+    out: list[tuple[str, str]] = []
+    offset = 0
+    while True:
+        req = urllib.request.Request(
+            url + "/rest/v1/rpc/get_top_items",
+            data=json.dumps({
+                "p_metric": "protein_per_dollar", "p_top_n": 50,
+                "p_offset": offset, "p_brand_slugs": [brand_slug],
+            }).encode(),
+            headers={"apikey": key, "Authorization": "Bearer " + key,
+                     "Content-Type": "application/json"},
+        )
+        with urllib.request.urlopen(req, timeout=30) as resp:
+            rows = json.load(resp)
+        out += [(r["canonical_key"], r["title"]) for r in rows]
+        if len(rows) < 50:
+            return out
+        offset += 50
+
+
+def run_dti_propose_cmd(args: argparse.Namespace) -> int:
+    """Write prices/data/dti/<brand>.json: one row per ranked item."""
+    import json
+
+    from .prices import dti
+
+    fetcher = dti.Fetcher(cache_dir=args.cache_dir)
+    cities = _dti_cities_csv(fetcher)
+    for slug in _dti_chains(args.chain):
+        items = _ranked_items(slug)
+        cp = dti.chain_prices(slug, cities, fetcher)
+        if len(cp.stores) < dti.MIN_STORES:
+            print(f"{slug}: only {len(cp.stores)} restaurants near typical; skipped")
+            continue
+        previous = {r["canonical_key"]: r for r in dti.load_matches(slug)}
+        rows = dti.propose_matches(items, list(cp.prices), previous)
+        dti.DATA_DIR.mkdir(parents=True, exist_ok=True)
+        (dti.DATA_DIR / f"{slug}.json").write_text(
+            json.dumps({
+                "brand_slug": slug,
+                "source": "Drive Thru Index",
+                "proposed_on": str(cp.checked_on),
+                "stores": [s.url for s in cp.stores],
+                "rows": sorted(rows, key=lambda r: (r["status"], r["name"])),
+            }, indent=2, ensure_ascii=False) + "\n",
+            encoding="utf-8",
+        )
+        counts: dict[str, int] = {}
+        for r in rows:
+            counts[r["status"]] = counts.get(r["status"], 0) + 1
+        print(f"{slug}: {len(items)} ranked items, {len(cp.prices)} priced on DTI, {counts}")
+    return 0
+
+
+def run_dti_prices_cmd(args: argparse.Namespace) -> int:
+    """Typical prices for each chain's accepted matches; written only with
+    --write-db. A chain fails (and is logged as failed) when too few
+    restaurants near typical were found or too few accepted items got a
+    price, so a site change can't quietly stop prices updating."""
+    from .prices import dti
+    from .run_tracking import record_standalone_run
+
+    fetcher = dti.Fetcher(cache_dir=args.cache_dir)
+    writer = None
+    if args.write_db:
+        from .db_writer import DBWriter
+        writer = DBWriter()
+    had_failure = False
+    try:
+        cities = _dti_cities_csv(fetcher)
+        for slug in _dti_chains(args.chain):
+            rows = dti.load_matches(slug)
+            accepted = [r for r in rows if r.get("status") == "accepted"]
+            if not accepted:
+                continue
+            started_at = datetime.now(timezone.utc)
+            try:
+                cp = dti.chain_prices(slug, cities, fetcher)
+                if len(cp.stores) < dti.MIN_STORES or not cp.checked_on:
+                    raise RuntimeError(
+                        f"only {len(cp.stores)} restaurants near typical ({cp.rejected})"
+                    )
+                prices, missing = dti.accepted_prices(rows, cp.prices)
+                if len(prices) < len(accepted) / 2:
+                    raise RuntimeError(f"only {len(prices)} of {len(accepted)} accepted items priced")
+                print(f"{slug}: {len(prices)} prices from {len(cp.stores)} restaurants, "
+                      f"checked {cp.checked_on}; no price this run: {missing}")
+                if writer:
+                    _, url_slug = dti.CHAINS[slug]
+                    report = writer.write_external_prices(
+                        slug, prices,
+                        source_name="Drive Thru Index",
+                        source_url=f"{dti.BASE}/brands/{url_slug}",
+                        observed_at=str(cp.checked_on),
+                    )
+                    print(f"  -> db: {report}")
+                    record_standalone_run(
+                        brand_slug=slug, run_kind="price_scrape",
+                        parser_name=f"price_scrape:dti:{slug}", success=True,
+                        count=report["written"] + report["unchanged"], started_at=started_at,
+                    )
+                else:
+                    for ckey, price, _ in prices[:5]:
+                        print(f"  {ckey}: {price:.2f}")
+            except Exception as exc:
+                had_failure = True
+                print(f"ERROR {slug}: {exc}")
+                if writer:
+                    record_standalone_run(
+                        brand_slug=slug, run_kind="price_scrape",
+                        parser_name=f"price_scrape:dti:{slug}", success=False,
+                        count=0, started_at=started_at, error_message=str(exc),
+                    )
+    finally:
+        if writer:
+            writer.close()
+    return 1 if had_failure else 0
 
 
 def run_nutrition_cmd(args: argparse.Namespace) -> int:
@@ -739,6 +904,7 @@ def _expected_sources() -> dict[str, set[str]]:
     """
     from .db_writer import _slugify
     from .nutrition import NUTRITION_SOURCES
+    from .prices import dti
 
     menu_scrapers, _ = _menu_scraper_registry()
     return {
@@ -748,6 +914,11 @@ def _expected_sources() -> dict[str, set[str]]:
             _slugify(cls.chain_name)
             for key, cls in NUTRITION_SOURCES.items()
             if key in _SCHEDULED_NUTRITION_SOURCES
+        },
+        # Chains with reviewed Drive Thru Index matches (scrape-menu.yml).
+        "price_scrape": {
+            slug for slug in dti.CHAINS
+            if any(r.get("status") == "accepted" for r in dti.load_matches(slug))
         },
     }
 
@@ -759,6 +930,7 @@ _EXPECTED_CADENCE = {
     "deal_scrape": timedelta(days=1, hours=12),
     "menu_scrape": timedelta(days=9),
     "nutrition_scrape": timedelta(days=9),
+    "price_scrape": timedelta(days=9),
 }
 
 

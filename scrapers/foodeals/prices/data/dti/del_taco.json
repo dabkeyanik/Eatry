@@ -1,0 +1,189 @@
+{
+  "brand_slug": "del_taco",
+  "source": "Drive Thru Index",
+  "proposed_on": "2026-12-27",
+  "stores": [
+    "https://drivethruindex.com/restaurants/us/ca/apple-valley/del-taco-25352",
+    "https://drivethruindex.com/restaurants/us/id/boise/del-taco-25715",
+    "https://drivethruindex.com/restaurants/us/nv/carson-city/del-taco-25625",
+    "https://drivethruindex.com/restaurants/us/or/medford/del-taco-25658",
+    "https://drivethruindex.com/restaurants/us/co/aurora/del-taco-25439"
+  ],
+  "rows": [
+    {
+      "canonical_key": "3_layer_queso_nachos",
+      "name": "3 Layer Queso Nachos",
+      "dti_name": "3 Layer Queso Nachos",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "8_layer_veggie_burrito",
+      "name": "8 Layer Veggie Burrito",
+      "dti_name": "8 Layer Veggie Burrito",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "bacon_double_del_cheeseburger",
+      "name": "Bacon Double Del Cheeseburger",
+      "dti_name": "Bacon Double Del Cheeseburger",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "bean_cheese_cup",
+      "name": "Bean & Cheese Cup",
+      "dti_name": "Bean & Cheese Cup",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "beer_battered_fish_taco",
+      "name": "Beer Battered Fish Taco",
+      "dti_name": "Beer Battered Fish Taco",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "carne_asada_steak_fries",
+      "name": "Carne Asada Steak Fries",
+      "dti_name": "Carne Asada Steak Fries",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "carne_asada_steak_street_taco",
+      "name": "Carne Asada Steak Street Taco",
+      "dti_name": "Carne Asada Steak Street Taco",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "chicken_cheddar_quesadilla",
+      "name": "Chicken Cheddar Quesadilla",
+      "dti_name": "Chicken Cheddar Quesadilla",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "chili_cheddar_fries",
+      "name": "Chili Cheddar Fries",
+      "dti_name": "Chili Cheddar Fries",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "del_beef_burrito",
+      "name": "Del Beef Burrito",
+      "dti_name": "Del Beef Burrito",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "del_combo_burrito",
+      "name": "Del Combo Burrito",
+      "dti_name": "Del Combo Burrito",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "deluxe_chili_cheddar_fries",
+      "name": "Deluxe Chili Cheddar Fries",
+      "dti_name": "Deluxe Chili Cheddar Fries",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "double_del_cheeseburger",
+      "name": "Double Del Cheeseburger",
+      "dti_name": "Double Del Cheeseburger",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "epic_carne_asada_steak_cali_bacon_burrito",
+      "name": "Epic Carne Asada Steak Cali Bacon Burrito",
+      "dti_name": "Epic Carne Asada Steak Cali Bacon Burrito",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "epic_carne_asada_steak_loaded_queso_burrito",
+      "name": "Epic Carne Asada Steak Loaded Queso Burrito",
+      "dti_name": "Epic Carne Asada Steak Loaded Queso Burrito",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "epic_grilled_chicken_cali_bacon_burrito",
+      "name": "Epic Grilled Chicken Cali Bacon Burrito",
+      "dti_name": "Epic Grilled Chicken Cali Bacon Burrito",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "epic_grilled_chicken_loaded_queso_burrito",
+      "name": "Epic Grilled Chicken Loaded Queso Burrito",
+      "dti_name": "Epic Grilled Chicken Loaded Queso Burrito",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "grilled_chicken_taco",
+      "name": "Grilled Chicken Taco",
+      "dti_name": "Grilled Chicken Taco",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "mini_cheddar_quesadilla",
+      "name": "Mini Cheddar Quesadilla",
+      "dti_name": "Mini Cheddar Quesadilla",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "queso_loaded_fries",
+      "name": "Queso Loaded Fries",
+      "dti_name": "Queso Loaded Fries",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "spicy_jack_chicken_quesadilla",
+      "name": "Spicy Jack Chicken Quesadilla",
+      "dti_name": "Spicy Jack Chicken Quesadilla",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "the_del_taco",
+      "name": "The Del Taco",
+      "dti_name": "The Del Taco",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "the_del_taco_soft",
+      "name": "The Del Taco (soft)",
+      "dti_name": "The Del Taco (soft)",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "lb_bean_cheese_green_burrito",
+      "name": "½ lb Bean & Cheese Green Burrito",
+      "dti_name": "½ lb Bean & Cheese Green Burrito",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "lb_bean_cheese_red_burrito",
+      "name": "½ lb Bean & Cheese Red Burrito",
+      "dti_name": "½ lb Bean & Cheese Red Burrito",
+      "status": "accepted",
+      "how": "exact"
+    }
+  ]
+}

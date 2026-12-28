@@ -252,6 +252,62 @@ class DBWriter:
         self.con.commit()
         return result
 
+    def write_external_prices(
+        self,
+        brand_slug: str,
+        prices: list[tuple[str, float, bool]],
+        *,
+        source_name: str,
+        source_url: str,
+        observed_at: str,
+        max_ratio: float = 1.8,
+    ) -> dict:
+        """Add one dated price observation per (canonical_key, price) to
+        items that already exist and are active. Never creates an item.
+
+        A price more than `max_ratio` times above or below the item's
+        newest price is not written but reported: a match that pairs two
+        different items (a sandwich with its meal) shows up as a jump like
+        that. The third element of each tuple lets one reviewed row past it. The newest observation wins in `get_top_items`, so a dated
+        price here replaces an older one from another source.
+        """
+        report = {"written": 0, "unchanged": 0, "missing": [], "suspicious": []}
+        with self.con.cursor() as cur:
+            for ckey, price, jump_reviewed in prices:
+                cur.execute(
+                    """
+                    SELECT mi.id, mi.name,
+                           (SELECT p.price_amount FROM menu_item_price_observations p
+                             WHERE p.menu_item_id = mi.id AND p.price_kind = 'base_menu'
+                               AND p.price_amount > 0
+                             ORDER BY p.observed_at DESC, p.id DESC LIMIT 1) AS latest
+                    FROM menu_items mi JOIN brands b ON b.id = mi.brand_id
+                    WHERE b.slug = %s AND mi.canonical_key = %s AND mi.is_active
+                    """,
+                    (brand_slug, ckey),
+                )
+                row = cur.fetchone()
+                if not row:
+                    report["missing"].append(ckey)
+                    continue
+                latest = float(row["latest"]) if row["latest"] is not None else None
+                if latest and not jump_reviewed and not (1 / max_ratio <= price / latest <= max_ratio):
+                    report["suspicious"].append(f"{row['name']}: {latest:.2f} -> {price:.2f}")
+                    continue
+                result = WriteResult(chain_name=brand_slug)
+                self._insert_price_observation(
+                    cur, row["id"], price, result,
+                    price_source_url=source_url,
+                    price_source_name=source_name,
+                    observed_at=observed_at,
+                )
+                if result.price_observations_inserted:
+                    report["written"] += 1
+                else:
+                    report["unchanged"] += 1
+        self.con.commit()
+        return report
+
     def retire_unlisted(self, chain_name: str, listed_names: list[str]) -> list[str]:
         """Mark the brand's active items that `listed_names` leaves out inactive.
 

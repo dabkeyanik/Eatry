@@ -1,0 +1,140 @@
+{
+  "brand_slug": "arby_s",
+  "source": "Drive Thru Index",
+  "proposed_on": "2026-12-27",
+  "stores": [
+    "https://drivethruindex.com/restaurants/us/al/mobile/arbys-1891",
+    "https://drivethruindex.com/restaurants/us/ar/conway/arbys-7748",
+    "https://drivethruindex.com/restaurants/us/co/lakewood/arbys-858",
+    "https://drivethruindex.com/restaurants/us/fl/ocala/arbys-8298",
+    "https://drivethruindex.com/restaurants/us/ga/acworth/arbys-8041"
+  ],
+  "rows": [
+    {
+      "canonical_key": "apple_turnover",
+      "name": "Apple Turnover",
+      "dti_name": "Apple Turnover",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "buffalo_chicken_slider",
+      "name": "Buffalo Chicken Slider",
+      "dti_name": "Buffalo Chicken Slider",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "buffalo_crispy_chicken_sandwich",
+      "name": "Buffalo Crispy Chicken Sandwich",
+      "dti_name": "Buffalo Chicken Sandwich",
+      "status": "accepted",
+      "how": "reviewed"
+    },
+    {
+      "canonical_key": "cherry_turnover",
+      "name": "Cherry Turnover",
+      "dti_name": "Cherry Turnover",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "chicken_bacon_swiss_sandwich",
+      "name": "Chicken Bacon Swiss Sandwich",
+      "dti_name": "Chicken Bacon Swiss Sandwich",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "chicken_slider",
+      "name": "Chicken Slider",
+      "dti_name": "Chicken Slider",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "chicken_tenders_3pc",
+      "name": "Chicken Tenders 3PC",
+      "dti_name": "Chicken Tenders 3pc",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "chicken_tenders_5pc",
+      "name": "Chicken Tenders 5PC",
+      "dti_name": "Chicken Tenders 5pc",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "classic_beef_n_cheddar",
+      "name": "Classic Beef 'n Cheddar",
+      "dti_name": "Classic Beef 'n Cheddar",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "classic_crispy_chicken_sandwich",
+      "name": "Classic Crispy Chicken Sandwich",
+      "dti_name": "Crispy Chicken Sandwich",
+      "status": "accepted",
+      "how": "reviewed"
+    },
+    {
+      "canonical_key": "classic_french_dip_swiss",
+      "name": "Classic French Dip & Swiss",
+      "dti_name": "Classic French Dip & Swiss",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "classic_roast_beef",
+      "name": "Classic Roast Beef",
+      "dti_name": "Classic Roast Beef",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "double_beef_n_cheddar",
+      "name": "Double Beef 'n Cheddar",
+      "dti_name": "Double Beef 'n Cheddar",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "double_roast_beef",
+      "name": "Double Roast Beef",
+      "dti_name": "Double Roast Beef",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "half_pound_beef_n_cheddar",
+      "name": "Half Pound Beef 'n Cheddar",
+      "dti_name": "Half Pound Beef 'n Cheddar",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "half_pound_roast_beef",
+      "name": "Half Pound Roast Beef",
+      "dti_name": "Half Pound Roast Beef",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "roast_beef_slider",
+      "name": "Roast Beef Slider",
+      "dti_name": "Roast Beef Slider",
+      "status": "accepted",
+      "how": "exact"
+    },
+    {
+      "canonical_key": "tree_top_applesauce",
+      "name": "Tree Top Applesauce",
+      "dti_name": "Tree Top Applesauce",
+      "status": "accepted",
+      "how": "exact"
+    }
+  ]
+}
