@@ -1230,7 +1230,7 @@ def render_built(generated_at: str, *, chain_count: int, item_count: int, deal_c
 """
     return render_prose_page(
         title="How Eatry Is Built | Eatry",
-        description="The engineering behind Eatry: scheduled scrapers, nutrition checks, SQL ranking, a static site generator, and a walk-in page that reads menu boards with free vision models.",
+        description="The engineering behind Eatry: scheduled scrapers, nutrition checks, SQL ranking, a static site, and a walk-in page that reads menu boards.",
         body_html=body_html,
         generated_at=generated_at,
         path="/built/",
