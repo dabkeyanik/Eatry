@@ -27,8 +27,8 @@ ranked deals.
   which one you're in (or takes a ZIP code), then shows the most protein (or calories) your budget buys there, as an order
   a counter will actually ring up. It can be added to your phone's home
   screen and opens with no signal.
-- **Reads a menu board from a photo.** At a chain whose prices differ from
-  the national average (or a restaurant it doesn't cover), snap the board:
+- **Reads a menu board from a photo.** At a store whose prices differ from
+  the typical price (or a restaurant it doesn't cover), snap the board:
   a Supabase Edge Function sends it to a free vision model on OpenRouter for
   schema-checked JSON, and the browser matches each line to the menu and
   checks its arithmetic before ranking anything.
@@ -41,7 +41,7 @@ ranked deals.
   *confirmed* (the chain's own published figures, fetched live) or
   *estimated* (a hand-checked third-party source, used only where a chain
   publishes nothing). Both rank, labeled differently. Prices are labeled as
-  national averages with the month they were last checked.
+  typical US prices with the date they were last checked.
 - **Location-aware.** Rankings can be limited to chains with a location
   within a radius of you (a distance filter inside the ranking query).
 - **Budget basket.** Give it a budget and a goal (protein or calories), and
@@ -55,7 +55,7 @@ ranked deals.
 flowchart LR
   subgraph Sources
     A[Chain nutrition pages & PDFs]
-    B[Price survey site + menu-board photos]
+    B[Drive Thru Index prices<br/>+ price survey + menu-board photos]
     C[Chain deal pages]
   end
   subgraph "scrapers/ (Python, GitHub Actions)"
@@ -81,7 +81,8 @@ flowchart LR
 | `supabase/migrations/` | Schema history, including `get_top_items`, the ranking RPC (deal-adjusted price, confidence gate, radius filter). |
 | `website/` | Static HTML generated from the database by `generate.py`: a page per chain, deal and ranking, plus a sitemap. Crawlable, unlike a canvas-rendered app. |
 | `food_deals/` | Flutter web app (served at `/app`): search, location-aware ranking, basket builder. |
-| `.github/workflows/` | Daily deal scrape + site rebuild, weekly menu/price scrape, freshness check, tests on every push. |
+| `scrapers/foodeals/prices/` | Weekly typical prices from Drive Thru Index for 19 chains, matched to Eatry's items through reviewed match files (`data/dti/`). |
+| `.github/workflows/` | Daily deal scrape + site rebuild, weekly menu and price refresh, freshness check, tests on every push. |
 | `planning/` | `architecture.md` (current state, in depth) and `product-roadmap.md` (decision history). |
 
 ![Full ranking: every item across all chains, sortable by four metrics](docs/items.png)
@@ -98,6 +99,15 @@ flowchart LR
   one word ("Spicy Chicken" → "Spicy Chicken Sandwich") but never drop one,
   so a "Spicy Chicken Caesar" salad can't take the sandwich's price.
   Regression tests pin each case that once went wrong.
+- **Typical prices, picked on purpose.** Drive Thru Index reads prices from
+  each chain's own ordering app, daily, for thousands of stores. Eatry
+  doesn't average them all (airports and toll roads would skew it): each
+  week it picks stores whose overall menu is within 3% of the chain's
+  national typical level, takes the median per item across five of them,
+  and dates it with the day DTI checked. Item names are matched once by
+  hand into reviewed files, using calories to pin the size (Chick-fil-A
+  Nuggets at 250 cal is the 8-count), and a price that jumps more than
+  1.8× is held back unless that jump was reviewed.
 - **Failures have to be loud.** Every scraper run is logged per chain, and
   `check-freshness` fails the scheduled job when a source breaks or goes
   quiet. A failed scheduled run opens a GitHub issue (which emails the
@@ -134,15 +144,15 @@ python website/generate.py                          # rebuild the static site
 
 ## Known limits
 
-- Prices are national averages from a third-party price survey, updated
-  roughly monthly. The walk-in page scales them to the user's city with
-  [Drive Thru Index](https://drivethruindex.com/)'s daily per-city price
-  levels (20 of 23 chains), and users can correct a store from its menu
-  board, but no price shown is a specific store's actual price.
-- Hardee's price refreshes are paused: the price source folded Hardee's
-  into a page that now lists Carl's Jr.'s menu, so its weekly scrape would
-  have written the wrong chain's prices. Explained in
-  `scrapers/foodeals/cli.py`.
+- Prices are typical US prices, not a specific store's. For 19 chains
+  they come weekly from [Drive Thru Index](https://drivethruindex.com/)
+  (205 of 322 ranked items); the rest, including all of McDonald's, Subway
+  and Panera, still come from a third-party price survey. The walk-in page
+  scales them to the user's city with DTI's per-city price levels, and users
+  can correct a store from its menu board.
+- Hardee's gets only 2 fresh prices: DTI's Hardee's menus lack the
+  Thickburgers and biscuits, and the old price source now lists Carl's
+  Jr.'s menu, so its own scrape stays paused.
 - Taco Bell's current deals are "build your own" boxes with no fixed
   contents, so they're listed but not ranked.
 - `archive/` holds retired prototypes, including an early FastAPI server
