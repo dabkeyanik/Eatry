@@ -1,7 +1,7 @@
 name: Flutter app
 
-# Checks the Flutter app (food_deals/) on GitHub's runners: nothing needs
-# Flutter installed locally. Render builds the same app on every deploy, so
+# Checks the Flutter app (food_deals/) on GitHub's runners, then builds an
+# Android APK from it: nothing needs Flutter installed locally. Render builds the same app on every deploy, so
 # a change that breaks here would also hold back site updates. Run on a
 # branch first and merge to main only once this passes.
 
@@ -42,3 +42,40 @@ jobs:
 
       - name: Web build
         run: flutter build web --release --base-href=/app/
+
+  # An Android build anyone can install: a release APK, kept as this run's
+  # artifact. It's signed with Flutter's debug key (android/app/
+  # build.gradle.kts), fine for installing from a file, not for Play.
+  # Supabase's URL and public anon key are compiled-in defaults
+  # (lib/main.dart), so no secrets are needed.
+  android:
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: food_deals
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.41.7"
+          channel: stable
+          cache: true
+
+      - run: flutter pub get
+
+      - name: Android APK
+        run: flutter build apk --release
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: eatry-android
+          path: food_deals/build/app/outputs/flutter-apk/app-release.apk
+          retention-days: 90

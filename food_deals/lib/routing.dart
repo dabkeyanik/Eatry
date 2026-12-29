@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import 'screens/brand_link_screen.dart';
 import 'screens/deal_link_screen.dart';
+import 'walk_in/walk_in_screen.dart';
 
 /// Shareable deal path, e.g. `/app/deals/1234`.
 ///
@@ -19,6 +20,17 @@ final RegExp _dealPath = RegExp(r'^/app/deals/(\d+)/?$');
 /// separate slugification step exists to drift out of sync with the
 /// database.
 final RegExp _brandPath = RegExp(r'^/app/brand/([a-z0-9_-]+)/?$');
+
+/// The walk-in screen, e.g. `/app/here?chain=mcdonalds`: the app's version
+/// of the site's `/here/?chain=` links. `chain` is the site's URL slug
+/// (or the database slug); without it the screen finds the store from the
+/// user's location.
+final RegExp _herePath = RegExp(r'^/app/here/?$');
+
+String? _hereChain(Uri uri) {
+  final chain = uri.queryParameters['chain']?.trim().toLowerCase();
+  return chain != null && RegExp(r'^[a-z0-9_-]{1,40}$').hasMatch(chain) ? chain : null;
+}
 
 /// Builds the shareable path for a deal.
 String dealPath(String dealId) => '/app/deals/$dealId';
@@ -51,9 +63,11 @@ List<Route<dynamic>> buildInitialRoutes(
   String initialRoute,
   Widget rootScreen,
 ) {
-  final path = Uri.parse(initialRoute).path;
+  final uri = Uri.parse(initialRoute);
+  final path = uri.path;
   final dealMatch = _dealPath.firstMatch(path);
   final brandMatch = _brandPath.firstMatch(path);
+  final here = _herePath.hasMatch(path);
 
   return <Route<dynamic>>[
     MaterialPageRoute<void>(
@@ -70,6 +84,11 @@ List<Route<dynamic>> buildInitialRoutes(
         settings: RouteSettings(name: initialRoute),
         builder: (_) => BrandLinkScreen(brandSlug: brandMatch.group(1)!),
       ),
+    if (here)
+      MaterialPageRoute<void>(
+        settings: RouteSettings(name: initialRoute),
+        builder: (_) => WalkInScreen(initialBrandSlug: _hereChain(uri)),
+      ),
   ];
 }
 
@@ -80,7 +99,15 @@ List<Route<dynamic>> buildInitialRoutes(
 /// back button.
 Route<dynamic>? generateRoute(RouteSettings settings, Widget rootScreen) {
   final name = settings.name ?? '/';
-  final path = Uri.parse(name).path;
+  final uri = Uri.parse(name);
+  final path = uri.path;
+
+  if (_herePath.hasMatch(path)) {
+    return MaterialPageRoute<void>(
+      settings: settings,
+      builder: (_) => WalkInScreen(initialBrandSlug: _hereChain(uri)),
+    );
+  }
 
   final dealMatch = _dealPath.firstMatch(path);
   if (dealMatch != null) {

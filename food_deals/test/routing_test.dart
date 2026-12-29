@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:food_deals/routing.dart';
 import 'package:food_deals/screens/deal_link_screen.dart';
+import 'package:food_deals/walk_in/walk_in_screen.dart';
 
 class _Root extends StatelessWidget {
   const _Root();
@@ -82,4 +83,27 @@ void main() {
 
     expect(find.byType(DealLinkScreen), findsOneWidget);
   });
+
+  group('walk-in links', () {
+    WalkInScreen screenFor(Route<dynamic> route) =>
+        (route as MaterialPageRoute<void>).builder(_FakeContext()) as WalkInScreen;
+
+    test('/app/here?chain= opens that chain, over the root screen', () {
+      final routes = buildInitialRoutes('/app/here?chain=mcdonalds', const _Root());
+      expect(routes, hasLength(2));
+      expect(screenFor(routes.last).initialBrandSlug, 'mcdonalds');
+    });
+
+    test('/app/here alone finds the store from the location', () {
+      final route = generateRoute(const RouteSettings(name: '/app/here/'), const _Root())!;
+      expect(screenFor(route).initialBrandSlug, isNull);
+    });
+
+    test('a chain that is not a slug is ignored', () {
+      final route = generateRoute(const RouteSettings(name: '/app/here?chain=%3Cscript%3E'), const _Root())!;
+      expect(screenFor(route).initialBrandSlug, isNull);
+    });
+  });
 }
+
+class _FakeContext extends Fake implements BuildContext {}
