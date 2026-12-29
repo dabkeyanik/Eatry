@@ -13,6 +13,7 @@ import 'package:food_deals/widgets/deal_card.dart' show MetricValue;
 import 'package:food_deals/widgets/item_card.dart';
 import 'package:food_deals/widgets/item_detail_sheet.dart';
 import 'package:food_deals/widgets/responsive.dart';
+import 'package:food_deals/walk_in/walk_in_screen.dart';
 import 'package:food_deals/widgets/states.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -151,7 +152,11 @@ class _HomeScreenState extends State<HomeScreen> {
     _selectedTab = widget.initialTabIndex;
     _refreshData();
     if (widget.enableLocationLookup) {
-      _loadLocationAndNearbyItems();
+      // Only if the browser or phone already allows it: asking for location
+      // the moment the app opens, and showing "permission denied" to anyone
+      // who hasn't said yes yet, was the first thing a visitor saw. The
+      // location button asks.
+      _loadLocationAndNearbyItems(userAsked: false);
     }
   }
 
@@ -170,7 +175,23 @@ class _HomeScreenState extends State<HomeScreen> {
   /// unfiltered ranking from [_refreshData] is already on screen by the time
   /// this runs, so a denial or a failure here just means it stays as-is —
   /// there is no separate empty state to fall back to.
-  Future<void> _loadLocationAndNearbyItems() async {
+  ///
+  /// [userAsked] false (on open): use location only if it's already
+  /// allowed, and say nothing when it isn't.
+  Future<void> _loadLocationAndNearbyItems({bool userAsked = true}) async {
+    if (!userAsked) {
+      try {
+        final permission = await Geolocator.checkPermission();
+        if (permission != LocationPermission.always &&
+            permission != LocationPermission.whileInUse) {
+          return;
+        }
+      } catch (_) {
+        return;
+      }
+      if (!mounted) return;
+    }
+
     setState(() {
       _isLocationLoading = true;
       _locationError = null;
@@ -211,9 +232,11 @@ class _HomeScreenState extends State<HomeScreen> {
       if (!mounted) {
         return;
       }
-      setState(() {
-        _locationError = e.toString().replaceFirst('Exception: ', '');
-      });
+      if (userAsked) {
+        setState(() {
+          _locationError = e.toString().replaceFirst('Exception: ', '');
+        });
+      }
     } finally {
       if (mounted) {
         setState(() {
@@ -806,11 +829,13 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ],
         ),
+        const SizedBox(height: AppSpacing.md),
+        const _WalkInCard(),
         if (_locationError != null) ...[
           const SizedBox(height: AppSpacing.sm),
           _InlineErrorNote(
             message: _locationError!,
-            onRetry: _loadLocationAndNearbyItems,
+            onRetry: () => _loadLocationAndNearbyItems(),
           ),
         ],
       ],
@@ -822,7 +847,7 @@ class _HomeScreenState extends State<HomeScreen> {
       button: true,
       label: _latitude != null ? 'Refresh nearby items' : 'Use my location',
       child: InkWell(
-        onTap: _isLocationLoading ? null : _loadLocationAndNearbyItems,
+        onTap: _isLocationLoading ? null : () => _loadLocationAndNearbyItems(),
         customBorder: const CircleBorder(),
         child: Container(
           height: 40,
@@ -1431,6 +1456,56 @@ class _Wordmark extends StatelessWidget {
               ],
             ),
             semanticsLabel: 'eatry',
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+
+/// The way into the walk-in screen: "I'm in a restaurant, what do I order?"
+/// The site's homepage leads with the same question.
+class _WalkInCard extends StatelessWidget {
+  const _WalkInCard();
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: AppColors.ink,
+      borderRadius: AppRadius.blockBorder,
+      child: InkWell(
+        borderRadius: AppRadius.blockBorder,
+        onTap: () => Navigator.push(
+          context,
+          MaterialPageRoute<void>(builder: (_) => const WalkInScreen()),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.lg,
+            vertical: AppSpacing.md,
+          ),
+          child: Row(
+            children: [
+              const Icon(Icons.storefront_outlined, color: Colors.white),
+              const SizedBox(width: AppSpacing.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'At a restaurant?',
+                      style: AppText.bodyStrong.copyWith(color: Colors.white),
+                    ),
+                    Text(
+                      'Find the best order for your budget, at local prices',
+                      style: AppText.caption.copyWith(color: Colors.white70),
+                    ),
+                  ],
+                ),
+              ),
+              const Icon(Icons.chevron_right, color: Colors.white),
+            ],
           ),
         ),
       ),
