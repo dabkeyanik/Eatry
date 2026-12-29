@@ -80,7 +80,8 @@ void main() {
       expect(find.text('NORMALLY'), findsOneWidget);
       expect(find.text('4.9'), findsOneWidget);
       expect(find.text('WITH THIS DEAL'), findsOneWidget);
-      expect(find.text('16.0'), findsOneWidget);
+      // Also the headline metric at the top of the screen.
+      expect(find.text('16.0'), findsNWidgets(2));
       expect(
         find.text('See Ranch Snack Wrap on its own'),
         findsOneWidget,
