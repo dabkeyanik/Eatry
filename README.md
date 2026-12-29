@@ -7,11 +7,12 @@ lean protein (calories per gram of protein), and lean protein per dollar
 disclosures and prices that account for any active deal.
 
 **Live:** [eatry-web.onrender.com](https://eatry-web.onrender.com): the
-[full ranking](https://eatry-web.onrender.com/items/), a page per chain, and
-ranked deals.
+[full ranking](https://eatry-web.onrender.com/items/), a page per chain,
+ranked deals, and the [Flutter app](https://eatry-web.onrender.com/app/).
 
 ![Tests](https://github.com/dabkeyanik/Eatry/actions/workflows/test.yml/badge.svg)
 ![Daily data refresh](https://github.com/dabkeyanik/Eatry/actions/workflows/scrape-deals.yml/badge.svg)
+![Flutter app](https://github.com/dabkeyanik/Eatry/actions/workflows/flutter.yml/badge.svg)
 
 **Engineering write-up:** [How Eatry is built](https://eatry-web.onrender.com/built/)
 
@@ -49,6 +50,32 @@ ranked deals.
   prices one item, breakfast and the main menu are never mixed, and prices
   over 60 days old are left out.
 
+## The app
+
+<p>
+  <img src="docs/app-home.png" width="300" alt="Eatry app home: every item ranked by lean protein, with typical prices and the month they were checked">
+  &nbsp;
+  <img src="docs/app-walk-in.png" width="300" alt="Eatry app walk-in screen at McDonald's: best order under $10 for protein, 62 g for $9.78, with buttons to read the menu board or scan a receipt">
+</p>
+
+A Flutter app ([web](https://eatry-web.onrender.com/app/), Android) with the
+same rankings and the same walk-in screen as the site:
+[`/app/here?chain=mcdonalds`](https://eatry-web.onrender.com/app/here?chain=mcdonalds)
+opens it at a chain. It finds the store, scales prices to the city, builds
+the best order for a budget, and reads menu-board and receipt photos.
+
+- **One rule set, two languages, one set of answers.** The walk-in and photo
+  rules are JavaScript on the site and Dart in the app. A script runs the
+  site's JavaScript on 86 cases (`scrapers/tests/fixtures/make_*_cases.js`)
+  and saves its answers; pytest checks the site still gives them, and the
+  Flutter suite checks the Dart port does. A rule can't change on one side
+  without a test failing.
+- **No local Flutter needed.** Every change is analyzed, tested (200+
+  widget and unit tests) and built for web on GitHub Actions before it
+  reaches `main`, and each run also builds an Android APK. To install it:
+  Actions → *Flutter app* → the latest run on `main` → the `eatry-android`
+  artifact (needs a GitHub login; signed with a debug key, so not for Play).
+
 ## How it works
 
 ```mermaid
@@ -80,7 +107,7 @@ flowchart LR
 | `scrapers/` | Python package `foodeals`: 22 active menu/price scrapers (most on one shared price-page parser), 10 deal scrapers, a deal evaluation engine (BOGO, fixed price, free item, mix-and-match), and a per-chain nutrition pipeline. CLI: `python -m foodeals.cli --help`. |
 | `supabase/migrations/` | Schema history, including `get_top_items`, the ranking RPC (deal-adjusted price, confidence gate, radius filter). |
 | `website/` | Static HTML generated from the database by `generate.py`: a page per chain, deal and ranking, plus a sitemap. Crawlable, unlike a canvas-rendered app. |
-| `food_deals/` | Flutter web app (served at `/app`): search, location-aware ranking, basket builder. |
+| `food_deals/` | Flutter app for web (served at `/app`) and Android: search, location-aware ranking, basket builder, and the walk-in screen (`lib/walk_in/`), with photo reading. |
 | `scrapers/foodeals/prices/` | Weekly typical prices from Drive Thru Index for 19 chains, matched to Eatry's items through reviewed match files (`data/dti/`). |
 | `.github/workflows/` | Daily deal scrape + site rebuild, weekly menu and price refresh, freshness check, tests on every push. |
 | `planning/` | `architecture.md` (current state, in depth) and `product-roadmap.md` (decision history). |
