@@ -56,6 +56,8 @@ class WalkInItem {
     this.calories,
     this.priceEstimated = false,
     this.storePrice = false,
+    this.itemId,
+    this.fromPhoto = false,
   });
 
   factory WalkInItem.fromJson(Map<String, dynamic> j) {
@@ -76,6 +78,7 @@ class WalkInItem {
       proteinG: _num(j['protein_g']),
       calories: _num(j['calories']),
       storePrice: j['store_price'] == true,
+      itemId: j['item_id']?.toString(),
     );
   }
 
@@ -101,6 +104,12 @@ class WalkInItem {
   /// Seen at this store (a photo), not a national price.
   final bool storePrice;
 
+  /// get_top_items' item_id: what a photographed price is saved against.
+  final String? itemId;
+
+  /// Priced from the user's own photo, just now.
+  final bool fromPhoto;
+
   /// `regular_price || price`, as the site reads it: a missing or zero
   /// regular price falls back to the current one.
   double get regularOrPrice =>
@@ -117,6 +126,8 @@ class WalkInItem {
     String? Function()? dealTitle,
     DateTime? priceObservedAt,
     bool? priceEstimated,
+    bool? storePrice,
+    bool? fromPhoto,
   }) {
     return WalkInItem(
       title: title,
@@ -131,7 +142,9 @@ class WalkInItem {
       proteinG: proteinG,
       calories: calories,
       priceEstimated: priceEstimated ?? this.priceEstimated,
-      storePrice: storePrice,
+      storePrice: storePrice ?? this.storePrice,
+      itemId: itemId,
+      fromPhoto: fromPhoto ?? this.fromPhoto,
     );
   }
 }

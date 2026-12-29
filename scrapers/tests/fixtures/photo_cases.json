@@ -1,0 +1,1454 @@
+{
+ "now": 1797768000000,
+ "menus": {
+  "default": [
+   {
+    "item_id": "1",
+    "title": "McChicken",
+    "price": 3.29,
+    "regular_price": 3.29,
+    "protein_g": 14,
+    "calories": 400,
+    "price_observed_at": "2026-08-01T00:00:00Z"
+   },
+   {
+    "item_id": "2",
+    "title": "10 Piece Chicken McNuggets",
+    "price": 5.49,
+    "regular_price": 5.49,
+    "protein_g": 23,
+    "calories": 410,
+    "price_observed_at": "2026-08-01T00:00:00Z"
+   },
+   {
+    "item_id": "3",
+    "title": "Quarter Pounder with Cheese",
+    "price": 6.79,
+    "regular_price": 6.79,
+    "protein_g": 30,
+    "calories": 520,
+    "price_observed_at": "2026-08-01T00:00:00Z"
+   },
+   {
+    "item_id": "4",
+    "title": "Double Quarter Pounder with Cheese",
+    "price": 8.49,
+    "regular_price": 8.49,
+    "protein_g": 48,
+    "calories": 740,
+    "price_observed_at": "2026-08-01T00:00:00Z"
+   },
+   {
+    "item_id": "5",
+    "title": "McCafé Latte",
+    "price": 3.89,
+    "regular_price": 3.89,
+    "protein_g": 9,
+    "calories": 190,
+    "price_observed_at": "2026-08-01T00:00:00Z"
+   }
+  ],
+  "twins": [
+   {
+    "item_id": "11",
+    "title": "Hash Browns",
+    "price": 2.19,
+    "regular_price": 2.19,
+    "protein_g": 2,
+    "calories": 290,
+    "price_observed_at": "2026-08-01T00:00:00Z"
+   },
+   {
+    "item_id": "12",
+    "title": "Hash Brown",
+    "price": 1.79,
+    "regular_price": 1.79,
+    "protein_g": 1,
+    "calories": 140,
+    "price_observed_at": "2026-08-01T00:00:00Z"
+   },
+   {
+    "item_id": "13",
+    "title": "Chick-fil-A® Nuggets",
+    "price": 5.65,
+    "regular_price": 5.65,
+    "protein_g": 27,
+    "calories": 250,
+    "price_observed_at": "2026-08-01T00:00:00Z"
+   }
+  ]
+ },
+ "cases": [
+  {
+   "name": "fold: marks, accents, punctuation",
+   "view": "fold",
+   "args": {
+    "texts": [
+     "McChicken®",
+     "Café Mocha",
+     "Jalapeño Popper Bites",
+     "Chick-fil-A™ Sauce",
+     "  Big—Mac  ",
+     "CRÈME BRÛLÉE",
+     null
+    ]
+   },
+   "expect": [
+    "mcchicken",
+    "cafe mocha",
+    "jalapeno popper bites",
+    "chick fil a sauce",
+    "big mac",
+    "creme brulee",
+    ""
+   ]
+  },
+  {
+   "name": "tokens: sizes, connectives, plurals, noise",
+   "view": "tokens",
+   "args": {
+    "brand": "mcdonald_s",
+    "names": [
+     "Sausage, Egg & Cheese Bagel",
+     "Café Mocha (Large)",
+     "Latte (Small)",
+     "McCafé Latte",
+     "Chicken McNugget 10 pc",
+     "10 Piece Chicken McNuggets",
+     "The Big One of the Day",
+     "Fries (Extra Large)",
+     "Sweet Tea (Kids)",
+     "Glass Bottles",
+     "Hash Browns",
+     "Bus",
+     ""
+    ]
+   },
+   "expect": [
+    [
+     "bagel",
+     "cheese",
+     "egg",
+     "sausage"
+    ],
+    [
+     "cafe",
+     "mocha"
+    ],
+    [
+     "latte"
+    ],
+    [
+     "latte"
+    ],
+    [
+     "10",
+     "chicken",
+     "mcnugget"
+    ],
+    [
+     "10",
+     "chicken",
+     "mcnugget"
+    ],
+    [
+     "big",
+     "day",
+     "one"
+    ],
+    [
+     "frie"
+    ],
+    [
+     "sweet",
+     "tea"
+    ],
+    [
+     "bottle",
+     "glass"
+    ],
+    [
+     "brown",
+     "hash"
+    ],
+    [
+     "bus"
+    ],
+    []
+   ]
+  },
+  {
+   "name": "tokens: Chick-fil-A drops its own name",
+   "view": "tokens",
+   "args": {
+    "brand": "chick_fil_a",
+    "names": [
+     "Chick-fil-A® Nuggets",
+     "Chick-fil-A Chicken Sandwich",
+     "Nuggets 8 ct"
+    ]
+   },
+   "expect": [
+    [
+     "nugget"
+    ],
+    [
+     "chicken",
+     "sandwich"
+    ],
+    [
+     "8",
+     "ct",
+     "nugget"
+    ]
+   ]
+  },
+  {
+   "name": "tokens: no brand keeps everything",
+   "view": "tokens",
+   "args": {
+    "brand": "wendy_s",
+    "names": [
+     "McCafé Latte",
+     "Chick-fil-A® Nuggets"
+    ]
+   },
+   "expect": [
+    [
+     "latte",
+     "mccafe"
+    ],
+    [
+     "chick",
+     "fil",
+     "nugget"
+    ]
+   ]
+  },
+  {
+   "name": "unit price: price, unit, line total over qty",
+   "view": "unitPrice",
+   "args": {
+    "lines": [
+     {
+      "price": 3.789
+     },
+     {
+      "unit_price": 2.5,
+      "price": 9
+     },
+     {
+      "qty": 2,
+      "line_total": 7.58
+     },
+     {
+      "qty": 3,
+      "line_total": 10
+     },
+     {
+      "qty": 0,
+      "line_total": 4.2
+     },
+     {
+      "line_total": -1
+     },
+     {
+      "price": 0
+     },
+     {}
+    ]
+   },
+   "expect": [
+    3.79,
+    2.5,
+    3.79,
+    3.33,
+    4.2,
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "name": "match: the model’s menu name wins when it is ours",
+   "view": "match",
+   "args": {
+    "lines": [
+     {
+      "name": "DBL QTR PDR CHS",
+      "menu_name": "Double Quarter Pounder with Cheese",
+      "price": 8.99
+     }
+    ]
+   },
+   "expect": [
+    [
+     "DBL QTR PDR CHS",
+     "Double Quarter Pounder with Cheese",
+     "model",
+     8.99
+    ]
+   ]
+  },
+  {
+   "name": "match: a menu name not on our menu is ignored",
+   "view": "match",
+   "args": {
+    "lines": [
+     {
+      "name": "Zzz",
+      "menu_name": "Big Mac",
+      "price": 6
+     }
+    ]
+   },
+   "expect": [
+    [
+     "Zzz",
+     null,
+     null,
+     6
+    ]
+   ]
+  },
+  {
+   "name": "match: menu name compared folded",
+   "view": "match",
+   "args": {
+    "lines": [
+     {
+      "name": "LATTE",
+      "menu_name": "mccafe latte",
+      "price": 4.19
+     }
+    ]
+   },
+   "expect": [
+    [
+     "LATTE",
+     "McCafé Latte",
+     "model",
+     4.19
+    ]
+   ]
+  },
+  {
+   "name": "match: exact tokens with plural and piece noise",
+   "view": "match",
+   "args": {
+    "lines": [
+     {
+      "name": "Chicken McNugget 10 pc",
+      "menu_name": null,
+      "price": 5.99
+     }
+    ]
+   },
+   "expect": [
+    [
+     "Chicken McNugget 10 pc",
+     "10 Piece Chicken McNuggets",
+     "exact",
+     5.99
+    ]
+   ]
+  },
+  {
+   "name": "match: sub-brand label ignored",
+   "view": "match",
+   "args": {
+    "lines": [
+     {
+      "name": "Latte",
+      "menu_name": null,
+      "price": 4.19
+     }
+    ]
+   },
+   "expect": [
+    [
+     "Latte",
+     "McCafé Latte",
+     "exact",
+     4.19
+    ]
+   ]
+  },
+  {
+   "name": "match: close is fuzzy",
+   "view": "match",
+   "args": {
+    "lines": [
+     {
+      "name": "Quarter Pounder Cheese Deluxe",
+      "menu_name": null,
+      "price": 7.29
+     }
+    ]
+   },
+   "expect": [
+    [
+     "Quarter Pounder Cheese Deluxe",
+     "Quarter Pounder with Cheese",
+     "fuzzy",
+     7.29
+    ]
+   ]
+  },
+  {
+   "name": "match: no clear winner is unmatched",
+   "view": "match",
+   "args": {
+    "lines": [
+     {
+      "name": "Quarter Pounder Cheese Bacon Deluxe",
+      "menu_name": null,
+      "price": 7
+     }
+    ]
+   },
+   "expect": [
+    [
+     "Quarter Pounder Cheese Bacon Deluxe",
+     null,
+     null,
+     7
+    ]
+   ]
+  },
+  {
+   "name": "match: receipt price is per unit",
+   "view": "match",
+   "args": {
+    "lines": [
+     {
+      "name": "McChicken",
+      "menu_name": null,
+      "qty": 2,
+      "unit_price": null,
+      "line_total": 7.58
+     }
+    ]
+   },
+   "expect": [
+    [
+     "McChicken",
+     "McChicken",
+     "exact",
+     3.79
+    ]
+   ]
+  },
+  {
+   "name": "match: twins are ambiguous",
+   "view": "match",
+   "args": {
+    "menu": "twins",
+    "lines": [
+     {
+      "name": "Hash Brown",
+      "menu_name": null,
+      "price": 2.29
+     },
+     {
+      "name": "HASH BROWNS",
+      "menu_name": "Hash Browns",
+      "price": 2.29
+     }
+    ]
+   },
+   "expect": [
+    [
+     "Hash Brown",
+     null,
+     "ambiguous",
+     2.29
+    ],
+    [
+     "HASH BROWNS",
+     "Hash Browns",
+     "model",
+     2.29
+    ]
+   ]
+  },
+  {
+   "name": "match: Chick-fil-A nuggets",
+   "view": "match",
+   "args": {
+    "menu": "twins",
+    "brand": "chick_fil_a",
+    "lines": [
+     {
+      "name": "Nuggets",
+      "menu_name": null,
+      "price": 5.95
+     },
+     {
+      "name": "8 pc Nuggets",
+      "menu_name": null,
+      "price": 5.95
+     },
+     {
+      "name": "Chick-fil-A Nuggets",
+      "menu_name": null,
+      "price": 5.95
+     }
+    ]
+   },
+   "expect": [
+    [
+     "Nuggets",
+     "Chick-fil-A® Nuggets",
+     "exact",
+     5.95
+    ],
+    [
+     "8 pc Nuggets",
+     null,
+     null,
+     5.95
+    ],
+    [
+     "Chick-fil-A Nuggets",
+     "Chick-fil-A® Nuggets",
+     "exact",
+     5.95
+    ]
+   ]
+  },
+  {
+   "name": "match: empty and unreadable lines",
+   "view": "match",
+   "args": {
+    "lines": [
+     {
+      "name": "",
+      "menu_name": null,
+      "price": 3
+     },
+     {
+      "name": "®",
+      "menu_name": null,
+      "price": null
+     },
+     {
+      "name": "Discount",
+      "menu_name": null,
+      "price": -1
+     }
+    ]
+   },
+   "expect": [
+    [
+     "",
+     null,
+     null,
+     3
+    ],
+    [
+     "®",
+     null,
+     null,
+     null
+    ],
+    [
+     "Discount",
+     null,
+     null,
+     null
+    ]
+   ]
+  },
+  {
+   "name": "match: a rejected fuzzy line is unmatched",
+   "view": "match",
+   "args": {
+    "lines": [
+     {
+      "name": "McChicken",
+      "menu_name": null,
+      "price": 3.79
+     },
+     {
+      "name": "Latte",
+      "menu_name": null,
+      "price": 39
+     },
+     {
+      "name": "Quarter Pounder Cheese Deluxe",
+      "menu_name": null,
+      "price": 7.29
+     },
+     {
+      "name": "McChicken",
+      "menu_name": null,
+      "price": 3.89
+     },
+     {
+      "name": "Hot Fudge Sundae",
+      "menu_name": null,
+      "price": 3
+     }
+    ],
+    "reject": [
+     2
+    ]
+   },
+   "expect": [
+    [
+     "McChicken",
+     "McChicken",
+     "exact",
+     3.79
+    ],
+    [
+     "Latte",
+     "McCafé Latte",
+     "exact",
+     39
+    ],
+    [
+     "Quarter Pounder Cheese Deluxe",
+     null,
+     null,
+     7.29
+    ],
+    [
+     "McChicken",
+     "McChicken",
+     "exact",
+     3.89
+    ],
+    [
+     "Hot Fudge Sundae",
+     null,
+     null,
+     3
+    ]
+   ]
+  },
+  {
+   "name": "receipt: lines that add up",
+   "view": "receipt",
+   "args": {
+    "receipt": {
+     "subtotal": 11.37,
+     "items": [
+      {
+       "name": "A",
+       "qty": 2,
+       "unit_price": 3.79,
+       "line_total": 7.58
+      },
+      {
+       "name": "B",
+       "qty": 1,
+       "unit_price": 3.79,
+       "line_total": null
+      }
+     ]
+    }
+   },
+   "expect": {
+    "ok": true,
+    "sum": 11.37,
+    "subtotal": 11.37,
+    "diff": 0
+   }
+  },
+  {
+   "name": "receipt: a misread price breaks the sum",
+   "view": "receipt",
+   "args": {
+    "receipt": {
+     "subtotal": 11.37,
+     "items": [
+      {
+       "name": "A",
+       "qty": 2,
+       "unit_price": 3.79,
+       "line_total": 7.58
+      },
+      {
+       "name": "B",
+       "qty": 1,
+       "unit_price": 8.79,
+       "line_total": 8.79
+      }
+     ]
+    }
+   },
+   "expect": {
+    "ok": false,
+    "sum": 16.37,
+    "subtotal": 11.37,
+    "diff": 5
+   }
+  },
+  {
+   "name": "receipt: discounts count",
+   "view": "receipt",
+   "args": {
+    "receipt": {
+     "subtotal": 6.58,
+     "items": [
+      {
+       "name": "A",
+       "qty": 2,
+       "unit_price": 3.79,
+       "line_total": 7.58
+      },
+      {
+       "name": "APP DEAL",
+       "qty": 1,
+       "unit_price": null,
+       "line_total": -1
+      }
+     ]
+    }
+   },
+   "expect": {
+    "ok": true,
+    "sum": 6.58,
+    "subtotal": 6.58,
+    "diff": 0
+   }
+  },
+  {
+   "name": "receipt: within five cents",
+   "view": "receipt",
+   "args": {
+    "receipt": {
+     "subtotal": 10,
+     "items": [
+      {
+       "name": "A",
+       "qty": 1,
+       "unit_price": 4.98,
+       "line_total": 4.98
+      },
+      {
+       "name": "B",
+       "qty": 3,
+       "unit_price": 1.69,
+       "line_total": null
+      }
+     ]
+    }
+   },
+   "expect": {
+    "ok": true,
+    "sum": 10.05,
+    "subtotal": 10,
+    "diff": 0.05
+   }
+  },
+  {
+   "name": "receipt: no subtotal, no check",
+   "view": "receipt",
+   "args": {
+    "receipt": {
+     "subtotal": null,
+     "items": [
+      {
+       "name": "A",
+       "line_total": 3
+      }
+     ]
+    }
+   },
+   "expect": null
+  },
+  {
+   "name": "receipt: no lines, no check",
+   "view": "receipt",
+   "args": {
+    "receipt": {
+     "subtotal": 5,
+     "items": []
+    }
+   },
+   "expect": null
+  },
+  {
+   "name": "price check: ratios",
+   "view": "priceCheck",
+   "args": {
+    "pairs": [
+     [
+      3.79,
+      3.29
+     ],
+     [
+      39,
+      3.89
+     ],
+     [
+      1.97,
+      3.29
+     ],
+     [
+      1.98,
+      3.3
+     ],
+     [
+      6.6,
+      3.3
+     ],
+     [
+      6.61,
+      3.3
+     ],
+     [
+      5,
+      null
+     ],
+     [
+      5,
+      0
+     ],
+     [
+      0,
+      3
+     ],
+     [
+      null,
+      3
+     ],
+     [
+      -2,
+      null
+     ]
+    ]
+   },
+   "expect": [
+    true,
+    false,
+    false,
+    true,
+    true,
+    false,
+    true,
+    true,
+    false,
+    false,
+    false
+   ]
+  },
+  {
+   "name": "photo items: believable matched prices only",
+   "view": "photoItems",
+   "args": {
+    "lines": [
+     {
+      "name": "McChicken",
+      "menu_name": null,
+      "price": 3.79
+     },
+     {
+      "name": "Latte",
+      "menu_name": null,
+      "price": 39
+     },
+     {
+      "name": "Quarter Pounder Cheese Deluxe",
+      "menu_name": null,
+      "price": 7.29
+     },
+     {
+      "name": "McChicken",
+      "menu_name": null,
+      "price": 3.89
+     },
+     {
+      "name": "Hot Fudge Sundae",
+      "menu_name": null,
+      "price": 3
+     }
+    ],
+    "factor": 1
+   },
+   "expect": [
+    [
+     "McChicken",
+     3.79,
+     "2026-12-20T12:00:00.000Z",
+     true
+    ]
+   ]
+  },
+  {
+   "name": "photo items: a fuzzy line needs a yes",
+   "view": "photoItems",
+   "args": {
+    "lines": [
+     {
+      "name": "McChicken",
+      "menu_name": null,
+      "price": 3.79
+     },
+     {
+      "name": "Latte",
+      "menu_name": null,
+      "price": 39
+     },
+     {
+      "name": "Quarter Pounder Cheese Deluxe",
+      "menu_name": null,
+      "price": 7.29
+     },
+     {
+      "name": "McChicken",
+      "menu_name": null,
+      "price": 3.89
+     },
+     {
+      "name": "Hot Fudge Sundae",
+      "menu_name": null,
+      "price": 3
+     }
+    ],
+    "factor": 1,
+    "confirm": [
+     2
+    ]
+   },
+   "expect": [
+    [
+     "McChicken",
+     3.79,
+     "2026-12-20T12:00:00.000Z",
+     true
+    ],
+    [
+     "Quarter Pounder with Cheese",
+     7.29,
+     "2026-12-20T12:00:00.000Z",
+     true
+    ]
+   ]
+  },
+  {
+   "name": "photo items: no expectation keeps every price",
+   "view": "photoItems",
+   "args": {
+    "lines": [
+     {
+      "name": "McChicken",
+      "menu_name": null,
+      "price": 3.79
+     },
+     {
+      "name": "Latte",
+      "menu_name": null,
+      "price": 39
+     },
+     {
+      "name": "Quarter Pounder Cheese Deluxe",
+      "menu_name": null,
+      "price": 7.29
+     },
+     {
+      "name": "McChicken",
+      "menu_name": null,
+      "price": 3.89
+     },
+     {
+      "name": "Hot Fudge Sundae",
+      "menu_name": null,
+      "price": 3
+     }
+    ],
+    "factor": null,
+    "confirm": [
+     2
+    ]
+   },
+   "expect": [
+    [
+     "McChicken",
+     3.79,
+     "2026-12-20T12:00:00.000Z",
+     true
+    ],
+    [
+     "McCafé Latte",
+     39,
+     "2026-12-20T12:00:00.000Z",
+     true
+    ],
+    [
+     "Quarter Pounder with Cheese",
+     7.29,
+     "2026-12-20T12:00:00.000Z",
+     true
+    ]
+   ]
+  },
+  {
+   "name": "photo items: scaled expectation",
+   "view": "photoItems",
+   "args": {
+    "lines": [
+     {
+      "name": "Latte",
+      "menu_name": null,
+      "price": 6.5
+     },
+     {
+      "name": "McChicken",
+      "menu_name": null,
+      "price": 1.9
+     }
+    ],
+    "factor": 1.8
+   },
+   "expect": [
+    [
+     "McCafé Latte",
+     6.5,
+     "2026-12-20T12:00:00.000Z",
+     true
+    ]
+   ]
+  },
+  {
+   "name": "photo items: ambiguous lines never rank",
+   "view": "photoItems",
+   "args": {
+    "menu": "twins",
+    "lines": [
+     {
+      "name": "Hash Brown",
+      "menu_name": null,
+      "price": 2.29
+     }
+    ],
+    "factor": 1
+   },
+   "expect": []
+  },
+  {
+   "name": "submission: only good lines, with the store",
+   "view": "submission",
+   "args": {
+    "lines": [
+     {
+      "name": "McChicken",
+      "menu_name": null,
+      "price": 3.79
+     },
+     {
+      "name": "Latte",
+      "menu_name": null,
+      "price": 39
+     },
+     {
+      "name": "Quarter Pounder Cheese Deluxe",
+      "menu_name": null,
+      "price": 7.29
+     },
+     {
+      "name": "McChicken",
+      "menu_name": null,
+      "price": 3.89
+     },
+     {
+      "name": "Hot Fudge Sundae",
+      "menu_name": null,
+      "price": 3
+     }
+    ],
+    "factor": 1,
+    "place": {
+     "key": "node:42",
+     "address": "1 Main St"
+    },
+    "area": {
+     "state": "IN"
+    },
+    "clientId": "abc"
+   },
+   "expect": {
+    "kind": "menu",
+    "brand_slug": "mcdonald_s",
+    "place_key": "node:42",
+    "place_name": "1 Main St",
+    "latitude": null,
+    "longitude": null,
+    "state_code": "IN",
+    "observed_on": null,
+    "receipt_ok": null,
+    "client_id": "abc",
+    "lines": [
+     {
+      "menu_item_id": 1,
+      "raw_name": "McChicken",
+      "price": 3.79,
+      "predicted_price": 3.29
+     },
+     {
+      "menu_item_id": 1,
+      "raw_name": "McChicken",
+      "price": 3.89,
+      "predicted_price": 3.29
+     }
+    ]
+   }
+  },
+  {
+   "name": "submission: confirmed fuzzy line is sent",
+   "view": "submission",
+   "args": {
+    "lines": [
+     {
+      "name": "McChicken",
+      "menu_name": null,
+      "price": 3.79
+     },
+     {
+      "name": "Latte",
+      "menu_name": null,
+      "price": 39
+     },
+     {
+      "name": "Quarter Pounder Cheese Deluxe",
+      "menu_name": null,
+      "price": 7.29
+     },
+     {
+      "name": "McChicken",
+      "menu_name": null,
+      "price": 3.89
+     },
+     {
+      "name": "Hot Fudge Sundae",
+      "menu_name": null,
+      "price": 3
+     }
+    ],
+    "factor": 1.1,
+    "confirm": [
+     2
+    ],
+    "kind": "receipt",
+    "observedOn": "2026-12-19",
+    "receiptOk": false,
+    "place": {
+     "key": "way:7",
+     "address": null
+    },
+    "clientId": "xyz"
+   },
+   "expect": {
+    "kind": "receipt",
+    "brand_slug": "mcdonald_s",
+    "place_key": "way:7",
+    "place_name": null,
+    "latitude": null,
+    "longitude": null,
+    "state_code": null,
+    "observed_on": "2026-12-19",
+    "receipt_ok": false,
+    "client_id": "xyz",
+    "lines": [
+     {
+      "menu_item_id": 1,
+      "raw_name": "McChicken",
+      "price": 3.79,
+      "predicted_price": 3.62
+     },
+     {
+      "menu_item_id": 3,
+      "raw_name": "Quarter Pounder Cheese Deluxe",
+      "price": 7.29,
+      "predicted_price": 7.47
+     },
+     {
+      "menu_item_id": 1,
+      "raw_name": "McChicken",
+      "price": 3.89,
+      "predicted_price": 3.62
+     }
+    ]
+   }
+  },
+  {
+   "name": "submission: no place or area",
+   "view": "submission",
+   "args": {
+    "lines": [
+     {
+      "name": "McChicken",
+      "menu_name": null,
+      "price": 3.5
+     }
+    ],
+    "factor": null,
+    "receiptOk": true
+   },
+   "expect": {
+    "kind": "menu",
+    "brand_slug": "mcdonald_s",
+    "place_key": null,
+    "place_name": null,
+    "latitude": null,
+    "longitude": null,
+    "state_code": null,
+    "observed_on": null,
+    "receipt_ok": true,
+    "client_id": null,
+    "lines": [
+     {
+      "menu_item_id": 1,
+      "raw_name": "McChicken",
+      "price": 3.5,
+      "predicted_price": null
+     }
+    ]
+   }
+  },
+  {
+   "name": "submission: long names are cut",
+   "view": "submission",
+   "args": {
+    "lines": [
+     {
+      "name": "McChicken xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "menu_name": "McChicken",
+      "price": 3.5
+     }
+    ],
+    "factor": 1
+   },
+   "expect": {
+    "kind": "menu",
+    "brand_slug": "mcdonald_s",
+    "place_key": null,
+    "place_name": null,
+    "latitude": null,
+    "longitude": null,
+    "state_code": null,
+    "observed_on": null,
+    "receipt_ok": null,
+    "client_id": null,
+    "lines": [
+     {
+      "menu_item_id": 1,
+      "raw_name": "McChicken xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "price": 3.5,
+      "predicted_price": 3.29
+     }
+    ]
+   }
+  },
+  {
+   "name": "submission: nothing to send is null",
+   "view": "submission",
+   "args": {
+    "lines": [
+     {
+      "name": "Hot Fudge Sundae",
+      "menu_name": null,
+      "price": 3
+     }
+    ],
+    "factor": 1
+   },
+   "expect": null
+  },
+  {
+   "name": "submission: ambiguous lines are not sent",
+   "view": "submission",
+   "args": {
+    "menu": "twins",
+    "lines": [
+     {
+      "name": "Hash Brown",
+      "menu_name": null,
+      "price": 2.29
+     }
+    ],
+    "factor": 1
+   },
+   "expect": null
+  },
+  {
+   "name": "store prices replace ours",
+   "view": "storePrices",
+   "args": {
+    "rows": [
+     {
+      "menu_item_id": "2",
+      "price": 6.19,
+      "observed_on": "2026-12-18",
+      "kind": "receipt"
+     }
+    ]
+   },
+   "expect": [
+    [
+     "McChicken",
+     3.29,
+     false,
+     null
+    ],
+    [
+     "10 Piece Chicken McNuggets",
+     6.19,
+     true,
+     "2026-12-18"
+    ],
+    [
+     "Quarter Pounder with Cheese",
+     6.79,
+     false,
+     null
+    ],
+    [
+     "Double Quarter Pounder with Cheese",
+     8.49,
+     false,
+     null
+    ],
+    [
+     "McCafé Latte",
+     3.89,
+     false,
+     null
+    ]
+   ]
+  },
+  {
+   "name": "store prices: numbers as strings, ids as numbers",
+   "view": "storePrices",
+   "args": {
+    "rows": [
+     {
+      "menu_item_id": 3,
+      "price": "7.09",
+      "observed_on": "2026-11-30",
+      "kind": "menu"
+     }
+    ]
+   },
+   "expect": [
+    [
+     "McChicken",
+     3.29,
+     false,
+     null
+    ],
+    [
+     "10 Piece Chicken McNuggets",
+     5.49,
+     false,
+     null
+    ],
+    [
+     "Quarter Pounder with Cheese",
+     7.09,
+     true,
+     "2026-11-30"
+    ],
+    [
+     "Double Quarter Pounder with Cheese",
+     8.49,
+     false,
+     null
+    ],
+    [
+     "McCafé Latte",
+     3.89,
+     false,
+     null
+    ]
+   ]
+  },
+  {
+   "name": "store prices: rows without ids change nothing",
+   "view": "storePrices",
+   "args": {
+    "rows": [
+     {
+      "menu_item_id": null,
+      "price": 9,
+      "observed_on": "2026-12-18"
+     }
+    ]
+   },
+   "expect": [
+    [
+     "McChicken",
+     3.29,
+     false,
+     null
+    ],
+    [
+     "10 Piece Chicken McNuggets",
+     5.49,
+     false,
+     null
+    ],
+    [
+     "Quarter Pounder with Cheese",
+     6.79,
+     false,
+     null
+    ],
+    [
+     "Double Quarter Pounder with Cheese",
+     8.49,
+     false,
+     null
+    ],
+    [
+     "McCafé Latte",
+     3.89,
+     false,
+     null
+    ]
+   ]
+  },
+  {
+   "name": "store prices: none",
+   "view": "storePrices",
+   "args": {
+    "rows": []
+   },
+   "expect": [
+    [
+     "McChicken",
+     3.29,
+     false,
+     null
+    ],
+    [
+     "10 Piece Chicken McNuggets",
+     5.49,
+     false,
+     null
+    ],
+    [
+     "Quarter Pounder with Cheese",
+     6.79,
+     false,
+     null
+    ],
+    [
+     "Double Quarter Pounder with Cheese",
+     8.49,
+     false,
+     null
+    ],
+    [
+     "McCafé Latte",
+     3.89,
+     false,
+     null
+    ]
+   ]
+  }
+ ]
+}
