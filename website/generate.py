@@ -867,6 +867,7 @@ PAGE_FOOT = """
       <li><a href="/items/">Items</a></li>
       <li><a href="/brands/">Brands</a></li>
       <li><a href="/compare/">Compare</a></li>
+      <li><a href="/app/">The app</a></li>
       <li><a href="/about/">How it works</a></li>
       <li><a href="/built/">How it&rsquo;s built</a></li>
       <li><a href="/privacy/">Privacy</a></li>
@@ -1216,6 +1217,13 @@ def render_built(generated_at: str, *, chain_count: int, item_count: int, deal_c
         <li><strong>Best order for a budget.</strong> Given a goal and a dollar amount, it builds an order item by item, each time adding the best remaining value that still fits. A deal&rsquo;s price is used once, the way a register rings it up, and breakfast is never mixed with the main menu.</li>
       </ul>
 
+      <h2>The app</h2>
+      <ul>
+        <li><strong>Flutter, for web and Android.</strong> <a href="/app/">The app</a> ranks the same menus through the same SQL functions, and has the walk-in screen too: finding the store, local prices, the best order for a budget, and reading a menu board or receipt photo. <a href="/app/here">/app/here</a> opens it.</li>
+        <li><strong>One set of rules, written twice, checked once.</strong> The walk-in and photo rules are JavaScript on this site and Dart in the app. A script runs the site&rsquo;s JavaScript on about 85 cases and saves the answers; the Python suite checks the site still gives them, and the app&rsquo;s test suite checks the Dart port does. Neither side can change a rule without the other noticing.</li>
+        <li><strong>Built without Flutter installed.</strong> Every change to the app is analyzed, tested and built on GitHub&rsquo;s runners before it reaches the main branch, and each build also produces an installable Android APK.</li>
+      </ul>
+
       <h2>Running it unattended</h2>
       <ul>
         <li>Each data source records every run. A freshness check marks a source BROKEN when its last run failed, or SILENT when it has stopped reporting, and fails the scheduled job.</li>
@@ -1225,9 +1233,9 @@ def render_built(generated_at: str, *, chain_count: int, item_count: int, deal_c
       </ul>
 
       <h2>Stack</h2>
-      <p>Python (scrapers, nutrition pipeline, site generator) &middot; PostgreSQL on Supabase (ranking in SQL functions) &middot; Supabase Edge Functions in TypeScript &middot; vanilla JavaScript on the walk-in page &middot; GitHub Actions for scheduling, CI and alerts &middot; Render for hosting &middot; OpenStreetMap, Drive Thru Index and OpenRouter as outside services.</p>
+      <p>Python (scrapers, nutrition pipeline, site generator) &middot; PostgreSQL on Supabase (ranking in SQL functions) &middot; Supabase Edge Functions in TypeScript &middot; vanilla JavaScript on the walk-in page &middot; Flutter (Dart) for the app &middot; GitHub Actions for scheduling, CI and alerts &middot; Render for hosting &middot; OpenStreetMap, Drive Thru Index and OpenRouter as outside services.</p>
 
-      <p>The code is on GitHub: <a href="https://github.com/dabkeyanik/Eatry">dabkeyanik/Eatry</a>. For what the rankings mean, see <a href="/about/">how the ranking works</a>. To try it, open <a href="/here/">the walk-in page</a>.</p>
+      <p>The code is on GitHub: <a href="https://github.com/dabkeyanik/Eatry">dabkeyanik/Eatry</a>. For what the rankings mean, see <a href="/about/">how the ranking works</a>. To try it, open <a href="/here/">the walk-in page</a> or <a href="/app/">the app</a>.</p>
 """
     return render_prose_page(
         title="How Eatry Is Built | Eatry",
@@ -1250,7 +1258,10 @@ def render_privacy(generated_at: str) -> str:
 
       <h2>Location</h2>
       <p>The app can use your device or browser location to find nearby restaurants. Location is used for that request and is not required to browse rankings &mdash; you can use Eatry without granting it.</p>
-      <p>On the <a href="/here/">walk-in page</a>, your browser sends your location (or the ZIP code you type) straight to third-party map services to find nearby restaurants: <a href="https://postpass.geofabrik.de/">Geofabrik&rsquo;s Postpass</a> for restaurant locations, and <a href="https://www.zippopotam.us/">Zippopotam.us</a> or <a href="https://nominatim.org/">Nominatim</a> to turn a ZIP code into a map position. Eatry doesn&rsquo;t store it. Those services see the request like any website you visit, under their own privacy policies. Your goal, budget, last ZIP code, any price corrections you enter and the last menu you viewed are saved only in your own browser.</p>
+      <p>On the <a href="/here/">walk-in page</a>, your browser sends your location (or the ZIP code you type) straight to third-party map services to find nearby restaurants: <a href="https://postpass.geofabrik.de/">Geofabrik&rsquo;s Postpass</a> for restaurant locations, and <a href="https://www.zippopotam.us/">Zippopotam.us</a> or <a href="https://nominatim.org/">Nominatim</a> to turn a ZIP code into a map position. Eatry doesn&rsquo;t store it. Those services see the request like any website you visit, under their own privacy policies. Your goal, budget, last ZIP code, any price corrections you enter and the last menu you viewed are saved only in your own browser. The app&rsquo;s walk-in screen works the same way and keeps those settings on your device.</p>
+
+      <h2>Menu and receipt photos</h2>
+      <p>A photo you take of a menu board or receipt is sent to an AI model on <a href="https://openrouter.ai/">OpenRouter</a> to read its items and prices, and is not stored. To limit use, we count photo requests by a one-way hash of your IP address. If you choose to save the prices for the store, we store the items, prices, the store, the date and a random ID made on your device (so two phones agreeing on a price can be told apart), nothing else.</p>
 
       <h2>What we don't do</h2>
       <ul>
@@ -1860,7 +1871,9 @@ def main() -> None:
     # ---- robots.txt + sitemap.xml ----
     # /app/ is the Flutter SPA -- canvas-rendered, not crawlable (see
     # food_deals/WEB.md), so crawl budget is better spent on this site's own
-    # real HTML pages. The site no longer links to /app/ (audit, 2026-12-26).
+    # real HTML pages. The audit (2026-12-26) unlinked /app/ while it lagged the
+# site; it's linked again from the footer and /built/ now that it has the
+# walk-in screen, but still kept out of crawls.
     robots_txt = f"""User-agent: *
 Allow: /
 Disallow: /app/
