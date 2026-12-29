@@ -1,0 +1,2637 @@
+{
+ "about": "Walk-in rule cases. Expected values come from website/here.js; regenerate with make_walk_in_cases.js.",
+ "now": 1797768000000,
+ "cases": [
+  {
+   "name": "basket: lunch, protein, $10",
+   "view": "basket",
+   "args": {
+    "items": "@mcdonalds",
+    "opts": {
+     "goal": "protein",
+     "budget": 10,
+     "daypart": "main",
+     "brandSlug": "mcdonald_s"
+    }
+   },
+   "expect": {
+    "picks": [
+     [
+      "McDouble",
+      3,
+      true
+     ],
+     [
+      "Cheeseburger",
+      2.49,
+      false
+     ],
+     [
+      "Double Cheeseburger",
+      4.29,
+      false
+     ]
+    ],
+    "total": 9.78,
+    "protein": 62,
+    "calories": 1130,
+    "split": true
+   }
+  },
+  {
+   "name": "basket: breakfast, protein, $10",
+   "view": "basket",
+   "args": {
+    "items": "@mcdonalds",
+    "opts": {
+     "goal": "protein",
+     "budget": 10,
+     "daypart": "breakfast",
+     "brandSlug": "mcdonald_s"
+    }
+   },
+   "expect": {
+    "picks": [
+     [
+      "Sausage, Egg & Cheese McGriddles",
+      2,
+      true
+     ],
+     [
+      "Sausage McMuffin",
+      2.89,
+      false
+     ],
+     [
+      "Sausage Burrito",
+      3,
+      true
+     ]
+    ],
+    "total": 7.89,
+    "protein": 46,
+    "calories": 1260,
+    "split": true
+   }
+  },
+  {
+   "name": "basket: lunch, calories, $15",
+   "view": "basket",
+   "args": {
+    "items": "@mcdonalds",
+    "opts": {
+     "goal": "calories",
+     "budget": 15,
+     "daypart": "main",
+     "brandSlug": "mcdonald_s"
+    }
+   },
+   "expect": {
+    "picks": [
+     [
+      "McDouble",
+      3,
+      true
+     ],
+     [
+      "Cheeseburger",
+      2.49,
+      false
+     ],
+     [
+      "McChicken",
+      3.49,
+      false
+     ],
+     [
+      "Hamburger: The Classic McDonald's Burger",
+      2.39,
+      false
+     ]
+    ],
+    "total": 11.37,
+    "protein": 63,
+    "calories": 1330,
+    "split": true
+   }
+  },
+  {
+   "name": "basket: lunch, lean, $5",
+   "view": "basket",
+   "args": {
+    "items": "@mcdonalds",
+    "opts": {
+     "goal": "lean",
+     "budget": 5,
+     "daypart": "main",
+     "brandSlug": "mcdonald_s"
+    }
+   },
+   "expect": {
+    "picks": [
+     [
+      "Double Cheeseburger",
+      4.29,
+      false
+     ]
+    ],
+    "total": 4.29,
+    "protein": 25,
+    "calories": 440,
+    "split": true
+   }
+  },
+  {
+   "name": "basket: lunch, lean per dollar, $10",
+   "view": "basket",
+   "args": {
+    "items": "@mcdonalds",
+    "opts": {
+     "goal": "leanvalue",
+     "budget": 10,
+     "daypart": "main",
+     "brandSlug": "mcdonald_s"
+    }
+   },
+   "expect": {
+    "picks": [
+     [
+      "McDouble",
+      3,
+      true
+     ],
+     [
+      "Double Cheeseburger",
+      4.29,
+      false
+     ],
+     [
+      "Cheeseburger",
+      2.49,
+      false
+     ]
+    ],
+    "total": 9.78,
+    "protein": 62,
+    "calories": 1130,
+    "split": true
+   }
+  },
+  {
+   "name": "basket: breakfast, calories, $20",
+   "view": "basket",
+   "args": {
+    "items": "@mcdonalds",
+    "opts": {
+     "goal": "calories",
+     "budget": 20,
+     "daypart": "breakfast",
+     "brandSlug": "mcdonald_s"
+    }
+   },
+   "expect": {
+    "picks": [
+     [
+      "Sausage, Egg & Cheese McGriddles",
+      2,
+      true
+     ],
+     [
+      "Sausage Biscuit",
+      3,
+      true
+     ],
+     [
+      "Sausage McMuffin",
+      2.89,
+      false
+     ],
+     [
+      "Big Breakfast with Hotcakes",
+      10.09,
+      false
+     ]
+    ],
+    "total": 17.98,
+    "protein": 80,
+    "calories": 2750,
+    "split": true
+   }
+  },
+  {
+   "name": "basket: a $1 budget fits nothing",
+   "view": "basket",
+   "args": {
+    "items": "@mcdonalds",
+    "opts": {
+     "goal": "protein",
+     "budget": 1,
+     "daypart": "main",
+     "brandSlug": "mcdonald_s"
+    }
+   },
+   "expect": {
+    "picks": [],
+    "total": 0,
+    "protein": 0,
+    "calories": 0,
+    "split": true
+   }
+  },
+  {
+   "name": "basket: all-day breakfast chain ignores the daypart",
+   "view": "basket",
+   "args": {
+    "items": "@mcdonalds",
+    "opts": {
+     "goal": "protein",
+     "budget": 10,
+     "daypart": "breakfast",
+     "brandSlug": "jack_in_the_box"
+    }
+   },
+   "expect": {
+    "picks": [
+     [
+      "Sausage, Egg & Cheese McGriddles",
+      2,
+      true
+     ],
+     [
+      "McDouble",
+      3,
+      true
+     ],
+     [
+      "Cheeseburger",
+      2.49,
+      false
+     ],
+     [
+      "Hamburger: The Classic McDonald's Burger",
+      2.39,
+      false
+     ]
+    ],
+    "total": 9.88,
+    "protein": 68,
+    "calories": 1490,
+    "split": false
+   }
+  },
+  {
+   "name": "basket: a chain priced months ago still gets an order",
+   "view": "basket",
+   "args": {
+    "items": [
+     {
+      "title": "Sausage, Egg & Cheese McGriddles",
+      "category": "Breakfast",
+      "price": 2,
+      "regular_price": 6.29,
+      "price_is_deal": true,
+      "price_deal": {
+       "title": "Dream deal: $2 Breakfast Sandwich",
+       "deal_id": "161"
+      },
+      "price_observed_at": "2026-08-28T12:00:00Z",
+      "protein_g": 19,
+      "calories": 550
+     },
+     {
+      "title": "Egg McMuffin",
+      "category": "Breakfast",
+      "price": 2,
+      "regular_price": 6.29,
+      "price_is_deal": true,
+      "price_deal": {
+       "title": "Dream deal: $2 Breakfast Sandwich",
+       "deal_id": "161"
+      },
+      "price_observed_at": "2026-08-28T12:00:00Z",
+      "protein_g": 17,
+      "calories": 310
+     },
+     {
+      "title": "Bacon, Egg & Cheese Biscuit",
+      "category": "Breakfast",
+      "price": 2,
+      "regular_price": 5.89,
+      "price_is_deal": true,
+      "price_deal": {
+       "title": "Dream deal: $2 Breakfast Sandwich",
+       "deal_id": "161"
+      },
+      "price_observed_at": "2026-08-28T12:00:00Z",
+      "protein_g": 17,
+      "calories": 460
+     },
+     {
+      "title": "McDouble",
+      "category": "Burgers",
+      "price": 3,
+      "regular_price": 3.99,
+      "price_is_deal": true,
+      "price_deal": {
+       "title": "The Under $3 Menu: lots of choices",
+       "deal_id": "68"
+      },
+      "price_observed_at": "2026-08-28T12:00:00Z",
+      "protein_g": 22,
+      "calories": 390
+     },
+     {
+      "title": "Cheeseburger",
+      "category": "Burgers",
+      "price": 2.49,
+      "regular_price": 2.49,
+      "price_is_deal": false,
+      "price_deal": null,
+      "price_observed_at": "2026-08-28T12:00:00Z",
+      "protein_g": 15,
+      "calories": 300
+     },
+     {
+      "title": "Double Cheeseburger",
+      "category": "Burgers",
+      "price": 4.29,
+      "regular_price": 4.29,
+      "price_is_deal": false,
+      "price_deal": null,
+      "price_observed_at": "2026-08-28T12:00:00Z",
+      "protein_g": 25,
+      "calories": 440
+     },
+     {
+      "title": "Double Quarter Pounder with Cheese",
+      "category": "Burgers",
+      "price": 9.19,
+      "regular_price": 9.19,
+      "price_is_deal": false,
+      "price_deal": null,
+      "price_observed_at": "2026-08-28T12:00:00Z",
+      "protein_g": 48,
+      "calories": 740
+     },
+     {
+      "title": "Hamburger: The Classic McDonald's Burger",
+      "category": "Burgers",
+      "price": 2.39,
+      "regular_price": 2.39,
+      "price_is_deal": false,
+      "price_deal": null,
+      "price_observed_at": "2026-08-28T12:00:00Z",
+      "protein_g": 12,
+      "calories": 250
+     },
+     {
+      "title": "McCrispy",
+      "category": "Chicken & Fish",
+      "price": 5.29,
+      "regular_price": 5.29,
+      "price_is_deal": false,
+      "price_deal": null,
+      "price_observed_at": "2026-08-28T12:00:00Z",
+      "protein_g": 26,
+      "calories": 470
+     },
+     {
+      "title": "Sausage McMuffin",
+      "category": "Breakfast",
+      "price": 2.89,
+      "regular_price": 2.89,
+      "price_is_deal": false,
+      "price_deal": null,
+      "price_observed_at": "2026-08-28T12:00:00Z",
+      "protein_g": 14,
+      "calories": 400
+     },
+     {
+      "title": "Spicy McCrispy",
+      "category": "Chicken & Fish",
+      "price": 5.59,
+      "regular_price": 5.59,
+      "price_is_deal": false,
+      "price_deal": null,
+      "price_observed_at": "2026-08-28T12:00:00Z",
+      "protein_g": 27,
+      "calories": 530
+     },
+     {
+      "title": "Quarter Pounder with Cheese",
+      "category": "Burgers",
+      "price": 6.29,
+      "regular_price": 6.29,
+      "price_is_deal": false,
+      "price_deal": null,
+      "price_observed_at": "2026-08-28T12:00:00Z",
+      "protein_g": 30,
+      "calories": 520
+     },
+     {
+      "title": "Daily Double",
+      "category": "Burgers",
+      "price": 4.69,
+      "regular_price": 4.69,
+      "price_is_deal": false,
+      "price_deal": null,
+      "price_observed_at": "2026-08-28T12:00:00Z",
+      "protein_g": 22,
+      "calories": 490
+     },
+     {
+      "title": "Bacon Quarter Pounder with Cheese",
+      "category": "Burgers",
+      "price": 7.69,
+      "regular_price": 7.69,
+      "price_is_deal": false,
+      "price_deal": null,
+      "price_observed_at": "2026-08-28T12:00:00Z",
+      "protein_g": 36,
+      "calories": 630
+     },
+     {
+      "title": "McChicken",
+      "category": "Chicken & Fish",
+      "price": 3,
+      "regular_price": 3.49,
+      "price_is_deal": true,
+      "price_deal": {
+       "title": "The Under $3 Menu: lots of choices",
+       "deal_id": "68"
+      },
+      "price_observed_at": "2026-08-28T12:00:00Z",
+      "protein_g": 14,
+      "calories": 390
+     },
+     {
+      "title": "Sausage Burrito",
+      "category": "Breakfast",
+      "price": 3,
+      "regular_price": 3.49,
+      "price_is_deal": true,
+      "price_deal": {
+       "title": "The Under $3 Menu: lots of choices",
+       "deal_id": "68"
+      },
+      "price_observed_at": "2026-08-28T12:00:00Z",
+      "protein_g": 13,
+      "calories": 310
+     },
+     {
+      "title": "Deluxe McCrispy",
+      "category": "Chicken & Fish",
+      "price": 6.39,
+      "regular_price": 6.39,
+      "price_is_deal": false,
+      "price_deal": null,
+      "price_observed_at": "2026-08-28T12:00:00Z",
+      "protein_g": 27,
+      "calories": 530
+     },
+     {
+      "title": "Spicy Deluxe McCrispy",
+      "category": "Chicken & Fish",
+      "price": 6.39,
+      "regular_price": 6.39,
+      "price_is_deal": false,
+      "price_deal": null,
+      "price_observed_at": "2026-08-28T12:00:00Z",
+      "protein_g": 27,
+      "calories": 530
+     },
+     {
+      "title": "Quarter Pounder with Cheese Deluxe",
+      "category": "Burgers",
+      "price": 7.29,
+      "regular_price": 7.29,
+      "price_is_deal": false,
+      "price_deal": null,
+      "price_observed_at": "2026-08-28T12:00:00Z",
+      "protein_g": 30,
+      "calories": 630
+     },
+     {
+      "title": "Steak, Egg & Cheese Bagel",
+      "category": "Breakfast",
+      "price": 8.39,
+      "regular_price": 8.39,
+      "price_is_deal": false,
+      "price_deal": null,
+      "price_observed_at": "2026-08-28T12:00:00Z",
+      "protein_g": 34,
+      "calories": 680
+     },
+     {
+      "title": "Big Mac",
+      "category": "Burgers",
+      "price": 6.19,
+      "regular_price": 6.19,
+      "price_is_deal": false,
+      "price_deal": null,
+      "price_observed_at": "2026-08-28T12:00:00Z",
+      "protein_g": 25,
+      "calories": 580
+     },
+     {
+      "title": "Sausage, Egg & Cheese Bagel",
+      "category": "Breakfast",
+      "price": 7.09,
+      "regular_price": 7.09,
+      "price_is_deal": false,
+      "price_deal": null,
+      "price_observed_at": "2026-08-28T12:00:00Z",
+      "protein_g": 27,
+      "calories": 710
+     },
+     {
+      "title": "Sausage Biscuit",
+      "category": "Breakfast",
+      "price": 3,
+      "regular_price": 3.49,
+      "price_is_deal": true,
+      "price_deal": {
+       "title": "The Under $3 Menu: lots of choices",
+       "deal_id": "68"
+      },
+      "price_observed_at": "2026-08-28T12:00:00Z",
+      "protein_g": 11,
+      "calories": 460
+     },
+     {
+      "title": "Big Breakfast with Hotcakes",
+      "category": "Breakfast",
+      "price": 10.09,
+      "regular_price": 10.09,
+      "price_is_deal": false,
+      "price_deal": null,
+      "price_observed_at": "2026-08-28T12:00:00Z",
+      "protein_g": 36,
+      "calories": 1340
+     },
+     {
+      "title": "Bacon, Egg & Cheese Bagel",
+      "category": "Breakfast",
+      "price": 7.09,
+      "regular_price": 7.09,
+      "price_is_deal": false,
+      "price_deal": null,
+      "price_observed_at": "2026-08-28T12:00:00Z",
+      "protein_g": 25,
+      "calories": 590
+     },
+     {
+      "title": "Sausage McMuffin with Egg",
+      "category": "Breakfast",
+      "price": 6.29,
+      "regular_price": 6.29,
+      "price_is_deal": false,
+      "price_deal": null,
+      "price_observed_at": "2026-08-28T12:00:00Z",
+      "protein_g": 20,
+      "calories": 480
+     },
+     {
+      "title": "Big Breakfast",
+      "category": "Breakfast",
+      "price": 8.39,
+      "regular_price": 8.39,
+      "price_is_deal": false,
+      "price_deal": null,
+      "price_observed_at": "2026-08-28T12:00:00Z",
+      "protein_g": 26,
+      "calories": 1060
+     },
+     {
+      "title": "4 piece Chicken McNuggets",
+      "category": "Chicken & Fish",
+      "price": 3,
+      "regular_price": 3.19,
+      "price_is_deal": true,
+      "price_deal": {
+       "title": "The Under $3 Menu: lots of choices",
+       "deal_id": "68"
+      },
+      "price_observed_at": "2026-08-28T12:00:00Z",
+      "protein_g": 9,
+      "calories": 170
+     },
+     {
+      "title": "Small World Famous Fries",
+      "category": "Fries & Sides",
+      "price": 1,
+      "regular_price": null,
+      "price_is_deal": true,
+      "price_deal": {
+       "title": "Free medium Fries with $1 minimum purchase",
+       "deal_id": "160"
+      },
+      "price_observed_at": "2026-08-28T12:00:00Z",
+      "protein_g": 3,
+      "calories": 230
+     },
+     {
+      "title": "Sausage Biscuit  with Egg",
+      "category": "Breakfast",
+      "price": 5.99,
+      "regular_price": 5.99,
+      "price_is_deal": false,
+      "price_deal": null,
+      "price_observed_at": "2026-08-28T12:00:00Z",
+      "protein_g": 17,
+      "calories": 530
+     },
+     {
+      "title": "Egg Cheese Biscuit",
+      "category": "Breakfast",
+      "price": 4.59,
+      "regular_price": 4.59,
+      "price_is_deal": false,
+      "price_deal": null,
+      "price_observed_at": "2026-08-28T12:00:00Z",
+      "protein_g": 13,
+      "calories": 390
+     },
+     {
+      "title": "Filet-O-Fish",
+      "category": "Chicken & Fish",
+      "price": 5.69,
+      "regular_price": 5.69,
+      "price_is_deal": false,
+      "price_deal": null,
+      "price_observed_at": "2026-08-28T12:00:00Z",
+      "protein_g": 16,
+      "calories": 380
+     },
+     {
+      "title": "Sausage McGriddles",
+      "category": "Breakfast",
+      "price": 3.99,
+      "regular_price": 3.99,
+      "price_is_deal": false,
+      "price_deal": null,
+      "price_observed_at": "2026-08-28T12:00:00Z",
+      "protein_g": 11,
+      "calories": 430
+     },
+     {
+      "title": "Bacon, Egg & Cheese McGriddles",
+      "category": "Breakfast",
+      "price": 6.49,
+      "regular_price": 6.49,
+      "price_is_deal": false,
+      "price_deal": null,
+      "price_observed_at": "2026-08-28T12:00:00Z",
+      "protein_g": 17,
+      "calories": 430
+     },
+     {
+      "title": "Egg and Cheese Bagel",
+      "category": "Breakfast",
+      "price": 8.39,
+      "regular_price": 8.39,
+      "price_is_deal": false,
+      "price_deal": null,
+      "price_observed_at": "2026-08-28T12:00:00Z",
+      "protein_g": 21,
+      "calories": 520
+     },
+     {
+      "title": "Hotcakes and Sausage",
+      "category": "Breakfast",
+      "price": 6.59,
+      "regular_price": 6.59,
+      "price_is_deal": false,
+      "price_deal": null,
+      "price_observed_at": "2026-08-28T12:00:00Z",
+      "protein_g": 15,
+      "calories": 770
+     },
+     {
+      "title": "OREO McFlurry",
+      "category": "Sweets & Treats",
+      "price": 5.19,
+      "regular_price": 5.19,
+      "price_is_deal": false,
+      "price_deal": null,
+      "price_observed_at": "2026-08-28T12:00:00Z",
+      "protein_g": 10,
+      "calories": 410
+     },
+     {
+      "title": "Hot Fudge Sundae",
+      "category": "Sweets & Treats",
+      "price": 4.29,
+      "regular_price": 4.29,
+      "price_is_deal": false,
+      "price_deal": null,
+      "price_observed_at": "2026-08-28T12:00:00Z",
+      "protein_g": 8,
+      "calories": 330
+     },
+     {
+      "title": "M&M'S McFlurry",
+      "category": "Sweets & Treats",
+      "price": 6.19,
+      "regular_price": 6.19,
+      "price_is_deal": false,
+      "price_deal": null,
+      "price_observed_at": "2026-08-28T12:00:00Z",
+      "protein_g": 11,
+      "calories": 570
+     },
+     {
+      "title": "Hotcakes",
+      "category": "Breakfast",
+      "price": 5.79,
+      "regular_price": 5.79,
+      "price_is_deal": false,
+      "price_deal": null,
+      "price_observed_at": "2026-08-28T12:00:00Z",
+      "protein_g": 9,
+      "calories": 580
+     },
+     {
+      "title": "Vanilla Cone",
+      "category": "Sweets & Treats",
+      "price": 5.49,
+      "regular_price": 5.49,
+      "price_is_deal": false,
+      "price_deal": null,
+      "price_observed_at": "2026-08-28T12:00:00Z",
+      "protein_g": 5,
+      "calories": 200
+     },
+     {
+      "title": "Baked Apple Pie",
+      "category": "Sweets & Treats",
+      "price": 2.49,
+      "regular_price": 2.49,
+      "price_is_deal": false,
+      "price_deal": null,
+      "price_observed_at": "2026-08-28T12:00:00Z",
+      "protein_g": 2,
+      "calories": 230
+     },
+     {
+      "title": "Hash Browns",
+      "category": "Breakfast",
+      "price": 3,
+      "regular_price": 3.19,
+      "price_is_deal": true,
+      "price_deal": {
+       "title": "The Under $3 Menu: lots of choices",
+       "deal_id": "68"
+      },
+      "price_observed_at": "2026-08-28T12:00:00Z",
+      "protein_g": 2,
+      "calories": 140
+     },
+     {
+      "title": "Chocolate Chip Cookie",
+      "category": "Sweets & Treats",
+      "price": 5.39,
+      "regular_price": 5.39,
+      "price_is_deal": false,
+      "price_deal": null,
+      "price_observed_at": "2026-08-28T12:00:00Z",
+      "protein_g": 2,
+      "calories": 170
+     },
+     {
+      "title": "Apple Slices",
+      "category": "Fries & Sides",
+      "price": 1.39,
+      "regular_price": 1.39,
+      "price_is_deal": false,
+      "price_deal": null,
+      "price_observed_at": "2026-08-28T12:00:00Z",
+      "protein_g": 0,
+      "calories": 15
+     }
+    ],
+    "opts": {
+     "goal": "protein",
+     "budget": 10,
+     "daypart": "main",
+     "brandSlug": "mcdonald_s"
+    }
+   },
+   "expect": {
+    "picks": [
+     [
+      "McDouble",
+      3,
+      true
+     ],
+     [
+      "Cheeseburger",
+      2.49,
+      false
+     ],
+     [
+      "Double Cheeseburger",
+      4.29,
+      false
+     ]
+    ],
+    "total": 9.78,
+    "protein": 62,
+    "calories": 1130,
+    "split": true
+   }
+  },
+  {
+   "name": "basket: prices over a year old never enter",
+   "view": "basket",
+   "args": {
+    "items": [
+     {
+      "title": "Sausage, Egg & Cheese McGriddles",
+      "category": "Breakfast",
+      "price": 2,
+      "regular_price": 6.29,
+      "price_is_deal": true,
+      "price_deal": {
+       "title": "Dream deal: $2 Breakfast Sandwich",
+       "deal_id": "161"
+      },
+      "price_observed_at": "2025-11-01T12:00:00Z",
+      "protein_g": 19,
+      "calories": 550
+     },
+     {
+      "title": "Egg McMuffin",
+      "category": "Breakfast",
+      "price": 2,
+      "regular_price": 6.29,
+      "price_is_deal": true,
+      "price_deal": {
+       "title": "Dream deal: $2 Breakfast Sandwich",
+       "deal_id": "161"
+      },
+      "price_observed_at": "2025-11-01T12:00:00Z",
+      "protein_g": 17,
+      "calories": 310
+     },
+     {
+      "title": "Bacon, Egg & Cheese Biscuit",
+      "category": "Breakfast",
+      "price": 2,
+      "regular_price": 5.89,
+      "price_is_deal": true,
+      "price_deal": {
+       "title": "Dream deal: $2 Breakfast Sandwich",
+       "deal_id": "161"
+      },
+      "price_observed_at": "2025-11-01T12:00:00Z",
+      "protein_g": 17,
+      "calories": 460
+     },
+     {
+      "title": "McDouble",
+      "category": "Burgers",
+      "price": 3,
+      "regular_price": 3.99,
+      "price_is_deal": true,
+      "price_deal": {
+       "title": "The Under $3 Menu: lots of choices",
+       "deal_id": "68"
+      },
+      "price_observed_at": "2025-11-01T12:00:00Z",
+      "protein_g": 22,
+      "calories": 390
+     },
+     {
+      "title": "Cheeseburger",
+      "category": "Burgers",
+      "price": 2.49,
+      "regular_price": 2.49,
+      "price_is_deal": false,
+      "price_deal": null,
+      "price_observed_at": "2025-11-01T12:00:00Z",
+      "protein_g": 15,
+      "calories": 300
+     },
+     {
+      "title": "Double Cheeseburger",
+      "category": "Burgers",
+      "price": 4.29,
+      "regular_price": 4.29,
+      "price_is_deal": false,
+      "price_deal": null,
+      "price_observed_at": "2025-11-01T12:00:00Z",
+      "protein_g": 25,
+      "calories": 440
+     },
+     {
+      "title": "Double Quarter Pounder with Cheese",
+      "category": "Burgers",
+      "price": 9.19,
+      "regular_price": 9.19,
+      "price_is_deal": false,
+      "price_deal": null,
+      "price_observed_at": "2025-11-01T12:00:00Z",
+      "protein_g": 48,
+      "calories": 740
+     },
+     {
+      "title": "Hamburger: The Classic McDonald's Burger",
+      "category": "Burgers",
+      "price": 2.39,
+      "regular_price": 2.39,
+      "price_is_deal": false,
+      "price_deal": null,
+      "price_observed_at": "2025-11-01T12:00:00Z",
+      "protein_g": 12,
+      "calories": 250
+     },
+     {
+      "title": "McCrispy",
+      "category": "Chicken & Fish",
+      "price": 5.29,
+      "regular_price": 5.29,
+      "price_is_deal": false,
+      "price_deal": null,
+      "price_observed_at": "2025-11-01T12:00:00Z",
+      "protein_g": 26,
+      "calories": 470
+     },
+     {
+      "title": "Sausage McMuffin",
+      "category": "Breakfast",
+      "price": 2.89,
+      "regular_price": 2.89,
+      "price_is_deal": false,
+      "price_deal": null,
+      "price_observed_at": "2025-11-01T12:00:00Z",
+      "protein_g": 14,
+      "calories": 400
+     },
+     {
+      "title": "Spicy McCrispy",
+      "category": "Chicken & Fish",
+      "price": 5.59,
+      "regular_price": 5.59,
+      "price_is_deal": false,
+      "price_deal": null,
+      "price_observed_at": "2025-11-01T12:00:00Z",
+      "protein_g": 27,
+      "calories": 530
+     },
+     {
+      "title": "Quarter Pounder with Cheese",
+      "category": "Burgers",
+      "price": 6.29,
+      "regular_price": 6.29,
+      "price_is_deal": false,
+      "price_deal": null,
+      "price_observed_at": "2025-11-01T12:00:00Z",
+      "protein_g": 30,
+      "calories": 520
+     },
+     {
+      "title": "Daily Double",
+      "category": "Burgers",
+      "price": 4.69,
+      "regular_price": 4.69,
+      "price_is_deal": false,
+      "price_deal": null,
+      "price_observed_at": "2025-11-01T12:00:00Z",
+      "protein_g": 22,
+      "calories": 490
+     },
+     {
+      "title": "Bacon Quarter Pounder with Cheese",
+      "category": "Burgers",
+      "price": 7.69,
+      "regular_price": 7.69,
+      "price_is_deal": false,
+      "price_deal": null,
+      "price_observed_at": "2025-11-01T12:00:00Z",
+      "protein_g": 36,
+      "calories": 630
+     },
+     {
+      "title": "McChicken",
+      "category": "Chicken & Fish",
+      "price": 3,
+      "regular_price": 3.49,
+      "price_is_deal": true,
+      "price_deal": {
+       "title": "The Under $3 Menu: lots of choices",
+       "deal_id": "68"
+      },
+      "price_observed_at": "2025-11-01T12:00:00Z",
+      "protein_g": 14,
+      "calories": 390
+     },
+     {
+      "title": "Sausage Burrito",
+      "category": "Breakfast",
+      "price": 3,
+      "regular_price": 3.49,
+      "price_is_deal": true,
+      "price_deal": {
+       "title": "The Under $3 Menu: lots of choices",
+       "deal_id": "68"
+      },
+      "price_observed_at": "2025-11-01T12:00:00Z",
+      "protein_g": 13,
+      "calories": 310
+     },
+     {
+      "title": "Deluxe McCrispy",
+      "category": "Chicken & Fish",
+      "price": 6.39,
+      "regular_price": 6.39,
+      "price_is_deal": false,
+      "price_deal": null,
+      "price_observed_at": "2025-11-01T12:00:00Z",
+      "protein_g": 27,
+      "calories": 530
+     },
+     {
+      "title": "Spicy Deluxe McCrispy",
+      "category": "Chicken & Fish",
+      "price": 6.39,
+      "regular_price": 6.39,
+      "price_is_deal": false,
+      "price_deal": null,
+      "price_observed_at": "2025-11-01T12:00:00Z",
+      "protein_g": 27,
+      "calories": 530
+     },
+     {
+      "title": "Quarter Pounder with Cheese Deluxe",
+      "category": "Burgers",
+      "price": 7.29,
+      "regular_price": 7.29,
+      "price_is_deal": false,
+      "price_deal": null,
+      "price_observed_at": "2025-11-01T12:00:00Z",
+      "protein_g": 30,
+      "calories": 630
+     },
+     {
+      "title": "Steak, Egg & Cheese Bagel",
+      "category": "Breakfast",
+      "price": 8.39,
+      "regular_price": 8.39,
+      "price_is_deal": false,
+      "price_deal": null,
+      "price_observed_at": "2025-11-01T12:00:00Z",
+      "protein_g": 34,
+      "calories": 680
+     },
+     {
+      "title": "Big Mac",
+      "category": "Burgers",
+      "price": 6.19,
+      "regular_price": 6.19,
+      "price_is_deal": false,
+      "price_deal": null,
+      "price_observed_at": "2025-11-01T12:00:00Z",
+      "protein_g": 25,
+      "calories": 580
+     },
+     {
+      "title": "Sausage, Egg & Cheese Bagel",
+      "category": "Breakfast",
+      "price": 7.09,
+      "regular_price": 7.09,
+      "price_is_deal": false,
+      "price_deal": null,
+      "price_observed_at": "2025-11-01T12:00:00Z",
+      "protein_g": 27,
+      "calories": 710
+     },
+     {
+      "title": "Sausage Biscuit",
+      "category": "Breakfast",
+      "price": 3,
+      "regular_price": 3.49,
+      "price_is_deal": true,
+      "price_deal": {
+       "title": "The Under $3 Menu: lots of choices",
+       "deal_id": "68"
+      },
+      "price_observed_at": "2025-11-01T12:00:00Z",
+      "protein_g": 11,
+      "calories": 460
+     },
+     {
+      "title": "Big Breakfast with Hotcakes",
+      "category": "Breakfast",
+      "price": 10.09,
+      "regular_price": 10.09,
+      "price_is_deal": false,
+      "price_deal": null,
+      "price_observed_at": "2025-11-01T12:00:00Z",
+      "protein_g": 36,
+      "calories": 1340
+     },
+     {
+      "title": "Bacon, Egg & Cheese Bagel",
+      "category": "Breakfast",
+      "price": 7.09,
+      "regular_price": 7.09,
+      "price_is_deal": false,
+      "price_deal": null,
+      "price_observed_at": "2025-11-01T12:00:00Z",
+      "protein_g": 25,
+      "calories": 590
+     },
+     {
+      "title": "Sausage McMuffin with Egg",
+      "category": "Breakfast",
+      "price": 6.29,
+      "regular_price": 6.29,
+      "price_is_deal": false,
+      "price_deal": null,
+      "price_observed_at": "2025-11-01T12:00:00Z",
+      "protein_g": 20,
+      "calories": 480
+     },
+     {
+      "title": "Big Breakfast",
+      "category": "Breakfast",
+      "price": 8.39,
+      "regular_price": 8.39,
+      "price_is_deal": false,
+      "price_deal": null,
+      "price_observed_at": "2025-11-01T12:00:00Z",
+      "protein_g": 26,
+      "calories": 1060
+     },
+     {
+      "title": "4 piece Chicken McNuggets",
+      "category": "Chicken & Fish",
+      "price": 3,
+      "regular_price": 3.19,
+      "price_is_deal": true,
+      "price_deal": {
+       "title": "The Under $3 Menu: lots of choices",
+       "deal_id": "68"
+      },
+      "price_observed_at": "2025-11-01T12:00:00Z",
+      "protein_g": 9,
+      "calories": 170
+     },
+     {
+      "title": "Small World Famous Fries",
+      "category": "Fries & Sides",
+      "price": 1,
+      "regular_price": null,
+      "price_is_deal": true,
+      "price_deal": {
+       "title": "Free medium Fries with $1 minimum purchase",
+       "deal_id": "160"
+      },
+      "price_observed_at": "2025-11-01T12:00:00Z",
+      "protein_g": 3,
+      "calories": 230
+     },
+     {
+      "title": "Sausage Biscuit  with Egg",
+      "category": "Breakfast",
+      "price": 5.99,
+      "regular_price": 5.99,
+      "price_is_deal": false,
+      "price_deal": null,
+      "price_observed_at": "2025-11-01T12:00:00Z",
+      "protein_g": 17,
+      "calories": 530
+     },
+     {
+      "title": "Egg Cheese Biscuit",
+      "category": "Breakfast",
+      "price": 4.59,
+      "regular_price": 4.59,
+      "price_is_deal": false,
+      "price_deal": null,
+      "price_observed_at": "2025-11-01T12:00:00Z",
+      "protein_g": 13,
+      "calories": 390
+     },
+     {
+      "title": "Filet-O-Fish",
+      "category": "Chicken & Fish",
+      "price": 5.69,
+      "regular_price": 5.69,
+      "price_is_deal": false,
+      "price_deal": null,
+      "price_observed_at": "2025-11-01T12:00:00Z",
+      "protein_g": 16,
+      "calories": 380
+     },
+     {
+      "title": "Sausage McGriddles",
+      "category": "Breakfast",
+      "price": 3.99,
+      "regular_price": 3.99,
+      "price_is_deal": false,
+      "price_deal": null,
+      "price_observed_at": "2025-11-01T12:00:00Z",
+      "protein_g": 11,
+      "calories": 430
+     },
+     {
+      "title": "Bacon, Egg & Cheese McGriddles",
+      "category": "Breakfast",
+      "price": 6.49,
+      "regular_price": 6.49,
+      "price_is_deal": false,
+      "price_deal": null,
+      "price_observed_at": "2025-11-01T12:00:00Z",
+      "protein_g": 17,
+      "calories": 430
+     },
+     {
+      "title": "Egg and Cheese Bagel",
+      "category": "Breakfast",
+      "price": 8.39,
+      "regular_price": 8.39,
+      "price_is_deal": false,
+      "price_deal": null,
+      "price_observed_at": "2025-11-01T12:00:00Z",
+      "protein_g": 21,
+      "calories": 520
+     },
+     {
+      "title": "Hotcakes and Sausage",
+      "category": "Breakfast",
+      "price": 6.59,
+      "regular_price": 6.59,
+      "price_is_deal": false,
+      "price_deal": null,
+      "price_observed_at": "2025-11-01T12:00:00Z",
+      "protein_g": 15,
+      "calories": 770
+     },
+     {
+      "title": "OREO McFlurry",
+      "category": "Sweets & Treats",
+      "price": 5.19,
+      "regular_price": 5.19,
+      "price_is_deal": false,
+      "price_deal": null,
+      "price_observed_at": "2025-11-01T12:00:00Z",
+      "protein_g": 10,
+      "calories": 410
+     },
+     {
+      "title": "Hot Fudge Sundae",
+      "category": "Sweets & Treats",
+      "price": 4.29,
+      "regular_price": 4.29,
+      "price_is_deal": false,
+      "price_deal": null,
+      "price_observed_at": "2025-11-01T12:00:00Z",
+      "protein_g": 8,
+      "calories": 330
+     },
+     {
+      "title": "M&M'S McFlurry",
+      "category": "Sweets & Treats",
+      "price": 6.19,
+      "regular_price": 6.19,
+      "price_is_deal": false,
+      "price_deal": null,
+      "price_observed_at": "2025-11-01T12:00:00Z",
+      "protein_g": 11,
+      "calories": 570
+     },
+     {
+      "title": "Hotcakes",
+      "category": "Breakfast",
+      "price": 5.79,
+      "regular_price": 5.79,
+      "price_is_deal": false,
+      "price_deal": null,
+      "price_observed_at": "2025-11-01T12:00:00Z",
+      "protein_g": 9,
+      "calories": 580
+     },
+     {
+      "title": "Vanilla Cone",
+      "category": "Sweets & Treats",
+      "price": 5.49,
+      "regular_price": 5.49,
+      "price_is_deal": false,
+      "price_deal": null,
+      "price_observed_at": "2025-11-01T12:00:00Z",
+      "protein_g": 5,
+      "calories": 200
+     },
+     {
+      "title": "Baked Apple Pie",
+      "category": "Sweets & Treats",
+      "price": 2.49,
+      "regular_price": 2.49,
+      "price_is_deal": false,
+      "price_deal": null,
+      "price_observed_at": "2025-11-01T12:00:00Z",
+      "protein_g": 2,
+      "calories": 230
+     },
+     {
+      "title": "Hash Browns",
+      "category": "Breakfast",
+      "price": 3,
+      "regular_price": 3.19,
+      "price_is_deal": true,
+      "price_deal": {
+       "title": "The Under $3 Menu: lots of choices",
+       "deal_id": "68"
+      },
+      "price_observed_at": "2025-11-01T12:00:00Z",
+      "protein_g": 2,
+      "calories": 140
+     },
+     {
+      "title": "Chocolate Chip Cookie",
+      "category": "Sweets & Treats",
+      "price": 5.39,
+      "regular_price": 5.39,
+      "price_is_deal": false,
+      "price_deal": null,
+      "price_observed_at": "2025-11-01T12:00:00Z",
+      "protein_g": 2,
+      "calories": 170
+     },
+     {
+      "title": "Apple Slices",
+      "category": "Fries & Sides",
+      "price": 1.39,
+      "regular_price": 1.39,
+      "price_is_deal": false,
+      "price_deal": null,
+      "price_observed_at": "2025-11-01T12:00:00Z",
+      "protein_g": 0,
+      "calories": 15
+     }
+    ],
+    "opts": {
+     "goal": "protein",
+     "budget": 10,
+     "daypart": "main",
+     "brandSlug": "mcdonald_s"
+    }
+   },
+   "expect": {
+    "picks": [],
+    "total": 0,
+    "protein": 0,
+    "calories": 0,
+    "split": true
+   }
+  },
+  {
+   "name": "detect: clearly in one",
+   "view": "detect",
+   "args": {
+    "places": [
+     {
+      "slug": "mcdonald_s",
+      "distance": 40
+     },
+     {
+      "slug": "wendy_s",
+      "distance": 200
+     }
+    ],
+    "accuracy": 20
+   },
+   "expect": {
+    "kind": "here",
+    "slugs": [
+     "mcdonald_s"
+    ]
+   }
+  },
+  {
+   "name": "detect: two too close to call",
+   "view": "detect",
+   "args": {
+    "places": [
+     {
+      "slug": "mcdonald_s",
+      "distance": 40
+     },
+     {
+      "slug": "wendy_s",
+      "distance": 70
+     }
+    ],
+    "accuracy": 20
+   },
+   "expect": {
+    "kind": "ask",
+    "slugs": [
+     "mcdonald_s",
+     "wendy_s"
+    ]
+   }
+  },
+  {
+   "name": "detect: location too vague",
+   "view": "detect",
+   "args": {
+    "places": [
+     {
+      "slug": "mcdonald_s",
+      "distance": 40
+     }
+    ],
+    "accuracy": 400
+   },
+   "expect": {
+    "kind": "ask",
+    "slugs": [
+     "mcdonald_s"
+    ]
+   }
+  },
+  {
+   "name": "detect: unknown accuracy still decides",
+   "view": "detect",
+   "args": {
+    "places": [
+     {
+      "slug": "mcdonald_s",
+      "distance": 40
+     }
+    ],
+    "accuracy": null
+   },
+   "expect": {
+    "kind": "here",
+    "slugs": [
+     "mcdonald_s"
+    ]
+   }
+  },
+  {
+   "name": "detect: 130 m is near but not clearly inside",
+   "view": "detect",
+   "args": {
+    "places": [
+     {
+      "slug": "kfc",
+      "distance": 130
+     }
+    ],
+    "accuracy": 10
+   },
+   "expect": {
+    "kind": "ask",
+    "slugs": [
+     "kfc"
+    ]
+   }
+  },
+  {
+   "name": "detect: nothing within 250 m",
+   "view": "detect",
+   "args": {
+    "places": [
+     {
+      "slug": "kfc",
+      "distance": 900
+     },
+     {
+      "slug": "subway",
+      "distance": 1200
+     }
+    ],
+    "accuracy": 10
+   },
+   "expect": {
+    "kind": "far",
+    "slugs": [
+     "kfc",
+     "subway"
+    ]
+   }
+  },
+  {
+   "name": "detect: no places",
+   "view": "detect",
+   "args": {
+    "places": [],
+    "accuracy": 10
+   },
+   "expect": {
+    "kind": "none",
+    "slugs": []
+   }
+  },
+  {
+   "name": "places: one nearest store per chain, combo stores count twice",
+   "view": "places",
+   "args": {
+    "brands": [
+     {
+      "slug": "taco_bell",
+      "name": "Taco Bell",
+      "qids": [
+       "Q752941"
+      ]
+     },
+     {
+      "slug": "kfc",
+      "name": "KFC",
+      "qids": [
+       "Q524757"
+      ]
+     },
+     {
+      "slug": "mcdonald_s",
+      "name": "McDonald's",
+      "qids": [
+       "Q38076"
+      ]
+     }
+    ],
+    "rows": [
+     {
+      "qids": "Q38076",
+      "street": "124 East State Street",
+      "city": "West Lafayette",
+      "distance_m": 300
+     },
+     {
+      "qids": "Q38076",
+      "street": "1 Far Rd",
+      "city": "X",
+      "distance_m": 900
+     },
+     {
+      "qids": "Q752941;Q524757",
+      "street": "",
+      "city": null,
+      "name": "Taco Bell / KFC",
+      "distance_m": 40
+     },
+     {
+      "qids": "Q999",
+      "distance_m": 1
+     }
+    ]
+   },
+   "expect": [
+    [
+     "taco_bell",
+     40,
+     "Taco Bell / KFC",
+     null,
+     null
+    ],
+    [
+     "kfc",
+     40,
+     "Taco Bell / KFC",
+     null,
+     null
+    ],
+    [
+     "mcdonald_s",
+     300,
+     "124 East State Street, West Lafayette",
+     null,
+     null
+    ]
+   ]
+  },
+  {
+   "name": "places: airport and store id come through",
+   "view": "places",
+   "args": {
+    "brands": [
+     {
+      "slug": "mcdonald_s",
+      "name": "McDonald's",
+      "qids": [
+       "Q38076"
+      ]
+     }
+    ],
+    "rows": [
+     {
+      "osm_type": "N",
+      "osm_id": 42,
+      "qids": "Q38076",
+      "street": "",
+      "city": null,
+      "name": "McDonald's",
+      "distance_m": 30,
+      "airport": "San Diego International Airport"
+     }
+    ]
+   },
+   "expect": [
+    [
+     "mcdonald_s",
+     30,
+     "McDonald's",
+     "N:42",
+     "San Diego International Airport"
+    ]
+   ]
+  },
+  {
+   "name": "menu price: nearest dime, less a cent",
+   "view": "menuPrice",
+   "args": {
+    "prices": [
+     3.32,
+     3.16,
+     1.65,
+     8.04,
+     0.04,
+     5,
+     2.988,
+     12.345,
+     4.95
+    ]
+   },
+   "expect": [
+    3.29,
+    3.19,
+    1.69,
+    7.99,
+    0.09,
+    4.99,
+    2.99,
+    12.29,
+    4.99
+   ]
+  },
+  {
+   "name": "factor: implausible price refused",
+   "view": "factorFrom",
+   "args": {
+    "item": {
+     "price": 5,
+     "regular_price": 5
+    },
+    "actual": 50
+   },
+   "expect": null
+  },
+  {
+   "name": "factor: not a number refused",
+   "view": "factorFrom",
+   "args": {
+    "item": {
+     "price": 5,
+     "regular_price": 5
+    },
+    "actual": "abc"
+   },
+   "expect": null
+  },
+  {
+   "name": "factor: 30% over",
+   "view": "factorFrom",
+   "args": {
+    "item": {
+     "price": 5,
+     "regular_price": 5
+    },
+    "actual": 6.5
+   },
+   "expect": 1.3
+  },
+  {
+   "name": "factor: typed as text",
+   "view": "factorFrom",
+   "args": {
+    "item": {
+     "price": 5,
+     "regular_price": 5
+    },
+    "actual": " 6.5 "
+   },
+   "expect": 1.3
+  },
+  {
+   "name": "factor: no regular price uses the price",
+   "view": "factorFrom",
+   "args": {
+    "item": {
+     "price": 4,
+     "regular_price": null
+    },
+    "actual": 5
+   },
+   "expect": 1.25
+  },
+  {
+   "name": "factor: from an airport Egg McMuffin",
+   "view": "factorFrom",
+   "args": {
+    "items": "@mcdonalds",
+    "title": "Egg McMuffin",
+    "actual": 8.49
+   },
+   "expect": 1.35
+  },
+  {
+   "name": "adjust: airport store, no deals",
+   "view": "adjust",
+   "args": {
+    "items": "@mcdonalds",
+    "titles": [
+     "McDouble",
+     "Cheeseburger",
+     "Egg McMuffin",
+     "Sausage, Egg & Cheese McGriddles"
+    ],
+    "adj": {
+     "factorFromTitle": "Egg McMuffin",
+     "actual": 8.49,
+     "noDeals": true,
+     "at": 1797768000000
+    }
+   },
+   "expect": [
+    [
+     "Sausage, Egg & Cheese McGriddles",
+     8.49,
+     8.49,
+     false,
+     true,
+     "2026-12-20T12:00:00.000Z"
+    ],
+    [
+     "Egg McMuffin",
+     8.49,
+     8.49,
+     false,
+     true,
+     "2026-12-20T12:00:00.000Z"
+    ],
+    [
+     "McDouble",
+     5.39,
+     5.39,
+     false,
+     true,
+     "2026-12-20T12:00:00.000Z"
+    ],
+    [
+     "Cheeseburger",
+     3.39,
+     3.39,
+     false,
+     true,
+     "2026-12-20T12:00:00.000Z"
+    ]
+   ]
+  },
+  {
+   "name": "adjust: store that takes deals keeps deal prices",
+   "view": "adjust",
+   "args": {
+    "items": "@mcdonalds",
+    "titles": [
+     "McDouble",
+     "Cheeseburger",
+     "Egg McMuffin",
+     "Sausage, Egg & Cheese McGriddles"
+    ],
+    "adj": {
+     "factor": 1.2,
+     "noDeals": false,
+     "at": 1
+    }
+   },
+   "expect": [
+    [
+     "Sausage, Egg & Cheese McGriddles",
+     2,
+     7.49,
+     true,
+     false,
+     "1970-01-01T00:00:00.001Z"
+    ],
+    [
+     "Egg McMuffin",
+     2,
+     7.49,
+     true,
+     false,
+     "1970-01-01T00:00:00.001Z"
+    ],
+    [
+     "McDouble",
+     3,
+     4.79,
+     true,
+     false,
+     "1970-01-01T00:00:00.001Z"
+    ],
+    [
+     "Cheeseburger",
+     2.99,
+     2.99,
+     false,
+     true,
+     "1970-01-01T00:00:00.001Z"
+    ]
+   ]
+  },
+  {
+   "name": "adjust: no deals at national prices",
+   "view": "adjust",
+   "args": {
+    "items": "@mcdonalds",
+    "titles": [
+     "McDouble",
+     "Cheeseburger",
+     "Egg McMuffin",
+     "Sausage, Egg & Cheese McGriddles"
+    ],
+    "adj": {
+     "factor": 1,
+     "noDeals": true
+    }
+   },
+   "expect": [
+    [
+     "Sausage, Egg & Cheese McGriddles",
+     6.29,
+     6.29,
+     false,
+     false,
+     "2026-12-20T16:30:10.537Z"
+    ],
+    [
+     "Egg McMuffin",
+     6.29,
+     6.29,
+     false,
+     false,
+     "2026-12-20T16:30:10.537Z"
+    ],
+    [
+     "McDouble",
+     3.99,
+     3.99,
+     false,
+     false,
+     "2026-12-20T16:30:10.537Z"
+    ],
+    [
+     "Cheeseburger",
+     2.49,
+     2.49,
+     false,
+     false,
+     "2026-12-20T16:30:10.537Z"
+    ]
+   ]
+  },
+  {
+   "name": "adjust: city level, no date",
+   "view": "adjust",
+   "args": {
+    "items": "@mcdonalds",
+    "titles": [
+     "McDouble",
+     "Cheeseburger",
+     "Egg McMuffin",
+     "Sausage, Egg & Cheese McGriddles"
+    ],
+    "adj": {
+     "factor": 1.07
+    }
+   },
+   "expect": [
+    [
+     "Sausage, Egg & Cheese McGriddles",
+     2,
+     6.69,
+     true,
+     false,
+     "2026-12-20T16:30:10.537Z"
+    ],
+    [
+     "Egg McMuffin",
+     2,
+     6.69,
+     true,
+     false,
+     "2026-12-20T16:30:10.537Z"
+    ],
+    [
+     "McDouble",
+     3,
+     4.29,
+     true,
+     false,
+     "2026-12-20T16:30:10.537Z"
+    ],
+    [
+     "Cheeseburger",
+     2.69,
+     2.69,
+     false,
+     true,
+     "2026-12-20T16:30:10.537Z"
+    ]
+   ]
+  },
+  {
+   "name": "area: city and state",
+   "view": "areaFromRows",
+   "args": {
+    "rows": [
+     {
+      "lvl": "8",
+      "name": "San Diego",
+      "iso": null
+     },
+     {
+      "lvl": "4",
+      "name": "California",
+      "iso": "US-CA"
+     }
+    ]
+   },
+   "expect": {
+    "city": "San Diego",
+    "state": "CA",
+    "stateName": "California"
+   }
+  },
+  {
+   "name": "area: New York City",
+   "view": "areaFromRows",
+   "args": {
+    "rows": [
+     {
+      "lvl": "4",
+      "name": "New York",
+      "iso": "US-NY"
+     },
+     {
+      "lvl": "5",
+      "name": "City of New York",
+      "iso": null
+     }
+    ]
+   },
+   "expect": {
+    "city": "City of New York",
+    "state": "NY",
+    "stateName": "New York"
+   }
+  },
+  {
+   "name": "area: state only",
+   "view": "areaFromRows",
+   "args": {
+    "rows": [
+     {
+      "lvl": "4",
+      "name": "Nevada",
+      "iso": "US-NV"
+     }
+    ]
+   },
+   "expect": {
+    "city": null,
+    "state": "NV",
+    "stateName": "Nevada"
+   }
+  },
+  {
+   "name": "area: outside the US",
+   "view": "areaFromRows",
+   "args": {
+    "rows": [
+     {
+      "lvl": "4",
+      "name": "Ontario",
+      "iso": "CA-ON"
+     }
+    ]
+   },
+   "expect": null
+  },
+  {
+   "name": "area: nothing",
+   "view": "areaFromRows",
+   "args": {
+    "rows": []
+   },
+   "expect": null
+  },
+  {
+   "name": "level: city",
+   "view": "localLevel",
+   "args": {
+    "index": "@price_index",
+    "brand": "mcdonald_s",
+    "area": {
+     "city": "San Diego",
+     "state": "CA"
+    }
+   },
+   "expect": {
+    "factor": 1.24,
+    "where": "San Diego"
+   }
+  },
+  {
+   "name": "level: \"City of New York\" is New York",
+   "view": "localLevel",
+   "args": {
+    "index": "@price_index",
+    "brand": "mcdonald_s",
+    "area": {
+     "city": "City of New York",
+     "state": "NY"
+    }
+   },
+   "expect": {
+    "factor": 1.23,
+    "where": "City of New York"
+   }
+  },
+  {
+   "name": "level: unknown city falls back to the state",
+   "view": "localLevel",
+   "args": {
+    "index": "@price_index",
+    "brand": "mcdonald_s",
+    "area": {
+     "city": "Nowhere",
+     "state": "CA",
+     "stateName": "California"
+    }
+   },
+   "expect": {
+    "factor": 1.15,
+    "where": "California"
+   }
+  },
+  {
+   "name": "level: chain not covered",
+   "view": "localLevel",
+   "args": {
+    "index": "@price_index",
+    "brand": "subway",
+    "area": {
+     "city": "San Diego",
+     "state": "CA"
+    }
+   },
+   "expect": null
+  },
+  {
+   "name": "level: no area",
+   "view": "localLevel",
+   "args": {
+    "index": "@price_index",
+    "brand": "mcdonald_s",
+    "area": null
+   },
+   "expect": null
+  },
+  {
+   "name": "rank area: each chain scaled by its own level",
+   "view": "rankArea",
+   "args": {
+    "items": [
+     {
+      "brand_slug": "wendy_s",
+      "title": "Grilled Chicken Wrap",
+      "price": 4,
+      "regular_price": 4,
+      "protein_g": 20,
+      "calories": 300,
+      "category": "Wraps",
+      "price_observed_at": "2026-12-01T00:00:00Z"
+     },
+     {
+      "brand_slug": "wendy_s",
+      "title": "Breakfast Baconator",
+      "price": 6,
+      "regular_price": 6,
+      "protein_g": 30,
+      "calories": 730,
+      "category": "Breakfast",
+      "price_observed_at": "2026-12-01T00:00:00Z"
+     },
+     {
+      "brand_slug": "subway",
+      "title": "Turkey Sub",
+      "price": 4,
+      "regular_price": 4,
+      "protein_g": 20,
+      "calories": 300,
+      "category": "Subs",
+      "price_observed_at": "2026-12-01T00:00:00Z"
+     },
+     {
+      "brand_slug": "subway",
+      "title": "Veggie Delite",
+      "price": 5,
+      "regular_price": 5,
+      "protein_g": 9,
+      "calories": 230,
+      "category": "Subs",
+      "price_observed_at": "2026-12-01T00:00:00Z"
+     },
+     {
+      "brand_slug": "kfc",
+      "title": "Far Away Bucket",
+      "price": 1,
+      "regular_price": 1,
+      "protein_g": 50,
+      "calories": 500,
+      "category": "Chicken",
+      "price_observed_at": "2026-12-01T00:00:00Z"
+     }
+    ],
+    "opts": {
+     "goal": "protein",
+     "places": [
+      {
+       "slug": "wendy_s",
+       "name": "Wendy's",
+       "distance": 900
+      },
+      {
+       "slug": "wendy_s",
+       "name": "Wendy's",
+       "distance": 300
+      },
+      {
+       "slug": "subway",
+       "name": "Subway",
+       "distance": 500
+      }
+     ],
+     "index": {
+      "states": {
+       "IN": {
+        "wendy_s": 125
+       }
+      },
+      "cities": {}
+     },
+     "area": {
+      "city": "West Lafayette",
+      "state": "IN",
+      "stateName": "Indiana"
+     },
+     "daypart": "main"
+    }
+   },
+   "expect": {
+    "rows": [
+     [
+      "Turkey Sub",
+      4,
+      500
+     ],
+     [
+      "Grilled Chicken Wrap",
+      4.99,
+      300
+     ],
+     [
+      "Veggie Delite",
+      5,
+      500
+     ]
+    ],
+    "total": 3,
+    "split": true,
+    "levels": {
+     "subway": null,
+     "wendy_s": 1.25
+    }
+   }
+  },
+  {
+   "name": "rank area: breakfast hours",
+   "view": "rankArea",
+   "args": {
+    "items": [
+     {
+      "brand_slug": "wendy_s",
+      "title": "Grilled Chicken Wrap",
+      "price": 4,
+      "regular_price": 4,
+      "protein_g": 20,
+      "calories": 300,
+      "category": "Wraps",
+      "price_observed_at": "2026-12-01T00:00:00Z"
+     },
+     {
+      "brand_slug": "wendy_s",
+      "title": "Breakfast Baconator",
+      "price": 6,
+      "regular_price": 6,
+      "protein_g": 30,
+      "calories": 730,
+      "category": "Breakfast",
+      "price_observed_at": "2026-12-01T00:00:00Z"
+     },
+     {
+      "brand_slug": "subway",
+      "title": "Turkey Sub",
+      "price": 4,
+      "regular_price": 4,
+      "protein_g": 20,
+      "calories": 300,
+      "category": "Subs",
+      "price_observed_at": "2026-12-01T00:00:00Z"
+     },
+     {
+      "brand_slug": "subway",
+      "title": "Veggie Delite",
+      "price": 5,
+      "regular_price": 5,
+      "protein_g": 9,
+      "calories": 230,
+      "category": "Subs",
+      "price_observed_at": "2026-12-01T00:00:00Z"
+     },
+     {
+      "brand_slug": "kfc",
+      "title": "Far Away Bucket",
+      "price": 1,
+      "regular_price": 1,
+      "protein_g": 50,
+      "calories": 500,
+      "category": "Chicken",
+      "price_observed_at": "2026-12-01T00:00:00Z"
+     }
+    ],
+    "opts": {
+     "goal": "protein",
+     "places": [
+      {
+       "slug": "wendy_s",
+       "name": "Wendy's",
+       "distance": 900
+      },
+      {
+       "slug": "wendy_s",
+       "name": "Wendy's",
+       "distance": 300
+      },
+      {
+       "slug": "subway",
+       "name": "Subway",
+       "distance": 500
+      }
+     ],
+     "index": {
+      "states": {
+       "IN": {
+        "wendy_s": 125
+       }
+      },
+      "cities": {}
+     },
+     "area": {
+      "city": "West Lafayette",
+      "state": "IN",
+      "stateName": "Indiana"
+     },
+     "daypart": "breakfast"
+    }
+   },
+   "expect": {
+    "rows": [
+     [
+      "Turkey Sub",
+      4,
+      500
+     ],
+     [
+      "Breakfast Baconator",
+      7.49,
+      300
+     ],
+     [
+      "Veggie Delite",
+      5,
+      500
+     ]
+    ],
+    "total": 3,
+    "split": true,
+    "levels": {
+     "subway": null,
+     "wendy_s": 1.25
+    }
+   }
+  },
+  {
+   "name": "rank area: calories, top 2",
+   "view": "rankArea",
+   "args": {
+    "items": [
+     {
+      "brand_slug": "wendy_s",
+      "title": "Grilled Chicken Wrap",
+      "price": 4,
+      "regular_price": 4,
+      "protein_g": 20,
+      "calories": 300,
+      "category": "Wraps",
+      "price_observed_at": "2026-12-01T00:00:00Z"
+     },
+     {
+      "brand_slug": "wendy_s",
+      "title": "Breakfast Baconator",
+      "price": 6,
+      "regular_price": 6,
+      "protein_g": 30,
+      "calories": 730,
+      "category": "Breakfast",
+      "price_observed_at": "2026-12-01T00:00:00Z"
+     },
+     {
+      "brand_slug": "subway",
+      "title": "Turkey Sub",
+      "price": 4,
+      "regular_price": 4,
+      "protein_g": 20,
+      "calories": 300,
+      "category": "Subs",
+      "price_observed_at": "2026-12-01T00:00:00Z"
+     },
+     {
+      "brand_slug": "subway",
+      "title": "Veggie Delite",
+      "price": 5,
+      "regular_price": 5,
+      "protein_g": 9,
+      "calories": 230,
+      "category": "Subs",
+      "price_observed_at": "2026-12-01T00:00:00Z"
+     },
+     {
+      "brand_slug": "kfc",
+      "title": "Far Away Bucket",
+      "price": 1,
+      "regular_price": 1,
+      "protein_g": 50,
+      "calories": 500,
+      "category": "Chicken",
+      "price_observed_at": "2026-12-01T00:00:00Z"
+     }
+    ],
+    "opts": {
+     "goal": "calories",
+     "places": [
+      {
+       "slug": "wendy_s",
+       "name": "Wendy's",
+       "distance": 900
+      },
+      {
+       "slug": "wendy_s",
+       "name": "Wendy's",
+       "distance": 300
+      },
+      {
+       "slug": "subway",
+       "name": "Subway",
+       "distance": 500
+      }
+     ],
+     "index": {
+      "states": {
+       "IN": {
+        "wendy_s": 125
+       }
+      },
+      "cities": {}
+     },
+     "area": {
+      "city": "West Lafayette",
+      "state": "IN",
+      "stateName": "Indiana"
+     },
+     "daypart": "main",
+     "limit": 2
+    }
+   },
+   "expect": {
+    "rows": [
+     [
+      "Turkey Sub",
+      4,
+      500
+     ],
+     [
+      "Grilled Chicken Wrap",
+      4.99,
+      300
+     ]
+    ],
+    "total": 3,
+    "split": true,
+    "levels": {
+     "subway": null,
+     "wendy_s": 1.25
+    }
+   }
+  },
+  {
+   "name": "rank area: lean per dollar, no local levels",
+   "view": "rankArea",
+   "args": {
+    "items": [
+     {
+      "brand_slug": "wendy_s",
+      "title": "Grilled Chicken Wrap",
+      "price": 4,
+      "regular_price": 4,
+      "protein_g": 20,
+      "calories": 300,
+      "category": "Wraps",
+      "price_observed_at": "2026-12-01T00:00:00Z"
+     },
+     {
+      "brand_slug": "wendy_s",
+      "title": "Breakfast Baconator",
+      "price": 6,
+      "regular_price": 6,
+      "protein_g": 30,
+      "calories": 730,
+      "category": "Breakfast",
+      "price_observed_at": "2026-12-01T00:00:00Z"
+     },
+     {
+      "brand_slug": "subway",
+      "title": "Turkey Sub",
+      "price": 4,
+      "regular_price": 4,
+      "protein_g": 20,
+      "calories": 300,
+      "category": "Subs",
+      "price_observed_at": "2026-12-01T00:00:00Z"
+     },
+     {
+      "brand_slug": "subway",
+      "title": "Veggie Delite",
+      "price": 5,
+      "regular_price": 5,
+      "protein_g": 9,
+      "calories": 230,
+      "category": "Subs",
+      "price_observed_at": "2026-12-01T00:00:00Z"
+     },
+     {
+      "brand_slug": "kfc",
+      "title": "Far Away Bucket",
+      "price": 1,
+      "regular_price": 1,
+      "protein_g": 50,
+      "calories": 500,
+      "category": "Chicken",
+      "price_observed_at": "2026-12-01T00:00:00Z"
+     }
+    ],
+    "opts": {
+     "goal": "leanvalue",
+     "places": [
+      {
+       "slug": "wendy_s",
+       "name": "Wendy's",
+       "distance": 900
+      },
+      {
+       "slug": "wendy_s",
+       "name": "Wendy's",
+       "distance": 300
+      },
+      {
+       "slug": "subway",
+       "name": "Subway",
+       "distance": 500
+      }
+     ],
+     "index": null,
+     "area": {
+      "city": "West Lafayette",
+      "state": "IN",
+      "stateName": "Indiana"
+     },
+     "daypart": "main"
+    }
+   },
+   "expect": {
+    "rows": [
+     [
+      "Grilled Chicken Wrap",
+      4,
+      300
+     ],
+     [
+      "Turkey Sub",
+      4,
+      500
+     ],
+     [
+      "Veggie Delite",
+      5,
+      500
+     ]
+    ],
+    "total": 3,
+    "split": true,
+    "levels": {
+     "subway": null,
+     "wendy_s": null
+    }
+   }
+  },
+  {
+   "name": "stale: relative to the chain's newest price, photos aside",
+   "view": "stale",
+   "args": {
+    "items": [
+     {
+      "price_observed_at": "2026-08-28T12:00:00Z"
+     },
+     {
+      "price_observed_at": "2026-06-01T12:00:00Z"
+     },
+     {
+      "price_observed_at": "2026-12-19T00:00:00Z",
+      "store_price": true
+     },
+     {}
+    ]
+   },
+   "expect": {
+    "newest": "2026-08-28T12:00:00.000Z",
+    "stale": [
+     false,
+     true,
+     false,
+     true
+    ]
+   }
+  },
+  {
+   "name": "stale: over a year old",
+   "view": "stale",
+   "args": {
+    "items": [
+     {
+      "price_observed_at": "2025-11-01T12:00:00Z"
+     }
+    ]
+   },
+   "expect": {
+    "newest": "2025-11-01T12:00:00.000Z",
+    "stale": [
+     true
+    ]
+   }
+  },
+  {
+   "name": "goals: how each score is shown",
+   "view": "goals",
+   "args": {
+    "item": {
+     "protein_g": 22,
+     "calories": 400
+    },
+    "price": 3.99
+   },
+   "expect": [
+    [
+     "protein",
+     "5.5 g/$"
+    ],
+    [
+     "calories",
+     "100 cal/$"
+    ],
+    [
+     "lean",
+     "18.2 cal/g"
+    ],
+    [
+     "leanvalue",
+     "3.30"
+    ]
+   ]
+  }
+ ]
+}
