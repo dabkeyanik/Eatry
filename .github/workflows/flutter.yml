@@ -1,0 +1,44 @@
+name: Flutter app
+
+# Checks the Flutter app (food_deals/) on GitHub's runners: nothing needs
+# Flutter installed locally. Render builds the same app on every deploy, so
+# a change that breaks here would also hold back site updates. Run on a
+# branch first and merge to main only once this passes.
+
+on:
+  push:
+    paths:
+      - "food_deals/**"
+      - ".github/workflows/flutter.yml"
+  pull_request:
+    paths:
+      - "food_deals/**"
+  workflow_dispatch:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: food_deals
+    steps:
+      - uses: actions/checkout@v4
+
+      # Same version Render builds with (food_deals/tool/render_build.sh).
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.41.7"
+          channel: stable
+          cache: true
+
+      - run: flutter pub get
+
+      - name: Analyze
+        run: flutter analyze --no-fatal-infos
+
+      - name: Unit and widget tests
+        run: flutter test
+
+      - name: Web build
+        run: flutter build web --release --base-href=/app/
