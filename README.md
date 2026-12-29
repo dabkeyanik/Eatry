@@ -72,9 +72,10 @@ the best order for a budget, and reads menu-board and receipt photos.
   without a test failing.
 - **No local Flutter needed.** Every change is analyzed, tested (200+
   widget and unit tests) and built for web on GitHub Actions before it
-  reaches `main`, and each run also builds an Android APK. To install it:
-  Actions → *Flutter app* → the latest run on `main` → the `eatry-android`
-  artifact (needs a GitHub login; signed with a debug key, so not for Play).
+  reaches `main`, and each run also builds an Android APK. Pushing an
+  `app-v*` tag publishes one as a release:
+  **[download the latest APK](https://github.com/dabkeyanik/Eatry/releases/latest)**
+  (signed with a development key, so not through Google Play).
 
 ## How it works
 

@@ -1,0 +1,73 @@
+name: Android release
+
+# Publishes the Android app as a GitHub Release: a permanent, public APK
+# download (the Flutter app workflow's artifact needs a GitHub login and
+# expires after 90 days).
+#
+# To release: bump `version:` in food_deals/pubspec.yaml, then push a tag
+# named after it, e.g.
+#   git tag app-v1.0.0 && git push origin app-v1.0.0
+# The tag must match the pubspec version, so the APK and its release agree.
+
+on:
+  push:
+    tags:
+      - "app-v*"
+
+permissions:
+  contents: write # create the release
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: food_deals
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Tag matches the app version
+        run: |
+          tag="${GITHUB_REF_NAME#app-v}"
+          version="$(sed -n 's/^version: *\([^+]*\).*/\1/p' pubspec.yaml)"
+          echo "tag $tag, pubspec $version"
+          test "$tag" = "$version"
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      # Same version Render and the Flutter app workflow build with.
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.41.7"
+          channel: stable
+          cache: true
+
+      - run: flutter pub get
+
+      # Ship only what passes: the same checks as every push.
+      - run: flutter analyze --no-fatal-infos
+      - run: flutter test
+
+      - name: Android APK
+        run: |
+          flutter build apk --release
+          cp build/app/outputs/flutter-apk/app-release.apk "eatry-${GITHUB_REF_NAME#app-}.apk"
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cat > notes.md <<'EOF'
+          Eatry for Android: ranks fast-food menu items across 23 US chains by protein, calories and lean protein per dollar, and finds the best order at the restaurant you're standing in, at local prices. It can also read a menu board or receipt photo.
+
+          **Install:** download the `.apk` below on an Android phone and open it. Android asks once to allow installs from your browser or files app.
+
+          This build is signed with a development key, not distributed through Google Play. The same app runs in the browser at https://eatry-web.onrender.com/app/.
+          EOF
+          gh release create "$GITHUB_REF_NAME" eatry-*.apk \
+            --title "Eatry ${GITHUB_REF_NAME#app-} for Android" \
+            --notes-file notes.md
