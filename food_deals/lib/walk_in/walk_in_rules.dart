@@ -449,7 +449,7 @@ List<T> stableSorted<T>(Iterable<T> list, int Function(T a, T b) compare) {
   return [for (final e in indexed) e.value];
 }
 
-String? _text(Object? v) => v == null ? null : v.toString();
+String? _text(Object? v) => v?.toString();
 
 /// Postpass rows -> one place per chain (its nearest store), nearest first.
 /// A "Taco Bell; KFC" combo store counts for both chains.
