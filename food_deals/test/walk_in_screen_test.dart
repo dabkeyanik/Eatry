@@ -227,14 +227,14 @@ void main() {
     ],
   };
 
-  // A ZIP search, then McDonald's from "Or order at one chain": a known
-  // store (node:42) in San Diego, +24%.
+  // A ZIP search, then the store under the top nearby pick: a known store
+  // (node:42) in San Diego, +24%.
   Future<_FakeService> openSanDiegoStore(WidgetTester tester, _FakeService service) async {
     await _pump(tester, WalkInScreen(service: service, locateOnOpen: false, now: () => _noon), height: 3200);
     await tester.enterText(find.widgetWithText(TextField, 'Or enter a ZIP code'), '92101');
     await tester.tap(find.text('Find'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text("McDonald's").last);
+    await tester.tap(find.textContaining("McDonald's · ").first);
     await tester.pumpAndSettle();
     return service;
   }
