@@ -38,7 +38,7 @@ void main() {
       expect(find.text('Best Value Today'), findsOneWidget);
       expect(find.text('RANKING MODE'), findsOneWidget);
 
-      // All three modes are offered. The pre-redesign UI exposed only two,
+      // All four modes are offered, as on the site. The pre-redesign UI exposed only two,
       // even though the backend has always ranked by calories-per-dollar.
       for (final mode in RankMode.values) {
         expect(find.text(mode.label), findsOneWidget, reason: mode.name);

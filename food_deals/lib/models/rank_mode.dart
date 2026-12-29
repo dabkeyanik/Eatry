@@ -19,11 +19,29 @@ double? _caloriesPerGramProtein(double? proteinPerCalorie) {
   return 1 / proteinPerCalorie;
 }
 
+/// Calories per gram of protein times dollars per gram of protein — the
+/// site's "Lean/\$" score (website/generate.py `lean_value`). Lower is
+/// better: lean protein that is also cheap. Dividing the lean score by price
+/// instead would rank the pricier of two equally lean items first.
+///
+/// Equal to 1 / (protein-per-calorie × protein-per-dollar), so it needs no
+/// new server metric. Null when either factor is missing.
+double? leanValueOf(double? proteinPerCalorie, double? proteinPerDollar) {
+  if (proteinPerCalorie == null ||
+      proteinPerCalorie <= 0 ||
+      proteinPerDollar == null ||
+      proteinPerDollar <= 0) {
+    return null;
+  }
+  return 1 / (proteinPerCalorie * proteinPerDollar);
+}
+
 /// How the deal list is ranked.
 ///
 /// Holds the label, the unit shown under a metric value, and the string the
 /// API expects, so adding or renaming a mode is a change in one place. The
-/// backend supports all three; the pre-redesign UI only exposed two.
+/// backend sorts the first three; [leanValue] is sorted in the app (see
+/// `ApiService.getTopItems`), as the site does.
 enum RankMode {
   leanProtein(label: 'Lean Protein', unit: 'cal/g', apiMetric: 'lean_protein'),
   proteinPerDollar(label: r'Protein/$', unit: r'g/$', apiMetric: 'protein'),
@@ -31,7 +49,10 @@ enum RankMode {
     label: r'Calories/$',
     unit: r'kcal/$',
     apiMetric: 'calories',
-  );
+  ),
+  // No unit: cal/g × $/g has no unit a reader would recognise. The site
+  // shows it bare too.
+  leanValue(label: r'Lean/$', unit: '', apiMetric: 'lean_value');
 
   const RankMode({
     required this.label,
@@ -57,6 +78,10 @@ enum RankMode {
     RankMode.leanProtein => _caloriesPerGramProtein(deal.proteinPerCalorie),
     RankMode.proteinPerDollar => deal.proteinPerDollar,
     RankMode.caloriesPerDollar => deal.caloriesPerDollar,
+    RankMode.leanValue => leanValueOf(
+      deal.proteinPerCalorie,
+      deal.proteinPerDollar,
+    ),
   };
 
   /// [valueOf] formatted for display. Em dash when there is nothing to show,
@@ -68,6 +93,7 @@ enum RankMode {
       RankMode.leanProtein => value.toStringAsFixed(1),
       RankMode.proteinPerDollar => value.toStringAsFixed(1),
       RankMode.caloriesPerDollar => value.round().toString(),
+      RankMode.leanValue => value.toStringAsFixed(2),
     };
   }
 
@@ -76,6 +102,10 @@ enum RankMode {
     RankMode.leanProtein => _caloriesPerGramProtein(item.proteinPerCalorie),
     RankMode.proteinPerDollar => item.proteinPerDollar,
     RankMode.caloriesPerDollar => item.caloriesPerDollar,
+    RankMode.leanValue => leanValueOf(
+      item.proteinPerCalorie,
+      item.proteinPerDollar,
+    ),
   };
 
   /// [format], for an [ItemSummary] instead of a [DealSummary] (Phase 2.2).
@@ -86,6 +116,7 @@ enum RankMode {
       RankMode.leanProtein => value.toStringAsFixed(1),
       RankMode.proteinPerDollar => value.toStringAsFixed(1),
       RankMode.caloriesPerDollar => value.round().toString(),
+      RankMode.leanValue => value.toStringAsFixed(2),
     };
   }
 
@@ -95,6 +126,10 @@ enum RankMode {
     RankMode.leanProtein => _caloriesPerGramProtein(option.proteinPerCalorie),
     RankMode.proteinPerDollar => option.proteinPerDollar,
     RankMode.caloriesPerDollar => option.caloriesPerDollar,
+    RankMode.leanValue => leanValueOf(
+      option.proteinPerCalorie,
+      option.proteinPerDollar,
+    ),
   };
 
   /// [format], for a [DealOptionResult] (Phase 2.5).
@@ -105,6 +140,7 @@ enum RankMode {
       RankMode.leanProtein => value.toStringAsFixed(1),
       RankMode.proteinPerDollar => value.toStringAsFixed(1),
       RankMode.caloriesPerDollar => value.round().toString(),
+      RankMode.leanValue => value.toStringAsFixed(2),
     };
   }
 
@@ -114,6 +150,10 @@ enum RankMode {
     RankMode.leanProtein => _caloriesPerGramProtein(item.proteinPerCalorie),
     RankMode.proteinPerDollar => item.proteinPerDollar,
     RankMode.caloriesPerDollar => item.caloriesPerDollar,
+    RankMode.leanValue => leanValueOf(
+      item.proteinPerCalorie,
+      item.proteinPerDollar,
+    ),
   };
 
   /// [format], for a [DiscountedItemRef] (Phase 2.5).
@@ -124,6 +164,7 @@ enum RankMode {
       RankMode.leanProtein => value.toStringAsFixed(1),
       RankMode.proteinPerDollar => value.toStringAsFixed(1),
       RankMode.caloriesPerDollar => value.round().toString(),
+      RankMode.leanValue => value.toStringAsFixed(2),
     };
   }
 }

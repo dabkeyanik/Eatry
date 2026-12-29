@@ -77,14 +77,17 @@ void main() {
     test('formats each mode with the right precision', () {
       expect(RankMode.proteinPerDollar.format(deal), '9.6');
       expect(RankMode.caloriesPerDollar.format(deal), '175');
-      // 0.055 g/kcal on the fixed lean scale.
-      expect(RankMode.leanProtein.format(deal), '44');
+      // 0.055 g/kcal is 1 / 0.055 ≈ 18.2 calories per gram of protein.
+      expect(RankMode.leanProtein.format(deal), '18.2');
+      // 18.2 cal/g × (1 / 9.6) $/g ≈ 1.89, two decimals like the site.
+      expect(RankMode.leanValue.format(deal), '1.89');
     });
 
     test('shows a dash rather than a misleading zero when data is missing', () {
       final sparse = buildDeal(proteinPerDollar: null, proteinPerCalorie: null);
       expect(RankMode.proteinPerDollar.format(sparse), '—');
       expect(RankMode.leanProtein.format(sparse), '—');
+      expect(RankMode.leanValue.format(sparse), '—');
     });
 
     test('round-trips through the API metric string', () {
@@ -94,9 +97,13 @@ void main() {
       expect(RankMode.fromApiMetric('nonsense'), RankMode.proteinPerDollar);
     });
 
-    test('exposes all three modes the backend supports', () {
-      // The pre-redesign UI only surfaced two of them.
-      expect(RankMode.values, hasLength(3));
+    test('offers the same four modes as the site', () {
+      expect(RankMode.values.map((m) => m.label), [
+        'Lean Protein',
+        r'Protein/$',
+        r'Calories/$',
+        r'Lean/$',
+      ]);
     });
   });
 

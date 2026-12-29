@@ -16,6 +16,7 @@ import 'package:food_deals/widgets/responsive.dart';
 import 'package:food_deals/widgets/states.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 /// A failed location or item fetch, shown inline rather than a full-page
 /// [ErrorState] — the rest of the ranked list is still there and still
@@ -404,7 +405,15 @@ class _HomeScreenState extends State<HomeScreen> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text('Basket filters', style: AppText.subhead),
+                      // Expanded: with large text, title and "Clear all"
+                      // overflowed a phone-width sheet.
+                      Expanded(
+                        child: Text(
+                          'Basket filters',
+                          style: AppText.subhead,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
                       if (_basketActiveFilterCount > 0)
                         TextButton(
                           onPressed: () => update(() {
@@ -613,7 +622,15 @@ class _HomeScreenState extends State<HomeScreen> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text('Filter', style: AppText.subhead),
+                      // Expanded: with large text, title and "Clear all"
+                      // overflowed a phone-width sheet.
+                      Expanded(
+                        child: Text(
+                          'Filter',
+                          style: AppText.subhead,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
                       if (_activeFilterCount > 0)
                         TextButton(
                           onPressed: () => update(() {
@@ -742,6 +759,8 @@ class _HomeScreenState extends State<HomeScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
+        const _Wordmark(),
+        const SizedBox(height: AppSpacing.md),
         Row(
           children: [
             Expanded(
@@ -1374,6 +1393,47 @@ class _HomeScreenState extends State<HomeScreen> {
                   NavigationDestination(icon: Icon(d.icon), label: d.label),
               ],
             ),
+    );
+  }
+}
+
+
+/// The site's "eatry" wordmark ("ry" in coral ink), linking back to the
+/// site: the app and the site are one product, and the site has the
+/// write-ups the app doesn't.
+class _Wordmark extends StatelessWidget {
+  const _Wordmark();
+
+  static final _site = Uri.parse('https://eatry-web.onrender.com/');
+
+  /// The site's --coral-ink: coral dark enough to read as text.
+  static const _coralInk = Color(0xFFAE4526);
+
+  @override
+  Widget build(BuildContext context) {
+    final style = AppText.heading.copyWith(fontSize: 20, letterSpacing: -0.4);
+    return Semantics(
+      link: true,
+      label: 'Eatry website',
+      child: InkWell(
+        onTap: () => launchUrl(_site, webOnlyWindowName: '_self'),
+        borderRadius: AppRadius.pill,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 2),
+          child: Text.rich(
+            TextSpan(
+              children: [
+                TextSpan(text: 'eat', style: style),
+                TextSpan(
+                  text: 'ry',
+                  style: style.copyWith(color: _coralInk),
+                ),
+              ],
+            ),
+            semanticsLabel: 'eatry',
+          ),
+        ),
+      ),
     );
   }
 }

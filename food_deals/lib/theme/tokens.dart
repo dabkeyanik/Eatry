@@ -24,7 +24,7 @@ class AppColors {
   static const chip = Color(0xFFECECEC);
 
   /// Savings, success, protein.
-  static const green = Color(0xFF2D9B6F);
+  static const green = Color(0xFF1E7752);
 
   /// Calories, warnings.
   static const amber = Color(0xFFE8A020);

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../models/price_note.dart';
 import '../models/rank_mode.dart';
 import '../services/api_service.dart';
 import '../theme/tokens.dart';
@@ -123,7 +124,7 @@ class ItemCard extends StatelessWidget {
 
   /// Availability, not a checked-nearby price — see
   /// [ItemNearestLocation]'s doc comment. Every price on this card is still
-  /// the same national-average estimate whether or not this row is showing.
+  /// the same typical US price whether or not this row is showing.
   Widget _distanceRow(ItemNearestLocation location) {
     return Row(
       mainAxisSize: MainAxisSize.min,
@@ -184,12 +185,15 @@ class ItemCard extends StatelessWidget {
           '\$${item.price.toStringAsFixed(2)}',
           style: AppText.bodyStrong.copyWith(fontWeight: FontWeight.w700),
         ),
-        // Every price in the corpus is a national-average estimate right now
-        // (roadmap §1.4) — this says so instead of implying it was checked at
-        // a specific location.
-        if (item.priceIsEstimated)
+        // Prices are typical US prices (Drive Thru Index, or a national
+        // price survey), not a specific store's -- this says so, with the
+        // month the price was checked, as the site does.
+        if (priceNote(
+              estimated: item.priceIsEstimated,
+              observedAt: item.priceObservedAt,
+            ) case final note?)
           Text(
-            'estimated',
+            note,
             style: AppText.caption.copyWith(color: AppColors.inkFaint),
           ),
       ],

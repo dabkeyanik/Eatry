@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../models/price_note.dart';
 import '../routing.dart';
 import '../screens/brand_screen.dart';
 import '../services/api_service.dart';
@@ -36,11 +37,21 @@ Future<void> showItemDetailSheet(
             Text(item.title, style: AppText.heading),
             const SizedBox(height: AppSpacing.md),
             Text(
-              item.priceIsEstimated
-                  ? '\$${item.price.toStringAsFixed(2)} (estimated)'
-                  : '\$${item.price.toStringAsFixed(2)}',
+              '\$${item.price.toStringAsFixed(2)}',
               style: AppText.subhead,
             ),
+            if (priceNote(
+                  estimated: item.priceIsEstimated,
+                  observedAt: item.priceObservedAt,
+                ) case final note?) ...[
+              const SizedBox(height: 2),
+              Text(
+                item.priceIsEstimated
+                    ? '$note, your store may differ'
+                    : note,
+                style: AppText.caption.copyWith(color: AppColors.inkTertiary),
+              ),
+            ],
             const SizedBox(height: AppSpacing.lg),
             Wrap(
               spacing: AppSpacing.md,

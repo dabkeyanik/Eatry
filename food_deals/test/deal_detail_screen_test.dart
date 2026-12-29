@@ -57,7 +57,8 @@ void main() {
       expect(find.text('App required'), findsOneWidget);
 
       // Price, the saving and what it was ranked at.
-      expect(find.text(r'$1.00'), findsOneWidget);
+      // Once in the header, once under "With this deal" (Phase 2.5).
+      expect(find.text(r'$1.00'), findsNWidgets(2));
       expect(find.text(r'$3.29'), findsOneWidget);
       expect(find.textContaining('Save \$2.29'), findsOneWidget);
       expect(find.text('#1'), findsOneWidget);

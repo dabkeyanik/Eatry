@@ -204,6 +204,9 @@ String expandQueryWithAliases(String query, Map<String, String> aliases) {
 
 double metricValueForDeal(DealSummary deal, String metric) {
   switch (metric) {
+    case 'lean_value':
+      // Higher-is-better form of RankMode.leanValue (its reciprocal).
+      return _leanValueScore(deal.proteinPerCalorie, deal.proteinPerDollar);
     case 'lean_protein':
       return deal.proteinPerCalorie ?? -1;
     case 'calories':
@@ -334,8 +337,37 @@ List<DealSummary> rerankDealsForSearch(
 // the fields a generic would need to abstract over (requiresApp/requiresLoyalty
 // exist on a deal unconditionally, only on an item's optional [ItemSummary.deal]).
 
+/// protein-per-calorie × protein-per-dollar: the reciprocal of the Lean/\$
+/// score, so higher is better like every other sort key here. -1 when
+/// either is missing, which sorts last.
+double _leanValueScore(double? proteinPerCalorie, double? proteinPerDollar) {
+  if (proteinPerCalorie == null ||
+      proteinPerCalorie <= 0 ||
+      proteinPerDollar == null ||
+      proteinPerDollar <= 0) {
+    return -1;
+  }
+  return proteinPerCalorie * proteinPerDollar;
+}
+
+/// [items] best-first by Lean/\$; ties keep their order. Items missing
+/// protein or calories go last.
+List<ItemSummary> sortItemsByLeanValue(List<ItemSummary> items) {
+  final indexed = items.asMap().entries.toList()
+    ..sort((a, b) {
+      final byScore = metricValueForItem(
+        b.value,
+        'lean_value',
+      ).compareTo(metricValueForItem(a.value, 'lean_value'));
+      return byScore != 0 ? byScore : a.key.compareTo(b.key);
+    });
+  return [for (final e in indexed) e.value];
+}
+
 double metricValueForItem(ItemSummary item, String metric) {
   switch (metric) {
+    case 'lean_value':
+      return _leanValueScore(item.proteinPerCalorie, item.proteinPerDollar);
     case 'lean_protein':
       return item.proteinPerCalorie ?? -1;
     case 'calories':
@@ -1711,6 +1743,13 @@ class ApiService {
 
   // ── Items (Phase 2.2) ────────────────────────────────────────────────────
 
+  /// get_top_items' own cap on p_top_n.
+  static const _rpcPageSize = 50;
+
+  /// Safety stop for the Lean/\$ read-everything loop: 600 items, well
+  /// above today's ~450.
+  static const _leanValueMaxPages = 12;
+
   /// Ranks menu items directly, via `get_top_items` — the home screen's
   /// default view. A deal is attached to a result when the item currently has
   /// one ([ItemSummary.deal]); it is no longer what gets ranked.
@@ -1763,9 +1802,9 @@ class ApiService {
       }
     }
 
-    try {
-      final data = await _sb.rpc('get_top_items', params: params);
-      final results = (data as List<dynamic>)
+    Future<List<ItemSummary>> fetchPage(Map<String, dynamic> pageParams) async {
+      final data = await _sb.rpc('get_top_items', params: pageParams);
+      return (data as List<dynamic>)
           .whereType<Map<String, dynamic>>()
           .map(
             (row) => ItemSummary.fromJson(
@@ -1773,6 +1812,36 @@ class ApiService {
             ),
           )
           .toList();
+    }
+
+    try {
+      if (metric == 'lean_value') {
+        // The server can't sort by Lean/\$ and returns at most 50 rows a
+        // call, so read every matching item and sort here, as the site
+        // does. About ten calls for the whole menu; fewer with a brand or
+        // location filter.
+        final all = <ItemSummary>[];
+        for (var page = 0; page < _leanValueMaxPages; page++) {
+          final rows = await fetchPage({
+            ...params,
+            'p_top_n': _rpcPageSize,
+            'p_offset': page * _rpcPageSize,
+          });
+          all.addAll(rows);
+          if (rows.length < _rpcPageSize) break;
+        }
+        final sorted = sortItemsByLeanValue(all);
+        if (normalizedFood.isEmpty) {
+          return sorted.skip(offset).take(topN).toList();
+        }
+        return rerankItemsForSearch(
+          sorted,
+          normalizedFood,
+          metric: metric,
+        ).skip(offset).take(topN).toList();
+      }
+
+      final results = await fetchPage(params);
 
       if (normalizedFood.isEmpty) {
         return results.take(topN).toList();
@@ -2536,6 +2605,10 @@ class ApiService {
         return 'protein_per_calorie';
       case 'calories':
         return 'calories_per_dollar';
+      // Not a server sort: getTopItems fetches every item by protein/\$ and
+      // re-sorts them in the app.
+      case 'lean_value':
+        return 'protein_per_dollar';
       default:
         return 'protein_per_dollar';
     }

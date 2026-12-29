@@ -1098,7 +1098,7 @@ class _DealDetailScreenState extends State<DealDetailScreen> {
                         const SizedBox(height: 2),
                         Text(
                           item.regularPriceIsEstimated
-                              ? '\$${item.regularPrice!.toStringAsFixed(2)} (national average)'
+                              ? '\$${item.regularPrice!.toStringAsFixed(2)} (typical price)'
                               : '\$${item.regularPrice!.toStringAsFixed(2)}',
                           style: AppText.caption,
                         ),
