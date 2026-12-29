@@ -48,6 +48,10 @@
 	<string>We use your location only while you are using the app to show nearby deals and restaurants.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>We use your location to show nearby deals and restaurants.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Take a photo of a menu board or receipt to rank the items at this store's real prices. The photo isn't kept.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Pick a photo of a menu board or receipt to rank the items at this store's real prices. The photo isn't kept.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

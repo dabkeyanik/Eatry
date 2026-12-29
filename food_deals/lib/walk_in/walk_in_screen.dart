@@ -3,16 +3,20 @@
 // The app's version of the site's walk-in page (/here/, website/here.js).
 // It finds the store from the phone's location (or a ZIP code, or a pick
 // from the list), scales prices to the city with Drive Thru Index's local
-// levels, and builds the best order under a budget. The rules live in
-// walk_in_rules.dart and are checked against the site's own cases; this
-// file only lays them out.
+// levels, and builds the best order under a budget. A photo of the menu
+// board or a receipt replaces the estimates with the store's real prices,
+// and can save them for the next person. The rules live in
+// walk_in_rules.dart and photo_rules.dart, checked against the site's own
+// cases; this file only lays them out.
 
+import 'package:flutter/foundation.dart' show Uint8List;
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../theme/tokens.dart';
 import '../widgets/controls.dart';
+import 'photo_rules.dart';
 import 'walk_in_rules.dart';
 import 'walk_in_service.dart';
 
@@ -35,6 +39,9 @@ String _monthLabel(DateTime? t) {
   final u = t.toUtc();
   return '${_months[u.month - 1]} ${u.year}';
 }
+
+/// "Dec 18": the day a store price was seen, local.
+String _shortDay(DateTime? t) => t == null ? '' : '${_months[t.month - 1]} ${t.day}';
 
 String _dayLabel(DateTime t) {
   final u = t.toUtc();
@@ -84,6 +91,21 @@ class _Chain extends _View {
 
 class _AreaView extends _View {
   const _AreaView();
+}
+
+class _PhotoView extends _View {
+  const _PhotoView();
+}
+
+/// One photo, once read: its lines, our matches (which the user's "Yes"
+/// and "No" change), and whether it was saved.
+class _Photo {
+  _Photo(this.read, this.matches, this.check);
+  final PhotoRead read;
+  final List<PhotoMatch> matches;
+  final ReceiptCheck? check;
+  bool sending = false;
+  String? sent;
 }
 
 /// After a ZIP search: the chains around it, and their menus once loaded.
@@ -140,6 +162,11 @@ class _WalkInScreenState extends State<WalkInScreen> {
   PriceIndex? _index;
   _Near? _near;
   String? _error; // shown above a chain screen after a failed action
+  List<StorePrice> _storePrices = const []; // photographed at this store
+  PriceAccuracy? _accuracy;
+  String? _clientId;
+  _Photo? _photo;
+  bool _fixOpen = false; // open the fix panel (after a photo fails)
 
   final _zipController = TextEditingController();
   final _fixPriceController = TextEditingController();
@@ -172,6 +199,10 @@ class _WalkInScreenState extends State<WalkInScreen> {
       _budget = prefs.budget;
       _zip = prefs.zip;
       _zipController.text = prefs.zip ?? '';
+    });
+    _service.clientId().then((id) => _clientId = id);
+    _service.priceAccuracy().then((a) {
+      if (mounted && a != null) setState(() => _accuracy = a);
     });
     final wanted = widget.initialBrandSlug;
     final brand = _brands.where((b) => b.slug == wanted || b.urlSlug == wanted).firstOrNull;
@@ -301,16 +332,21 @@ class _WalkInScreenState extends State<WalkInScreen> {
     _error = null;
     _fixItem = null;
     _fixError = null;
+    _fixOpen = false;
+    _photo = null;
+    _storePrices = const [];
     _show(_Loading('Ranking the ${brand.name} menu…'));
     try {
       final got = await Future.wait([
         _service.menus([brand.slug]),
         _service.loadAdjust(WalkInService.adjustKey(brand.slug, place)),
+        _service.storePrices(place, brand.slug),
         if (_area != null) _service.priceIndex(),
       ]);
       _items = got[0] as List<WalkInItem>;
       _saved = got[1] as PriceAdjust?;
-      if (got.length > 2) _index = (got[2] as PriceIndex?) ?? _index;
+      _storePrices = got[2] as List<StorePrice>;
+      if (got.length > 3) _index = (got[3] as PriceIndex?) ?? _index;
       _fixNoDeals = _saved?.noDeals ?? false;
       _fixPriceController.text = _saved?.actual?.toString() ?? '';
       _show(const _Chain());
@@ -373,6 +409,7 @@ class _WalkInScreenState extends State<WalkInScreen> {
       final _PlaceList v => _placeList(v),
       _Chain() => _chainScreen(),
       _AreaView() => _areaScreen(),
+      _PhotoView() => _photoScreen(),
     };
     return Scaffold(
       backgroundColor: AppColors.lilac,
@@ -616,7 +653,9 @@ class _WalkInScreenState extends State<WalkInScreen> {
     final brand = _brand!;
     final now = _now();
     final adj = _currentAdjust();
-    final items = adjustItems(_items!, adj);
+    // Prices seen at this store beat any adjustment of typical ones.
+    final items = applyStorePrices(adjustItems(_items!, adj), _storePrices);
+    final seenHere = items.where((it) => it.storePrice).length;
     final newest = newestPrice(items);
     final basket = buildBasket(
       items,
@@ -651,9 +690,15 @@ class _WalkInScreenState extends State<WalkInScreen> {
         _note(
           'Prices adjusted for ${adj.local!.where}: '
           '${_pct(adj.local!.factor) == 'same' ? 'same as' : '${_pct(adj.local!.factor)} vs'} '
-          'the typical price for ${brand.name}.',
+          'the typical price for ${brand.name}.${_accuracy?.note ?? ''}',
           good: true,
           trailing: _sourceLine(_indexAsOf),
+        ),
+      if (seenHere > 0)
+        _note(
+          '$seenHere ${seenHere == 1 ? 'price' : 'prices'} here came from menu and receipt photos '
+          'taken at this store, marked “seen here.”',
+          good: true,
         ),
       if (adj != null && !adj.auto)
         _note(
@@ -671,6 +716,8 @@ class _WalkInScreenState extends State<WalkInScreen> {
       if (basket.split) _daypartChips(),
       const SizedBox(height: AppSpacing.sm),
       _order(basket, items, now, newest, adj),
+      const SizedBox(height: AppSpacing.md),
+      _photoButtons(),
       const SizedBox(height: AppSpacing.md),
       _fixPanel(adj),
       const SizedBox(height: AppSpacing.md),
@@ -770,7 +817,9 @@ class _WalkInScreenState extends State<WalkInScreen> {
       for (final it in ranked)
         _itemRow(
           it,
-          tag: it.priceIsDeal
+          tag: it.storePrice
+              ? 'seen here ${_shortDay(it.priceObservedAt)}'
+              : it.priceIsDeal
               ? 'deal'
               : isStale(it, now, newest)
               ? 'price from ${_monthLabel(it.priceObservedAt)}'
@@ -799,7 +848,9 @@ class _WalkInScreenState extends State<WalkInScreen> {
     return Container(
       decoration: const BoxDecoration(color: AppColors.surface, borderRadius: AppRadius.blockBorder),
       child: ExpansionTile(
-        initiallyExpanded: _place?.airport != null && (adj == null || adj.auto),
+        // A new key reopens the panel when a photo fails and points here.
+        key: ValueKey('fix-$_fixOpen'),
+        initiallyExpanded: _fixOpen || (_place?.airport != null && (adj == null || adj.auto)),
         title: Text('Prices here different? Fix them', style: AppText.bodyStrong),
         childrenPadding: const EdgeInsets.fromLTRB(AppSpacing.lg, 0, AppSpacing.lg, AppSpacing.lg),
         expandedCrossAxisAlignment: CrossAxisAlignment.start,
@@ -855,6 +906,277 @@ class _WalkInScreenState extends State<WalkInScreen> {
       ),
     );
   }
+
+  // ── Photos ───────────────────────────────────────────────────────────────
+
+  /// The price we'd have shown for an item here: what a photographed price
+  /// is checked against, and what get_price_accuracy compares with.
+  double? _expectedPrice(WalkInItem item) => adjustItems([item], _currentAdjust())[0].regularOrPrice;
+
+  Widget _photoButtons() => Container(
+    padding: const EdgeInsets.all(AppSpacing.lg),
+    decoration: const BoxDecoration(color: AppColors.surface, borderRadius: AppRadius.blockBorder),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('Prices here look off?', style: AppText.bodyStrong),
+        const SizedBox(height: AppSpacing.md),
+        Wrap(
+          spacing: AppSpacing.sm,
+          runSpacing: AppSpacing.sm,
+          children: [
+            PillButton(
+              label: 'Read the menu board',
+              icon: Icons.photo_camera_outlined,
+              expand: false,
+              onPressed: () => _readPhoto('menu'),
+            ),
+            PillButton(
+              label: 'Scan my receipt',
+              icon: Icons.receipt_long_outlined,
+              variant: PillVariant.tertiary,
+              expand: false,
+              onPressed: () => _readPhoto('receipt'),
+            ),
+          ],
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        Text(
+          'An AI model reads the photo, then we rank what it found with this store’s real prices. '
+          'The photo isn’t kept.',
+          style: AppText.caption,
+        ),
+      ],
+    ),
+  );
+
+  Future<void> _readPhoto(String kind) async {
+    final brand = _brand!;
+    final items = _items!;
+    Uint8List? bytes;
+    try {
+      bytes = await _service.pickPhoto();
+    } catch (_) {
+      _photoFailed('Couldn’t open the camera.');
+      return;
+    }
+    if (bytes == null || !mounted) return; // backed out
+    _error = null;
+    _show(_Loading(kind == 'menu' ? 'Reading the menu…' : 'Reading the receipt…'));
+    try {
+      final read = await _service.readPhoto(
+        kind: kind,
+        bytes: bytes,
+        brandName: brand.name,
+        menuNames: [for (final it in items) it.title],
+      );
+      if (!mounted || _brand != brand) return;
+      _photo = _Photo(
+        read,
+        matchLines(read.lines, items, brand.slug),
+        read.isMenu ? null : receiptCheck(read.subtotal, read.lines),
+      );
+      _show(const _PhotoView());
+    } on PhotoError catch (e) {
+      _photoFailed(e.message);
+    } catch (_) {
+      _photoFailed('Couldn’t read the photo. Check your signal and try again.');
+    }
+  }
+
+  /// Back to the chain with the error on top and the fix panel open: one
+  /// typed price still scales the whole menu, so the trip isn't wasted.
+  void _photoFailed(String message) {
+    if (!mounted) return;
+    setState(() {
+      _error = message.contains('below') ? message : '$message Or type one price from the board below.';
+      _fixOpen = true;
+      _view = const _Chain();
+    });
+  }
+
+  Map<String, dynamic>? _submission(_Photo ph) => submission(
+    kind: ph.read.kind,
+    brandSlug: _brand!.slug,
+    matches: ph.matches,
+    expected: _expectedPrice,
+    place: _place,
+    area: _area,
+    observedOn: ph.read.date,
+    receiptOk: ph.check?.ok,
+    clientId: _clientId,
+  );
+
+  Future<void> _sendPhoto() async {
+    final ph = _photo;
+    final sub = ph == null ? null : _submission(ph);
+    if (ph == null || sub == null) return;
+    setState(() => ph.sending = true);
+    try {
+      final r = await _service.submitPrices(sub);
+      final accepted = (r['accepted'] as num?)?.toInt() ?? 0;
+      final pending = (r['pending'] as num?)?.toInt() ?? 0;
+      ph.sent = accepted > 0
+          ? 'Saved $accepted ${accepted == 1 ? 'price' : 'prices'} for this store.'
+                '${pending > 0 ? ' $pending more will show once someone else sees the same price.' : ''}'
+          : 'Thanks. These prices will show once someone else sees the same ones.';
+      _storePrices = await _service.storePrices(_place, _brand!.slug);
+    } catch (_) {
+      ph.sent = 'Couldn’t save the prices. Try again later.';
+    }
+    if (mounted) setState(() => ph.sending = false);
+  }
+
+  Widget _photoScreen() {
+    final ph = _photo!;
+    final brand = _brand!;
+    final isMenu = ph.read.isMenu;
+    final ranked = stableSorted(
+      photoItems(ph.matches, _expectedPrice, _now().millisecondsSinceEpoch).where((it) => it.isRankable),
+      (a, b) => _goal.score(b, b.price).compareTo(_goal.score(a, a.price)),
+    );
+
+    final fuzzy = <Widget>[];
+    final misread = <PhotoMatch>[];
+    final unknown = <PhotoMatch>[];
+    for (final m in ph.matches) {
+      if (m.price == null) continue; // discounts, unreadable prices
+      if (m.item != null && m.method == 'fuzzy' && !m.confirmed) {
+        fuzzy.add(_confirmRow(m));
+      } else if (m.settled && !priceCheck(m.price, _expectedPrice(m.item!))) {
+        misread.add(m);
+      } else if (m.item == null || m.method == 'ambiguous') {
+        unknown.add(m);
+      }
+    }
+
+    final check = ph.check;
+    final sub = _submission(ph);
+    final saving = sub == null ? 0 : (sub['lines'] as List).length;
+    final Widget? send = ph.sent != null
+        ? _note(ph.sent!, good: true)
+        : sub != null && _place?.key == null
+        ? Text(
+            'To save these prices for other people, open this screen with your location on so we know '
+            'which store this is.',
+            style: AppText.caption,
+          )
+        : sub != null
+        ? Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              PillButton(
+                label: 'Save $saving ${saving == 1 ? 'price' : 'prices'} for this store',
+                loading: ph.sending,
+                onPressed: _sendPhoto,
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              Text(
+                'Everyone who opens ${brand.name} here sees them. Saved: item, price and store, nothing else.',
+                style: AppText.caption,
+              ),
+            ],
+          )
+        : null;
+
+    return _scroll([
+      _head(
+        isMenu ? 'From your menu photo' : 'From your receipt',
+        brand.name,
+        action: _link('Back to ${brand.name}', () => _show(const _Chain())),
+      ),
+      if (!ph.read.ok)
+        _note('That doesn’t look like a ${isMenu ? 'menu' : 'receipt'}. Try another photo.')
+      else if (check != null && check.ok)
+        _note('The lines add up to the ${_money(check.subtotal)} subtotal, so the prices were read right.', good: true)
+      else if (check != null)
+        _note(
+          'The lines add up to ${_money(check.sum)} but the subtotal says ${_money(check.subtotal)}, '
+          'so a price may be misread. Check them before saving.',
+        ),
+      _goalChips(),
+      ...fuzzy,
+      const SizedBox(height: AppSpacing.sm),
+      Text(ranked.isNotEmpty ? 'Ranked at these prices' : 'Nothing we could rank', style: AppText.subhead),
+      const SizedBox(height: AppSpacing.sm),
+      if (ranked.isEmpty)
+        _note('We couldn’t match any priced item in the photo to our menu. Try a closer, straighter photo.')
+      else
+        for (final it in ranked) _itemRow(it, tag: 'from your photo'),
+      if (misread.isNotEmpty)
+        Padding(
+          padding: const EdgeInsets.only(bottom: AppSpacing.md),
+          child: Text(
+            'Left out, price looks misread: '
+            '${misread.map((m) => '${m.item!.title} ${_money(m.price!)}').join(', ')}.',
+            style: AppText.caption,
+          ),
+        ),
+      if (send != null) send,
+      if (unknown.isNotEmpty) ...[
+        const SizedBox(height: AppSpacing.md),
+        Container(
+          decoration: const BoxDecoration(color: AppColors.surface, borderRadius: AppRadius.blockBorder),
+          child: ExpansionTile(
+            title: Text(
+              '${unknown.length} more ${unknown.length == 1 ? 'line' : 'lines'} we don’t have nutrition for',
+              style: AppText.bodyStrong,
+            ),
+            childrenPadding: const EdgeInsets.fromLTRB(AppSpacing.lg, 0, AppSpacing.lg, AppSpacing.lg),
+            expandedCrossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (final m in unknown)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 4),
+                  child: Text(_unknownLine(m), style: AppText.body),
+                ),
+            ],
+          ),
+        ),
+      ],
+    ]);
+  }
+
+  /// "Spicy Deluxe · $6.49 · 450 cal · 69 cal/$": calories when the board
+  /// prints them, since that's all we know about the line.
+  String _unknownLine(PhotoMatch m) {
+    final cal = m.line.calories;
+    final price = m.price!;
+    final extra = cal != null && cal > 0
+        ? ' · ${jsRound(cal).toInt()} cal · ${jsRound(cal / price).toInt()} cal/\$'
+        : '';
+    return '${m.line.name} · ${_money(price)}$extra';
+  }
+
+  Widget _confirmRow(PhotoMatch m) => Container(
+    margin: const EdgeInsets.only(bottom: AppSpacing.sm),
+    padding: const EdgeInsets.fromLTRB(AppSpacing.lg, AppSpacing.sm, AppSpacing.sm, AppSpacing.sm),
+    decoration: BoxDecoration(
+      color: AppColors.surface,
+      borderRadius: AppRadius.blockBorder,
+      border: Border.all(color: AppColors.hairline),
+    ),
+    child: Row(
+      children: [
+        Expanded(
+          child: Text.rich(
+            TextSpan(
+              style: AppText.body,
+              children: [
+                const TextSpan(text: 'Is '),
+                TextSpan(text: m.line.name, style: AppText.bodyStrong),
+                const TextSpan(text: ' our '),
+                TextSpan(text: m.item!.title, style: AppText.bodyStrong),
+                const TextSpan(text: '?'),
+              ],
+            ),
+          ),
+        ),
+        TextButton(onPressed: () => setState(m.confirm), child: const Text('Yes')),
+        TextButton(onPressed: () => setState(m.reject), child: const Text('No')),
+      ],
+    ),
+  );
 
   Widget _areaScreen() {
     final near = _near!;
