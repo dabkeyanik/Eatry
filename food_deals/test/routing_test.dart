@@ -15,8 +15,11 @@ class _Root extends StatelessWidget {
 void main() {
   group('deal paths', () {
     test('dealPath matches the link the share sheet emits', () {
-      expect(dealPath('1234'), '/app/deals/1234');
+      // The route name is relative to the app; Flutter's path strategy
+      // adds the /app base when it shows it. Shared links carry the base.
+      expect(dealPath('1234'), '/deals/1234');
       expect(dealShareUrl('1234'), endsWith('/app/deals/1234'));
+      expect(brandShareUrl('taco_bell'), endsWith('/app/brand/taco_bell'));
     });
   });
 
@@ -102,6 +105,31 @@ void main() {
     test('a chain that is not a slug is ignored', () {
       final route = generateRoute(const RouteSettings(name: '/app/here?chain=%3Cscript%3E'), const _Root())!;
       expect(screenFor(route).initialBrandSlug, isNull);
+    });
+  });
+
+  group('what the browser hands the router', () {
+    // With --base-href=/app/, opening /app/deals/1234 reaches the router as
+    // /deals/1234: the base is stripped. These used to fall through to the
+    // home screen, so every shared deal and brand link opened the home page.
+    test('a shared deal link, base stripped, opens the deal', () {
+      final routes = buildInitialRoutes('/deals/1234', const _Root());
+      expect(routes, hasLength(2));
+      expect(routes.last.settings.name, '/deals/1234');
+    });
+
+    test('a shared brand link, base stripped, opens the brand', () {
+      expect(buildInitialRoutes('/brand/taco_bell', const _Root()), hasLength(2));
+    });
+
+    test('a walk-in link, base stripped, opens the chain', () {
+      final routes = buildInitialRoutes('/here?chain=mcdonalds', const _Root());
+      final screen = (routes.last as MaterialPageRoute<void>).builder(_FakeContext()) as WalkInScreen;
+      expect(screen.initialBrandSlug, 'mcdonalds');
+    });
+
+    test('the doubled /app/app/ URLs older builds showed still work', () {
+      expect(buildInitialRoutes('/app/deals/1234', const _Root()), hasLength(2));
     });
   });
 }
