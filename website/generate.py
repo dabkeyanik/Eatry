@@ -285,6 +285,14 @@ def format_item(item: dict, metric_key: str) -> dict:
         "price_is_deal": item["price_is_deal"],
         "price_deal_title": price_deal.get("title"),
         "price_as_of": _month_label(item.get("price_observed_at")),
+        "calories": item.get("calories"),
+        "protein_g": item.get("protein_g"),
+        "carbs_g": item.get("carbs_g"),
+        "fat_g": item.get("fat_g"),
+        "category": item.get("category"),
+        "item_kind": item.get("item_kind"),
+        "nutrition_confidence": (item.get("nutrition") or {}).get("confidence"),
+        "nutrition_source_url": (item.get("nutrition") or {}).get("source_url") or "",
         "protein_per_dollar": m.get("protein_per_dollar"),
         "calories_per_dollar": m.get("calories_per_dollar"),
         "lean": lean,
@@ -397,7 +405,7 @@ def item_row(item: dict, metric_key: str, *, show_brand: bool) -> str:
       <tr>
         <td class="col-rank mono">{item["brand_rank"] if not show_brand else item["rank"]}</td>
         <td class="col-deal">
-          <p class="row-title">{esc(item["title"])}</p>
+          <p class="row-title">{item_link(item)}</p>
           {f'<p class="row-brand">{brand_link}</p>' if show_brand else ""}
         </td>
         <td class="col-price mono">{money(item["price"])}{price_as_of}</td>
@@ -867,6 +875,7 @@ PAGE_FOOT = """
       <li><a href="/items/">Items</a></li>
       <li><a href="/brands/">Brands</a></li>
       <li><a href="/compare/">Compare</a></li>
+      <li><a href="/best/">Best lists</a></li>
       <li><a href="/app/">The app</a></li>
       <li><a href="/about/">How it works</a></li>
       <li><a href="/built/">How it&rsquo;s built</a></li>
@@ -943,7 +952,7 @@ def render_brand_page(brand_name: str, url_slug: str, deals_by_metric: dict[str,
 
 
 def render_items_index(items_by_metric: dict[str, list[dict]], generated_at: str) -> str:
-    title = "Fast Food Menu Items Ranked by Value | Eatry"
+    title = "Fast Food Menu Items Ranked by Protein per Dollar | Eatry"
     description = "Every menu item we can rank across every chain we cover, by protein-per-dollar, calories-per-dollar, and lean score — not just items with an active deal."
     panels = render_item_metric_panels(items_by_metric, show_brand=True)
     body = f"""
@@ -952,7 +961,7 @@ def render_items_index(items_by_metric: dict[str, list[dict]], generated_at: str
     <div class="page-hero-inner">
       <p class="hero-eyebrow">{len(items_by_metric["protein"]):,} items ranked</p>
       <h1>Every item we can rank, deal or no deal.</h1>
-      <p class="hero-sub">The full menu, not just what's on promotion right now. <a href="/deals/">Looking for today's deals instead? &rarr;</a></p>
+      <p class="hero-sub">The full menu, not just what's on promotion right now. <a href="/best/">Short lists by category &rarr;</a> <a href="/deals/">Today's deals &rarr;</a></p>
       {render_controls('Search items or brands…')}
     </div>
   </section>
@@ -973,8 +982,18 @@ def render_items_index(items_by_metric: dict[str, list[dict]], generated_at: str
 
 def render_item_brand_page(brand_name: str, url_slug: str, items_by_metric: dict[str, list[dict]], generated_at: str) -> str:
     safe_name = html.escape(brand_name)
-    title = f"{safe_name} Menu Ranked by Value | Eatry"
-    description = f"Every {safe_name} menu item we can rank, by protein-per-dollar, calories-per-dollar, and lean score."
+    title = html.escape(page_title(f"{brand_name} Menu Ranked by Protein per Dollar", " | Eatry"))
+    if "…" in title:
+        title = html.escape(page_title(f"{brand_name} Menu, Ranked by Value", " | Eatry"))
+    items = items_by_metric["protein"]
+    if items:
+        top = items[0]
+        description = html.escape(meta_description(
+            f"The best value at {brand_name} is the {top['title']}: {top['protein_g']:.0f}g of protein for "
+            f"${top['price']:.2f}. All {len(items)} items ranked by protein per dollar, calories per dollar and lean score."))
+    else:
+        description = f"Every {safe_name} menu item we can rank, by protein-per-dollar, calories-per-dollar, and lean score."
+    picks_html = render_brand_picks(brand_name, url_slug, items)
     panels = render_item_metric_panels(items_by_metric, show_brand=False)
     body = f"""
 <main>
@@ -991,6 +1010,7 @@ def render_item_brand_page(brand_name: str, url_slug: str, items_by_metric: dict
       {panels}
     </div>
   </section>
+{picks_html}
 </main>
 """
     canonical = f"{SITE_URL}/items/{url_slug}/"
@@ -1369,7 +1389,11 @@ def render_brands_index(brands: list[dict], generated_at: str) -> str:
     )
 
 
-def render_compare_page(compare_by_metric: dict[str, list[dict]], generated_at: str) -> str:
+def render_compare_page(compare_by_metric: dict[str, list[dict]], generated_at: str,
+                        vs_pages: list[tuple[str, str, str]] = ()) -> str:
+    vs_links = ('<p class="hero-sub vs-inline">Head to head: '
+                + " &middot; ".join(f'<a href="{path}">{esc(label)}</a>' for path, label, _ in vs_pages)
+                + "</p>") if vs_pages else ""
     title = "Compare Fast Food Chains by Value | Eatry"
     description = "Every chain's single best-value item, head to head, ranked by protein-per-dollar, calories-per-dollar, and lean score."
     panels = render_item_metric_panels(compare_by_metric, show_brand=True)
@@ -1380,6 +1404,7 @@ def render_compare_page(compare_by_metric: dict[str, list[dict]], generated_at: 
       <p class="hero-eyebrow">One item per chain</p>
       <h1>Which chain actually wins?</h1>
       <p class="hero-sub">Each chain's single best-value item, ranked head to head. <a href="/items/">See every item instead? &rarr;</a></p>
+      {vs_links}
       {render_controls('Search chains…')}
     </div>
   </section>
@@ -1547,6 +1572,639 @@ document.querySelectorAll('.table-filter').forEach(function (input) {
 });
 """
 
+# ---------- one page per item, "best of" lists, head-to-head pages ----------
+#
+# Search traffic for fast food is specific: "big mac protein", "cheapest
+# high protein fast food", "mcdonalds vs wendys". The chain tables answer
+# none of those on a page of their own, so these pages do -- every one built
+# from the same get_top_items() rows the tables use, nothing extra fetched.
+
+# item_id -> "/items/<brand>/<item>/", filled by main() before any table is
+# rendered so every table row can link to its item's page.
+ITEM_URLS: dict[str, str] = {}
+
+
+def assign_item_urls(items: list[dict]) -> dict[str, str]:
+    """A stable path per item: the brand's folder plus the slugged title.
+    Two items of one brand with the same slug (rare: a renamed duplicate)
+    keep the lower id on the plain slug and give the other its id."""
+    urls: dict[str, str] = {}
+    taken: set[str] = set()
+    for item in sorted(items, key=lambda i: int(i["item_id"])):
+        brand = item.get("brand_url_slug")
+        if not brand:
+            continue
+        slug = slugify(item["title"]) or f"item-{item['item_id']}"
+        path = f"/items/{brand}/{slug}/"
+        if path in taken:
+            path = f"/items/{brand}/{slug}-{item['item_id']}/"
+        taken.add(path)
+        urls[item["item_id"]] = path
+    return urls
+
+
+def item_link(item: dict) -> str:
+    url = ITEM_URLS.get(item["item_id"])
+    return f'<a href="{url}">{esc(item["title"])}</a>' if url else esc(item["title"])
+
+
+def grams(value) -> str:
+    return "&mdash;" if value is None else f'{value:,.0f}<span class="unit">g</span>'
+
+
+def whole(value) -> str:
+    return "&mdash;" if value is None else f"{value:,.0f}"
+
+
+CHICKEN_CHAINS = {"chick_fil_a", "popeyes", "kfc", "raising_cane_s", "zaxby_s", "wingstop",
+                  "dave_s_hot_chicken", "el_pollo_loco"}
+
+
+def item_group(item: dict) -> str | None:
+    """burgers / chicken / breakfast / mexican, or None for sides, desserts
+    and anything the chains' own category names don't place. Categories are
+    each chain's own words ("Burgers & Chicken", "Chicken & Fish"), so this
+    reads them loosely; a chicken chain's entrees count as chicken."""
+    cat = (item.get("category") or "").lower()
+    kind = item.get("item_kind")
+    if kind == "breakfast" or "breakfast" in cat:
+        return "breakfast"
+    if kind in ("side", "dessert", "snack") or any(
+            w in cat for w in ("side", "dessert", "sweet", "shake", "fries", "appetizer", "kids")):
+        return None
+    if "burger" in cat and "chicken" not in cat:
+        return "burgers"
+    if any(w in cat for w in ("chicken", "nugget", "wing", "strip", "tender")):
+        return "chicken"
+    if item.get("brand_slug") in CHICKEN_CHAINS and kind in ("entree", "combo"):
+        return "chicken"
+    if any(w in cat for w in ("burrito", "taco", "quesadilla", "crunchwrap", "nacho", "tostada")):
+        return "mexican"
+    return None
+
+
+def _pick(items, *, key, desc, where=lambda i: True):
+    pool = [i for i in items if where(i) and i.get(key) is not None]
+    return sorted(pool, key=lambda i: (-i[key] if desc else i[key], i["title"]))
+
+
+# (key, column label, formatter, sort field, descending)
+VALUE_COLUMNS = {
+    "protein": ("Protein/$", lambda i: metric_value(i, "protein"), "protein_per_dollar", True),
+    "calories": ("Cals/$", lambda i: metric_value(i, "calories"), "calories_per_dollar", True),
+    "lean": ("Cal per g", lambda i: metric_value(i, "lean"), "lean", False),
+    "grams": ("Protein", lambda i: grams(i.get("protein_g")), "protein_g", True),
+}
+
+
+def ranked_list_table(items: list[dict], value_key: str, *, show_brand: bool = True) -> str:
+    """A short ranked table: item (linked to its page), price, protein,
+    calories and the list's own measure. Shows protein and calories as
+    their own columns because these lists are read, not sorted."""
+    label, fmt, _, _ = VALUE_COLUMNS[value_key]
+    extra_protein = value_key != "grams"
+    rows = []
+    for n, item in enumerate(items, start=1):
+        brand = (f'<p class="row-brand"><a href="/items/{item["brand_url_slug"]}/">{esc(item["brand_name"])}</a></p>'
+                 if show_brand and item.get("brand_url_slug") else "")
+        deal = ' <span class="price-asof">deal</span>' if item.get("price_is_deal") else ""
+        rows.append(f"""
+      <tr>
+        <td class="col-rank mono">{n}</td>
+        <td class="col-deal"><p class="row-title">{item_link(item)}</p>{brand}</td>
+        <td class="col-price mono">{money(item["price"])}{deal}</td>
+        {f'<td class="col-price col-wide mono">{grams(item.get("protein_g"))}</td>' if extra_protein else ""}
+        <td class="col-price col-wide mono">{whole(item.get("calories"))}</td>
+        <td class="col-metric mono">{fmt(item)}</td>
+      </tr>""")
+    protein_head = '<th class="col-price col-wide">Protein</th>' if extra_protein else ""
+    return f"""
+    <div class="table-wrap">
+      <table class="deal-table">
+        <thead>
+          <tr>
+            <th class="col-rank">#</th>
+            <th class="col-deal">Item</th>
+            <th class="col-price">Price</th>
+            {protein_head}
+            <th class="col-price col-wide">Cal</th>
+            <th class="col-metric">{label}</th>
+          </tr>
+        </thead>
+        <tbody>{"".join(rows)}
+        </tbody>
+      </table>
+    </div>"""
+
+
+def item_list_json_ld(items: list[dict], *, name: str) -> str:
+    return json_ld_script({
+        "@context": "https://schema.org",
+        "@type": "ItemList",
+        "name": name,
+        "itemListElement": [
+            {"@type": "ListItem", "position": n, "name": f'{i["title"]} ({i["brand_name"]})',
+             "url": f"{SITE_URL}{ITEM_URLS[i['item_id']]}"}
+            for n, i in enumerate(items, start=1) if i["item_id"] in ITEM_URLS
+        ],
+    })
+
+
+def month_label(generated_at: str) -> str:
+    return _month_label(generated_at) or ""
+
+
+def standard_page(*, title: str, description: str, path: str, json_ld: str, hero: str, body: str,
+                  generated_at: str, narrow: bool = True) -> str:
+    return (
+        page_head(title=html.escape(title), description=html.escape(description),
+                  canonical=f"{SITE_URL}{path}", json_ld=json_ld)
+        + f"""
+<main>
+  <section class="page-hero">
+    <div class="page-hero-inner{' narrow' if narrow else ''}">
+      {hero}
+    </div>
+  </section>
+  <section class="deals-section">
+    <div class="deals-inner{' narrow' if narrow else ''} seo-body">
+      {body}
+    </div>
+  </section>
+</main>
+"""
+        + PAGE_FOOT.format(generated_at=generated_at)
+    )
+
+
+# ---- /best/<list>/ ----
+
+# slug, <title>, h1, what the list is, value column, filter, sort field, descending, minimum to publish
+BEST_LISTS = [
+    dict(slug="protein-per-dollar", title="Most Protein per Dollar at Fast Food Chains",
+         h1="The most protein per dollar in fast food",
+         blurb="Every item we rank, across every chain, by grams of protein for each dollar you pay.",
+         value="protein", where=lambda i: True),
+    dict(slug="cheap-high-protein", title="Cheap High-Protein Fast Food: 20g+ Protein Under $5",
+         h1="Cheap high-protein fast food: 20g or more, under $5",
+         blurb="Items with at least 20 grams of protein that cost $5 or less, best protein per dollar first.",
+         value="protein", where=lambda i: (i.get("protein_g") or 0) >= 20 and (i.get("price") or 99) <= 5),
+    dict(slug="high-protein", title="Highest-Protein Fast Food Items, With Prices",
+         h1="The highest-protein fast food items",
+         blurb="The most grams of protein in a single menu item, with what each costs.",
+         value="grams", where=lambda i: True),
+    dict(slug="lean-protein", title="Leanest High-Protein Fast Food: Fewest Calories per Gram",
+         h1="The leanest high-protein fast food",
+         blurb="Items with at least 20 grams of protein, ranked by calories per gram of protein. Lower is leaner.",
+         value="lean", where=lambda i: (i.get("protein_g") or 0) >= 20),
+    dict(slug="calories-per-dollar", title="Most Calories per Dollar at Fast Food Chains",
+         h1="The most calories per dollar in fast food",
+         blurb="The cheapest way to fill up: calories for each dollar you pay, across every chain.",
+         value="calories", where=lambda i: True),
+    dict(slug="burgers", title="Best Value Fast Food Burgers, Ranked by Protein per Dollar",
+         h1="The best-value fast food burgers",
+         blurb="Every burger we rank, across every chain, by grams of protein per dollar.",
+         value="protein", where=lambda i: item_group(i) == "burgers"),
+    dict(slug="chicken", title="Best Value Fast Food Chicken, Ranked by Protein per Dollar",
+         h1="The best-value fast food chicken",
+         blurb="Chicken sandwiches, tenders, nuggets and wings across every chain, by grams of protein per dollar.",
+         value="protein", where=lambda i: item_group(i) == "chicken"),
+    dict(slug="breakfast", title="Best Value Fast Food Breakfast, Ranked by Protein per Dollar",
+         h1="The best-value fast food breakfast",
+         blurb="Breakfast sandwiches, burritos and platters across every chain, by grams of protein per dollar.",
+         value="protein", where=lambda i: item_group(i) == "breakfast"),
+    dict(slug="tacos-and-burritos", title="Best Value Tacos & Burritos, Ranked by Protein per Dollar",
+         h1="The best-value fast food tacos and burritos",
+         blurb="Tacos, burritos, quesadillas and nachos across every chain, by grams of protein per dollar.",
+         value="protein", where=lambda i: item_group(i) == "mexican"),
+]
+BEST_LIST_SIZE = 25
+BEST_LIST_MINIMUM = 8  # fewer qualifying items than this and the page would be thin: skip it
+
+
+def best_list_rows(spec: dict, items: list[dict]) -> list[dict]:
+    _, _, field, desc = VALUE_COLUMNS[spec["value"]]
+    return _pick(items, key=field, desc=desc, where=spec["where"])
+
+
+def lead_sentence(item: dict, value_key: str) -> str:
+    name = f'{esc(item["title"])} at {esc(item["brand_name"])}'
+    if value_key == "protein":
+        return (f'{name} leads with {item["protein_per_dollar"]:.1f} g of protein per dollar '
+                f'({item["protein_g"]:.0f} g for {money(item["price"])}).')
+    if value_key == "calories":
+        return (f'{name} leads with {item["calories_per_dollar"]:,.0f} calories per dollar '
+                f'({item["calories"]:,.0f} calories for {money(item["price"])}).')
+    if value_key == "lean":
+        return (f'{name} leads with {item["lean"]:.1f} calories per gram of protein '
+                f'({item["protein_g"]:.0f} g of protein in {item["calories"]:,.0f} calories).')
+    return f'{name} leads with {item["protein_g"]:.0f} g of protein for {money(item["price"])}.'
+
+
+def render_best_page(spec: dict, rows: list[dict], *, chain_count: int, generated_at: str,
+                     others: list[dict]) -> str:
+    path = f"/best/{spec['slug']}/"
+    top = rows[:BEST_LIST_SIZE]
+    _, _, field, desc = VALUE_COLUMNS[spec["value"]]
+    per_chain: dict[str, dict] = {}
+    for item in rows:  # rows are already best-first
+        per_chain.setdefault(item["brand_slug"], item)
+    chain_rows = list(per_chain.values())
+    month = month_label(generated_at)
+    hero = f"""<p class="hero-eyebrow"><a class="breadcrumb-link" href="/best/">Best lists</a> &rsaquo; {esc(month)}</p>
+      <h1>{esc(spec["h1"])}</h1>
+      <p class="hero-sub">{esc(spec["blurb"])} {lead_sentence(top[0], spec["value"])}</p>"""
+    other_links = " &middot; ".join(f'<a href="/best/{o["slug"]}/">{esc(o["h1"][0].upper() + o["h1"][1:])}</a>'
+                                    for o in others if o["slug"] != spec["slug"])
+    body = f"""
+      <h2 class="seo-h2">Top {len(top)} of {len(rows)}</h2>
+      {ranked_list_table(top, spec["value"])}
+      <h2 class="seo-h2">The best at each chain</h2>
+      <p class="seo-note">{len(chain_rows)} of the {chain_count} chains we rank have an item on this list. Each chain's best:</p>
+      {ranked_list_table(chain_rows, spec["value"])}
+      <h2 class="seo-h2">How this is ranked</h2>
+      <p class="seo-note">Nutrition comes from each chain's own published figures, or a hand-checked third-party source where a chain publishes none. Prices are typical US menu prices (mostly from Drive Thru Index), with a deal's price used where one makes an item cheaper; your store may charge more. <a href="/about/">More on the method</a>.</p>
+      <h2 class="seo-h2">More lists</h2>
+      <p class="seo-links">{other_links}</p>"""
+    first = top[0]
+    description = meta_description(
+        f'{spec["blurb"]} #1: {first["title"]} at {first["brand_name"]}. Updated daily from {chain_count} chains.')
+    json_ld = (breadcrumb_json_ld([("Home", "/"), ("Best lists", "/best/"), (spec["h1"], path)])
+               + item_list_json_ld(top, name=spec["title"]))
+    title = spec["title"] if len(spec["title"]) + len(" | Eatry") > 65 else spec["title"] + " | Eatry"
+    return standard_page(title=title, description=description, path=path, json_ld=json_ld,
+                         hero=hero, body=body, generated_at=generated_at)
+
+
+# ---- /compare/<a>-vs-<b>/ ----
+
+# The pairs people actually search; both chains need ranked items or the page is skipped.
+VS_PAIRS = [
+    ("mcdonalds", "wendys"),
+    ("mcdonalds", "burger-king"),
+    ("burger-king", "wendys"),
+    ("mcdonalds", "chick-fil-a"),
+    ("mcdonalds", "whataburger"),
+    ("chick-fil-a", "popeyes"),
+    ("chick-fil-a", "raising-canes"),
+    ("kfc", "popeyes"),
+    ("raising-canes", "zaxbys"),
+    ("taco-bell", "del-taco"),
+    ("carls-jr", "jack-in-the-box"),
+    ("subway", "panera-bread"),
+]
+
+
+def median(values: list[float]) -> float | None:
+    values = sorted(v for v in values if v is not None)
+    if not values:
+        return None
+    mid = len(values) // 2
+    return values[mid] if len(values) % 2 else (values[mid - 1] + values[mid]) / 2
+
+
+def vs_path(a: str, b: str) -> str:
+    return f"/compare/{a}-vs-{b}/"
+
+
+def render_vs_page(a: dict, b: dict, items_a: list[dict], items_b: list[dict], *, generated_at: str) -> str:
+    """a, b: {"name", "url_slug"}; items: that chain's ranked items."""
+    path = vs_path(a["url_slug"], b["url_slug"])
+    na, nb = esc(a["name"]), esc(b["name"])
+
+    measures = [
+        ("Protein per dollar", "protein", lambda i: True),
+        ("Most protein in one item", "grams", lambda i: True),
+        ("Calories per dollar", "calories", lambda i: True),
+        ("Leanest (20g+ protein)", "lean", lambda i: (i.get("protein_g") or 0) >= 20),
+    ]
+    rows = []
+    for label, key, where in measures:
+        _, fmt, field, desc = VALUE_COLUMNS[key]
+        best_a = (_pick(items_a, key=field, desc=desc, where=where) or [None])[0]
+        best_b = (_pick(items_b, key=field, desc=desc, where=where) or [None])[0]
+
+        def cell(item):
+            return f'{item_link(item)}<br><span class="mono">{fmt(item)}</span>' if item else "&mdash;"
+        edge = "&mdash;"
+        if best_a and best_b and best_a[field] != best_b[field]:
+            a_wins = (best_a[field] > best_b[field]) == desc
+            edge = na if a_wins else nb
+        rows.append(f"<tr><td>{label}</td><td>{cell(best_a)}</td><td>{cell(best_b)}</td><td>{edge}</td></tr>")
+
+    med = {
+        name: (median([i["protein_per_dollar"] for i in its]), median([i["calories_per_dollar"] for i in its]),
+               median([i["price"] for i in its]))
+        for name, its in ((a["name"], items_a), (b["name"], items_b))
+    }
+    (pa, ca, pra), (pb, cb, prb) = med[a["name"]], med[b["name"]]
+
+    def edge(x, y, decimals):
+        if x is None or y is None or round(x, decimals) == round(y, decimals):
+            return None
+        return na if x > y else nb
+
+    def fig(x, y, unit, decimals):
+        hi, lo = max(x, y), min(x, y)
+        return f"median {hi:,.{decimals}f} vs {lo:,.{decimals}f} {unit}"
+
+    p_edge, c_edge = edge(pa, pb, 1), edge(ca, cb, 0)
+    p_fig, c_fig = fig(pa, pb, "g/$", 1), fig(ca, cb, "cal/$", 0)
+    if p_edge and p_edge == c_edge:
+        verdict = (f"Across their whole ranked menus, {p_edge} gets you more for your money on both counts: "
+                   f"protein per dollar ({p_fig}) and calories per dollar ({c_fig}).")
+    elif p_edge and c_edge:
+        verdict = (f"Across their whole ranked menus, {p_edge} gets you more protein per dollar ({p_fig}), "
+                   f"while {c_edge} gets you more calories per dollar ({c_fig}).")
+    elif p_edge:
+        verdict = (f"Across their whole ranked menus, {p_edge} gets you more protein per dollar ({p_fig}); "
+                   f"on calories per dollar they are level.")
+    elif c_edge:
+        verdict = (f"Across their whole ranked menus, {c_edge} gets you more calories per dollar ({c_fig}); "
+                   f"on protein per dollar they are level.")
+    else:
+        verdict = "Across their whole ranked menus, the two are level on protein and calories per dollar."
+    top_a = _pick(items_a, key="protein_per_dollar", desc=True)[:5]
+    top_b = _pick(items_b, key="protein_per_dollar", desc=True)[:5]
+    hero = f"""<p class="hero-eyebrow"><a class="breadcrumb-link" href="/compare/">Compare</a> &rsaquo; head to head</p>
+      <h1>{na} vs {nb}: which is better value?</h1>
+      <p class="hero-sub">{verdict}</p>"""
+    body = f"""
+      <h2 class="seo-h2">Best item at each, by measure</h2>
+      <div class="table-wrap">
+        <table class="deal-table vs-table">
+          <thead><tr><th>Measure</th><th>{na}</th><th>{nb}</th><th>Edge</th></tr></thead>
+          <tbody>{"".join(rows)}</tbody>
+        </table>
+      </div>
+      <h2 class="seo-h2">Across the whole menu</h2>
+      <div class="table-wrap">
+        <table class="deal-table vs-table">
+          <thead><tr><th></th><th>{na}</th><th>{nb}</th></tr></thead>
+          <tbody>
+            <tr><td>Items we rank</td><td class="mono">{len(items_a)}</td><td class="mono">{len(items_b)}</td></tr>
+            <tr><td>Median protein per dollar</td><td class="mono">{pa:.1f} g/$</td><td class="mono">{pb:.1f} g/$</td></tr>
+            <tr><td>Median calories per dollar</td><td class="mono">{ca:,.0f} cal/$</td><td class="mono">{cb:,.0f} cal/$</td></tr>
+            <tr><td>Median price</td><td class="mono">{money(pra)}</td><td class="mono">{money(prb)}</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <h2 class="seo-h2">Top 5 at {na}</h2>
+      {ranked_list_table(top_a, "protein", show_brand=False)}
+      <p class="seo-links"><a href="/items/{a["url_slug"]}/">Every {na} item ranked &rarr;</a></p>
+      <h2 class="seo-h2">Top 5 at {nb}</h2>
+      {ranked_list_table(top_b, "protein", show_brand=False)}
+      <p class="seo-links"><a href="/items/{b["url_slug"]}/">Every {nb} item ranked &rarr;</a></p>
+      <p class="seo-note">Typical US menu prices; your store may differ. <a href="/compare/">See every chain's best item side by side</a>.</p>"""
+    title = page_title(f'{a["name"]} vs {b["name"]}', ": Protein per Dollar Compared")
+    short = (f"{html.unescape(p_edge)} gives more protein per dollar ({p_fig})" if p_edge
+             else "They are level on protein per dollar")
+    description = meta_description(
+        f'{a["name"]} or {b["name"]}? {short}. Their best items, side by side.')
+    json_ld = breadcrumb_json_ld([("Home", "/"), ("Compare", "/compare/"), (f'{a["name"]} vs {b["name"]}', path)])
+    return standard_page(title=title, description=description, path=path, json_ld=json_ld,
+                         hero=hero, body=body, generated_at=generated_at)
+
+
+# ---- /items/<brand>/<item>/ ----
+
+ITEM_METRIC_ROWS = [
+    ("protein", "Protein per dollar"),
+    ("calories", "Calories per dollar"),
+    ("lean", "Calories per gram of protein"),
+    ("leanvalue", "Lean per dollar"),
+]
+
+
+def render_item_page(item: dict, *, ranks: dict, counts: dict, brand_items: list[dict],
+                     similar: list[dict], best_link: tuple[str, str] | None, chain_count: int,
+                     generated_at: str) -> str:
+    """ranks: metric -> (overall rank, brand rank) or None; counts: metric -> (overall n, brand n)."""
+    path = ITEM_URLS[item["item_id"]]
+    name, brand = item["title"], item["brand_name"]
+    brand_url = f'/items/{item["brand_url_slug"]}/'
+    if item["price_is_deal"] and item.get("price_deal_title"):
+        price_text = (f'{money(item["price"])} with the &ldquo;{esc(item["price_deal_title"])}&rdquo; deal'
+                      + (f' (normally {money(item["regular_price"])})' if item.get("regular_price") else ""))
+    else:
+        price_text = f'about {money(item["price"])}'
+    sentence = f'{esc(name)} at {esc(brand)} costs {price_text}'
+    if item.get("protein_g") is not None and item.get("calories") is not None:
+        sentence += f' and has {item["protein_g"]:.0f} g of protein and {item["calories"]:,.0f} calories.'
+    else:
+        sentence += "."
+    if ranks.get("protein") and item.get("protein_per_dollar"):
+        (r_all, r_brand), (n_all, n_brand) = ranks["protein"], counts["protein"]
+        sentence += (f' That&rsquo;s {item["protein_per_dollar"]:.1f} g of protein per dollar: '
+                     f'#{r_brand} of {n_brand} at {esc(brand)} and #{r_all} of {n_all} across the {chain_count} chains we rank.')
+
+    facts = [
+        (money(item["price"]), "Price" + (" (deal)" if item["price_is_deal"] else "")),
+        (grams(item.get("protein_g")), "Protein"),
+        (whole(item.get("calories")), "Calories"),
+        (metric_value(item, "protein"), "Protein per dollar"),
+        (metric_value(item, "calories"), "Calories per dollar"),
+        (metric_value(item, "lean"), "Calories per g protein"),
+    ]
+    facts_html = "".join(f'<div class="fact"><p class="fact-value mono">{v}</p><p class="fact-label">{l}</p></div>'
+                         for v, l in facts)
+
+    rank_rows = []
+    for key, label in ITEM_METRIC_ROWS:
+        rank = ranks.get(key)
+        if not rank:
+            continue
+        (r_all, r_brand), (n_all, n_brand) = rank, counts[key]
+        rank_rows.append(f'<tr><td>{label}</td><td class="col-price mono">{metric_value(item, key)}</td>'
+                         f'<td class="col-price mono">#{r_brand} of {n_brand}</td>'
+                         f'<td class="col-price mono">#{r_all} of {n_all}</td></tr>')
+
+    nutrition_rows = "".join(
+        f'<tr><td>{label}</td><td class="col-price mono">{val}</td></tr>'
+        for label, val in [
+            ("Calories", whole(item.get("calories"))),
+            ("Protein", grams(item.get("protein_g"))),
+            ("Carbohydrates", grams(item.get("carbs_g"))),
+            ("Fat", grams(item.get("fat_g"))),
+        ]
+    )
+    if item.get("nutrition_confidence") == "confirmed":
+        source_note = 'Nutrition from the chain&rsquo;s own published figures'
+    else:
+        source_note = 'Nutrition is a hand-checked third-party estimate, since the chain publishes none for this item'
+    if item.get("nutrition_source_url", "").startswith("https://"):
+        source_note += f' (<a href="{esc(item["nutrition_source_url"])}" rel="nofollow noopener">source</a>)'
+    price_note = ("Price is today&rsquo;s deal price." if item["price_is_deal"]
+                  else f'Price is a typical US menu price{f" as of {esc(item["price_as_of"])}" if item.get("price_as_of") else ""}; your store may differ.')
+
+    better = [i for i in brand_items if i["item_id"] != item["item_id"]][:5]
+    if better:
+        better_html = f"""
+      <h2 class="seo-h2">Best protein per dollar at {esc(brand)}</h2>
+      {ranked_list_table(better, "protein", show_brand=False)}"""
+    else:
+        better_html = ""
+    similar_html = ""
+    if similar:
+        similar_html = f"""
+      <h2 class="seo-h2">Similar items at other chains</h2>
+      {ranked_list_table(similar, "protein")}"""
+    links = [f'<a href="{brand_url}">Every {esc(brand)} item ranked</a>',
+             f'<a href="/here/?chain={item["brand_url_slug"]}">At a {esc(brand)} now? Find the best order</a>']
+    if best_link:
+        links.append(f'<a href="{best_link[0]}">{esc(best_link[1])}</a>')
+
+    hero = f"""<p class="hero-eyebrow"><a class="breadcrumb-link" href="/items/">Items</a> &rsaquo; <a class="breadcrumb-link" href="{brand_url}">{esc(brand)}</a></p>
+      <h1>{esc(name)}</h1>
+      <p class="hero-sub">{sentence}</p>"""
+    body = f"""
+      <div class="fact-grid">{facts_html}</div>
+      <h2 class="seo-h2">How it ranks</h2>
+      <div class="table-wrap">
+        <table class="deal-table">
+          <thead><tr><th>Measure</th><th class="col-price">Value</th><th class="col-price">At {esc(brand)}</th><th class="col-price">All chains</th></tr></thead>
+          <tbody>{"".join(rank_rows)}</tbody>
+        </table>
+      </div>
+      <h2 class="seo-h2">Nutrition</h2>
+      <div class="table-wrap">
+        <table class="deal-table nutrition-table"><tbody>{nutrition_rows}</tbody></table>
+      </div>
+      <p class="seo-note">{source_note}. {price_note}</p>
+      {better_html}
+      {similar_html}
+      <p class="seo-links">{" &middot; ".join(links)}</p>"""
+
+    title = page_title(name, f" Protein, Calories & Price | {brand}")
+    if title.count("…"):  # a long name: keep it whole and drop the suffix instead
+        title = page_title(name, f" | {brand}")
+    description = meta_description(html.unescape(re.sub(r"<[^>]+>", "", sentence)),
+                                   filler="Ranked by protein per dollar with real nutrition.")
+    menu_item = {
+        "@context": "https://schema.org",
+        "@type": "MenuItem",
+        "name": name,
+        "url": f"{SITE_URL}{path}",
+        "offers": {"@type": "Offer", "price": f'{item["price"]:.2f}', "priceCurrency": "USD",
+                   "url": f"{SITE_URL}{path}",
+                   "seller": {"@type": "Organization", "name": brand}},
+    }
+    nutrition = {k: v for k, v in {
+        "calories": f'{item["calories"]:.0f} calories' if item.get("calories") is not None else None,
+        "proteinContent": f'{item["protein_g"]:.0f} g' if item.get("protein_g") is not None else None,
+        "carbohydrateContent": f'{item["carbs_g"]:.0f} g' if item.get("carbs_g") is not None else None,
+        "fatContent": f'{item["fat_g"]:.0f} g' if item.get("fat_g") is not None else None,
+    }.items() if v}
+    if nutrition:
+        menu_item["nutrition"] = {"@type": "NutritionInformation", **nutrition}
+    json_ld = breadcrumb_json_ld([("Home", "/"), ("Items", "/items/"), (brand, brand_url), (name, path)]) \
+        + json_ld_script(menu_item)
+    return standard_page(title=title, description=description, path=path, json_ld=json_ld,
+                         hero=hero, body=body, generated_at=generated_at)
+
+
+# ---- quick picks on /items/<brand>/ ----
+
+def brand_picks(items: list[dict]) -> list[tuple[str, dict, str]]:
+    """(label, item, value html) for the chain page's quick picks."""
+    picks = []
+    for label, key, where in [
+        ("Most protein per dollar", "protein", lambda i: True),
+        ("Most protein", "grams", lambda i: True),
+        ("Best under $5", "protein", lambda i: (i.get("price") or 99) <= 5 and (i.get("protein_g") or 0) >= 10),
+        ("Leanest (20g+ protein)", "lean", lambda i: (i.get("protein_g") or 0) >= 20),
+        ("Most calories per dollar", "calories", lambda i: True),
+    ]:
+        _, fmt, field, desc = VALUE_COLUMNS[key]
+        best = _pick(items, key=field, desc=desc, where=where)
+        if best:
+            picks.append((label, best[0], fmt(best[0])))
+    return picks
+
+
+def render_brand_picks(brand_name: str, url_slug: str, items: list[dict]) -> str:
+    picks = brand_picks(items)
+    if not picks:
+        return ""
+    cards = "".join(f"""
+        <div class="pick-card">
+          <p class="pick-label">{label}</p>
+          <h3 class="pick-title">{item_link(item)}</h3>
+          <p class="pick-value mono">{value} &middot; {money(item["price"])}</p>
+        </div>""" for label, item, value in picks)
+    vs = [(p, q) for p, q in VS_PAIRS if url_slug in (p, q)]
+    vs_links = "".join(
+        f' &middot; <a href="{vs_path(p, q)}">{esc(VS_NAMES.get(p, p))} vs {esc(VS_NAMES.get(q, q))}</a>' for p, q in vs)
+    return f"""
+  <section class="picks-section">
+    <div class="deals-inner">
+      <h2 class="seo-h2">Best picks at {esc(brand_name)}</h2>
+      <div class="pick-grid">{cards}
+      </div>
+      <p class="seo-links"><a href="/best/">Best lists across every chain</a>{vs_links}</p>
+    </div>
+  </section>"""
+
+
+VS_NAMES: dict[str, str] = {}  # url slug -> brand name, filled by main()
+
+
+def render_best_index(lists: list[dict], vs_pages: list[tuple[str, str, str]], *, chain_count: int,
+                      generated_at: str) -> str:
+    cards = "".join(f"""
+        <div class="pick-card">
+          <h2 class="pick-title"><a href="/best/{s["slug"]}/">{esc(s["h1"][0].upper() + s["h1"][1:])}</a></h2>
+          <p class="pick-label">{esc(s["blurb"])}</p>
+          <p class="pick-value">#1: {item_link(s["top"])} <span class="row-brand">{esc(s["top"]["brand_name"])}</span></p>
+        </div>""" for s in lists)
+    vs = "".join(f'<li><a href="{path}">{esc(label)}</a></li>' for path, label, _ in vs_pages)
+    hero = f"""<p class="hero-eyebrow">{len(lists)} lists &middot; {chain_count} chains</p>
+      <h1>The best fast food, by what you get for your money</h1>
+      <p class="hero-sub">Ranked lists across every chain we cover: most protein per dollar, cheap high-protein picks, the leanest options and the best burgers, chicken and breakfast.</p>"""
+    body = f"""
+      <div class="pick-grid best-grid">{cards}
+      </div>
+      <h2 class="seo-h2">Head to head</h2>
+      <ul class="vs-list">{vs}</ul>"""
+    return standard_page(
+        title="Best Fast Food for Protein, Calories & Price | Eatry",
+        description=f"Ranked lists of the best fast food across {chain_count} chains: most protein per dollar, cheap high-protein items, leanest picks, burgers, chicken and breakfast.",
+        path="/best/",
+        json_ld=breadcrumb_json_ld([("Home", "/"), ("Best lists", "/best/")]),
+        hero=hero, body=body, generated_at=generated_at, narrow=False)
+
+
+# ---- sitemap lastmod that only moves when a page does ----
+
+SITEMAP_STATE = "sitemap-state.json"
+
+
+def page_fingerprint(text: str, generated_at: str) -> str:
+    """Hash of a page minus the build date, which every page prints in its
+    footer: a page whose only change is today's date has not changed."""
+    return hashlib.sha256(text.replace(generated_at, "").encode("utf-8")).hexdigest()[:16]
+
+
+def sitemap_lastmods(root: Path, paths: list[str], generated_at: str) -> dict[str, str]:
+    """path -> the date its content last changed. Reads and rewrites
+    sitemap-state.json next to the pages. A sitemap whose every lastmod is
+    today, every day, tells a crawler nothing, and search engines learn to
+    ignore it (they say so)."""
+    state_file = root / SITEMAP_STATE
+    try:
+        state = json.loads(state_file.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        state = {}
+    new_state: dict[str, list[str]] = {}
+    for path in paths:
+        page = root / path.strip("/") / "index.html" if path != "/" else root / "index.html"
+        fp = page_fingerprint(page.read_text(encoding="utf-8"), generated_at)
+        old = state.get(path)
+        new_state[path] = [fp, old[1]] if old and old[0] == fp else [fp, generated_at]
+    state_file.write_text(json.dumps(new_state, indent=0, sort_keys=True) + "\n", encoding="utf-8")
+    return {path: v[1] for path, v in new_state.items()}
+
+
 
 def page_title(name: str, suffix: str, limit: int = 65) -> str:
     """name + suffix, the name cut at a word (with "…") to fit `limit`."""
@@ -1591,12 +2249,12 @@ _METRIC_SORT_DESC = {"protein": True, "calories": True, "lean": False, "leanvalu
 
 
 def remove_stale_pages(root: Path, written_paths: list[str]) -> list[str]:
-    """Delete index.html pages under deals/ and items/ not in written_paths
+    """Delete index.html pages under deals/, items/, best/ and compare/ not in written_paths
     (site paths like "/deals/wendys/"), and folders left empty. Returns the
     removed paths."""
     written = set(written_paths)
     removed: list[str] = []
-    for section in ("deals", "items"):
+    for section in ("deals", "items", "best", "compare"):
         base = root / section
         if not base.is_dir():
             continue
@@ -1716,6 +2374,12 @@ def main() -> None:
         all_items_by_metric[key] = [format_item(i, key) for i in raw]
     all_items_by_metric["leanvalue"] = rank_lean_value(all_items_by_metric["protein"])
 
+    # Item pages are linked from every table, so their paths come first.
+    ITEM_URLS.clear()
+    ITEM_URLS.update(assign_item_urls(all_items_by_metric["protein"]))
+    VS_NAMES.clear()
+    VS_NAMES.update({i["brand_url_slug"]: i["brand_name"] for i in all_items_by_metric["protein"] if i["brand_url_slug"]})
+
     items_dir = ROOT / "items"
     items_dir.mkdir(exist_ok=True)
     (items_dir / "index.html").write_text(
@@ -1728,6 +2392,7 @@ def main() -> None:
     brands_with_items = 0
     brand_directory: list[dict] = []
     brand_top_by_metric: dict[str, dict[str, dict]] = {}  # db_slug -> metric_key -> item dict
+    brand_ranked: dict[str, list[dict]] = {}  # url slug -> that chain's items, best protein/$ first
     for db_slug, url_slug in BRAND_SLUGS.items():
         cur.execute("SELECT name FROM brands WHERE slug = %s", (db_slug,))
         row = cur.fetchone()
@@ -1761,6 +2426,7 @@ def main() -> None:
             print(f"skip {db_slug}: zero rankable items")
             continue
 
+        brand_ranked[url_slug] = by_metric["protein"]
         brand_dir = items_dir / url_slug
         brand_dir.mkdir(exist_ok=True)
         (brand_dir / "index.html").write_text(
@@ -1770,6 +2436,85 @@ def main() -> None:
         print(f"wrote items/{url_slug}/index.html ({len(by_metric['protein'])} items)")
         brands_with_items += 1
     print(f"{brands_with_items} brands with an items page")
+
+    # ---- /items/<brand>/<item>/ ----
+    rank_of: dict[str, dict[str, tuple[int, int]]] = {}
+    counts: dict[str, tuple[int, dict[str, int]]] = {}
+    for _, key, _, _ in METRICS:
+        per_brand: dict[str, int] = {}
+        for row in all_items_by_metric[key]:
+            rank_of.setdefault(row["item_id"], {})[key] = (row["rank"], row["brand_rank"])
+            per_brand[row["brand_slug"]] = per_brand.get(row["brand_slug"], 0) + 1
+        counts[key] = (len(all_items_by_metric[key]), per_brand)
+    ranked_protein = _pick(all_items_by_metric["protein"], key="protein_per_dollar", desc=True)
+    group_best_list = {"burgers": "burgers", "chicken": "chicken", "breakfast": "breakfast", "mexican": "tacos-and-burritos"}
+    best_by_slug = {spec["slug"]: spec for spec in BEST_LISTS}
+    written_items = 0
+    for item in all_items_by_metric["protein"]:
+        path = ITEM_URLS.get(item["item_id"])
+        if not path:
+            continue
+        group = item_group(item)
+        if group:
+            similar = [i for i in ranked_protein if i["brand_slug"] != item["brand_slug"] and item_group(i) == group]
+        elif item.get("item_kind") not in (None, "unknown"):
+            similar = [i for i in ranked_protein if i["brand_slug"] != item["brand_slug"]
+                       and i.get("item_kind") == item["item_kind"]]
+        else:
+            similar = []
+        seen_brands: set[str] = set()
+        similar = [i for i in similar if not (i["brand_slug"] in seen_brands or seen_brands.add(i["brand_slug"]))][:5]
+        best_spec = best_by_slug[group_best_list[group]] if group else best_by_slug["protein-per-dollar"]
+        item_counts = {key: (counts[key][0], counts[key][1].get(item["brand_slug"], 0)) for key in counts}
+        page = ROOT / path.strip("/") / "index.html"
+        page.parent.mkdir(parents=True, exist_ok=True)
+        page.write_text(render_item_page(
+            item, ranks=rank_of.get(item["item_id"], {}), counts=item_counts,
+            brand_items=brand_ranked.get(item["brand_url_slug"], []), similar=similar,
+            best_link=(f"/best/{best_spec['slug']}/", best_spec["title"]),
+            chain_count=brands_with_items, generated_at=generated_at), encoding="utf-8")
+        sitemap_paths.append(path)
+        written_items += 1
+    print(f"wrote {written_items} item pages")
+
+    # ---- /best/<list>/ and /best/ ----
+    best_dir = ROOT / "best"
+    published_lists = []
+    for spec in BEST_LISTS:
+        rows = best_list_rows(spec, all_items_by_metric["protein"])
+        if len(rows) < BEST_LIST_MINIMUM:
+            print(f"skip /best/{spec['slug']}/: only {len(rows)} items")
+            continue
+        published_lists.append(dict(spec, rows=rows, top=rows[0]))
+    for spec in published_lists:
+        page = best_dir / spec["slug"] / "index.html"
+        page.parent.mkdir(parents=True, exist_ok=True)
+        page.write_text(render_best_page(spec, spec["rows"], chain_count=brands_with_items,
+                                         generated_at=generated_at, others=published_lists), encoding="utf-8")
+        sitemap_paths.append(f"/best/{spec['slug']}/")
+    print(f"wrote {len(published_lists)} best lists")
+
+    # ---- /compare/<a>-vs-<b>/ ----
+    vs_pages: list[tuple[str, str, str]] = []  # (path, label, a slug)
+    for a_slug, b_slug in VS_PAIRS:
+        if not (brand_ranked.get(a_slug) and brand_ranked.get(b_slug)):
+            print(f"skip {a_slug} vs {b_slug}: a chain has no ranked items")
+            continue
+        path = vs_path(a_slug, b_slug)
+        page = ROOT / path.strip("/") / "index.html"
+        page.parent.mkdir(parents=True, exist_ok=True)
+        page.write_text(render_vs_page(
+            {"name": VS_NAMES[a_slug], "url_slug": a_slug}, {"name": VS_NAMES[b_slug], "url_slug": b_slug},
+            brand_ranked[a_slug], brand_ranked[b_slug], generated_at=generated_at), encoding="utf-8")
+        sitemap_paths.append(path)
+        vs_pages.append((path, f"{VS_NAMES[a_slug]} vs {VS_NAMES[b_slug]}", a_slug))
+    print(f"wrote {len(vs_pages)} head-to-head pages")
+
+    best_dir.mkdir(exist_ok=True)
+    (best_dir / "index.html").write_text(
+        render_best_index(published_lists, vs_pages, chain_count=brands_with_items, generated_at=generated_at),
+        encoding="utf-8")
+    sitemap_paths.append("/best/")
 
     (ROOT / "deals.js").write_text(DEALS_JS, encoding="utf-8")
     print("wrote deals.js")
@@ -1799,7 +2544,7 @@ def main() -> None:
     compare_dir = ROOT / "compare"
     compare_dir.mkdir(exist_ok=True)
     (compare_dir / "index.html").write_text(
-        render_compare_page(compare_by_metric, generated_at), encoding="utf-8"
+        render_compare_page(compare_by_metric, generated_at, vs_pages), encoding="utf-8"
     )
     sitemap_paths.append("/compare/")
     print(f"wrote compare/index.html ({len(compare_by_metric['protein'])} chains compared)")
@@ -1883,10 +2628,11 @@ Sitemap: {SITE_URL}/sitemap.xml
     (ROOT / "robots.txt").write_text(robots_txt, encoding="utf-8")
     print("wrote robots.txt")
 
+    lastmods = sitemap_lastmods(ROOT, sitemap_paths, generated_at)
     sitemap_entries = "\n".join(
         f"""  <url>
     <loc>{SITE_URL}{path}</loc>
-    <lastmod>{generated_at}</lastmod>
+    <lastmod>{lastmods[path]}</lastmod>
   </url>"""
         for path in sitemap_paths
     )

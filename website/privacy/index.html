@@ -19,7 +19,7 @@
 <link rel="icon" type="image/png" href="/favicon.png">
 <link rel="preload" href="/fonts/DMSans-Variable.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/JetBrainsMono-Variable.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/styles.css?v=05ab71ed86">
+<link rel="stylesheet" href="/styles.css?v=44417c15f0">
 </head>
 <body>
 <header class="site-header">
@@ -50,7 +50,10 @@
 
       <h2>Location</h2>
       <p>The app can use your device or browser location to find nearby restaurants. Location is used for that request and is not required to browse rankings &mdash; you can use Eatry without granting it.</p>
-      <p>On the <a href="/here/">walk-in page</a>, your browser sends your location (or the ZIP code you type) straight to third-party map services to find nearby restaurants: <a href="https://postpass.geofabrik.de/">Geofabrik&rsquo;s Postpass</a> for restaurant locations, and <a href="https://www.zippopotam.us/">Zippopotam.us</a> or <a href="https://nominatim.org/">Nominatim</a> to turn a ZIP code into a map position. Eatry doesn&rsquo;t store it. Those services see the request like any website you visit, under their own privacy policies. Your goal, budget, last ZIP code, any price corrections you enter and the last menu you viewed are saved only in your own browser.</p>
+      <p>On the <a href="/here/">walk-in page</a>, your browser sends your location (or the ZIP code you type) straight to third-party map services to find nearby restaurants: <a href="https://postpass.geofabrik.de/">Geofabrik&rsquo;s Postpass</a> for restaurant locations, and <a href="https://www.zippopotam.us/">Zippopotam.us</a> or <a href="https://nominatim.org/">Nominatim</a> to turn a ZIP code into a map position. Eatry doesn&rsquo;t store it. Those services see the request like any website you visit, under their own privacy policies. Your goal, budget, last ZIP code, any price corrections you enter and the last menu you viewed are saved only in your own browser. The app&rsquo;s walk-in screen works the same way and keeps those settings on your device.</p>
+
+      <h2>Menu and receipt photos</h2>
+      <p>A photo you take of a menu board or receipt is sent to an AI model on <a href="https://openrouter.ai/">OpenRouter</a> to read its items and prices, and is not stored. To limit use, we count photo requests by a one-way hash of your IP address. If you choose to save the prices for the store, we store the items, prices, the store, the date and a random ID made on your device (so two phones agreeing on a price can be told apart), nothing else.</p>
 
       <h2>What we don't do</h2>
       <ul>
@@ -75,6 +78,8 @@
       <li><a href="/items/">Items</a></li>
       <li><a href="/brands/">Brands</a></li>
       <li><a href="/compare/">Compare</a></li>
+      <li><a href="/best/">Best lists</a></li>
+      <li><a href="/app/">The app</a></li>
       <li><a href="/about/">How it works</a></li>
       <li><a href="/built/">How it&rsquo;s built</a></li>
       <li><a href="/privacy/">Privacy</a></li>

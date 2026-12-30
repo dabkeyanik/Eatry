@@ -59,6 +59,24 @@ Pages:
   has a price, food not a beverage), regardless of whether it has any deal
   coverage — most brands with an `/items/<brand>/` page have none. Both
   page types share one `BRAND_SLUGS` map in `generate.py`.
+- `/items/<brand>/<item>/` — one page per ranked item (price, protein,
+  calories, its rank at the chain and across all chains under every
+  metric, nutrition and its source, the chain's best alternatives and
+  similar items elsewhere), so a search like "McDouble protein" lands on a
+  page about exactly that. Paths come from `assign_item_urls`; every table
+  row on the site links to its item's page. The chain page also gets
+  "best picks" cards (most protein per dollar, most protein, best under $5,
+  leanest, most calories per dollar).
+- `/best/` and `/best/<list>/` — cross-chain ranked lists (`BEST_LISTS`):
+  protein per dollar, cheap high-protein (20 g+ under $5), highest protein,
+  leanest, calories per dollar, and burgers / chicken / breakfast / tacos
+  and burritos (`item_group` reads each chain's own category names). A
+  list with fewer than 8 qualifying items is skipped.
+- `/compare/<a>-vs-<b>/` — head-to-head pages for the pairs in `VS_PAIRS`:
+  each chain's best item per measure, whole-menu medians, and top 5 each.
+- `sitemap.xml` `lastmod` is the date a page's content last changed, not
+  the build date: `sitemap-state.json` keeps a hash of each page (minus the
+  build date in its footer) and the date that hash first appeared.
 - `/here/` — the walk-in page. `generate.py` writes only a shell with the
   chain list (and each chain's OpenStreetMap `brand:wikidata` IDs,
   `BRAND_WIKIDATA`) embedded; `here.js` (a committed static file, like

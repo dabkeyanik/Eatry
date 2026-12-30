@@ -95,7 +95,10 @@ def test_internal_links_resolve(path):
         assert resolved.exists() or (resolved / "index.html").exists(), f"{href} is missing"
 
 
-def test_no_page_links_to_the_flutter_app():
-    """The site points people at /here/; /app/ stays up but unlinked."""
-    for path in PAGES:
-        assert 'href="/app/"' not in path.read_text(encoding="utf-8"), name(path)
+def test_flutter_app_is_linked_but_not_crawled():
+    """/app/ is canvas-rendered and uncrawlable: since the app gained the
+    walk-in screen the footer (and /built/) link it for people, while
+    robots.txt keeps crawlers out."""
+    assert "Disallow: /app/" in (SITE / "robots.txt").read_text(encoding="utf-8")
+    home = (SITE / "index.html").read_text(encoding="utf-8")
+    assert 'href="/app/"' in home.split('<footer class="site-footer">')[1]

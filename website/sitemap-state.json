@@ -1,0 +1,2098 @@
+{
+"/": [
+"4499cba885abf7fb",
+"2026-12-29"
+],
+"/about/": [
+"ac4ebddaba8e17e6",
+"2026-12-29"
+],
+"/best/": [
+"2317af54bfd8b9d2",
+"2026-12-29"
+],
+"/best/breakfast/": [
+"1ed17390de959a34",
+"2026-12-29"
+],
+"/best/burgers/": [
+"99958d09eadcdced",
+"2026-12-29"
+],
+"/best/calories-per-dollar/": [
+"b6400595666c6fec",
+"2026-12-29"
+],
+"/best/cheap-high-protein/": [
+"6106725827c07ad0",
+"2026-12-29"
+],
+"/best/chicken/": [
+"bdee22b68e70696c",
+"2026-12-29"
+],
+"/best/high-protein/": [
+"0b193643deadb701",
+"2026-12-29"
+],
+"/best/lean-protein/": [
+"8dfce58223a43f08",
+"2026-12-29"
+],
+"/best/protein-per-dollar/": [
+"a8cd2bdfcacca888",
+"2026-12-29"
+],
+"/best/tacos-and-burritos/": [
+"6492b16318229e60",
+"2026-12-29"
+],
+"/brands/": [
+"3b104012a2b4bd06",
+"2026-12-29"
+],
+"/built/": [
+"d6393c5331f6af7c",
+"2026-12-29"
+],
+"/compare/": [
+"837e714756b80c3d",
+"2026-12-29"
+],
+"/compare/burger-king-vs-wendys/": [
+"556109e259fe7b6f",
+"2026-12-29"
+],
+"/compare/carls-jr-vs-jack-in-the-box/": [
+"6aff2eee0ecc5c55",
+"2026-12-29"
+],
+"/compare/chick-fil-a-vs-popeyes/": [
+"4d83f6ea44b6fa8d",
+"2026-12-29"
+],
+"/compare/chick-fil-a-vs-raising-canes/": [
+"fe71d4e5e9efb380",
+"2026-12-29"
+],
+"/compare/kfc-vs-popeyes/": [
+"2314b0ff006737e2",
+"2026-12-29"
+],
+"/compare/mcdonalds-vs-burger-king/": [
+"d4a52318b75ed9bf",
+"2026-12-29"
+],
+"/compare/mcdonalds-vs-chick-fil-a/": [
+"ac5cfeb4deaa1e47",
+"2026-12-29"
+],
+"/compare/mcdonalds-vs-wendys/": [
+"8500aa7a32d784e7",
+"2026-12-29"
+],
+"/compare/mcdonalds-vs-whataburger/": [
+"470b997543e8f749",
+"2026-12-29"
+],
+"/compare/raising-canes-vs-zaxbys/": [
+"d9f9ede47978a93f",
+"2026-12-29"
+],
+"/compare/subway-vs-panera-bread/": [
+"358774a0e164e263",
+"2026-12-29"
+],
+"/compare/taco-bell-vs-del-taco/": [
+"a8d9f7cf810b8fef",
+"2026-12-29"
+],
+"/deals/": [
+"f5b9f00d61a572fd",
+"2026-12-29"
+],
+"/deals/dominos/": [
+"846c773bb74c10fc",
+"2026-12-29"
+],
+"/deals/dominos/large-1-topping-pizza-carryout-deal/": [
+"efd498d6d15d34d2",
+"2026-12-29"
+],
+"/deals/dominos/mix-match-deal/": [
+"5ced914a54034916",
+"2026-12-29"
+],
+"/deals/dominos/parmesan-stuffed-crust-mix-match-deal/": [
+"20d914fbef29221c",
+"2026-12-29"
+],
+"/deals/dominos/perfect-combo-deal/": [
+"1b1b8e4b08360ee0",
+"2026-12-29"
+],
+"/deals/mcdonalds/": [
+"cc658089df9ff039",
+"2026-12-29"
+],
+"/deals/mcdonalds/4-meal-deals-breakfast/": [
+"c486219e354e9b34",
+"2026-12-29"
+],
+"/deals/mcdonalds/dream-deal-2-breakfast-sandwich/": [
+"0ae81ac46ade0090",
+"2026-12-29"
+],
+"/deals/mcdonalds/free-medium-fries-with-1-minimum-purchase/": [
+"6502c4ab904c9eee",
+"2026-12-29"
+],
+"/deals/mcdonalds/meal-deals-starting-at-5-lunch-to-late/": [
+"5e7b4935149b0473",
+"2026-12-29"
+],
+"/deals/mcdonalds/the-under-3-menu-lots-of-choices/": [
+"0997d46016568276",
+"2026-12-29"
+],
+"/deals/wendys/": [
+"79f5e9fce3530c23",
+"2026-12-29"
+],
+"/deals/wendys/1-off-crispy-chicken-or-4-piece-nuggets/": [
+"8a318c30e889a2a3",
+"2026-12-29"
+],
+"/deals/wendys/free-small-chili-w-5-purchase/": [
+"5ba781e32220e271",
+"2026-12-29"
+],
+"/deals/wendys/wendy-s-wednesday-free-6pc-nuggs-w-5/": [
+"6f51af29b7be1c57",
+"2026-12-29"
+],
+"/here/": [
+"432aaff4f946d9bc",
+"2026-12-29"
+],
+"/items/": [
+"2cfa9303f2a7f3bd",
+"2026-12-29"
+],
+"/items/arbys/": [
+"818356cc3e93867f",
+"2026-12-29"
+],
+"/items/arbys/apple-turnover/": [
+"2694c2ab97db131d",
+"2026-12-29"
+],
+"/items/arbys/buffalo-chicken-slider/": [
+"6d170c180fc15b1a",
+"2026-12-29"
+],
+"/items/arbys/buffalo-crispy-chicken-sandwich/": [
+"a8dae3fb2d0ad79a",
+"2026-12-29"
+],
+"/items/arbys/cherry-turnover/": [
+"049f3b0d804c8ab2",
+"2026-12-29"
+],
+"/items/arbys/chicken-bacon-swiss-sandwich/": [
+"9ef327905eb4377c",
+"2026-12-29"
+],
+"/items/arbys/chicken-slider/": [
+"f0146317f0b8d762",
+"2026-12-29"
+],
+"/items/arbys/chicken-tenders-3pc/": [
+"dc37fecd80f83aa7",
+"2026-12-29"
+],
+"/items/arbys/chicken-tenders-5pc/": [
+"aac88e3bea2b4eb8",
+"2026-12-29"
+],
+"/items/arbys/classic-beef-n-cheddar/": [
+"f00b72b446f6a3ef",
+"2026-12-29"
+],
+"/items/arbys/classic-crispy-chicken-sandwich/": [
+"c47ac006c2f61641",
+"2026-12-29"
+],
+"/items/arbys/classic-french-dip-swiss/": [
+"1b8e4494282df55d",
+"2026-12-29"
+],
+"/items/arbys/classic-roast-beef/": [
+"86be4dc2587628a6",
+"2026-12-29"
+],
+"/items/arbys/double-beef-n-cheddar/": [
+"f964f7d5a9cab40d",
+"2026-12-29"
+],
+"/items/arbys/double-roast-beef/": [
+"8b0d34e8c6cedb65",
+"2026-12-29"
+],
+"/items/arbys/half-pound-beef-n-cheddar/": [
+"496c818ef0a65635",
+"2026-12-29"
+],
+"/items/arbys/half-pound-roast-beef/": [
+"1b07f4a5a9e81e2a",
+"2026-12-29"
+],
+"/items/arbys/roast-beef-slider/": [
+"2ea0adffd2eaf415",
+"2026-12-29"
+],
+"/items/arbys/tree-top-applesauce/": [
+"299ae685c3738b17",
+"2026-12-29"
+],
+"/items/burger-king/": [
+"13277cedb7cf018b",
+"2026-12-29"
+],
+"/items/burger-king/bacon-cheeseburger-deluxe/": [
+"bae59b932aff308d",
+"2026-12-29"
+],
+"/items/burger-king/impossible-whopper/": [
+"72a579ca9595d2cf",
+"2026-12-29"
+],
+"/items/burger-king/rodeo-burger/": [
+"431175f38c9fe257",
+"2026-12-29"
+],
+"/items/burger-king/spicy-crispy-chicken-jr/": [
+"97a6f199bd1160d1",
+"2026-12-29"
+],
+"/items/burger-king/triple-whopper/": [
+"1038edcddc713db8",
+"2026-12-29"
+],
+"/items/carls-jr/": [
+"7c2db4bfbb1da3a6",
+"2026-12-29"
+],
+"/items/carls-jr/6-piece-chicken-stars/": [
+"8451c8502c0694c1",
+"2026-12-29"
+],
+"/items/carls-jr/9-piece-chicken-stars/": [
+"18936a452c4e32e5",
+"2026-12-29"
+],
+"/items/carls-jr/bacon-egg-cheese-biscuit/": [
+"c649f837af780a86",
+"2026-12-29"
+],
+"/items/carls-jr/big-country-breakfast-burrito/": [
+"caf4ebe415bb6d0a",
+"2026-12-29"
+],
+"/items/carls-jr/biscuit-n-gravy/": [
+"b3b8697ca147dd20",
+"2026-12-29"
+],
+"/items/carls-jr/charbroiled-bbq-chicken-sandwich/": [
+"60724e57209064c0",
+"2026-12-29"
+],
+"/items/carls-jr/charbroiled-chicken-club-sandwich/": [
+"9815accc2aed4109",
+"2026-12-29"
+],
+"/items/carls-jr/charbroiled-santa-fe-chicken-sandwich/": [
+"b4a45b934ad7821c",
+"2026-12-29"
+],
+"/items/carls-jr/chocolate-cake/": [
+"0de35d16f26c45eb",
+"2026-12-29"
+],
+"/items/carls-jr/double-western-bacon-cheeseburger/": [
+"c6bc47a44d15847a",
+"2026-12-29"
+],
+"/items/carls-jr/french-toast-dips/": [
+"a92f6fab2be9cc3f",
+"2026-12-29"
+],
+"/items/carls-jr/fried-zucchini/": [
+"c31b37c0547468db",
+"2026-12-29"
+],
+"/items/carls-jr/loaded-breakfast-burrito/": [
+"59596107ecd4f1ba",
+"2026-12-29"
+],
+"/items/carls-jr/monster-biscuit/": [
+"fb64928a63da1a1f",
+"2026-12-29"
+],
+"/items/carls-jr/onion-rings/": [
+"11647239431582ad",
+"2026-12-29"
+],
+"/items/carls-jr/sausage-egg-cheese-biscuit/": [
+"667f053c5a8957f0",
+"2026-12-29"
+],
+"/items/carls-jr/single-famous-star/": [
+"01d6417c6e32465b",
+"2026-12-29"
+],
+"/items/carls-jr/single-western-bacon-cheeseburger/": [
+"12c69f3ef32bc9bc",
+"2026-12-29"
+],
+"/items/carls-jr/spicy-chicken-sandwich/": [
+"8a05b927a5198caf",
+"2026-12-29"
+],
+"/items/carls-jr/steak-and-egg-burrito/": [
+"dd3230dff7417de6",
+"2026-12-29"
+],
+"/items/carls-jr/the-breakfast-burger/": [
+"86faebf2e8969ded",
+"2026-12-29"
+],
+"/items/chick-fil-a/": [
+"27e14731618a9105",
+"2026-12-29"
+],
+"/items/chick-fil-a/bacon-egg-cheese-biscuit/": [
+"c9307d72fdc30161",
+"2026-12-29"
+],
+"/items/chick-fil-a/chick-fil-a-chicken-biscuit/": [
+"4ca25c7c7d9cd2de",
+"2026-12-29"
+],
+"/items/chick-fil-a/chick-fil-a-chicken-sandwich/": [
+"078f12e80097e14c",
+"2026-12-29"
+],
+"/items/chick-fil-a/chick-fil-a-nuggets/": [
+"c5a3b13306cf74ea",
+"2026-12-29"
+],
+"/items/chick-fil-a/chick-n-minis/": [
+"384c72a2375a67d0",
+"2026-12-29"
+],
+"/items/chick-fil-a/chick-n-strips/": [
+"efda59c692e711ba",
+"2026-12-29"
+],
+"/items/chick-fil-a/chocolate-chunk-cookie/": [
+"61e79d7a969b76e8",
+"2026-12-29"
+],
+"/items/chick-fil-a/cobb-salad/": [
+"b7a2724aa52262f4",
+"2026-12-29"
+],
+"/items/chick-fil-a/fruit-cup/": [
+"42f51ad9afe413a6",
+"2026-12-29"
+],
+"/items/chick-fil-a/grilled-chicken-club-sandwich/": [
+"0c0af0806ef4b7cf",
+"2026-12-29"
+],
+"/items/chick-fil-a/grilled-chicken-sandwich/": [
+"7fcea83922be5587",
+"2026-12-29"
+],
+"/items/chick-fil-a/grilled-market-salad-w-grilled-filet-cold/": [
+"c8b9f7b3b43827e3",
+"2026-12-29"
+],
+"/items/chick-fil-a/grilled-market-salad-w-grilled-filet-warm/": [
+"f2e1811712443be4",
+"2026-12-29"
+],
+"/items/chick-fil-a/grilled-market-salad-w-spicy-grilled-filet-cold/": [
+"857fd014b6f1d780",
+"2026-12-29"
+],
+"/items/chick-fil-a/grilled-nuggets/": [
+"dcfb5c7936e8bcfe",
+"2026-12-29"
+],
+"/items/chick-fil-a/hash-browns/": [
+"728281a40a8cc745",
+"2026-12-29"
+],
+"/items/chick-fil-a/icedream-cone/": [
+"3c2d7df446349ed9",
+"2026-12-29"
+],
+"/items/chick-fil-a/icedream-cup/": [
+"84540bddb24c0697",
+"2026-12-29"
+],
+"/items/chick-fil-a/sausage-egg-cheese-biscuit/": [
+"66b6b145116c1172",
+"2026-12-29"
+],
+"/items/chick-fil-a/side-salad/": [
+"6f2da1d8b0f170dc",
+"2026-12-29"
+],
+"/items/chick-fil-a/spicy-chicken-biscuit/": [
+"4097dd7f1abd1486",
+"2026-12-29"
+],
+"/items/chick-fil-a/spicy-chicken-sandwich/": [
+"000a35c824515f88",
+"2026-12-29"
+],
+"/items/chick-fil-a/waffle-potato-fries/": [
+"6b65621a3b5cf3dd",
+"2026-12-29"
+],
+"/items/daves-hot-chicken/": [
+"d61818a17aa17d6b",
+"2026-12-29"
+],
+"/items/daves-hot-chicken/1-two-tenders-fries/": [
+"f7adbb771252af5f",
+"2026-12-29"
+],
+"/items/daves-hot-chicken/10-dave-s-bites-fries/": [
+"cfec3eae044a0a96",
+"2026-12-29"
+],
+"/items/daves-hot-chicken/10-dave-s-bites/": [
+"2726c0d89dbd4143",
+"2026-12-29"
+],
+"/items/daves-hot-chicken/10-saucy-bites-w-buffalo/": [
+"71901823b33c0552",
+"2026-12-29"
+],
+"/items/daves-hot-chicken/10-saucy-bites-w-mikes-hot-honey/": [
+"d692129da5d38c49",
+"2026-12-29"
+],
+"/items/daves-hot-chicken/10-saucy-bites-w-spicy-bbq/": [
+"5869350664996033",
+"2026-12-29"
+],
+"/items/daves-hot-chicken/2-two-sliders-fries/": [
+"7fc28f2f46a8adb6",
+"2026-12-29"
+],
+"/items/daves-hot-chicken/3-slider-tender-fries/": [
+"1765b03bb7b64ba4",
+"2026-12-29"
+],
+"/items/daves-hot-chicken/4-one-slider-fries/": [
+"0a18425ca42154e4",
+"2026-12-29"
+],
+"/items/daves-hot-chicken/cheese-fries/": [
+"457fd290f71a855c",
+"2026-12-29"
+],
+"/items/daves-hot-chicken/french-fries/": [
+"285e17ae7fa26d80",
+"2026-12-29"
+],
+"/items/daves-hot-chicken/kale-slaw/": [
+"fd35f4d59ac04375",
+"2026-12-29"
+],
+"/items/daves-hot-chicken/mac-cheese/": [
+"20b7e0c6d5e6f826",
+"2026-12-29"
+],
+"/items/daves-hot-chicken/single-slider/": [
+"105f1d77cebab5cf",
+"2026-12-29"
+],
+"/items/daves-hot-chicken/single-tender/": [
+"f408a1416783a07d",
+"2026-12-29"
+],
+"/items/daves-hot-chicken/top-loaded-buffalo-mac-regular/": [
+"1854770da7d3f9de",
+"2026-12-29"
+],
+"/items/daves-hot-chicken/top-loaded-buffalo-mac-small/": [
+"199a1b6d1df52e34",
+"2026-12-29"
+],
+"/items/daves-hot-chicken/top-loaded-fries-large/": [
+"eb998ca1b1555966",
+"2026-12-29"
+],
+"/items/daves-hot-chicken/top-loaded-fries-regular/": [
+"662028f2847ff9f5",
+"2026-12-29"
+],
+"/items/daves-hot-chicken/top-loaded-fries-small/": [
+"e1b6ee9ded2caa44",
+"2026-12-29"
+],
+"/items/del-taco/": [
+"acdad2ac1161a045",
+"2026-12-29"
+],
+"/items/del-taco/3-layer-queso-nachos/": [
+"62e4a78411c43aae",
+"2026-12-29"
+],
+"/items/del-taco/8-layer-veggie-burrito/": [
+"5e1fb81b28833ad9",
+"2026-12-29"
+],
+"/items/del-taco/bacon-double-del-cheeseburger/": [
+"0b869a34e9cf2cbe",
+"2026-12-29"
+],
+"/items/del-taco/bean-cheese-cup/": [
+"86d25a3a8cadc22a",
+"2026-12-29"
+],
+"/items/del-taco/beer-battered-fish-taco/": [
+"7838397cc5cdf953",
+"2026-12-29"
+],
+"/items/del-taco/carne-asada-steak-fries/": [
+"117099424d6ac419",
+"2026-12-29"
+],
+"/items/del-taco/carne-asada-steak-street-taco/": [
+"8effeb533a545cdc",
+"2026-12-29"
+],
+"/items/del-taco/chicken-cheddar-quesadilla/": [
+"0fc93cb13e758556",
+"2026-12-29"
+],
+"/items/del-taco/chili-cheddar-fries/": [
+"32116b02c71845b6",
+"2026-12-29"
+],
+"/items/del-taco/del-beef-burrito/": [
+"289c1aa70c24763d",
+"2026-12-29"
+],
+"/items/del-taco/del-combo-burrito/": [
+"f913de32aa22918c",
+"2026-12-29"
+],
+"/items/del-taco/deluxe-chili-cheddar-fries/": [
+"f7a50adaf04bab7a",
+"2026-12-29"
+],
+"/items/del-taco/double-del-cheeseburger/": [
+"8fc1a264ef7dac7d",
+"2026-12-29"
+],
+"/items/del-taco/epic-carne-asada-steak-cali-bacon-burrito/": [
+"c630b24110226166",
+"2026-12-29"
+],
+"/items/del-taco/epic-carne-asada-steak-loaded-queso-burrito/": [
+"9832fece3fd937e2",
+"2026-12-29"
+],
+"/items/del-taco/epic-grilled-chicken-cali-bacon-burrito/": [
+"f8be543ad488cd51",
+"2026-12-29"
+],
+"/items/del-taco/epic-grilled-chicken-loaded-queso-burrito/": [
+"bc4e66618643c5bd",
+"2026-12-29"
+],
+"/items/del-taco/grilled-chicken-taco/": [
+"928ade66c6d35ca7",
+"2026-12-29"
+],
+"/items/del-taco/lb-bean-cheese-green-burrito/": [
+"c963bb358a65e44e",
+"2026-12-29"
+],
+"/items/del-taco/lb-bean-cheese-red-burrito/": [
+"2e402d577950d15a",
+"2026-12-29"
+],
+"/items/del-taco/mini-cheddar-quesadilla/": [
+"2075a36fd093bc34",
+"2026-12-29"
+],
+"/items/del-taco/queso-loaded-fries/": [
+"465918e6aa477a87",
+"2026-12-29"
+],
+"/items/del-taco/spicy-jack-chicken-quesadilla/": [
+"692d37a8b2259379",
+"2026-12-29"
+],
+"/items/del-taco/the-del-taco-soft/": [
+"62b0e5482024d7bd",
+"2026-12-29"
+],
+"/items/del-taco/the-del-taco/": [
+"32cd303907e654d9",
+"2026-12-29"
+],
+"/items/dominos/": [
+"381c5fdfe0c648ed",
+"2026-12-29"
+],
+"/items/dominos/chicken-alfredo-dish/": [
+"558f746dd22e12e0",
+"2026-12-29"
+],
+"/items/dominos/chicken-carbonara-dish/": [
+"c3c23e03d2841360",
+"2026-12-29"
+],
+"/items/dominos/chicken-habanero/": [
+"62f5872cac98d64b",
+"2026-12-29"
+],
+"/items/dominos/italian-sausage-marinara-dish/": [
+"600fa3a4fb18fa81",
+"2026-12-29"
+],
+"/items/dominos/medium-parmesan-stuffed-crust-pepperoni-italian-sausage-pizza/": [
+"4e3409fc19af7244",
+"2026-12-29"
+],
+"/items/dominos/parmesan-bread-bites/": [
+"673c6c517a75049f",
+"2026-12-29"
+],
+"/items/dominos/pepperoni-pizza-hand-tossed/": [
+"4b9979768c84de02",
+"2026-12-29"
+],
+"/items/dominos/specialty-chicken-sweet-bbq-bacon/": [
+"8db72c3520916c42",
+"2026-12-29"
+],
+"/items/dominos/wings/": [
+"c9dac8da2a1f3f48",
+"2026-12-29"
+],
+"/items/el-pollo-loco/": [
+"516644f3a94aa757",
+"2026-12-29"
+],
+"/items/el-pollo-loco/2-churros/": [
+"a849094f4e0bf3b1",
+"2026-12-29"
+],
+"/items/el-pollo-loco/brc-burrito/": [
+"a15b013a928df5e1",
+"2026-12-29"
+],
+"/items/el-pollo-loco/chicken-taco-al-carbon/": [
+"a1ea5581119f19c2",
+"2026-12-29"
+],
+"/items/el-pollo-loco/chips/": [
+"c9e9d78035446bef",
+"2026-12-29"
+],
+"/items/el-pollo-loco/classic-chicken-burrito/": [
+"8ecfd3a5dfe0d5cb",
+"2026-12-29"
+],
+"/items/el-pollo-loco/classic-tostada/": [
+"f5258c390100ebc5",
+"2026-12-29"
+],
+"/items/el-pollo-loco/double-chicken-bowl/": [
+"0c9b14f41b567cfd",
+"2026-12-29"
+],
+"/items/el-pollo-loco/double-chicken-tostada/": [
+"138c5bcdf8b3ec35",
+"2026-12-29"
+],
+"/items/el-pollo-loco/grande-chicken-avocado-bowl/": [
+"e16101756ad6e5c2",
+"2026-12-29"
+],
+"/items/el-pollo-loco/original-pollo-bowl/": [
+"b711136985f2439f",
+"2026-12-29"
+],
+"/items/hardees/": [
+"1346ffc656cb388b",
+"2026-12-29"
+],
+"/items/hardees/1-3-lb-bacon-cheese-thickburger/": [
+"1179c3afbebc1028",
+"2026-12-29"
+],
+"/items/hardees/1-3-lb-frisco-thickburger/": [
+"d7ea28b01581a83f",
+"2026-12-29"
+],
+"/items/hardees/1-3-lb-mushroom-swiss-thickburger/": [
+"be34fe53f0f6dee9",
+"2026-12-29"
+],
+"/items/hardees/1-3-lb-original-thickburger/": [
+"11905041e00c76f7",
+"2026-12-29"
+],
+"/items/hardees/2-3-lb-monster-thickburger/": [
+"fe54151693f2ed0c",
+"2026-12-29"
+],
+"/items/hardees/bacon-egg-cheese/": [
+"ef95e7cc8c5e7fe7",
+"2026-12-29"
+],
+"/items/hardees/beer-battered-cod-fish-sandwich/": [
+"11d7e3d9047e61be",
+"2026-12-29"
+],
+"/items/hardees/beer-battered-onion-rings/": [
+"3c3ce50b0b812c1b",
+"2026-12-29"
+],
+"/items/hardees/big-chicken-fillet-sandwich/": [
+"499aab5991268855",
+"2026-12-29"
+],
+"/items/hardees/big-hot-ham-n-cheese/": [
+"c151592fd91670b0",
+"2026-12-29"
+],
+"/items/hardees/charbroiled-chicken-club/": [
+"e9b43ff39259f167",
+"2026-12-29"
+],
+"/items/hardees/chocolate-chip-cookie/": [
+"e5cce0b54ab9309e",
+"2026-12-29"
+],
+"/items/hardees/cinnamon-n-raisin-biscuit/": [
+"cd215ceb7ece8a9c",
+"2026-12-29"
+],
+"/items/hardees/country-fried-steak-biscuit/": [
+"839eaae691adc4d1",
+"2026-12-29"
+],
+"/items/hardees/crispy-curls/": [
+"1c827279bd2e257d",
+"2026-12-29"
+],
+"/items/hardees/french-fries/": [
+"5e370641756de533",
+"2026-12-29"
+],
+"/items/hardees/frisco-breakfast-sandwich/": [
+"067eda0789eda14f",
+"2026-12-29"
+],
+"/items/hardees/hardee-breakfast-platter/": [
+"37fcd0c57a7993de",
+"2026-12-29"
+],
+"/items/hardees/hash-rounds/": [
+"b51a71de2448c532",
+"2026-12-29"
+],
+"/items/hardees/loaded-breakfast-burrito/": [
+"bf871217b29cf034",
+"2026-12-29"
+],
+"/items/hardees/loaded-omelet-biscuit/": [
+"98e2cf179db80680",
+"2026-12-29"
+],
+"/items/hardees/monster-biscuit/": [
+"eeb525fca8ca5082",
+"2026-12-29"
+],
+"/items/hardees/sausage-biscuit/": [
+"9766fc8114b6d7ed",
+"2026-12-29"
+],
+"/items/hardees/sausage-egg-biscuits/": [
+"8ecda2613eba31d2",
+"2026-12-29"
+],
+"/items/hardees/sunrise-croissant/": [
+"34438b3b70be9115",
+"2026-12-29"
+],
+"/items/jack-in-the-box/": [
+"3d34e92f317a2e12",
+"2026-12-29"
+],
+"/items/jack-in-the-box/3pc-classic-french-toast-sticks/": [
+"f058486eaf5d93e4",
+"2026-12-29"
+],
+"/items/jack-in-the-box/6pc-classic-french-toast-sticks/": [
+"b406b7a444892adc",
+"2026-12-29"
+],
+"/items/jack-in-the-box/bacon-breakfast-jack/": [
+"3e3dd6076b8a3dc1",
+"2026-12-29"
+],
+"/items/jack-in-the-box/bacon-double-smashed-jack/": [
+"8c26ee3cd164c899",
+"2026-12-29"
+],
+"/items/jack-in-the-box/bacon-swiss-buttery-jack/": [
+"5fba941eee9e719d",
+"2026-12-29"
+],
+"/items/jack-in-the-box/bacon-ultimate-cheeseburger/": [
+"27dcbdf004c9ab35",
+"2026-12-29"
+],
+"/items/jack-in-the-box/cheesecake/": [
+"a8f8c91f2febd6d8",
+"2026-12-29"
+],
+"/items/jack-in-the-box/chicken-sandwich/": [
+"eefff26bf5603902",
+"2026-12-29"
+],
+"/items/jack-in-the-box/chocolate-overload-cake/": [
+"19f0bb30c9c640d7",
+"2026-12-29"
+],
+"/items/jack-in-the-box/classic-buttery-jack/": [
+"ba266b80e3443db1",
+"2026-12-29"
+],
+"/items/jack-in-the-box/classic-crispy-jack-wrap/": [
+"d355021f8118fe38",
+"2026-12-29"
+],
+"/items/jack-in-the-box/classic-grilled-jack-wrap/": [
+"e52c5e8e4f8b3702",
+"2026-12-29"
+],
+"/items/jack-in-the-box/classic-smashed-jack/": [
+"16146d0438a342b6",
+"2026-12-29"
+],
+"/items/jack-in-the-box/hash-brown/": [
+"2467d9c5d39f9a2b",
+"2026-12-29"
+],
+"/items/jack-in-the-box/homestyle-ranch-chicken-club/": [
+"615f7de8aefa86ff",
+"2026-12-29"
+],
+"/items/jack-in-the-box/jr-bacon-cheeseburger/": [
+"d495584c693bec6e",
+"2026-12-29"
+],
+"/items/jack-in-the-box/jumbo-jack/": [
+"889c6837ae445b7c",
+"2026-12-29"
+],
+"/items/jack-in-the-box/loaded-breakfast-sandwich/": [
+"70ab11a30af9a106",
+"2026-12-29"
+],
+"/items/jack-in-the-box/mini-churros/": [
+"19d9ca7dbba5d578",
+"2026-12-29"
+],
+"/items/jack-in-the-box/sausage-breakfast-jack/": [
+"3203936e0d2f7a56",
+"2026-12-29"
+],
+"/items/jack-in-the-box/sausage-croissant/": [
+"b56810a35f7cbf11",
+"2026-12-29"
+],
+"/items/jack-in-the-box/side-salad/": [
+"25e108541636ec1d",
+"2026-12-29"
+],
+"/items/jack-in-the-box/sourdough-grilled-chicken-club/": [
+"a6769fb5272811d2",
+"2026-12-29"
+],
+"/items/jack-in-the-box/sourdough-jack/": [
+"941a8fdc94a05cc3",
+"2026-12-29"
+],
+"/items/jack-in-the-box/spicy-crispy-jack-wrap/": [
+"63d7281927baef0a",
+"2026-12-29"
+],
+"/items/jack-in-the-box/spicy-grilled-jack-wrap/": [
+"22d7644d04804814",
+"2026-12-29"
+],
+"/items/jack-in-the-box/two-tacos/": [
+"9442d865d1f4cdb6",
+"2026-12-29"
+],
+"/items/jack-in-the-box/ultimate-breakfast-sandwich/": [
+"8c575c3a8a52f1fd",
+"2026-12-29"
+],
+"/items/jack-in-the-box/ultimate-breakfast/": [
+"41b573f01060df45",
+"2026-12-29"
+],
+"/items/jack-in-the-box/ultimate-cheeseburger/": [
+"a0fa38bd70ac2107",
+"2026-12-29"
+],
+"/items/kfc/": [
+"c73f2ac34666cd60",
+"2026-12-29"
+],
+"/items/kfc/2-biscuits/": [
+"8c97f93639380061",
+"2026-12-29"
+],
+"/items/kfc/baked-beans/": [
+"7a89a3653a0f75c2",
+"2026-12-29"
+],
+"/items/kfc/cole-slaw/": [
+"f1f132eed5bea7f1",
+"2026-12-29"
+],
+"/items/kfc/cookies/": [
+"8550408fd1823886",
+"2026-12-29"
+],
+"/items/kfc/green-beans/": [
+"2256b3d36e18387b",
+"2026-12-29"
+],
+"/items/kfc/kfc-famous-bowl/": [
+"f11dc635cd25b575",
+"2026-12-29"
+],
+"/items/kfc/mac-cheese/": [
+"b97011adbf46e979",
+"2026-12-29"
+],
+"/items/kfc/mashed-potatoes/": [
+"fbb0f90b01a4d8e6",
+"2026-12-29"
+],
+"/items/kfc/pot-pie/": [
+"458c9e90e985c73f",
+"2026-12-29"
+],
+"/items/kfc/secret-recipe-fries/": [
+"b0319b2df58d641e",
+"2026-12-29"
+],
+"/items/kfc/sweet-kernel-corn/": [
+"e1084d77b0ba796a",
+"2026-12-29"
+],
+"/items/mcdonalds/": [
+"af8e5af6f7b70a18",
+"2026-12-29"
+],
+"/items/mcdonalds/4-piece-chicken-mcnuggets/": [
+"29bf5c8195aadc0d",
+"2026-12-29"
+],
+"/items/mcdonalds/apple-slices/": [
+"73b4202df576b67e",
+"2026-12-29"
+],
+"/items/mcdonalds/bacon-egg-cheese-bagel/": [
+"e9a0bad4dab9a674",
+"2026-12-29"
+],
+"/items/mcdonalds/bacon-egg-cheese-biscuit/": [
+"51f48d17bc1a830a",
+"2026-12-29"
+],
+"/items/mcdonalds/bacon-egg-cheese-mcgriddles/": [
+"f1099571abf57402",
+"2026-12-29"
+],
+"/items/mcdonalds/bacon-quarter-pounder-with-cheese/": [
+"3fa231b6e56f5c6f",
+"2026-12-29"
+],
+"/items/mcdonalds/baked-apple-pie/": [
+"9fe74803fdd31d44",
+"2026-12-29"
+],
+"/items/mcdonalds/big-breakfast-with-hotcakes/": [
+"e0894c63685ae34f",
+"2026-12-29"
+],
+"/items/mcdonalds/big-breakfast/": [
+"a3ac68b294cc1eac",
+"2026-12-29"
+],
+"/items/mcdonalds/big-mac/": [
+"c4233f397072ac2f",
+"2026-12-29"
+],
+"/items/mcdonalds/cheeseburger/": [
+"8aa6af209905889e",
+"2026-12-29"
+],
+"/items/mcdonalds/chocolate-chip-cookie/": [
+"732c20c4f48e8fce",
+"2026-12-29"
+],
+"/items/mcdonalds/daily-double/": [
+"e9aacb8d66de36c9",
+"2026-12-29"
+],
+"/items/mcdonalds/deluxe-mccrispy/": [
+"e3be566c0bbf11ea",
+"2026-12-29"
+],
+"/items/mcdonalds/double-cheeseburger/": [
+"560b8e6bd3459901",
+"2026-12-29"
+],
+"/items/mcdonalds/double-quarter-pounder-with-cheese/": [
+"5d44e310ce75c44e",
+"2026-12-29"
+],
+"/items/mcdonalds/egg-and-cheese-bagel/": [
+"a666e00a199223d8",
+"2026-12-29"
+],
+"/items/mcdonalds/egg-cheese-biscuit/": [
+"15bdde499201c882",
+"2026-12-29"
+],
+"/items/mcdonalds/egg-mcmuffin/": [
+"8c07b486a3353704",
+"2026-12-29"
+],
+"/items/mcdonalds/filet-o-fish/": [
+"f612e42b8c598769",
+"2026-12-29"
+],
+"/items/mcdonalds/hamburger-the-classic-mcdonald-s-burger/": [
+"ac658ec0e881c5ce",
+"2026-12-29"
+],
+"/items/mcdonalds/hash-browns/": [
+"6401207a4153ed7b",
+"2026-12-29"
+],
+"/items/mcdonalds/hot-fudge-sundae/": [
+"5e0ec7c46528ef34",
+"2026-12-29"
+],
+"/items/mcdonalds/hotcakes-and-sausage/": [
+"3cdd28442bf52ba4",
+"2026-12-29"
+],
+"/items/mcdonalds/hotcakes/": [
+"3cc95768473a9ac6",
+"2026-12-29"
+],
+"/items/mcdonalds/m-m-s-mcflurry/": [
+"9c4f8cb2935598f8",
+"2026-12-29"
+],
+"/items/mcdonalds/mcchicken/": [
+"abbf6c6c6ab92dbb",
+"2026-12-29"
+],
+"/items/mcdonalds/mccrispy/": [
+"8950d4e30750f9ee",
+"2026-12-29"
+],
+"/items/mcdonalds/mcdouble/": [
+"0854fa746a71ca5e",
+"2026-12-29"
+],
+"/items/mcdonalds/oreo-mcflurry/": [
+"c6d561945289cbf0",
+"2026-12-29"
+],
+"/items/mcdonalds/quarter-pounder-with-cheese-deluxe/": [
+"a6ee7625687b83d3",
+"2026-12-29"
+],
+"/items/mcdonalds/quarter-pounder-with-cheese/": [
+"f2f0bfade415fa22",
+"2026-12-29"
+],
+"/items/mcdonalds/sausage-biscuit-with-egg/": [
+"73a3776f84668ca0",
+"2026-12-29"
+],
+"/items/mcdonalds/sausage-biscuit/": [
+"e8980246990f79df",
+"2026-12-29"
+],
+"/items/mcdonalds/sausage-burrito/": [
+"e405eb156919ce0e",
+"2026-12-29"
+],
+"/items/mcdonalds/sausage-egg-cheese-bagel/": [
+"13df5a25462b1119",
+"2026-12-29"
+],
+"/items/mcdonalds/sausage-egg-cheese-mcgriddles/": [
+"4acecc1b43845c7d",
+"2026-12-29"
+],
+"/items/mcdonalds/sausage-mcgriddles/": [
+"503c9f05f145911e",
+"2026-12-29"
+],
+"/items/mcdonalds/sausage-mcmuffin-with-egg/": [
+"173b27ace3ba865c",
+"2026-12-29"
+],
+"/items/mcdonalds/sausage-mcmuffin/": [
+"5150c9998b08d92c",
+"2026-12-29"
+],
+"/items/mcdonalds/small-world-famous-fries/": [
+"8b0af02816193ba0",
+"2026-12-29"
+],
+"/items/mcdonalds/spicy-deluxe-mccrispy/": [
+"5cbb2fec6078b250",
+"2026-12-29"
+],
+"/items/mcdonalds/spicy-mccrispy/": [
+"9167ea4f685a0489",
+"2026-12-29"
+],
+"/items/mcdonalds/steak-egg-cheese-bagel/": [
+"d03696a978da597d",
+"2026-12-29"
+],
+"/items/mcdonalds/vanilla-cone/": [
+"cb73c3fc38b313e9",
+"2026-12-29"
+],
+"/items/panda-express/": [
+"c662868c257423c3",
+"2026-12-29"
+],
+"/items/panda-express/beijing-beef/": [
+"eb0a40ef2a12961a",
+"2026-12-29"
+],
+"/items/panda-express/black-pepper-angus-steak/": [
+"6259fb20a37afa10",
+"2026-12-29"
+],
+"/items/panda-express/black-pepper-chicken/": [
+"a2a63ba83bb4bcd9",
+"2026-12-29"
+],
+"/items/panda-express/broccoli-beef/": [
+"f2025d02b06bad8d",
+"2026-12-29"
+],
+"/items/panda-express/chicken-egg-roll/": [
+"c57b64b9998144d0",
+"2026-12-29"
+],
+"/items/panda-express/chow-mein/": [
+"f306c56c16b8440b",
+"2026-12-29"
+],
+"/items/panda-express/cream-cheese-rangoon/": [
+"9ed95b35aa619ebe",
+"2026-12-29"
+],
+"/items/panda-express/fried-rice/": [
+"03dd603ca1c4a989",
+"2026-12-29"
+],
+"/items/panda-express/grilled-teriyaki-chicken/": [
+"d0a542660198d017",
+"2026-12-29"
+],
+"/items/panda-express/honey-walnut-shrimp/": [
+"c9bd3ec7e949ce17",
+"2026-12-29"
+],
+"/items/panda-express/kung-pao-chicken/": [
+"f4309381de92fd54",
+"2026-12-29"
+],
+"/items/panda-express/mushroom-chicken/": [
+"0117e02a4261aa54",
+"2026-12-29"
+],
+"/items/panda-express/sweetfire-chicken-breast/": [
+"0782c3eb7aa72dcd",
+"2026-12-29"
+],
+"/items/panda-express/the-original-orange-chicken/": [
+"0302206b7d647fc7",
+"2026-12-29"
+],
+"/items/panda-express/veggie-spring-roll/": [
+"c0e3c1949aba3b9d",
+"2026-12-29"
+],
+"/items/panda-express/white-steamed-rice/": [
+"b57f7f61647efdc2",
+"2026-12-29"
+],
+"/items/panera-bread/": [
+"f39140bbff0243b6",
+"2026-12-29"
+],
+"/items/panera-bread/apple/": [
+"131537db5f873501",
+"2026-12-29"
+],
+"/items/panera-bread/bear-claw/": [
+"27165b1e93ff1f1e",
+"2026-12-29"
+],
+"/items/panera-bread/blueberry-bagel/": [
+"a7bc3ebaca8dc89f",
+"2026-12-29"
+],
+"/items/panera-bread/butter-croissant/": [
+"eb34bc87c25c9637",
+"2026-12-29"
+],
+"/items/panera-bread/candy-cookie/": [
+"9069c78e0d849728",
+"2026-12-29"
+],
+"/items/panera-bread/chicken-tortellini-alfredo/": [
+"84526a8ce67abf5a",
+"2026-12-29"
+],
+"/items/panera-bread/chips/": [
+"f8618e5f797a05de",
+"2026-12-29"
+],
+"/items/panera-bread/chive-and-onion-cream-cheese/": [
+"e4a43e2071fd0f54",
+"2026-12-29"
+],
+"/items/panera-bread/chocolate-brownie/": [
+"6ca8bff990ac4742",
+"2026-12-29"
+],
+"/items/panera-bread/chocolate-chip-bagel/": [
+"1de1eabbddc5ca8c",
+"2026-12-29"
+],
+"/items/panera-bread/chocolate-chip-muffie/": [
+"ae6025fe35a68c43",
+"2026-12-29"
+],
+"/items/panera-bread/chocolate-chipper-cookie/": [
+"4b92811622537086",
+"2026-12-29"
+],
+"/items/panera-bread/cinnamon-crunch-bagel/": [
+"05face3e0f1cc19d",
+"2026-12-29"
+],
+"/items/panera-bread/cinnamon-roll/": [
+"891414a15dbef652",
+"2026-12-29"
+],
+"/items/panera-bread/cranberry-orange-muffin/": [
+"5eb8c7e1d82a6515",
+"2026-12-29"
+],
+"/items/panera-bread/everything-bagel/": [
+"8046bea1794acc8f",
+"2026-12-29"
+],
+"/items/panera-bread/honey-walnut-cream-cheese/": [
+"669e2dd09b215fa0",
+"2026-12-29"
+],
+"/items/panera-bread/kids-baked-potato-soup/": [
+"980c6b41c3fb0b8c",
+"2026-12-29"
+],
+"/items/panera-bread/orange-scone/": [
+"34de45620c6fd700",
+"2026-12-29"
+],
+"/items/panera-bread/pecan-braid/": [
+"0001f92e9a04d5e1",
+"2026-12-29"
+],
+"/items/panera-bread/plain-bagel/": [
+"6828cc274c22168b",
+"2026-12-29"
+],
+"/items/panera-bread/plain-cream-cheese/": [
+"f2c2d6858e16c9c0",
+"2026-12-29"
+],
+"/items/panera-bread/pumpkin-muffin/": [
+"46cd4acf4933bee9",
+"2026-12-29"
+],
+"/items/panera-bread/sesame-bagel/": [
+"70632804cce5ef88",
+"2026-12-29"
+],
+"/items/panera-bread/sprouted-grain-bagel-flat/": [
+"0a785e7a594fa836",
+"2026-12-29"
+],
+"/items/panera-bread/sprouted-whole-grain-roll/": [
+"633d4cbaf0951359",
+"2026-12-29"
+],
+"/items/panera-bread/tulip-cookie/": [
+"519ec4d15c66758d",
+"2026-12-29"
+],
+"/items/panera-bread/wild-blueberry-scone/": [
+"43fb886b605b92de",
+"2026-12-29"
+],
+"/items/popeyes/": [
+"c336692c23e7e4bc",
+"2026-12-29"
+],
+"/items/popeyes/1-4-lb-popcorn-shrimp/": [
+"3e749554d14cf4f2",
+"2026-12-29"
+],
+"/items/popeyes/cajun-fries/": [
+"bd81e418f5954ace",
+"2026-12-29"
+],
+"/items/popeyes/cajun-rice/": [
+"81bc7d46475e73b6",
+"2026-12-29"
+],
+"/items/popeyes/mild-leg/": [
+"c2196925409c144c",
+"2026-12-29"
+],
+"/items/popeyes/mild-tender/": [
+"a112d593cbda12ec",
+"2026-12-29"
+],
+"/items/raising-canes/": [
+"858a917292aeaf42",
+"2026-12-29"
+],
+"/items/raising-canes/3-finger-combo/": [
+"285b85985ffa34d0",
+"2026-12-29"
+],
+"/items/raising-canes/box-combo/": [
+"e3e9b70ae1ae4ce3",
+"2026-12-29"
+],
+"/items/raising-canes/caniac-combo/": [
+"4a1c820dbc5300b0",
+"2026-12-29"
+],
+"/items/raising-canes/chicken-finger/": [
+"de90409476b07b71",
+"2026-12-29"
+],
+"/items/raising-canes/coleslaw/": [
+"6b833c4d7ecbb59a",
+"2026-12-29"
+],
+"/items/raising-canes/crinkle-cut-fries/": [
+"17350616bf3df2d1",
+"2026-12-29"
+],
+"/items/raising-canes/kids-combo/": [
+"3b33690fad68dd6f",
+"2026-12-29"
+],
+"/items/raising-canes/sandwich/": [
+"faa436a0b6858661",
+"2026-12-29"
+],
+"/items/raising-canes/texas-toast/": [
+"c92aa19fd62117dd",
+"2026-12-29"
+],
+"/items/sonic/": [
+"415d62c1bce91223",
+"2026-12-29"
+],
+"/items/sonic/all-american-dog/": [
+"b28b4936c11dc3cc",
+"2026-12-29"
+],
+"/items/sonic/bacon-cheeseburger-toaster/": [
+"7ab463d9b792eb33",
+"2026-12-29"
+],
+"/items/sonic/beef-hot-dog/": [
+"bd8babd218e0c023",
+"2026-12-29"
+],
+"/items/sonic/cheesy-bacon-pretzel-dog/": [
+"abeefa4236cb7d3b",
+"2026-12-29"
+],
+"/items/sonic/chicago-dog/": [
+"153ebd9a11deca1e",
+"2026-12-29"
+],
+"/items/sonic/chicken-club-toaster/": [
+"75ed2d8be62278aa",
+"2026-12-29"
+],
+"/items/sonic/chicken-strip-sandwich/": [
+"e29dadf16940e330",
+"2026-12-29"
+],
+"/items/sonic/chili-cheese-coney/": [
+"6817ae0cf181ea8e",
+"2026-12-29"
+],
+"/items/sonic/chili-cheese-tots-or-fries/": [
+"d34a7f848d6e9e5f",
+"2026-12-29"
+],
+"/items/sonic/cinnasnacks/": [
+"2c3769a3d66c3be7",
+"2026-12-29"
+],
+"/items/sonic/corn-dog/": [
+"7996e5255d8b976e",
+"2026-12-29"
+],
+"/items/sonic/footlong-quarter-pound-coney/": [
+"c1fb2d14d7b24d02",
+"2026-12-29"
+],
+"/items/sonic/grilled-cheese/": [
+"559c7564ce42dfc1",
+"2026-12-29"
+],
+"/items/sonic/handmade-onion-rings/": [
+"7ee33a01f1047bb4",
+"2026-12-29"
+],
+"/items/sonic/jr-breakfast-burrito/": [
+"cc7fb50b4c1f32ce",
+"2026-12-29"
+],
+"/items/sonic/jumbo-popcorn-chicken/": [
+"6cc09d5caf465305",
+"2026-12-29"
+],
+"/items/sonic/mozzarella-sticks-with-marinara/": [
+"ee96d1a9c48926b4",
+"2026-12-29"
+],
+"/items/sonic/new-york-dog/": [
+"c6abe5e226f311a8",
+"2026-12-29"
+],
+"/items/sonic/sonic-cheeseburger/": [
+"b782a4f59df59f7b",
+"2026-12-29"
+],
+"/items/sonic/supersonic-bacon-double-cheeseburger/": [
+"d2281000b7ef507f",
+"2026-12-29"
+],
+"/items/sonic/supersonic-breakfast-burrito/": [
+"7a29e577c6c84bec",
+"2026-12-29"
+],
+"/items/sonic/supersonic-double-cheeseburger/": [
+"8b6ed4c1442de577",
+"2026-12-29"
+],
+"/items/sonic/the-original-pretzel-dog/": [
+"39ed7baa22920dba",
+"2026-12-29"
+],
+"/items/sonic/tots-or-fries/": [
+"f0f2324f3337fb7b",
+"2026-12-29"
+],
+"/items/subway/": [
+"8f2db7eadb49e850",
+"2026-12-29"
+],
+"/items/subway/all-american-club-salad/": [
+"ea9c4fcc7614f3bc",
+"2026-12-29"
+],
+"/items/subway/all-american-club/": [
+"0a92d20d86f90ca3",
+"2026-12-29"
+],
+"/items/subway/b-l-t-salad/": [
+"a75fb86b18c00de0",
+"2026-12-29"
+],
+"/items/subway/b-l-t/": [
+"fdfffbcba9f38d92",
+"2026-12-29"
+],
+"/items/subway/b-m-t-salad/": [
+"a5e19e23e2efa56b",
+"2026-12-29"
+],
+"/items/subway/b-m-t/": [
+"052863211f8b3ba9",
+"2026-12-29"
+],
+"/items/subway/baja-chicken-protein-pocket/": [
+"5a4bce373846d2d8",
+"2026-12-29"
+],
+"/items/subway/black-forest-ham-salad/": [
+"20b4d205f2d7699f",
+"2026-12-29"
+],
+"/items/subway/black-forest-ham/": [
+"5d6b676c430aab8c",
+"2026-12-29"
+],
+"/items/subway/chicken-bacon-ranch-salad/": [
+"2afd04a78021f2ce",
+"2026-12-29"
+],
+"/items/subway/chicken-bacon-ranch/": [
+"3e55cc3b990e385f",
+"2026-12-29"
+],
+"/items/subway/chocolate-chip-cookie/": [
+"23653a195c45b8a5",
+"2026-12-29"
+],
+"/items/subway/cold-cut-combo/": [
+"a2be3e682bda3663",
+"2026-12-29"
+],
+"/items/subway/double-chocolate-cookie/": [
+"71ad67c9a527685a",
+"2026-12-29"
+],
+"/items/subway/grilled-chicken-avocado/": [
+"eace8157a211f577",
+"2026-12-29"
+],
+"/items/subway/ham-turkey-stacker/": [
+"909026f04b009cf4",
+"2026-12-29"
+],
+"/items/subway/italian-trio-protein-pocket/": [
+"4db9e0947215d727",
+"2026-12-29"
+],
+"/items/subway/meatball-salad/": [
+"41dd0358596bf855",
+"2026-12-29"
+],
+"/items/subway/meatball/": [
+"84d38311ef34b6f9",
+"2026-12-29"
+],
+"/items/subway/oatmeal-raisin-cookie/": [
+"e441b5866d2f3fed",
+"2026-12-29"
+],
+"/items/subway/oven-roasted-turkey/": [
+"9fba2e1a1e2d7517",
+"2026-12-29"
+],
+"/items/subway/peppercorn-ranch-chicken-protein-pocket/": [
+"6a62c0dd4a987555",
+"2026-12-29"
+],
+"/items/subway/raspberry-cheesecake-cookie/": [
+"722426c3e477b208",
+"2026-12-29"
+],
+"/items/subway/roast-beef-salad/": [
+"fe58ce5168126485",
+"2026-12-29"
+],
+"/items/subway/roast-beef/": [
+"a46a5e34a5cff31e",
+"2026-12-29"
+],
+"/items/subway/seasoned-steak-avocado/": [
+"dcbc5b2d4428a3ba",
+"2026-12-29"
+],
+"/items/subway/spicy-italian-salad/": [
+"184f34fbad82881d",
+"2026-12-29"
+],
+"/items/subway/spicy-italian/": [
+"4284b77cc5beab86",
+"2026-12-29"
+],
+"/items/subway/subway-club/": [
+"53c06d5633e82057",
+"2026-12-29"
+],
+"/items/subway/sweet-onion-chicken-teriyaki-salad/": [
+"0d75493c339a8e2a",
+"2026-12-29"
+],
+"/items/subway/sweet-onion-chicken-teriyaki/": [
+"d771058edec1946b",
+"2026-12-29"
+],
+"/items/subway/tuna-salad/": [
+"9da64259a23e6d36",
+"2026-12-29"
+],
+"/items/subway/tuna/": [
+"a4db389b155d50b7",
+"2026-12-29"
+],
+"/items/subway/turkey-ham-protein-pocket/": [
+"de228b6e661d0388",
+"2026-12-29"
+],
+"/items/subway/turkey-ranch-delite/": [
+"057fd87fee79ee8e",
+"2026-12-29"
+],
+"/items/subway/veggie-delite-salad/": [
+"939f570af8b45fc0",
+"2026-12-29"
+],
+"/items/subway/veggie-delite/": [
+"aec151c60aa7c9ca",
+"2026-12-29"
+],
+"/items/subway/veggie-patty/": [
+"25646be2f117db79",
+"2026-12-29"
+],
+"/items/subway/white-chip-macadamia-nut-cookie/": [
+"86d32e338d1ff14d",
+"2026-12-29"
+],
+"/items/taco-bell/": [
+"53b68a055429b45c",
+"2026-12-29"
+],
+"/items/taco-bell/3-cheese-chicken-flatbread-melt/": [
+"adf1dc671f8159e0",
+"2026-12-29"
+],
+"/items/taco-bell/avocado-ranch-chicken-stacker/": [
+"a41e094cfb8f7cf0",
+"2026-12-29"
+],
+"/items/taco-bell/bean-burrito/": [
+"e49bbbb66860fbec",
+"2026-12-29"
+],
+"/items/taco-bell/beefy-5-layer-burrito/": [
+"58270104e9bd48dd",
+"2026-12-29"
+],
+"/items/taco-bell/beefy-potato-loaded-griller/": [
+"f9f7755db99a9ee5",
+"2026-12-29"
+],
+"/items/taco-bell/black-bean-chalupa-supreme/": [
+"f1742d300638dfd0",
+"2026-12-29"
+],
+"/items/taco-bell/black-bean-crunchwrap-supreme/": [
+"0d265bde3f1592cc",
+"2026-12-29"
+],
+"/items/taco-bell/black-bean-grilled-cheese-burrito-black-beans/": [
+"70969036d0bdb44b",
+"2026-12-29"
+],
+"/items/taco-bell/black-beans-and-rice/": [
+"3590d0ffbe693758",
+"2026-12-29"
+],
+"/items/taco-bell/black-beans/": [
+"481927d0f93b9b51",
+"2026-12-29"
+],
+"/items/taco-bell/burrito-supreme/": [
+"6f4c370c474bb2cf",
+"2026-12-29"
+],
+"/items/taco-bell/cantina-chicken-bowl/": [
+"64b674e24f7e21ab",
+"2026-12-29"
+],
+"/items/taco-bell/cantina-chicken-rolled-quesadilla/": [
+"feed3aa772d61881",
+"2026-12-29"
+],
+"/items/taco-bell/chalupa-supreme/": [
+"5fd2f04ddb227cb8",
+"2026-12-29"
+],
+"/items/taco-bell/cheesy-bean-and-rice-burrito/": [
+"a682f0e096565793",
+"2026-12-29"
+],
+"/items/taco-bell/cheesy-double-beef-burrito/": [
+"6b2279a0dc9e753c",
+"2026-12-29"
+],
+"/items/taco-bell/cheesy-fiesta-potatoes/": [
+"c457e3676c2fe4dc",
+"2026-12-29"
+],
+"/items/taco-bell/cheesy-gordita-crunch/": [
+"c3e93626e0182193",
+"2026-12-29"
+],
+"/items/taco-bell/cheesy-roll-up/": [
+"41431938a9b797ec",
+"2026-12-29"
+],
+"/items/taco-bell/cinnamon-twists/": [
+"11c6339d1fd0067d",
+"2026-12-29"
+],
+"/items/taco-bell/crunchwrap-supreme/": [
+"bf4cc0e48b11ba22",
+"2026-12-29"
+],
+"/items/taco-bell/crunchy-taco-supreme/": [
+"af918b6039329e49",
+"2026-12-29"
+],
+"/items/taco-bell/crunchy-taco/": [
+"a69989a4afac24aa",
+"2026-12-29"
+],
+"/items/taco-bell/doritos-cheesy-gordita-crunch-nacho-cheese/": [
+"8028762498631728",
+"2026-12-29"
+],
+"/items/taco-bell/grilled-cheese-burrito/": [
+"6ad552b7d62a5bef",
+"2026-12-29"
+],
+"/items/taco-bell/mexican-pizza/": [
+"20a2886049ee4de1",
+"2026-12-29"
+],
+"/items/taco-bell/nacho-cheese-doritos-locos-tacos-supreme/": [
+"9746c8a008aa18f6",
+"2026-12-29"
+],
+"/items/taco-bell/nacho-cheese-doritos-locos-tacos/": [
+"73a482a09b9a201b",
+"2026-12-29"
+],
+"/items/taco-bell/nacho-fries/": [
+"fa404afd2c9c39b2",
+"2026-12-29"
+],
+"/items/taco-bell/nachos-bellgrande/": [
+"02c2902e607f4ed8",
+"2026-12-29"
+],
+"/items/taco-bell/onion-and-cilantro-blend/": [
+"75968b2a1f5b48b1",
+"2026-12-29"
+],
+"/items/taco-bell/pintos-n-cheese/": [
+"74a10ae909d3cadf",
+"2026-12-29"
+],
+"/items/taco-bell/soft-taco-supreme/": [
+"b3560a69b1349972",
+"2026-12-29"
+],
+"/items/taco-bell/soft-taco/": [
+"f0de3326ca977fbf",
+"2026-12-29"
+],
+"/items/taco-bell/spicy-potato-soft-taco/": [
+"e997a15b6f7caba2",
+"2026-12-29"
+],
+"/items/taco-bell/veggie-mexican-pizza/": [
+"a5d33468117d2c4c",
+"2026-12-29"
+],
+"/items/wendys/": [
+"8decd07607e059d2",
+"2026-12-29"
+],
+"/items/wendys/4-pc-chicken-nuggets/": [
+"eb9eca2f8b14da9d",
+"2026-12-29"
+],
+"/items/wendys/4-pc-regular-or-spicy-chicken-nuggets/": [
+"34eb82944be29e94",
+"2026-12-29"
+],
+"/items/wendys/6-pc-regular-or-spicy-chicken-nuggets/": [
+"b9f38c614f657956",
+"2026-12-29"
+],
+"/items/wendys/apple-pecan-chicken/": [
+"b260e19dd582260c",
+"2026-12-29"
+],
+"/items/wendys/asiago-ranch-chicken-club/": [
+"65d0859536132db6",
+"2026-12-29"
+],
+"/items/wendys/asian-cashew-chicken/": [
+"db5c6b4dd2c5ad97",
+"2026-12-29"
+],
+"/items/wendys/bacon-cheese-baked-potato/": [
+"556cf2055ca4d98a",
+"2026-12-29"
+],
+"/items/wendys/baconator/": [
+"661927e55e73c2b1",
+"2026-12-29"
+],
+"/items/wendys/bbq-ranch-chicken/": [
+"39b661518459d815",
+"2026-12-29"
+],
+"/items/wendys/chicken-go-wrap-spicy-or-grilled/": [
+"672ad830b354cacb",
+"2026-12-29"
+],
+"/items/wendys/chili/": [
+"9e20c8a89ed73597",
+"2026-12-29"
+],
+"/items/wendys/crispy-chicken-sandwich/": [
+"4f643dba260cebbd",
+"2026-12-29"
+],
+"/items/wendys/dave-s-hot-n-juicy-1-2-lb/": [
+"1110f6998efe8d06",
+"2026-12-29"
+],
+"/items/wendys/dave-s-hot-n-juicy-1-4-lb/": [
+"e724aa73d90cb89f",
+"2026-12-29"
+],
+"/items/wendys/dave-s-hot-n-juicy-3-4-lb/": [
+"740ff18e119ab5d0",
+"2026-12-29"
+],
+"/items/wendys/double-stack/": [
+"cbe0656b24df8830",
+"2026-12-29"
+],
+"/items/wendys/gouda-bacon-cheeseburger/": [
+"f6b5c95dc89f9799",
+"2026-12-29"
+],
+"/items/wendys/grilled-chicken-wrap/": [
+"94acb6c6966f9278",
+"2026-12-29"
+],
+"/items/wendys/jr-bacon-cheeseburger/": [
+"aac644ca3f3ed752",
+"2026-12-29"
+],
+"/items/wendys/jr-cheeseburger-deluxe/": [
+"7f3549bfb9af0578",
+"2026-12-29"
+],
+"/items/wendys/jr-cheeseburger/": [
+"95953aace21f493c",
+"2026-12-29"
+],
+"/items/wendys/rich-meaty-chili/": [
+"ae4242cc805d1134",
+"2026-12-29"
+],
+"/items/wendys/son-of-baconator/": [
+"cef0ea3a58f6430d",
+"2026-12-29"
+],
+"/items/wendys/spicy-chicken-caesar/": [
+"0879c9ee1e38bb38",
+"2026-12-29"
+],
+"/items/wendys/spicy-chicken/": [
+"46c93ec22231c050",
+"2026-12-29"
+],
+"/items/whataburger/": [
+"37cdba0a8ef2e9f7",
+"2026-12-29"
+],
+"/items/whataburger/biscuit-sandwich-egg-cheese/": [
+"9a4e2ee6f47a3a25",
+"2026-12-29"
+],
+"/items/whataburger/breakfast-platter/": [
+"73e8ad23fac73f5c",
+"2026-12-29"
+],
+"/items/whataburger/chop-house-cheddar-burger/": [
+"ed19dd3d265f993e",
+"2026-12-29"
+],
+"/items/whataburger/double-meat-whataburger-jr/": [
+"798ad4facb0cd905",
+"2026-12-29"
+],
+"/items/whataburger/double-meat-whataburger/": [
+"37f194cd19476254",
+"2026-12-29"
+],
+"/items/whataburger/honey-butter-chicken-biscuit/": [
+"b5623ffc96445ce5",
+"2026-12-29"
+],
+"/items/whataburger/justaburger/": [
+"34a672f4c5c442c0",
+"2026-12-29"
+],
+"/items/whataburger/monterey-melt/": [
+"7e1005d037fb1d04",
+"2026-12-29"
+],
+"/items/whataburger/triple-meat-whataburger/": [
+"7f5a68e84d6960f3",
+"2026-12-29"
+],
+"/items/whataburger/whataburger-jr/": [
+"b3b79144a444de78",
+"2026-12-29"
+],
+"/items/whataburger/whataburger-patty-melt/": [
+"4a86d1694365c1ec",
+"2026-12-29"
+],
+"/items/whataburger/whatacatch-sandwich/": [
+"90e1b7f0b1137270",
+"2026-12-29"
+],
+"/items/whataburger/whatachick-n-bites/": [
+"869a71862640ff55",
+"2026-12-29"
+],
+"/items/whataburger/whatachick-n-sandwich/": [
+"6e48b75a3b0dd4f3",
+"2026-12-29"
+],
+"/items/whataburger/whatachick-n-strips/": [
+"4f276550a80e6cda",
+"2026-12-29"
+],
+"/items/wingstop/": [
+"17e50ac63daf2ce2",
+"2026-12-29"
+],
+"/items/wingstop/10-wings-plain/": [
+"9e1b8814a9689d83",
+"2026-12-29"
+],
+"/items/wingstop/buffalo-ranch-fries/": [
+"4fbff7a23d17a765",
+"2026-12-29"
+],
+"/items/wingstop/cajun-fried-corn/": [
+"e70c2e3993c0139e",
+"2026-12-29"
+],
+"/items/wingstop/cheese-fries/": [
+"ce6c8457d9806af4",
+"2026-12-29"
+],
+"/items/wingstop/louisiana-voodoo-fries/": [
+"bfd7f1e36b18aa13",
+"2026-12-29"
+],
+"/items/wingstop/seasoned-fries/": [
+"4a3ebf8a869c9bc4",
+"2026-12-29"
+],
+"/items/wingstop/triple-chocolate-chunk-brownie/": [
+"28026225c3d1c04a",
+"2026-12-29"
+],
+"/items/zaxbys/": [
+"1e50f1915d9285f3",
+"2026-12-29"
+],
+"/items/zaxbys/10-boneless-wings/": [
+"7b9b9a65c2f49789",
+"2026-12-29"
+],
+"/items/zaxbys/10-chicken-fingerz/": [
+"706e68cf850cf6e2",
+"2026-12-29"
+],
+"/items/zaxbys/5-boneless-wings/": [
+"d0eb546948fddd17",
+"2026-12-29"
+],
+"/items/zaxbys/5-chicken-fingerz/": [
+"1bfef7e661f522af",
+"2026-12-29"
+],
+"/items/zaxbys/basket-of-texas-toast/": [
+"d72efbc09e36f4da",
+"2026-12-29"
+],
+"/items/zaxbys/chocolate-chip-cookies/": [
+"addbbd3299a8332a",
+"2026-12-29"
+],
+"/items/zaxbys/crinkle-fries/": [
+"72c751b95829bad3",
+"2026-12-29"
+],
+"/items/zaxbys/fried-pickles/": [
+"a8d88648dd0c4795",
+"2026-12-29"
+],
+"/privacy/": [
+"e42535cd35e807a6",
+"2026-12-29"
+],
+"/terms/": [
+"31382f84408160a6",
+"2026-12-29"
+]
+}
