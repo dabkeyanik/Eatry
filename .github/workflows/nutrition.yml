@@ -1,0 +1,44 @@
+name: Nutrition (one chain)
+
+# Runs `nutrition --chain <x>` for one chain on demand. A dry run by default:
+# it prints what would link and why the rest doesn't, and writes nothing.
+# Tick "apply" to write the linked rows (`--apply`). Chains whose nutrition
+# is re-applied every week are in scrape-menu.yml; this is for the rest, and
+# for checking a change before it lands.
+
+concurrency:
+  group: site-data
+  cancel-in-progress: false
+
+on:
+  workflow_dispatch:
+    inputs:
+      chain:
+        description: "A `nutrition --chain` key, e.g. arby_s, popeyes, hardee_s"
+        required: true
+      apply:
+        description: "Write to the database"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  nutrition:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -e .
+      - name: Nutrition
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          CHAIN: ${{ inputs.chain }}
+          APPLY: ${{ inputs.apply && '--apply' || '' }}
+        run: |
+          [[ "$CHAIN" =~ ^[a-z_]+$ ]] || { echo "::error::bad chain"; exit 1; }
+          python -m foodeals.cli nutrition --chain "$CHAIN" --verbose $APPLY
