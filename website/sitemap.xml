@@ -2,19 +2,27 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://eatry-web.onrender.com/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/deals/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
+  </url>
+  <url>
+    <loc>https://eatry-web.onrender.com/deals/arbys/</loc>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/deals/dominos/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/deals/mcdonalds/</loc>
     <lastmod>2026-12-29</lastmod>
+  </url>
+  <url>
+    <loc>https://eatry-web.onrender.com/deals/sonic/</loc>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/deals/wendys/</loc>
@@ -22,59 +30,79 @@
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/deals/dominos/mix-match-deal/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/deals/dominos/large-1-topping-pizza-carryout-deal/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/deals/dominos/parmesan-stuffed-crust-mix-match-deal/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/deals/mcdonalds/dream-deal-2-breakfast-sandwich/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/deals/wendys/1-off-crispy-chicken-or-4-piece-nuggets/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/deals/dominos/perfect-combo-deal/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/deals/mcdonalds/the-under-3-menu-lots-of-choices/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
+  </url>
+  <url>
+    <loc>https://eatry-web.onrender.com/deals/sonic/1-99-menu-jr-bacon-cheeseburger/</loc>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/deals/mcdonalds/meal-deals-starting-at-5-lunch-to-late/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
+  </url>
+  <url>
+    <loc>https://eatry-web.onrender.com/deals/arbys/1-99-sliders-roast-beef-slider/</loc>
+    <lastmod>2026-12-31</lastmod>
+  </url>
+  <url>
+    <loc>https://eatry-web.onrender.com/deals/arbys/1-99-sliders-chicken-slider/</loc>
+    <lastmod>2026-12-31</lastmod>
+  </url>
+  <url>
+    <loc>https://eatry-web.onrender.com/deals/arbys/1-99-sliders-buffalo-chicken-slider/</loc>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/deals/mcdonalds/4-meal-deals-breakfast/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/deals/wendys/free-small-chili-w-5-purchase/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/deals/mcdonalds/free-medium-fries-with-1-minimum-purchase/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/deals/wendys/wendy-s-wednesday-free-6pc-nuggs-w-5/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
+  </url>
+  <url>
+    <loc>https://eatry-web.onrender.com/deals/sonic/1-99-menu-vanilla-soft-serve-cup/</loc>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/arbys/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/burger-king/</loc>
@@ -182,7 +210,7 @@
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/jack-in-the-box/chicken-sandwich/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/sonic/mozzarella-sticks-with-marinara/</loc>
@@ -226,7 +254,7 @@
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/mcdonalds/sausage-egg-cheese-mcgriddles/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/wendys/dave-s-hot-n-juicy-1-2-lb/</loc>
@@ -262,7 +290,7 @@
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/mcdonalds/bacon-egg-cheese-biscuit/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/hardees/1-3-lb-original-thickburger/</loc>
@@ -270,7 +298,7 @@
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/whataburger/whatachick-n-bites/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/taco-bell/3-cheese-chicken-flatbread-melt/</loc>
@@ -278,11 +306,11 @@
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/panera-bread/chocolate-chip-bagel/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/hardees/charbroiled-chicken-club/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/burger-king/triple-whopper/</loc>
@@ -310,11 +338,11 @@
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/wendys/rich-meaty-chili/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/sonic/supersonic-double-cheeseburger/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/del-taco/the-del-taco/</loc>
@@ -322,7 +350,7 @@
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/wendys/gouda-bacon-cheeseburger/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/sonic/bacon-cheeseburger-toaster/</loc>
@@ -330,7 +358,7 @@
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/mcdonalds/mcdouble/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/hardees/1-3-lb-bacon-cheese-thickburger/</loc>
@@ -350,7 +378,7 @@
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/sonic/supersonic-bacon-double-cheeseburger/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/whataburger/triple-meat-whataburger/</loc>
@@ -362,19 +390,19 @@
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/hardees/frisco-breakfast-sandwich/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/taco-bell/cheesy-double-beef-burrito/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/whataburger/whatachick-n-sandwich/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/wendys/double-stack/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/jack-in-the-box/bacon-swiss-buttery-jack/</loc>
@@ -382,7 +410,7 @@
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/panera-bread/sprouted-grain-bagel-flat/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/jack-in-the-box/sourdough-grilled-chicken-club/</loc>
@@ -390,7 +418,7 @@
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/taco-bell/cheesy-roll-up/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/sonic/new-york-dog/</loc>
@@ -414,27 +442,27 @@
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/jack-in-the-box/classic-buttery-jack/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/hardees/1-3-lb-mushroom-swiss-thickburger/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/burger-king/rodeo-burger/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/whataburger/double-meat-whataburger/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/hardees/loaded-omelet-biscuit/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/jack-in-the-box/bacon-ultimate-cheeseburger/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/taco-bell/cheesy-bean-and-rice-burrito/</loc>
@@ -442,7 +470,7 @@
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/sonic/chicken-club-toaster/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/del-taco/epic-grilled-chicken-cali-bacon-burrito/</loc>
@@ -454,7 +482,7 @@
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/wendys/jr-cheeseburger/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/zaxbys/10-chicken-fingerz/</loc>
@@ -466,11 +494,11 @@
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/jack-in-the-box/ultimate-cheeseburger/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/arbys/half-pound-roast-beef/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/panera-bread/sprouted-whole-grain-roll/</loc>
@@ -478,15 +506,15 @@
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/mcdonalds/cheeseburger/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/hardees/sunrise-croissant/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/del-taco/epic-grilled-chicken-loaded-queso-burrito/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/wendys/bbq-ranch-chicken/</loc>
@@ -502,15 +530,15 @@
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/daves-hot-chicken/10-dave-s-bites/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/del-taco/epic-carne-asada-steak-cali-bacon-burrito/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/jack-in-the-box/loaded-breakfast-sandwich/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/wendys/asiago-ranch-chicken-club/</loc>
@@ -518,23 +546,23 @@
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/mcdonalds/double-cheeseburger/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/whataburger/breakfast-platter/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/whataburger/whataburger-patty-melt/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/del-taco/del-beef-burrito/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/wendys/jr-cheeseburger-deluxe/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/jack-in-the-box/two-tacos/</loc>
@@ -546,11 +574,11 @@
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/arbys/double-roast-beef/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/hardees/big-hot-ham-n-cheese/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/panda-express/grilled-teriyaki-chicken/</loc>
@@ -558,7 +586,7 @@
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/carls-jr/the-breakfast-burger/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/wendys/spicy-chicken-caesar/</loc>
@@ -566,299 +594,299 @@
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/kfc/baked-beans/</loc>
-    <lastmod>2026-12-29</lastmod>
-  </url>
-  <url>
-    <loc>https://eatry-web.onrender.com/items/chick-fil-a/chick-fil-a-chicken-sandwich/</loc>
-    <lastmod>2026-12-29</lastmod>
-  </url>
-  <url>
-    <loc>https://eatry-web.onrender.com/items/raising-canes/sandwich/</loc>
-    <lastmod>2026-12-29</lastmod>
-  </url>
-  <url>
-    <loc>https://eatry-web.onrender.com/items/wingstop/10-wings-plain/</loc>
-    <lastmod>2026-12-29</lastmod>
-  </url>
-  <url>
-    <loc>https://eatry-web.onrender.com/items/del-taco/epic-carne-asada-steak-loaded-queso-burrito/</loc>
-    <lastmod>2026-12-29</lastmod>
-  </url>
-  <url>
-    <loc>https://eatry-web.onrender.com/items/arbys/half-pound-beef-n-cheddar/</loc>
-    <lastmod>2026-12-29</lastmod>
-  </url>
-  <url>
-    <loc>https://eatry-web.onrender.com/items/del-taco/bacon-double-del-cheeseburger/</loc>
-    <lastmod>2026-12-29</lastmod>
-  </url>
-  <url>
-    <loc>https://eatry-web.onrender.com/items/wendys/son-of-baconator/</loc>
-    <lastmod>2026-12-29</lastmod>
-  </url>
-  <url>
-    <loc>https://eatry-web.onrender.com/items/sonic/sonic-cheeseburger/</loc>
-    <lastmod>2026-12-29</lastmod>
-  </url>
-  <url>
-    <loc>https://eatry-web.onrender.com/items/sonic/footlong-quarter-pound-coney/</loc>
-    <lastmod>2026-12-29</lastmod>
-  </url>
-  <url>
-    <loc>https://eatry-web.onrender.com/items/hardees/sausage-egg-biscuits/</loc>
-    <lastmod>2026-12-29</lastmod>
-  </url>
-  <url>
-    <loc>https://eatry-web.onrender.com/items/hardees/beer-battered-cod-fish-sandwich/</loc>
-    <lastmod>2026-12-29</lastmod>
-  </url>
-  <url>
-    <loc>https://eatry-web.onrender.com/items/kfc/2-biscuits/</loc>
-    <lastmod>2026-12-29</lastmod>
-  </url>
-  <url>
-    <loc>https://eatry-web.onrender.com/items/carls-jr/double-western-bacon-cheeseburger/</loc>
-    <lastmod>2026-12-29</lastmod>
-  </url>
-  <url>
-    <loc>https://eatry-web.onrender.com/items/wendys/jr-bacon-cheeseburger/</loc>
-    <lastmod>2026-12-29</lastmod>
-  </url>
-  <url>
-    <loc>https://eatry-web.onrender.com/items/whataburger/whatacatch-sandwich/</loc>
-    <lastmod>2026-12-29</lastmod>
-  </url>
-  <url>
-    <loc>https://eatry-web.onrender.com/items/del-taco/double-del-cheeseburger/</loc>
-    <lastmod>2026-12-29</lastmod>
-  </url>
-  <url>
-    <loc>https://eatry-web.onrender.com/items/sonic/the-original-pretzel-dog/</loc>
-    <lastmod>2026-12-29</lastmod>
-  </url>
-  <url>
-    <loc>https://eatry-web.onrender.com/items/jack-in-the-box/sausage-breakfast-jack/</loc>
-    <lastmod>2026-12-29</lastmod>
-  </url>
-  <url>
-    <loc>https://eatry-web.onrender.com/items/chick-fil-a/sausage-egg-cheese-biscuit/</loc>
-    <lastmod>2026-12-29</lastmod>
-  </url>
-  <url>
-    <loc>https://eatry-web.onrender.com/items/del-taco/grilled-chicken-taco/</loc>
-    <lastmod>2026-12-29</lastmod>
-  </url>
-  <url>
-    <loc>https://eatry-web.onrender.com/items/mcdonalds/double-quarter-pounder-with-cheese/</loc>
-    <lastmod>2026-12-29</lastmod>
-  </url>
-  <url>
-    <loc>https://eatry-web.onrender.com/items/taco-bell/avocado-ranch-chicken-stacker/</loc>
-    <lastmod>2026-12-29</lastmod>
-  </url>
-  <url>
-    <loc>https://eatry-web.onrender.com/items/arbys/double-beef-n-cheddar/</loc>
-    <lastmod>2026-12-29</lastmod>
-  </url>
-  <url>
-    <loc>https://eatry-web.onrender.com/items/jack-in-the-box/classic-crispy-jack-wrap/</loc>
-    <lastmod>2026-12-29</lastmod>
-  </url>
-  <url>
-    <loc>https://eatry-web.onrender.com/items/jack-in-the-box/spicy-crispy-jack-wrap/</loc>
-    <lastmod>2026-12-29</lastmod>
-  </url>
-  <url>
-    <loc>https://eatry-web.onrender.com/items/carls-jr/loaded-breakfast-burrito/</loc>
-    <lastmod>2026-12-29</lastmod>
-  </url>
-  <url>
-    <loc>https://eatry-web.onrender.com/items/jack-in-the-box/jr-bacon-cheeseburger/</loc>
-    <lastmod>2026-12-29</lastmod>
-  </url>
-  <url>
-    <loc>https://eatry-web.onrender.com/items/sonic/chili-cheese-coney/</loc>
-    <lastmod>2026-12-29</lastmod>
-  </url>
-  <url>
-    <loc>https://eatry-web.onrender.com/items/chick-fil-a/chick-fil-a-nuggets/</loc>
-    <lastmod>2026-12-29</lastmod>
-  </url>
-  <url>
-    <loc>https://eatry-web.onrender.com/items/zaxbys/basket-of-texas-toast/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/arbys/chicken-slider/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/arbys/roast-beef-slider/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
-    <loc>https://eatry-web.onrender.com/items/mcdonalds/hamburger-the-classic-mcdonald-s-burger/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <loc>https://eatry-web.onrender.com/items/chick-fil-a/chick-fil-a-chicken-sandwich/</loc>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
-    <loc>https://eatry-web.onrender.com/items/hardees/country-fried-steak-biscuit/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <loc>https://eatry-web.onrender.com/items/raising-canes/sandwich/</loc>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
-    <loc>https://eatry-web.onrender.com/items/sonic/cheesy-bacon-pretzel-dog/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <loc>https://eatry-web.onrender.com/items/wingstop/10-wings-plain/</loc>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
-    <loc>https://eatry-web.onrender.com/items/daves-hot-chicken/single-tender/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <loc>https://eatry-web.onrender.com/items/del-taco/epic-carne-asada-steak-loaded-queso-burrito/</loc>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
-    <loc>https://eatry-web.onrender.com/items/chick-fil-a/spicy-chicken-sandwich/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <loc>https://eatry-web.onrender.com/items/arbys/half-pound-beef-n-cheddar/</loc>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
-    <loc>https://eatry-web.onrender.com/items/arbys/chicken-tenders-5pc/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <loc>https://eatry-web.onrender.com/items/del-taco/bacon-double-del-cheeseburger/</loc>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
-    <loc>https://eatry-web.onrender.com/items/carls-jr/steak-and-egg-burrito/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <loc>https://eatry-web.onrender.com/items/wendys/son-of-baconator/</loc>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
-    <loc>https://eatry-web.onrender.com/items/chick-fil-a/chick-fil-a-chicken-biscuit/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <loc>https://eatry-web.onrender.com/items/sonic/sonic-cheeseburger/</loc>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
-    <loc>https://eatry-web.onrender.com/items/wendys/asian-cashew-chicken/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <loc>https://eatry-web.onrender.com/items/sonic/footlong-quarter-pound-coney/</loc>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
-    <loc>https://eatry-web.onrender.com/items/raising-canes/caniac-combo/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <loc>https://eatry-web.onrender.com/items/hardees/sausage-egg-biscuits/</loc>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
-    <loc>https://eatry-web.onrender.com/items/mcdonalds/mccrispy/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <loc>https://eatry-web.onrender.com/items/hardees/beer-battered-cod-fish-sandwich/</loc>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
-    <loc>https://eatry-web.onrender.com/items/del-taco/del-combo-burrito/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <loc>https://eatry-web.onrender.com/items/kfc/2-biscuits/</loc>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
-    <loc>https://eatry-web.onrender.com/items/mcdonalds/sausage-mcmuffin/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <loc>https://eatry-web.onrender.com/items/carls-jr/double-western-bacon-cheeseburger/</loc>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
-    <loc>https://eatry-web.onrender.com/items/mcdonalds/spicy-mccrispy/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <loc>https://eatry-web.onrender.com/items/wendys/jr-bacon-cheeseburger/</loc>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
-    <loc>https://eatry-web.onrender.com/items/sonic/supersonic-breakfast-burrito/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <loc>https://eatry-web.onrender.com/items/whataburger/whatacatch-sandwich/</loc>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
-    <loc>https://eatry-web.onrender.com/items/raising-canes/box-combo/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <loc>https://eatry-web.onrender.com/items/del-taco/double-del-cheeseburger/</loc>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
-    <loc>https://eatry-web.onrender.com/items/daves-hot-chicken/10-dave-s-bites-fries/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <loc>https://eatry-web.onrender.com/items/sonic/the-original-pretzel-dog/</loc>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
-    <loc>https://eatry-web.onrender.com/items/panera-bread/chive-and-onion-cream-cheese/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <loc>https://eatry-web.onrender.com/items/jack-in-the-box/sausage-breakfast-jack/</loc>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
-    <loc>https://eatry-web.onrender.com/items/mcdonalds/quarter-pounder-with-cheese/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <loc>https://eatry-web.onrender.com/items/chick-fil-a/sausage-egg-cheese-biscuit/</loc>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
-    <loc>https://eatry-web.onrender.com/items/jack-in-the-box/ultimate-breakfast/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <loc>https://eatry-web.onrender.com/items/del-taco/grilled-chicken-taco/</loc>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
-    <loc>https://eatry-web.onrender.com/items/jack-in-the-box/ultimate-breakfast-sandwich/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <loc>https://eatry-web.onrender.com/items/mcdonalds/double-quarter-pounder-with-cheese/</loc>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
-    <loc>https://eatry-web.onrender.com/items/arbys/chicken-bacon-swiss-sandwich/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <loc>https://eatry-web.onrender.com/items/taco-bell/avocado-ranch-chicken-stacker/</loc>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
-    <loc>https://eatry-web.onrender.com/items/arbys/classic-french-dip-swiss/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <loc>https://eatry-web.onrender.com/items/arbys/double-beef-n-cheddar/</loc>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
-    <loc>https://eatry-web.onrender.com/items/mcdonalds/daily-double/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <loc>https://eatry-web.onrender.com/items/jack-in-the-box/classic-crispy-jack-wrap/</loc>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
-    <loc>https://eatry-web.onrender.com/items/mcdonalds/bacon-quarter-pounder-with-cheese/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <loc>https://eatry-web.onrender.com/items/jack-in-the-box/spicy-crispy-jack-wrap/</loc>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
-    <loc>https://eatry-web.onrender.com/items/dominos/italian-sausage-marinara-dish/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <loc>https://eatry-web.onrender.com/items/carls-jr/loaded-breakfast-burrito/</loc>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
-    <loc>https://eatry-web.onrender.com/items/mcdonalds/mcchicken/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <loc>https://eatry-web.onrender.com/items/jack-in-the-box/jr-bacon-cheeseburger/</loc>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
-    <loc>https://eatry-web.onrender.com/items/sonic/handmade-onion-rings/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <loc>https://eatry-web.onrender.com/items/sonic/chili-cheese-coney/</loc>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
-    <loc>https://eatry-web.onrender.com/items/el-pollo-loco/double-chicken-bowl/</loc>
-    <lastmod>2026-12-29</lastmod>
-  </url>
-  <url>
-    <loc>https://eatry-web.onrender.com/items/chick-fil-a/spicy-chicken-biscuit/</loc>
-    <lastmod>2026-12-29</lastmod>
-  </url>
-  <url>
-    <loc>https://eatry-web.onrender.com/items/sonic/chicago-dog/</loc>
-    <lastmod>2026-12-29</lastmod>
-  </url>
-  <url>
-    <loc>https://eatry-web.onrender.com/items/panera-bread/blueberry-bagel/</loc>
-    <lastmod>2026-12-29</lastmod>
-  </url>
-  <url>
-    <loc>https://eatry-web.onrender.com/items/panera-bread/sesame-bagel/</loc>
-    <lastmod>2026-12-29</lastmod>
-  </url>
-  <url>
-    <loc>https://eatry-web.onrender.com/items/dominos/chicken-carbonara-dish/</loc>
-    <lastmod>2026-12-29</lastmod>
-  </url>
-  <url>
-    <loc>https://eatry-web.onrender.com/items/hardees/big-chicken-fillet-sandwich/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <loc>https://eatry-web.onrender.com/items/chick-fil-a/chick-fil-a-nuggets/</loc>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/arbys/buffalo-chicken-slider/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
+  </url>
+  <url>
+    <loc>https://eatry-web.onrender.com/items/zaxbys/basket-of-texas-toast/</loc>
+    <lastmod>2026-12-31</lastmod>
+  </url>
+  <url>
+    <loc>https://eatry-web.onrender.com/items/mcdonalds/hamburger-the-classic-mcdonald-s-burger/</loc>
+    <lastmod>2026-12-31</lastmod>
+  </url>
+  <url>
+    <loc>https://eatry-web.onrender.com/items/hardees/country-fried-steak-biscuit/</loc>
+    <lastmod>2026-12-31</lastmod>
+  </url>
+  <url>
+    <loc>https://eatry-web.onrender.com/items/sonic/cheesy-bacon-pretzel-dog/</loc>
+    <lastmod>2026-12-31</lastmod>
+  </url>
+  <url>
+    <loc>https://eatry-web.onrender.com/items/daves-hot-chicken/single-tender/</loc>
+    <lastmod>2026-12-31</lastmod>
+  </url>
+  <url>
+    <loc>https://eatry-web.onrender.com/items/chick-fil-a/spicy-chicken-sandwich/</loc>
+    <lastmod>2026-12-31</lastmod>
+  </url>
+  <url>
+    <loc>https://eatry-web.onrender.com/items/arbys/chicken-tenders-5pc/</loc>
+    <lastmod>2026-12-31</lastmod>
+  </url>
+  <url>
+    <loc>https://eatry-web.onrender.com/items/carls-jr/steak-and-egg-burrito/</loc>
+    <lastmod>2026-12-31</lastmod>
+  </url>
+  <url>
+    <loc>https://eatry-web.onrender.com/items/chick-fil-a/chick-fil-a-chicken-biscuit/</loc>
+    <lastmod>2026-12-31</lastmod>
+  </url>
+  <url>
+    <loc>https://eatry-web.onrender.com/items/wendys/asian-cashew-chicken/</loc>
+    <lastmod>2026-12-31</lastmod>
+  </url>
+  <url>
+    <loc>https://eatry-web.onrender.com/items/raising-canes/caniac-combo/</loc>
+    <lastmod>2026-12-31</lastmod>
+  </url>
+  <url>
+    <loc>https://eatry-web.onrender.com/items/mcdonalds/mccrispy/</loc>
+    <lastmod>2026-12-31</lastmod>
+  </url>
+  <url>
+    <loc>https://eatry-web.onrender.com/items/del-taco/del-combo-burrito/</loc>
+    <lastmod>2026-12-31</lastmod>
+  </url>
+  <url>
+    <loc>https://eatry-web.onrender.com/items/mcdonalds/sausage-mcmuffin/</loc>
+    <lastmod>2026-12-31</lastmod>
+  </url>
+  <url>
+    <loc>https://eatry-web.onrender.com/items/mcdonalds/spicy-mccrispy/</loc>
+    <lastmod>2026-12-31</lastmod>
+  </url>
+  <url>
+    <loc>https://eatry-web.onrender.com/items/sonic/supersonic-breakfast-burrito/</loc>
+    <lastmod>2026-12-31</lastmod>
+  </url>
+  <url>
+    <loc>https://eatry-web.onrender.com/items/raising-canes/box-combo/</loc>
+    <lastmod>2026-12-31</lastmod>
+  </url>
+  <url>
+    <loc>https://eatry-web.onrender.com/items/daves-hot-chicken/10-dave-s-bites-fries/</loc>
+    <lastmod>2026-12-31</lastmod>
+  </url>
+  <url>
+    <loc>https://eatry-web.onrender.com/items/panera-bread/chive-and-onion-cream-cheese/</loc>
+    <lastmod>2026-12-31</lastmod>
+  </url>
+  <url>
+    <loc>https://eatry-web.onrender.com/items/mcdonalds/quarter-pounder-with-cheese/</loc>
+    <lastmod>2026-12-31</lastmod>
+  </url>
+  <url>
+    <loc>https://eatry-web.onrender.com/items/jack-in-the-box/ultimate-breakfast/</loc>
+    <lastmod>2026-12-31</lastmod>
+  </url>
+  <url>
+    <loc>https://eatry-web.onrender.com/items/jack-in-the-box/ultimate-breakfast-sandwich/</loc>
+    <lastmod>2026-12-31</lastmod>
+  </url>
+  <url>
+    <loc>https://eatry-web.onrender.com/items/arbys/chicken-bacon-swiss-sandwich/</loc>
+    <lastmod>2026-12-31</lastmod>
+  </url>
+  <url>
+    <loc>https://eatry-web.onrender.com/items/arbys/classic-french-dip-swiss/</loc>
+    <lastmod>2026-12-31</lastmod>
+  </url>
+  <url>
+    <loc>https://eatry-web.onrender.com/items/mcdonalds/daily-double/</loc>
+    <lastmod>2026-12-31</lastmod>
+  </url>
+  <url>
+    <loc>https://eatry-web.onrender.com/items/mcdonalds/bacon-quarter-pounder-with-cheese/</loc>
+    <lastmod>2026-12-31</lastmod>
+  </url>
+  <url>
+    <loc>https://eatry-web.onrender.com/items/dominos/italian-sausage-marinara-dish/</loc>
+    <lastmod>2026-12-31</lastmod>
+  </url>
+  <url>
+    <loc>https://eatry-web.onrender.com/items/mcdonalds/mcchicken/</loc>
+    <lastmod>2026-12-31</lastmod>
+  </url>
+  <url>
+    <loc>https://eatry-web.onrender.com/items/sonic/handmade-onion-rings/</loc>
+    <lastmod>2026-12-31</lastmod>
+  </url>
+  <url>
+    <loc>https://eatry-web.onrender.com/items/el-pollo-loco/double-chicken-bowl/</loc>
+    <lastmod>2026-12-31</lastmod>
+  </url>
+  <url>
+    <loc>https://eatry-web.onrender.com/items/chick-fil-a/spicy-chicken-biscuit/</loc>
+    <lastmod>2026-12-31</lastmod>
+  </url>
+  <url>
+    <loc>https://eatry-web.onrender.com/items/sonic/chicago-dog/</loc>
+    <lastmod>2026-12-31</lastmod>
+  </url>
+  <url>
+    <loc>https://eatry-web.onrender.com/items/panera-bread/blueberry-bagel/</loc>
+    <lastmod>2026-12-31</lastmod>
+  </url>
+  <url>
+    <loc>https://eatry-web.onrender.com/items/panera-bread/sesame-bagel/</loc>
+    <lastmod>2026-12-31</lastmod>
+  </url>
+  <url>
+    <loc>https://eatry-web.onrender.com/items/dominos/chicken-carbonara-dish/</loc>
+    <lastmod>2026-12-31</lastmod>
+  </url>
+  <url>
+    <loc>https://eatry-web.onrender.com/items/hardees/big-chicken-fillet-sandwich/</loc>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/el-pollo-loco/original-pollo-bowl/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/jack-in-the-box/classic-grilled-jack-wrap/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/jack-in-the-box/spicy-grilled-jack-wrap/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/daves-hot-chicken/2-two-sliders-fries/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/wendys/spicy-chicken/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/daves-hot-chicken/single-slider/</loc>
@@ -866,11 +894,11 @@
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/daves-hot-chicken/3-slider-tender-fries/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/arbys/classic-roast-beef/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/taco-bell/soft-taco/</loc>
@@ -878,7 +906,7 @@
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/wendys/apple-pecan-chicken/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/taco-bell/beefy-potato-loaded-griller/</loc>
@@ -890,19 +918,19 @@
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/mcdonalds/sausage-burrito/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/jack-in-the-box/homestyle-ranch-chicken-club/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/daves-hot-chicken/1-two-tenders-fries/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/jack-in-the-box/sourdough-jack/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/raising-canes/3-finger-combo/</loc>
@@ -910,7 +938,7 @@
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/carls-jr/big-country-breakfast-burrito/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/whataburger/double-meat-whataburger-jr/</loc>
@@ -918,7 +946,7 @@
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/jack-in-the-box/bacon-breakfast-jack/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/chick-fil-a/grilled-chicken-club-sandwich/</loc>
@@ -926,19 +954,19 @@
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/subway/baja-chicken-protein-pocket/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/subway/peppercorn-ranch-chicken-protein-pocket/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/mcdonalds/deluxe-mccrispy/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/mcdonalds/spicy-deluxe-mccrispy/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/taco-bell/grilled-cheese-burrito/</loc>
@@ -946,7 +974,7 @@
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/chick-fil-a/cobb-salad/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/panera-bread/cinnamon-crunch-bagel/</loc>
@@ -958,15 +986,15 @@
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/panera-bread/everything-bagel/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/whataburger/whatachick-n-strips/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/raising-canes/kids-combo/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/taco-bell/cantina-chicken-rolled-quesadilla/</loc>
@@ -974,7 +1002,7 @@
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/whataburger/biscuit-sandwich-egg-cheese/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/popeyes/mild-leg/</loc>
@@ -982,7 +1010,7 @@
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/el-pollo-loco/brc-burrito/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/chick-fil-a/grilled-chicken-sandwich/</loc>
@@ -994,7 +1022,7 @@
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/daves-hot-chicken/10-saucy-bites-w-spicy-bbq/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/daves-hot-chicken/10-saucy-bites-w-buffalo/</loc>
@@ -1002,7 +1030,7 @@
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/mcdonalds/quarter-pounder-with-cheese-deluxe/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/whataburger/honey-butter-chicken-biscuit/</loc>
@@ -1014,11 +1042,11 @@
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/whataburger/justaburger/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/el-pollo-loco/double-chicken-tostada/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/chick-fil-a/grilled-nuggets/</loc>
@@ -1034,11 +1062,11 @@
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/sonic/jumbo-popcorn-chicken/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/carls-jr/charbroiled-chicken-club-sandwich/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/wendys/bacon-cheese-baked-potato/</loc>
@@ -1046,15 +1074,15 @@
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/carls-jr/single-western-bacon-cheeseburger/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/burger-king/impossible-whopper/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/del-taco/8-layer-veggie-burrito/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/popeyes/cajun-rice/</loc>
@@ -1062,11 +1090,11 @@
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/arbys/classic-beef-n-cheddar/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/subway/italian-trio-protein-pocket/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/el-pollo-loco/classic-chicken-burrito/</loc>
@@ -1074,11 +1102,11 @@
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/jack-in-the-box/jumbo-jack/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/arbys/chicken-tenders-3pc/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/wendys/6-pc-regular-or-spicy-chicken-nuggets/</loc>
@@ -1086,11 +1114,11 @@
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/taco-bell/black-bean-grilled-cheese-burrito-black-beans/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/arbys/classic-crispy-chicken-sandwich/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/mcdonalds/sausage-egg-cheese-bagel/</loc>
@@ -1098,11 +1126,11 @@
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/subway/chicken-bacon-ranch/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/wendys/grilled-chicken-wrap/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/subway/grilled-chicken-avocado/</loc>
@@ -1126,23 +1154,23 @@
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/taco-bell/crunchy-taco/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/subway/turkey-ham-protein-pocket/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/daves-hot-chicken/4-one-slider-fries/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/panera-bread/chicken-tortellini-alfredo/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/carls-jr/single-famous-star/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/taco-bell/beefy-5-layer-burrito/</loc>
@@ -1158,7 +1186,7 @@
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/del-taco/carne-asada-steak-fries/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/kfc/kfc-famous-bowl/</loc>
@@ -1170,15 +1198,15 @@
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/del-taco/3-layer-queso-nachos/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/zaxbys/10-boneless-wings/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/arbys/buffalo-crispy-chicken-sandwich/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/chick-fil-a/bacon-egg-cheese-biscuit/</loc>
@@ -1198,7 +1226,7 @@
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/mcdonalds/bacon-egg-cheese-bagel/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/whataburger/whataburger-jr/</loc>
@@ -1210,7 +1238,7 @@
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/subway/b-l-t/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/subway/cold-cut-combo/</loc>
@@ -1230,7 +1258,7 @@
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/wendys/4-pc-chicken-nuggets/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/panera-bread/bear-claw/</loc>
@@ -1242,11 +1270,11 @@
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/del-taco/mini-cheddar-quesadilla/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/del-taco/queso-loaded-fries/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/subway/subway-club/</loc>
@@ -1274,7 +1302,7 @@
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/daves-hot-chicken/top-loaded-fries-regular/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/mcdonalds/sausage-mcmuffin-with-egg/</loc>
@@ -1286,7 +1314,7 @@
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/mcdonalds/big-breakfast/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/subway/turkey-ranch-delite/</loc>
@@ -1322,7 +1350,7 @@
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/taco-bell/mexican-pizza/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/mcdonalds/4-piece-chicken-mcnuggets/</loc>
@@ -1350,7 +1378,7 @@
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/daves-hot-chicken/top-loaded-buffalo-mac-small/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/subway/all-american-club/</loc>
@@ -1358,11 +1386,11 @@
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/mcdonalds/sausage-biscuit-with-egg/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/mcdonalds/egg-cheese-biscuit/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/subway/veggie-patty/</loc>
@@ -1386,7 +1414,7 @@
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/del-taco/chili-cheddar-fries/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/subway/meatball/</loc>
@@ -1394,11 +1422,11 @@
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/mcdonalds/sausage-mcgriddles/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/subway/black-forest-ham/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/daves-hot-chicken/top-loaded-fries-small/</loc>
@@ -1410,11 +1438,11 @@
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/subway/sweet-onion-chicken-teriyaki/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/subway/ham-turkey-stacker/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/subway/oven-roasted-turkey/</loc>
@@ -1454,7 +1482,7 @@
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/subway/roast-beef/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/sonic/tots-or-fries/</loc>
@@ -1474,11 +1502,11 @@
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/chick-fil-a/icedream-cup/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/panera-bread/butter-croissant/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/el-pollo-loco/chicken-taco-al-carbon/</loc>
@@ -1490,7 +1518,7 @@
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/carls-jr/charbroiled-bbq-chicken-sandwich/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/taco-bell/nacho-cheese-doritos-locos-tacos/</loc>
@@ -1522,11 +1550,11 @@
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/taco-bell/nachos-bellgrande/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/panera-bread/honey-walnut-cream-cheese/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/subway/chicken-bacon-ranch-salad/</loc>
@@ -1554,7 +1582,7 @@
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/panda-express/cream-cheese-rangoon/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/panera-bread/chocolate-brownie/</loc>
@@ -1570,7 +1598,7 @@
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/carls-jr/french-toast-dips/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/taco-bell/veggie-mexican-pizza/</loc>
@@ -1602,7 +1630,7 @@
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/wingstop/seasoned-fries/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/taco-bell/nacho-cheese-doritos-locos-tacos-supreme/</loc>
@@ -1630,7 +1658,7 @@
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/carls-jr/biscuit-n-gravy/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/raising-canes/crinkle-cut-fries/</loc>
@@ -1662,7 +1690,7 @@
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/wingstop/cheese-fries/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/wingstop/louisiana-voodoo-fries/</loc>
@@ -1674,11 +1702,11 @@
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/carls-jr/onion-rings/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/daves-hot-chicken/french-fries/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/panera-bread/cinnamon-roll/</loc>
@@ -1690,7 +1718,7 @@
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/panera-bread/orange-scone/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/subway/chocolate-chip-cookie/</loc>
@@ -1718,15 +1746,15 @@
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/arbys/apple-turnover/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/arbys/cherry-turnover/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/kfc/secret-recipe-fries/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/kfc/mac-cheese/</loc>
@@ -1738,7 +1766,7 @@
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/wingstop/buffalo-ranch-fries/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/panera-bread/plain-cream-cheese/</loc>
@@ -1766,7 +1794,7 @@
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/jack-in-the-box/mini-churros/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/subway/meatball-salad/</loc>
@@ -1774,7 +1802,7 @@
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/subway/roast-beef-salad/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/hardees/hash-rounds/</loc>
@@ -1786,11 +1814,11 @@
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/daves-hot-chicken/cheese-fries/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/panera-bread/candy-cookie/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/subway/spicy-italian-salad/</loc>
@@ -1802,11 +1830,11 @@
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/taco-bell/nacho-fries/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/chick-fil-a/side-salad/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/panera-bread/kids-baked-potato-soup/</loc>
@@ -1858,11 +1886,11 @@
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/panera-bread/chips/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/panera-bread/chocolate-chipper-cookie/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/taco-bell/black-beans/</loc>
@@ -1870,7 +1898,7 @@
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/taco-bell/cheesy-fiesta-potatoes/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/kfc/mashed-potatoes/</loc>
@@ -1902,11 +1930,11 @@
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/el-pollo-loco/2-churros/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/carls-jr/chocolate-cake/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/popeyes/cajun-fries/</loc>
@@ -1978,7 +2006,7 @@
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/items/arbys/tree-top-applesauce/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/best/protein-per-dollar/</loc>
@@ -2070,15 +2098,15 @@
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/brands/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/compare/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/built/</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
   </url>
   <url>
     <loc>https://eatry-web.onrender.com/about/</loc>
