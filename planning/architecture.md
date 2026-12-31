@@ -71,7 +71,9 @@ get_top_items(
 ) RETURNS SETOF JSONB
 ```
 
-Latest definition: `supabase/migrations/20260812000002_deal_adjusted_item_ranking.sql`
+Latest definition: `supabase/migrations/20261230000001_deal_price_per_unit.sql`
+(same as `20260812000002_deal_adjusted_item_ranking.sql`, except a deal's
+price is divided by the item's quantity, so "2 for $5" ranks at $2.50)
 (built on `20260806000001_estimated_nutrition_ranking.sql`, which was
 built on `20260805000001_get_top_items_location.sql`). Not yet mirrored
 into `backend/schema.sql` before this migration — that was a pre-existing
