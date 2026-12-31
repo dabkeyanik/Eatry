@@ -187,6 +187,10 @@ Rules:
   same option. Each option lists its items with quantities.
 - "menu_name" must be copied exactly from the menu list below. If an item has no clear match on the list,
   use "" for menu_name. Never guess a different item.
+- A deal on a group of items ("$1.99 Sliders") is one option per menu item in that group
+  ("Chicken Slider", "Roast Beef Slider", ...), each with the same price.
+- A count of pieces ("3 tenders", "2 pieces of chicken") is that quantity of the menu's single-piece item
+  ("Mild Tender" x3) when the menu has no item for that count.
 - requires_app / requires_loyalty: true only if the text says so (app, online, rewards, members).
 - days_or_hours: e.g. "Tuesdays 3-11 PM" or "December 22", else null.
 - start_date / end_date: YYYY-MM-DD when the text gives them, else null. A one-day deal has both set to that day.
@@ -321,6 +325,9 @@ def check_deal(raw: dict, *, brand_slug: str, brand_name: str, section: str,
         status, deal_problems = "invalid", [f"${price:.2f} is not in the quote"]
     elif base["end_date"] and base["end_date"] < today:
         status, deal_problems = "expired", [f"ended {base['end_date']}"]
+    elif (last := last_named_date(base["days_or_hours"] or "", today)) and last < today:
+        # "December 16", "12/22": a one-day deal the model gave no end date.
+        status, deal_problems = "expired", [f"was on {last}"]
 
     options = [o for o in (raw.get("options") or []) if isinstance(o, dict)]
     if not options:
@@ -372,6 +379,37 @@ def check_deal(raw: dict, *, brand_slug: str, brand_name: str, section: str,
             "problems": problems,
         })
     return entries
+
+
+_MONTHS = {m: i for i, m in enumerate(
+    ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"], start=1)}
+
+
+def last_named_date(text: str, today: str) -> str | None:
+    """The latest calendar date named in `text` ("December 16", "Dec. 22",
+    "12/22"), as YYYY-MM-DD in the year that puts it nearest `today`;
+    None when it names none. Weekdays and hours ("Tuesdays 3-11 PM") are
+    not dates."""
+    t = text.lower()
+    found: list[tuple[int, int]] = []
+    for m in re.finditer(r"\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+(\d{1,2})\b", t):
+        found.append((_MONTHS[m.group(1)], int(m.group(2))))
+    for m in re.finditer(r"\b(\d{1,2})/(\d{1,2})\b", t):
+        found.append((int(m.group(1)), int(m.group(2))))
+    ref = date.fromisoformat(today)
+    dates = []
+    for month, day in found:
+        if not (1 <= month <= 12 and 1 <= day <= 31):
+            continue
+        candidates = []
+        for year in (ref.year - 1, ref.year, ref.year + 1):
+            try:
+                candidates.append(date(year, month, day))
+            except ValueError:
+                pass
+        if candidates:
+            dates.append(min(candidates, key=lambda d: abs((d - ref).days)))
+    return max(dates).isoformat() if dates else None
 
 
 def _date_or_none(value) -> str | None:

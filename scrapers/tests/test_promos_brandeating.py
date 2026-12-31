@@ -94,6 +94,8 @@ def test_quantity_deals_compare_against_that_many_items():
      "unsupported", "not on our Hardee's menu"),
     ({"options": []}, "unsupported", "no items named"),
     ({"end_date": "2026-12-22"}, "expired", "ended 2026-12-22"),
+    ({"days_or_hours": "December 16"}, "expired", "was on 2026-12-16"),
+    ({"days_or_hours": "12/22 only"}, "expired", "was on 2026-12-22"),
 ])
 def test_rules_catch_what_the_model_gets_wrong(change, status, problem):
     [entry] = check(deal(**change))
@@ -241,3 +243,14 @@ def test_an_empty_approved_list_expires_only_this_sources_deals():
     assert len(expiries) == 1
     sql, params = expiries[0]
     assert "source_url LIKE %s" in sql and params == (7, "%brandeating.com%", [])
+
+
+@pytest.mark.parametrize("text,expected", [
+    ("December 16", "2026-12-16"),
+    ("Dec. 22 and Dec. 23", "2026-12-23"),
+    ("1/2", "2027-01-02"),  # just after the new year: next year's
+    ("Tuesdays 3-11 PM", None),
+    ("2 - 5 PM", None),
+])
+def test_named_dates(text, expected):
+    assert be.last_named_date(text, TODAY) == expected
