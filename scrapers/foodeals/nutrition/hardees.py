@@ -118,6 +118,19 @@ _ROWS: list[tuple[str, float, float, float, float, str, str]] = [
      "23-lb-monster-thickburger", "/hardees/23-lb-monster-thickburger"),
     ("Bacon Egg & Cheese", 620, 20, 40, 44,
      "bacon-egg-cheese-biscuit", "/hardees/bacon-egg-cheese-biscuit"),
+    # Added 2026-12-30 so the reviewed "2 for $5" biscuit deal can rank. Our
+    # menu stores this one product under two names: "Bacon Egg & Cheese"
+    # (priced) and "Bacon Egg & Cheese Biscuit" (the name the deal uses, no
+    # menu price). Same source page, so a suffixed chain_item_id: the
+    # duplicate-id check is there to catch a fetch bug, not two stored names.
+    ("Bacon Egg & Cheese Biscuit", 620, 20, 40, 44,
+     "bacon-egg-cheese-biscuit#biscuit-name", "/hardees/bacon-egg-cheese-biscuit"),
+    # Judgment call, 2026-12-30: Hardee's now sells its chicken fillet
+    # biscuit as the "Hand-Breaded Chicken Biscuit"; the source's page still
+    # uses the older name (and is dated 2020). One plain chicken biscuit,
+    # 1 biscuit serving, no variants.
+    ("Hand-Breaded Chicken Biscuit", 660, 19, 43, 50,
+     "chicken-fillet-biscuit", "/hardees/chicken-fillet-biscuit"),
     ("Beer Battered Onion Rings", 670, 10, 35, 77,
      "beer-battered-onion-rings", "/hardees/beer-battered-onion-rings"),
     ("Beer-Battered COD Fish Sandwich", 530, 20, 28, 50,

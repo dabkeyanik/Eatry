@@ -67,6 +67,11 @@ _ROWS: list[tuple[str, float, float, float, float, str, str]] = [
      "cajun-rice-regular", "/popeyes/cajun-rice/regular"),
     ("Cole Slaw", 220, 1, 15, 19,
      "cole-slaw-regular", "/popeyes/cole-slaw/regular"),
+    # Popeyes' 3-piece tenders, named as our menu stores them (added
+    # 2026-12-30 for the reviewed "3 tenders for $5" deal). Mild is the
+    # default; the source's 3-piece page is the exact product.
+    ("3Pc Handcrafted Tenders", 340, 27, 14, 26,
+     "chicken-mild-tenders-3pcs#3pc", "/popeyes/chicken-mild-tenders-3pcs"),
     ("Mild Leg", 160, 14, 9, 5,
      "bonafide-mild-chicken-leg", "/popeyes/bonafide-mild-chicken-leg"),
     # Popeyes' smallest tender unit — see module docstring.
