@@ -10,9 +10,9 @@ by text pattern rather than by learning x-position column centres.
 
 ## Finding the PDF
 
-`www.arbys.com/nutrition` is a Next.js page; its `__NEXT_DATA__` payload
-links to a Contentful asset whose filename carries a date
-("Arbys_Nutritional_and_Allergen_AUG_2026.pdf" as of this writing) — a
+`www.arbys.com/nutrition` links to a Contentful asset whose filename
+carries a date ("Arbys_Nutritional_and_Allergen_JAN_2027.pdf" as of
+December 2026; AUG_2026 before that) — a
 signal the file is periodically replaced, not a stable path. `pdf_url()`
 re-resolves that link from the live page on every call rather than
 hardcoding today's filename, so this source does not go stale the next
@@ -69,10 +69,16 @@ log = logging.getLogger(__name__)
 
 NUTRITION_PAGE_URL = "https://www.arbys.com/nutrition"
 
-_NEXT_DATA_RE = re.compile(
-    r'<script id="__NEXT_DATA__"[^>]*>(.*?)</script>', re.S
+# The nutrition sheet's Contentful link, wherever the page puts it. Until
+# December 2026 it sat in a `__NEXT_DATA__` JSON blob; the page then moved to
+# Next.js's streamed `self.__next_f` payload and plain `href=` links, which
+# broke a parser tied to the blob. The filename ("Arbys_Nutritional_and_
+# Allergen_JAN_2027.pdf") is what identifies the right PDF among the page's
+# four (gluten-free list, ingredients, allergen alliance sheet), so match on
+# that instead of on where it sits.
+_PDF_URL_RE = re.compile(
+    r'(//assets\.ctfassets\.net/[^"\'\s\\]+?Nutritional_and_Allergen[^"\'\s\\]*?\.pdf)'
 )
-_PDF_URL_RE = re.compile(r'"url":"(//[^"]+?\.pdf[^"]*)"')
 
 # Column order, left to right — see module docstring.
 SERVING_G, CALORIES, CAL_FROM_FAT, TOTAL_FAT = 0, 1, 2, 3
@@ -118,6 +124,14 @@ def parse_line(line: str) -> tuple[str, list[float]] | None:
     return name, numbers
 
 
+
+def find_pdf_link(html: str) -> str:
+    """The nutrition sheet's protocol-relative URL, from the page's HTML."""
+    match = _PDF_URL_RE.search(html)
+    if not match:
+        raise RuntimeError("Arby's nutrition page has no nutrition PDF link")
+    return match.group(1)
+
 class ArbysNutritionSource(ChainNutritionSource):
     chain_slug = "arbys"
     chain_name = "Arby's"
@@ -132,13 +146,7 @@ class ArbysNutritionSource(ChainNutritionSource):
             NUTRITION_PAGE_URL, headers={"User-Agent": self.user_agent}, timeout=30
         )
         resp.raise_for_status()
-        data_match = _NEXT_DATA_RE.search(resp.text)
-        if not data_match:
-            raise RuntimeError("Arby's nutrition page has no __NEXT_DATA__ payload")
-        url_match = _PDF_URL_RE.search(data_match.group(1))
-        if not url_match:
-            raise RuntimeError("Arby's nutrition page's __NEXT_DATA__ has no PDF link")
-        return "https:" + url_match.group(1)
+        return "https:" + find_pdf_link(resp.text)
 
     def pdf_bytes(self, url: str) -> bytes:
         resp = requests.get(url, headers={"User-Agent": self.user_agent}, timeout=60)
