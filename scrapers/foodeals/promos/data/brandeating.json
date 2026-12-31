@@ -16,7 +16,7 @@
       "start_date": null,
       "end_date": null,
       "key": "65b61eb4d3e0",
-      "status": "proposed",
+      "status": "approved",
       "option_label": "Buffalo Chicken Slider",
       "items": [
         {
@@ -41,7 +41,7 @@
       "start_date": null,
       "end_date": null,
       "key": "463cc821752e",
-      "status": "proposed",
+      "status": "approved",
       "option_label": "Chicken Slider",
       "items": [
         {
@@ -66,7 +66,7 @@
       "start_date": null,
       "end_date": null,
       "key": "25160255fdf2",
-      "status": "proposed",
+      "status": "approved",
       "option_label": "Ham Slider",
       "items": [
         {
@@ -91,7 +91,7 @@
       "start_date": null,
       "end_date": null,
       "key": "8cd279a1e80f",
-      "status": "proposed",
+      "status": "rejected",
       "option_label": "Jalapeño Roast Beef Slider",
       "items": [
         {
@@ -102,7 +102,8 @@
       ],
       "regular_total": 1.99,
       "price_vs_menu": 1.0,
-      "problems": []
+      "problems": [],
+      "review_note": "Already its menu price"
     },
     {
       "brand_slug": "arby_s",
@@ -116,7 +117,7 @@
       "start_date": null,
       "end_date": null,
       "key": "6026ce417205",
-      "status": "proposed",
+      "status": "approved",
       "option_label": "Roast Beef Slider",
       "items": [
         {
@@ -768,7 +769,7 @@
       "start_date": null,
       "end_date": null,
       "key": "f26993260a27",
-      "status": "proposed",
+      "status": "approved",
       "option_label": "Chicken Biscuit",
       "items": [
         {
@@ -808,7 +809,8 @@
       "price_vs_menu": null,
       "problems": [
         "no menu price to compare with"
-      ]
+      ],
+      "review_note": "Held: the item ranking would price one biscuit at the full $5 (quantity-2 deals need a ranking fix first)"
     },
     {
       "brand_slug": "hardee_s",
@@ -822,7 +824,7 @@
       "start_date": null,
       "end_date": null,
       "key": "54d0c46c5a16",
-      "status": "proposed",
+      "status": "rejected",
       "option_label": "Biscuit 'N' Gravy",
       "items": [
         {
@@ -835,7 +837,8 @@
       "price_vs_menu": 1.14,
       "problems": [
         "not cheaper than our menu price ($4.38)"
-      ]
+      ],
+      "review_note": "Costs more than two at menu price"
     },
     {
       "brand_slug": "hardee_s",
@@ -860,7 +863,8 @@
       ],
       "regular_total": 7.0,
       "price_vs_menu": 0.71,
-      "problems": []
+      "problems": [],
+      "review_note": "Held: the item ranking would price one biscuit at the full $5 (quantity-2 deals need a ranking fix first)"
     },
     {
       "brand_slug": "hardee_s",
@@ -1180,7 +1184,7 @@
       "start_date": null,
       "end_date": null,
       "key": "b7759c9661b9",
-      "status": "proposed",
+      "status": "rejected",
       "option_label": "Two tacos",
       "items": [
         {
@@ -1191,7 +1195,8 @@
       ],
       "regular_total": 2.11,
       "price_vs_menu": 0.47,
-      "problems": []
+      "problems": [],
+      "review_note": "Drive Thru Index typical is $2.11; blog line looks old or regional"
     },
     {
       "brand_slug": "jack_in_the_box",
@@ -1587,7 +1592,7 @@
       "start_date": null,
       "end_date": null,
       "key": "e80c4a14a677",
-      "status": "proposed",
+      "status": "approved",
       "option_label": "3 tenders",
       "items": [
         {
@@ -1734,7 +1739,7 @@
       "start_date": null,
       "end_date": null,
       "key": "658a39feeaa2",
-      "status": "proposed",
+      "status": "approved",
       "option_label": "Garlic Parmesan Ranch Crispy Tender Wrap",
       "items": [
         {
@@ -1759,7 +1764,7 @@
       "start_date": null,
       "end_date": null,
       "key": "0928937aa7c5",
-      "status": "proposed",
+      "status": "approved",
       "option_label": "Jr. Bacon Cheeseburger",
       "items": [
         {
@@ -1784,7 +1789,7 @@
       "start_date": null,
       "end_date": null,
       "key": "e05c601dd107",
-      "status": "proposed",
+      "status": "rejected",
       "option_label": "Small Float",
       "items": [
         {
@@ -1797,7 +1802,8 @@
       "price_vs_menu": null,
       "problems": [
         "no menu price to compare with"
-      ]
+      ],
+      "review_note": "Drink, no menu price"
     },
     {
       "brand_slug": "sonic_drive_in",
@@ -1811,7 +1817,7 @@
       "start_date": null,
       "end_date": null,
       "key": "5febfd4e8dac",
-      "status": "proposed",
+      "status": "approved",
       "option_label": "Vanilla Soft Serve Cup",
       "items": [
         {
@@ -2199,7 +2205,7 @@
       "start_date": null,
       "end_date": null,
       "key": "61baf2c90563",
-      "status": "proposed",
+      "status": "rejected",
       "option_label": "4 drinks",
       "items": [
         {
@@ -2212,7 +2218,8 @@
       "price_vs_menu": null,
       "problems": [
         "no menu price to compare with"
-      ]
+      ],
+      "review_note": "Drinks are not ranked"
     },
     {
       "brand_slug": "taco_bell",
@@ -2226,7 +2233,7 @@
       "start_date": null,
       "end_date": null,
       "key": "9ce57967a343",
-      "status": "proposed",
+      "status": "rejected",
       "option_label": "Freeze",
       "items": [
         {
@@ -2240,7 +2247,8 @@
       "problems": [
         "no menu price to compare with",
         "only 2 - 5 PM: it would set the item's price every day"
-      ]
+      ],
+      "review_note": "Drink, 2-5 PM only"
     },
     {
       "brand_slug": "taco_bell",
@@ -2254,7 +2262,7 @@
       "start_date": null,
       "end_date": null,
       "key": "0f17a5e2f906",
-      "status": "proposed",
+      "status": "rejected",
       "option_label": "Medium Fountain Drink",
       "items": [
         {
@@ -2268,7 +2276,8 @@
       "problems": [
         "no menu price to compare with",
         "only 2 - 5 PM: it would set the item's price every day"
-      ]
+      ],
+      "review_note": "Drink, 2-5 PM only"
     },
     {
       "brand_slug": "taco_bell",
@@ -2282,7 +2291,7 @@
       "start_date": null,
       "end_date": null,
       "key": "55bdf91b46fa",
-      "status": "proposed",
+      "status": "rejected",
       "option_label": "Three drinks",
       "items": [
         {
@@ -2295,7 +2304,8 @@
       "price_vs_menu": null,
       "problems": [
         "no menu price to compare with"
-      ]
+      ],
+      "review_note": "Drinks are not ranked"
     },
     {
       "brand_slug": "taco_bell",
