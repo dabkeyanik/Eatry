@@ -14,7 +14,7 @@ on:
   workflow_dispatch:
     inputs:
       chain:
-        description: "A `nutrition --chain` key, e.g. arby_s, popeyes, hardee_s"
+        description: "A `nutrition --chain` key, e.g. arbys, popeyes, hardee_s"
         required: true
       apply:
         description: "Write to the database"
