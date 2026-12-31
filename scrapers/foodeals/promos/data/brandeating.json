@@ -796,7 +796,7 @@
       "start_date": null,
       "end_date": null,
       "key": "7117fde95758",
-      "status": "proposed",
+      "status": "approved",
       "option_label": "Bacon Egg & Cheese Biscuit",
       "items": [
         {
@@ -810,7 +810,7 @@
       "problems": [
         "no menu price to compare with"
       ],
-      "review_note": "Held: the item ranking would price one biscuit at the full $5 (quantity-2 deals need a ranking fix first)"
+      "review_note": "Approved after the per-unit ranking fix (20261230000001)"
     },
     {
       "brand_slug": "hardee_s",
@@ -852,7 +852,7 @@
       "start_date": null,
       "end_date": null,
       "key": "274b1da0e201",
-      "status": "proposed",
+      "status": "approved",
       "option_label": "Sausage & Egg Biscuits",
       "items": [
         {
@@ -864,7 +864,7 @@
       "regular_total": 7.0,
       "price_vs_menu": 0.71,
       "problems": [],
-      "review_note": "Held: the item ranking would price one biscuit at the full $5 (quantity-2 deals need a ranking fix first)"
+      "review_note": "Approved after the per-unit ranking fix (20261230000001)"
     },
     {
       "brand_slug": "hardee_s",
