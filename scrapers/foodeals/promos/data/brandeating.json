@@ -15,26 +15,124 @@
       "days_or_hours": null,
       "start_date": null,
       "end_date": null,
-      "key": "de90f8965fcf",
-      "status": "unsupported",
-      "option_label": "Slider",
+      "key": "65b61eb4d3e0",
+      "status": "proposed",
+      "option_label": "Buffalo Chicken Slider",
       "items": [
         {
-          "menu_name": "",
+          "menu_name": "Buffalo Chicken Slider",
           "quantity": 1,
-          "regular_price": null
+          "regular_price": 2.19
         }
       ],
-      "regular_total": null,
-      "price_vs_menu": null,
-      "problems": [
-        "\"(unnamed item)\" is not on our Arby's menu"
-      ]
+      "regular_total": 2.19,
+      "price_vs_menu": 0.91,
+      "problems": []
     },
     {
       "brand_slug": "arby_s",
       "brand_name": "Arby's",
-      "title": "$7.99 Meat & 3 Box",
+      "title": "$1.99 Sliders",
+      "quote": "$1.99 Sliders for a limited time",
+      "price": 1.99,
+      "requires_app": false,
+      "requires_loyalty": false,
+      "days_or_hours": null,
+      "start_date": null,
+      "end_date": null,
+      "key": "463cc821752e",
+      "status": "proposed",
+      "option_label": "Chicken Slider",
+      "items": [
+        {
+          "menu_name": "Chicken Slider",
+          "quantity": 1,
+          "regular_price": 2.19
+        }
+      ],
+      "regular_total": 2.19,
+      "price_vs_menu": 0.91,
+      "problems": []
+    },
+    {
+      "brand_slug": "arby_s",
+      "brand_name": "Arby's",
+      "title": "$1.99 Sliders",
+      "quote": "$1.99 Sliders for a limited time",
+      "price": 1.99,
+      "requires_app": false,
+      "requires_loyalty": false,
+      "days_or_hours": null,
+      "start_date": null,
+      "end_date": null,
+      "key": "25160255fdf2",
+      "status": "proposed",
+      "option_label": "Ham Slider",
+      "items": [
+        {
+          "menu_name": "Ham Slider",
+          "quantity": 1,
+          "regular_price": 2.89
+        }
+      ],
+      "regular_total": 2.89,
+      "price_vs_menu": 0.69,
+      "problems": []
+    },
+    {
+      "brand_slug": "arby_s",
+      "brand_name": "Arby's",
+      "title": "$1.99 Sliders",
+      "quote": "$1.99 Sliders for a limited time",
+      "price": 1.99,
+      "requires_app": false,
+      "requires_loyalty": false,
+      "days_or_hours": null,
+      "start_date": null,
+      "end_date": null,
+      "key": "8cd279a1e80f",
+      "status": "proposed",
+      "option_label": "Jalapeño Roast Beef Slider",
+      "items": [
+        {
+          "menu_name": "Jalapeño Roast Beef Slider",
+          "quantity": 1,
+          "regular_price": 1.99
+        }
+      ],
+      "regular_total": 1.99,
+      "price_vs_menu": 1.0,
+      "problems": []
+    },
+    {
+      "brand_slug": "arby_s",
+      "brand_name": "Arby's",
+      "title": "$1.99 Sliders",
+      "quote": "$1.99 Sliders for a limited time",
+      "price": 1.99,
+      "requires_app": false,
+      "requires_loyalty": false,
+      "days_or_hours": null,
+      "start_date": null,
+      "end_date": null,
+      "key": "6026ce417205",
+      "status": "proposed",
+      "option_label": "Roast Beef Slider",
+      "items": [
+        {
+          "menu_name": "Roast Beef Slider",
+          "quantity": 1,
+          "regular_price": 2.19
+        }
+      ],
+      "regular_total": 2.19,
+      "price_vs_menu": 0.91,
+      "problems": []
+    },
+    {
+      "brand_slug": "arby_s",
+      "brand_name": "Arby's",
+      "title": "Meat & 3 Box",
       "quote": "$7.99 Meat & 3 Box - It includes a Ham & Swiss Melt, Crispy Chicken Sandwich, or Buffalo Chicken Sandwich, plus three sides and a small drink",
       "price": 7.99,
       "requires_app": false,
@@ -71,7 +169,7 @@
     {
       "brand_slug": "arby_s",
       "brand_name": "Arby's",
-      "title": "$7.99 Meat & 3 Box",
+      "title": "Meat & 3 Box",
       "quote": "$7.99 Meat & 3 Box - It includes a Ham & Swiss Melt, Crispy Chicken Sandwich, or Buffalo Chicken Sandwich, plus three sides and a small drink",
       "price": 7.99,
       "requires_app": false,
@@ -108,7 +206,7 @@
     {
       "brand_slug": "arby_s",
       "brand_name": "Arby's",
-      "title": "$7.99 Meat & 3 Box",
+      "title": "Meat & 3 Box",
       "quote": "$7.99 Meat & 3 Box - It includes a Ham & Swiss Melt, Crispy Chicken Sandwich, or Buffalo Chicken Sandwich, plus three sides and a small drink",
       "price": 7.99,
       "requires_app": false,
@@ -155,7 +253,7 @@
       "end_date": null,
       "key": "02de6d014afe",
       "status": "unsupported",
-      "option_label": "$3.99 King Jr. kids' meal deal",
+      "option_label": "King Jr. kids' meal",
       "items": [
         {
           "menu_name": "",
@@ -173,21 +271,21 @@
       "brand_slug": "burger_king",
       "brand_name": "Burger King",
       "title": "$5 Duo deal",
-      "quote": "$5 Duo deal",
-      "price": null,
+      "quote": "updated $5 Duo deal",
+      "price": 5.0,
       "requires_app": false,
       "requires_loyalty": false,
       "days_or_hours": null,
       "start_date": null,
       "end_date": null,
-      "key": "89eac8433856",
+      "key": "1acc6dc79f6e",
       "status": "unsupported",
       "option_label": "",
       "items": [],
       "regular_total": null,
       "price_vs_menu": null,
       "problems": [
-        "not a set price for named items"
+        "no items named"
       ]
     },
     {
@@ -195,20 +293,20 @@
       "brand_name": "Burger King",
       "title": "$7 Trio",
       "quote": "$7 Trio",
-      "price": null,
+      "price": 7.0,
       "requires_app": false,
       "requires_loyalty": false,
       "days_or_hours": null,
       "start_date": null,
       "end_date": null,
-      "key": "0af46e073829",
+      "key": "3d1ae8489f18",
       "status": "unsupported",
       "option_label": "",
       "items": [],
       "regular_total": null,
       "price_vs_menu": null,
       "problems": [
-        "not a set price for named items"
+        "no items named"
       ]
     },
     {
@@ -219,7 +317,7 @@
       "price": null,
       "requires_app": false,
       "requires_loyalty": true,
-      "days_or_hours": null,
+      "days_or_hours": "once per week",
       "start_date": null,
       "end_date": null,
       "key": "4b8786cc7a89",
@@ -235,7 +333,7 @@
     {
       "brand_slug": "burger_king",
       "brand_name": "Burger King",
-      "title": "Whopper Wednesdays for a discounted Whopper",
+      "title": "Whopper Wednesdays",
       "quote": "Whopper Wednesdays for a discounted Whopper (prices vary).",
       "price": null,
       "requires_app": false,
@@ -244,6 +342,174 @@
       "start_date": null,
       "end_date": null,
       "key": "95696d9403dc",
+      "status": "unsupported",
+      "option_label": "",
+      "items": [],
+      "regular_total": null,
+      "price_vs_menu": null,
+      "problems": [
+        "not a set price for named items"
+      ]
+    },
+    {
+      "brand_slug": "carl_s_jr",
+      "brand_name": "Carl's Jr.",
+      "title": "$1 any-size beverage with purchase",
+      "quote": "Day 3 (12/14): $1 any-size beverage with purchase",
+      "price": null,
+      "requires_app": false,
+      "requires_loyalty": true,
+      "days_or_hours": "December 14",
+      "start_date": null,
+      "end_date": null,
+      "key": "2fc70506bcef",
+      "status": "unsupported",
+      "option_label": "",
+      "items": [],
+      "regular_total": null,
+      "price_vs_menu": null,
+      "problems": [
+        "not a set price for named items"
+      ]
+    },
+    {
+      "brand_slug": "carl_s_jr",
+      "brand_name": "Carl's Jr.",
+      "title": "$2 shake with purchase",
+      "quote": "Day 6 (12/17): $2 shake with purchase",
+      "price": null,
+      "requires_app": false,
+      "requires_loyalty": true,
+      "days_or_hours": "December 17",
+      "start_date": null,
+      "end_date": null,
+      "key": "dbdb050180ae",
+      "status": "unsupported",
+      "option_label": "",
+      "items": [],
+      "regular_total": null,
+      "price_vs_menu": null,
+      "problems": [
+        "not a set price for named items"
+      ]
+    },
+    {
+      "brand_slug": "carl_s_jr",
+      "brand_name": "Carl's Jr.",
+      "title": "$5 off $25",
+      "quote": "Day 8 (12/19): $5 off $25",
+      "price": null,
+      "requires_app": false,
+      "requires_loyalty": true,
+      "days_or_hours": "December 19",
+      "start_date": null,
+      "end_date": null,
+      "key": "11aa385fa346",
+      "status": "unsupported",
+      "option_label": "",
+      "items": [],
+      "regular_total": null,
+      "price_vs_menu": null,
+      "problems": [
+        "not a set price for named items"
+      ]
+    },
+    {
+      "brand_slug": "carl_s_jr",
+      "brand_name": "Carl's Jr.",
+      "title": "15% off order",
+      "quote": "Day 12 (12/23): 15% off order",
+      "price": null,
+      "requires_app": false,
+      "requires_loyalty": true,
+      "days_or_hours": "December 23",
+      "start_date": null,
+      "end_date": null,
+      "key": "e27fbe407d70",
+      "status": "unsupported",
+      "option_label": "",
+      "items": [],
+      "regular_total": null,
+      "price_vs_menu": null,
+      "problems": [
+        "not a set price for named items"
+      ]
+    },
+    {
+      "brand_slug": "carl_s_jr",
+      "brand_name": "Carl's Jr.",
+      "title": "20% off your order",
+      "quote": "Day 4 (12/15): 20% off your order",
+      "price": null,
+      "requires_app": false,
+      "requires_loyalty": true,
+      "days_or_hours": "December 15",
+      "start_date": null,
+      "end_date": null,
+      "key": "8b3d9e448c97",
+      "status": "unsupported",
+      "option_label": "",
+      "items": [],
+      "regular_total": null,
+      "price_vs_menu": null,
+      "problems": [
+        "not a set price for named items"
+      ]
+    },
+    {
+      "brand_slug": "carl_s_jr",
+      "brand_name": "Carl's Jr.",
+      "title": "30% off your order",
+      "quote": "Day 7 (12/18): 30% off your order (in app) ($15 max purchase)",
+      "price": null,
+      "requires_app": true,
+      "requires_loyalty": true,
+      "days_or_hours": "December 18",
+      "start_date": null,
+      "end_date": null,
+      "key": "ac08043162c6",
+      "status": "unsupported",
+      "option_label": "",
+      "items": [],
+      "regular_total": null,
+      "price_vs_menu": null,
+      "problems": [
+        "not a set price for named items"
+      ]
+    },
+    {
+      "brand_slug": "carl_s_jr",
+      "brand_name": "Carl's Jr.",
+      "title": "3X Stars on any purchase",
+      "quote": "Day 2 (12/13): 3X Stars on any purchase",
+      "price": null,
+      "requires_app": false,
+      "requires_loyalty": true,
+      "days_or_hours": "December 13",
+      "start_date": null,
+      "end_date": null,
+      "key": "4e57eb51f298",
+      "status": "unsupported",
+      "option_label": "",
+      "items": [],
+      "regular_total": null,
+      "price_vs_menu": null,
+      "problems": [
+        "not a set price for named items"
+      ]
+    },
+    {
+      "brand_slug": "carl_s_jr",
+      "brand_name": "Carl's Jr.",
+      "title": "BOGO Famous Star",
+      "quote": "Day 1 (12/12): BOGO Famous Star",
+      "price": null,
+      "requires_app": false,
+      "requires_loyalty": true,
+      "days_or_hours": "December 12",
+      "start_date": null,
+      "end_date": null,
+      "key": "ae2ce0dad049",
       "status": "unsupported",
       "option_label": "",
       "items": [],
@@ -277,54 +543,12 @@
     {
       "brand_slug": "carl_s_jr",
       "brand_name": "Carl's Jr.",
-      "title": "Day 1 (12/12): BOGO Famous Star",
-      "quote": "Day 1 (12/12): BOGO Famous Star",
-      "price": null,
-      "requires_app": false,
-      "requires_loyalty": true,
-      "days_or_hours": "12/12",
-      "start_date": null,
-      "end_date": null,
-      "key": "ae2ce0dad049",
-      "status": "unsupported",
-      "option_label": "",
-      "items": [],
-      "regular_total": null,
-      "price_vs_menu": null,
-      "problems": [
-        "not a set price for named items"
-      ]
-    },
-    {
-      "brand_slug": "carl_s_jr",
-      "brand_name": "Carl's Jr.",
-      "title": "Day 10 (12/21): Half-priced Spicy Chicken Sandwich",
-      "quote": "Day 10 (12/21): Half-priced Spicy Chicken Sandwich",
-      "price": null,
-      "requires_app": false,
-      "requires_loyalty": true,
-      "days_or_hours": "12/21",
-      "start_date": null,
-      "end_date": null,
-      "key": "0613d4d99adf",
-      "status": "unsupported",
-      "option_label": "",
-      "items": [],
-      "regular_total": null,
-      "price_vs_menu": null,
-      "problems": [
-        "not a set price for named items"
-      ]
-    },
-    {
-      "brand_slug": "carl_s_jr",
-      "brand_name": "Carl's Jr.",
-      "title": "Day 11 (12/22): Buy a Western Bacon Cheeseburger, get 150 Stars",
+      "title": "Buy a Western Bacon Cheeseburger, get 150 Stars",
       "quote": "Day 11 (12/22): Buy a Western Bacon Cheeseburger, get 150 Stars",
       "price": null,
       "requires_app": false,
       "requires_loyalty": true,
-      "days_or_hours": "12/22",
+      "days_or_hours": "December 22",
       "start_date": null,
       "end_date": null,
       "key": "1685a954c931",
@@ -340,96 +564,12 @@
     {
       "brand_slug": "carl_s_jr",
       "brand_name": "Carl's Jr.",
-      "title": "Day 12 (12/23): 15% off order",
-      "quote": "Day 12 (12/23): 15% off order",
-      "price": null,
-      "requires_app": false,
-      "requires_loyalty": true,
-      "days_or_hours": "12/23",
-      "start_date": null,
-      "end_date": null,
-      "key": "e27fbe407d70",
-      "status": "unsupported",
-      "option_label": "",
-      "items": [],
-      "regular_total": null,
-      "price_vs_menu": null,
-      "problems": [
-        "not a set price for named items"
-      ]
-    },
-    {
-      "brand_slug": "carl_s_jr",
-      "brand_name": "Carl's Jr.",
-      "title": "Day 2 (12/13): 3X Stars on any purchase",
-      "quote": "Day 2 (12/13): 3X Stars on any purchase",
-      "price": null,
-      "requires_app": false,
-      "requires_loyalty": true,
-      "days_or_hours": "12/13",
-      "start_date": null,
-      "end_date": null,
-      "key": "4e57eb51f298",
-      "status": "unsupported",
-      "option_label": "",
-      "items": [],
-      "regular_total": null,
-      "price_vs_menu": null,
-      "problems": [
-        "not a set price for named items"
-      ]
-    },
-    {
-      "brand_slug": "carl_s_jr",
-      "brand_name": "Carl's Jr.",
-      "title": "Day 3 (12/14): $1 any-size beverage with purchase",
-      "quote": "Day 3 (12/14): $1 any-size beverage with purchase",
-      "price": null,
-      "requires_app": false,
-      "requires_loyalty": true,
-      "days_or_hours": "12/14",
-      "start_date": null,
-      "end_date": null,
-      "key": "2fc70506bcef",
-      "status": "unsupported",
-      "option_label": "",
-      "items": [],
-      "regular_total": null,
-      "price_vs_menu": null,
-      "problems": [
-        "not a set price for named items"
-      ]
-    },
-    {
-      "brand_slug": "carl_s_jr",
-      "brand_name": "Carl's Jr.",
-      "title": "Day 4 (12/15): 20% off your order",
-      "quote": "Day 4 (12/15): 20% off your order",
-      "price": null,
-      "requires_app": false,
-      "requires_loyalty": true,
-      "days_or_hours": "12/15",
-      "start_date": null,
-      "end_date": null,
-      "key": "8b3d9e448c97",
-      "status": "unsupported",
-      "option_label": "",
-      "items": [],
-      "regular_total": null,
-      "price_vs_menu": null,
-      "problems": [
-        "not a set price for named items"
-      ]
-    },
-    {
-      "brand_slug": "carl_s_jr",
-      "brand_name": "Carl's Jr.",
-      "title": "Day 5 (12/16): Free larger fry and drink with purchase",
+      "title": "Free larger fry and drink with purchase",
       "quote": "Day 5 (12/16): Free larger fry and drink with purchase",
       "price": null,
       "requires_app": false,
       "requires_loyalty": true,
-      "days_or_hours": "12/16",
+      "days_or_hours": "December 16",
       "start_date": null,
       "end_date": null,
       "key": "63d045e6e994",
@@ -445,75 +585,12 @@
     {
       "brand_slug": "carl_s_jr",
       "brand_name": "Carl's Jr.",
-      "title": "Day 6 (12/17): $2 shake with purchase",
-      "quote": "Day 6 (12/17): $2 shake with purchase",
-      "price": null,
-      "requires_app": false,
-      "requires_loyalty": true,
-      "days_or_hours": "12/17",
-      "start_date": null,
-      "end_date": null,
-      "key": "dbdb050180ae",
-      "status": "unsupported",
-      "option_label": "",
-      "items": [],
-      "regular_total": null,
-      "price_vs_menu": null,
-      "problems": [
-        "not a set price for named items"
-      ]
-    },
-    {
-      "brand_slug": "carl_s_jr",
-      "brand_name": "Carl's Jr.",
-      "title": "Day 7 (12/18): 30% off your order (in app) ($15 max purchase)",
-      "quote": "Day 7 (12/18): 30% off your order (in app) ($15 max purchase)",
-      "price": null,
-      "requires_app": true,
-      "requires_loyalty": true,
-      "days_or_hours": "12/18",
-      "start_date": null,
-      "end_date": null,
-      "key": "ac08043162c6",
-      "status": "unsupported",
-      "option_label": "",
-      "items": [],
-      "regular_total": null,
-      "price_vs_menu": null,
-      "problems": [
-        "not a set price for named items"
-      ]
-    },
-    {
-      "brand_slug": "carl_s_jr",
-      "brand_name": "Carl's Jr.",
-      "title": "Day 8 (12/19): $5 off $25",
-      "quote": "Day 8 (12/19): $5 off $25",
-      "price": null,
-      "requires_app": false,
-      "requires_loyalty": true,
-      "days_or_hours": "12/19",
-      "start_date": null,
-      "end_date": null,
-      "key": "11aa385fa346",
-      "status": "unsupported",
-      "option_label": "",
-      "items": [],
-      "regular_total": null,
-      "price_vs_menu": null,
-      "problems": [
-        "not a set price for named items"
-      ]
-    },
-    {
-      "brand_slug": "carl_s_jr",
-      "brand_name": "Carl's Jr.",
-      "title": "Day 9 (12/20): Free larger fry or onion rings with any purchase",
+      "title": "Free larger fry or onion rings with any purchase",
       "quote": "Day 9 (12/20): Free larger fry or onion rings with any purchase",
       "price": null,
       "requires_app": false,
       "requires_loyalty": true,
-      "days_or_hours": "12/20",
+      "days_or_hours": "December 20",
       "start_date": null,
       "end_date": null,
       "key": "6cef34689de5",
@@ -529,7 +606,28 @@
     {
       "brand_slug": "carl_s_jr",
       "brand_name": "Carl's Jr.",
-      "title": "New cooked-to-order Angus Maximus for $5.99",
+      "title": "Half-priced Spicy Chicken Sandwich",
+      "quote": "Day 10 (12/21): Half-priced Spicy Chicken Sandwich",
+      "price": null,
+      "requires_app": false,
+      "requires_loyalty": true,
+      "days_or_hours": "December 21",
+      "start_date": null,
+      "end_date": null,
+      "key": "0613d4d99adf",
+      "status": "unsupported",
+      "option_label": "",
+      "items": [],
+      "regular_total": null,
+      "price_vs_menu": null,
+      "problems": [
+        "not a set price for named items"
+      ]
+    },
+    {
+      "brand_slug": "carl_s_jr",
+      "brand_name": "Carl's Jr.",
+      "title": "New cooked-to-order Angus Maximus",
       "quote": "New cooked-to-order Angus Maximus for $5.99",
       "price": 5.99,
       "requires_app": false,
@@ -556,69 +654,15 @@
     {
       "brand_slug": "del_taco",
       "brand_name": "Del Taco",
-      "title": "Three Grilled Chicken Tacos starting at $3.59",
-      "quote": "Three Grilled Chicken Tacos starting at $3.59 on Thursdays from 3 PM to 11 PM.",
-      "price": 3.59,
-      "requires_app": false,
-      "requires_loyalty": false,
-      "days_or_hours": "Thursdays 3-11 PM",
-      "start_date": null,
-      "end_date": null,
-      "key": "67cebc0a6e66",
-      "status": "proposed",
-      "option_label": "3 Grilled Chicken Tacos",
-      "items": [
-        {
-          "menu_name": "Grilled Chicken Taco",
-          "quantity": 3,
-          "regular_price": 2.29
-        }
-      ],
-      "regular_total": 6.87,
-      "price_vs_menu": 0.52,
-      "problems": [
-        "only Thursdays 3-11 PM: it would set the item's price every day"
-      ]
-    },
-    {
-      "brand_slug": "del_taco",
-      "brand_name": "Del Taco",
-      "title": "Three Snack Tacos starting at $2.49",
-      "quote": "Three Snack Tacos starting at $2.49 on Tuesday from 3 PM to 11 PM.",
-      "price": 2.49,
-      "requires_app": false,
-      "requires_loyalty": false,
-      "days_or_hours": "Tuesday 3-11 PM",
-      "start_date": null,
-      "end_date": null,
-      "key": "f43c32b9d975",
-      "status": "proposed",
-      "option_label": "3 Snack Tacos",
-      "items": [
-        {
-          "menu_name": "Snack Taco",
-          "quantity": 3,
-          "regular_price": 1.69
-        }
-      ],
-      "regular_total": 5.07,
-      "price_vs_menu": 0.49,
-      "problems": [
-        "only Tuesday 3-11 PM: it would set the item's price every day"
-      ]
-    },
-    {
-      "brand_slug": "del_taco",
-      "brand_name": "Del Taco",
       "title": "New Del's Value menu starting at $1",
-      "quote": "New Del's Value menu starting at $1 ( details )",
+      "quote": "New Del's Value menu starting at $1",
       "price": null,
       "requires_app": false,
       "requires_loyalty": false,
       "days_or_hours": null,
       "start_date": null,
       "end_date": null,
-      "key": "c5c258c51547",
+      "key": "c97d70801dd1",
       "status": "unsupported",
       "option_label": "",
       "items": [],
@@ -631,7 +675,7 @@
     {
       "brand_slug": "del_taco",
       "brand_name": "Del Taco",
-      "title": "Tacoberfest BOGO Grilled Chicken Tacos",
+      "title": "Tacoberfest (Oct. 21–24): Buy one, get one free Grilled Chicken Tacos.",
       "quote": "Tacoberfest (Oct. 21–24): Buy one, get one free Grilled Chicken Tacos.",
       "price": null,
       "requires_app": false,
@@ -652,7 +696,7 @@
     {
       "brand_slug": "del_taco",
       "brand_name": "Del Taco",
-      "title": "Tacoberfest BOGO The Del Tacos",
+      "title": "Tacoberfest (Oct. 28–31): Buy one, get one free The Del Tacos.",
       "quote": "Tacoberfest (Oct. 28–31): Buy one, get one free The Del Tacos.",
       "price": null,
       "requires_app": false,
@@ -661,6 +705,48 @@
       "start_date": null,
       "end_date": null,
       "key": "4ddd78423525",
+      "status": "unsupported",
+      "option_label": "",
+      "items": [],
+      "regular_total": null,
+      "price_vs_menu": null,
+      "problems": [
+        "not a set price for named items"
+      ]
+    },
+    {
+      "brand_slug": "del_taco",
+      "brand_name": "Del Taco",
+      "title": "Three Grilled Chicken Tacos starting at $3.59 on Thursdays from 3 PM to 11 PM.",
+      "quote": "Three Grilled Chicken Tacos starting at $3.59 on Thursdays from 3 PM to 11 PM.",
+      "price": null,
+      "requires_app": false,
+      "requires_loyalty": false,
+      "days_or_hours": "Thursdays 3 PM to 11 PM",
+      "start_date": null,
+      "end_date": null,
+      "key": "40bc6d7b8679",
+      "status": "unsupported",
+      "option_label": "",
+      "items": [],
+      "regular_total": null,
+      "price_vs_menu": null,
+      "problems": [
+        "not a set price for named items"
+      ]
+    },
+    {
+      "brand_slug": "del_taco",
+      "brand_name": "Del Taco",
+      "title": "Three Snack Tacos starting at $2.49 on Tuesday from 3 PM to 11 PM.",
+      "quote": "Three Snack Tacos starting at $2.49 on Tuesday from 3 PM to 11 PM.",
+      "price": null,
+      "requires_app": false,
+      "requires_loyalty": false,
+      "days_or_hours": "Tuesday 3 PM to 11 PM",
+      "start_date": null,
+      "end_date": null,
+      "key": "def3e5b90d45",
       "status": "unsupported",
       "option_label": "",
       "items": [],
@@ -710,7 +796,7 @@
       "end_date": null,
       "key": "7117fde95758",
       "status": "proposed",
-      "option_label": "2 Bacon Egg & Cheese Biscuits",
+      "option_label": "Bacon Egg & Cheese Biscuit",
       "items": [
         {
           "menu_name": "Bacon Egg & Cheese Biscuit",
@@ -737,7 +823,7 @@
       "end_date": null,
       "key": "54d0c46c5a16",
       "status": "proposed",
-      "option_label": "2 Biscuit 'N' Gravy",
+      "option_label": "Biscuit 'N' Gravy",
       "items": [
         {
           "menu_name": "Biscuit 'N' Gravy",
@@ -764,7 +850,7 @@
       "end_date": null,
       "key": "274b1da0e201",
       "status": "proposed",
-      "option_label": "2 Sausage & Egg Biscuits",
+      "option_label": "Sausage & Egg Biscuits",
       "items": [
         {
           "menu_name": "Sausage & Egg Biscuits",
@@ -775,27 +861,6 @@
       "regular_total": 7.0,
       "price_vs_menu": 0.71,
       "problems": []
-    },
-    {
-      "brand_slug": "hardee_s",
-      "brand_name": "Hardee's",
-      "title": "$2 off any $10 purchase",
-      "quote": "$2 off any $10 purchase",
-      "price": null,
-      "requires_app": false,
-      "requires_loyalty": true,
-      "days_or_hours": "December 21",
-      "start_date": null,
-      "end_date": null,
-      "key": "18a38e9e8062",
-      "status": "unsupported",
-      "option_label": "",
-      "items": [],
-      "regular_total": null,
-      "price_vs_menu": null,
-      "problems": [
-        "not a set price for named items"
-      ]
     },
     {
       "brand_slug": "hardee_s",
@@ -837,7 +902,7 @@
       "end_date": null,
       "key": "095715c35398",
       "status": "unsupported",
-      "option_label": "2 Tender Wraps",
+      "option_label": "Tender Wraps",
       "items": [
         {
           "menu_name": "",
@@ -854,225 +919,15 @@
     {
       "brand_slug": "hardee_s",
       "brand_name": "Hardee's",
-      "title": "25 bonus stars with any Hot Ham 'N' Cheese",
-      "quote": "25 bonus stars with any Hot Ham 'N' Cheese",
-      "price": null,
-      "requires_app": false,
-      "requires_loyalty": true,
-      "days_or_hours": "December 20",
-      "start_date": null,
-      "end_date": null,
-      "key": "b653aa8bb95a",
-      "status": "unsupported",
-      "option_label": "",
-      "items": [],
-      "regular_total": null,
-      "price_vs_menu": null,
-      "problems": [
-        "not a set price for named items"
-      ]
-    },
-    {
-      "brand_slug": "hardee_s",
-      "brand_name": "Hardee's",
-      "title": "25 bonus stars with any Made From Scratch™ Biscuit",
-      "quote": "25 bonus stars with any Made From Scratch™ Biscuit",
-      "price": null,
-      "requires_app": false,
-      "requires_loyalty": true,
-      "days_or_hours": "December 15",
-      "start_date": null,
-      "end_date": null,
-      "key": "c07005d1168f",
-      "status": "unsupported",
-      "option_label": "",
-      "items": [],
-      "regular_total": null,
-      "price_vs_menu": null,
-      "problems": [
-        "not a set price for named items"
-      ]
-    },
-    {
-      "brand_slug": "hardee_s",
-      "brand_name": "Hardee's",
-      "title": "25 bonus stars with any combo",
-      "quote": "25 bonus stars with any combo",
-      "price": null,
-      "requires_app": false,
-      "requires_loyalty": true,
-      "days_or_hours": "December 18",
-      "start_date": null,
-      "end_date": null,
-      "key": "dfa96f6ee8cf",
-      "status": "unsupported",
-      "option_label": "",
-      "items": [],
-      "regular_total": null,
-      "price_vs_menu": null,
-      "problems": [
-        "not a set price for named items"
-      ]
-    },
-    {
-      "brand_slug": "hardee_s",
-      "brand_name": "Hardee's",
-      "title": "25 bonus stars with any hand-scooped shake",
-      "quote": "25 bonus stars with any hand-scooped shake",
-      "price": null,
-      "requires_app": false,
-      "requires_loyalty": true,
-      "days_or_hours": "December 22",
-      "start_date": null,
-      "end_date": null,
-      "key": "4a173fda9b84",
-      "status": "unsupported",
-      "option_label": "",
-      "items": [],
-      "regular_total": null,
-      "price_vs_menu": null,
-      "problems": [
-        "not a set price for named items"
-      ]
-    },
-    {
-      "brand_slug": "hardee_s",
-      "brand_name": "Hardee's",
-      "title": "50% off all-day Sips, Shakes and Sides",
-      "quote": "50% off all-day Sips, Shakes and Sides",
-      "price": null,
-      "requires_app": false,
-      "requires_loyalty": true,
-      "days_or_hours": "December 17",
-      "start_date": null,
-      "end_date": null,
-      "key": "fa46347c1e31",
-      "status": "unsupported",
-      "option_label": "",
-      "items": [],
-      "regular_total": null,
-      "price_vs_menu": null,
-      "problems": [
-        "not a set price for named items"
-      ]
-    },
-    {
-      "brand_slug": "hardee_s",
-      "brand_name": "Hardee's",
-      "title": "BOGO $3 Hand-Breaded Chicken Sandwich",
-      "quote": "BOGO $3 Hand-Breaded Chicken Sandwich",
-      "price": null,
-      "requires_app": false,
-      "requires_loyalty": true,
-      "days_or_hours": "December 16",
-      "start_date": null,
-      "end_date": null,
-      "key": "5f97ccd478fa",
-      "status": "unsupported",
-      "option_label": "",
-      "items": [],
-      "regular_total": null,
-      "price_vs_menu": null,
-      "problems": [
-        "not a set price for named items"
-      ]
-    },
-    {
-      "brand_slug": "hardee_s",
-      "brand_name": "Hardee's",
-      "title": "BOGO Free Biscuits & Gravy",
-      "quote": "BOGO Free Biscuits & Gravy",
-      "price": null,
-      "requires_app": false,
-      "requires_loyalty": true,
-      "days_or_hours": "December 14",
-      "start_date": null,
-      "end_date": null,
-      "key": "979633f87f1c",
-      "status": "unsupported",
-      "option_label": "",
-      "items": [],
-      "regular_total": null,
-      "price_vs_menu": null,
-      "problems": [
-        "not a set price for named items"
-      ]
-    },
-    {
-      "brand_slug": "hardee_s",
-      "brand_name": "Hardee's",
-      "title": "Double stars on any purchase",
-      "quote": "Double stars on any purchase",
-      "price": null,
-      "requires_app": false,
-      "requires_loyalty": true,
-      "days_or_hours": "December 24",
-      "start_date": null,
-      "end_date": null,
-      "key": "3dec80056f3b",
-      "status": "unsupported",
-      "option_label": "",
-      "items": [],
-      "regular_total": null,
-      "price_vs_menu": null,
-      "problems": [
-        "not a set price for named items"
-      ]
-    },
-    {
-      "brand_slug": "hardee_s",
-      "brand_name": "Hardee's",
-      "title": "Free 3-Piece Tenders with a $5 purchase",
-      "quote": "Free 3-Piece Tenders with a $5 purchase",
-      "price": null,
-      "requires_app": false,
-      "requires_loyalty": true,
-      "days_or_hours": "December 19",
-      "start_date": null,
-      "end_date": null,
-      "key": "c7f7ba2c2720",
-      "status": "unsupported",
-      "option_label": "",
-      "items": [],
-      "regular_total": null,
-      "price_vs_menu": null,
-      "problems": [
-        "not a set price for named items"
-      ]
-    },
-    {
-      "brand_slug": "hardee_s",
-      "brand_name": "Hardee's",
-      "title": "Free Double Cheeseburger with a $10 purchase",
-      "quote": "Free Double Cheeseburger with a $10 purchase",
-      "price": null,
-      "requires_app": false,
-      "requires_loyalty": true,
-      "days_or_hours": "December 23",
-      "start_date": null,
-      "end_date": null,
-      "key": "c817e61a6e4c",
-      "status": "unsupported",
-      "option_label": "",
-      "items": [],
-      "regular_total": null,
-      "price_vs_menu": null,
-      "problems": [
-        "not a set price for named items"
-      ]
-    },
-    {
-      "brand_slug": "hardee_s",
-      "brand_name": "Hardee's",
-      "title": "Free Sausage Biscuit with $1 purchase",
-      "quote": "Free Sausage Biscuit with $1 purchase",
+      "title": "Day 1 (12/13): Free Sausage Biscuit with $1 purchase",
+      "quote": "Day 1 (12/13): Free Sausage Biscuit with $1 purchase",
       "price": null,
       "requires_app": false,
       "requires_loyalty": true,
       "days_or_hours": "December 13",
       "start_date": null,
       "end_date": null,
-      "key": "bfe46baef347",
+      "key": "6fcf78d482d2",
       "status": "unsupported",
       "option_label": "",
       "items": [],
@@ -1085,15 +940,15 @@
     {
       "brand_slug": "hardee_s",
       "brand_name": "Hardee's",
-      "title": "Meemaw's Early Bird Meal",
-      "quote": "New, limited-time Meemaw's Early Bird Meal",
+      "title": "Day 10 (12/22): 25 bonus stars with any hand-scooped shake",
+      "quote": "Day 10 (12/22): 25 bonus stars with any hand-scooped shake",
       "price": null,
       "requires_app": false,
-      "requires_loyalty": false,
-      "days_or_hours": null,
+      "requires_loyalty": true,
+      "days_or_hours": "December 22",
       "start_date": null,
       "end_date": null,
-      "key": "d953f5ea0a84",
+      "key": "4527adec2ec7",
       "status": "unsupported",
       "option_label": "",
       "items": [],
@@ -1106,15 +961,15 @@
     {
       "brand_slug": "hardee_s",
       "brand_name": "Hardee's",
-      "title": "S'mores menu, Bacon Beast platform, and more",
-      "quote": "New S'mores menu, Bacon Beast platform, and more",
+      "title": "Day 11 (12/23): Free Double Cheeseburger with a $10 purchase",
+      "quote": "Day 11 (12/23): Free Double Cheeseburger with a $10 purchase",
       "price": null,
       "requires_app": false,
-      "requires_loyalty": false,
-      "days_or_hours": null,
+      "requires_loyalty": true,
+      "days_or_hours": "December 23",
       "start_date": null,
       "end_date": null,
-      "key": "5111927fd736",
+      "key": "3e698c17e561",
       "status": "unsupported",
       "option_label": "",
       "items": [],
@@ -1122,6 +977,195 @@
       "price_vs_menu": null,
       "problems": [
         "not a set price for named items"
+      ]
+    },
+    {
+      "brand_slug": "hardee_s",
+      "brand_name": "Hardee's",
+      "title": "Day 12 (12/24): Double stars on any purchase",
+      "quote": "Day 12 (12/24): Double stars on any purchase",
+      "price": null,
+      "requires_app": false,
+      "requires_loyalty": true,
+      "days_or_hours": "December 24",
+      "start_date": null,
+      "end_date": null,
+      "key": "6bb98c66b5be",
+      "status": "unsupported",
+      "option_label": "",
+      "items": [],
+      "regular_total": null,
+      "price_vs_menu": null,
+      "problems": [
+        "not a set price for named items"
+      ]
+    },
+    {
+      "brand_slug": "hardee_s",
+      "brand_name": "Hardee's",
+      "title": "Day 2 (12/14): BOGO Free Biscuits & Gravy",
+      "quote": "Day 2 (12/14): BOGO Free Biscuits & Gravy",
+      "price": null,
+      "requires_app": false,
+      "requires_loyalty": true,
+      "days_or_hours": "December 14",
+      "start_date": null,
+      "end_date": null,
+      "key": "2db875b91cfe",
+      "status": "unsupported",
+      "option_label": "",
+      "items": [],
+      "regular_total": null,
+      "price_vs_menu": null,
+      "problems": [
+        "not a set price for named items"
+      ]
+    },
+    {
+      "brand_slug": "hardee_s",
+      "brand_name": "Hardee's",
+      "title": "Day 3 (12/15): 25 bonus stars with any Made From Scratch™ Biscuit",
+      "quote": "Day 3 (12/15): 25 bonus stars with any Made From Scratch™ Biscuit",
+      "price": null,
+      "requires_app": false,
+      "requires_loyalty": true,
+      "days_or_hours": "December 15",
+      "start_date": null,
+      "end_date": null,
+      "key": "97773335e2ef",
+      "status": "unsupported",
+      "option_label": "",
+      "items": [],
+      "regular_total": null,
+      "price_vs_menu": null,
+      "problems": [
+        "not a set price for named items"
+      ]
+    },
+    {
+      "brand_slug": "hardee_s",
+      "brand_name": "Hardee's",
+      "title": "Day 4 (12/16): BOGO $3 Hand-Breaded Chicken Sandwich",
+      "quote": "Day 4 (12/16): BOGO $3 Hand-Breaded Chicken Sandwich",
+      "price": null,
+      "requires_app": false,
+      "requires_loyalty": true,
+      "days_or_hours": "December 16",
+      "start_date": null,
+      "end_date": null,
+      "key": "585fba3d6f2f",
+      "status": "unsupported",
+      "option_label": "",
+      "items": [],
+      "regular_total": null,
+      "price_vs_menu": null,
+      "problems": [
+        "not a set price for named items"
+      ]
+    },
+    {
+      "brand_slug": "hardee_s",
+      "brand_name": "Hardee's",
+      "title": "Day 5 (12/17): 50% off all-day Sips, Shakes and Sides",
+      "quote": "Day 5 (12/17): 50% off all-day Sips, Shakes and Sides",
+      "price": null,
+      "requires_app": false,
+      "requires_loyalty": true,
+      "days_or_hours": "December 17",
+      "start_date": null,
+      "end_date": null,
+      "key": "339c02070733",
+      "status": "unsupported",
+      "option_label": "",
+      "items": [],
+      "regular_total": null,
+      "price_vs_menu": null,
+      "problems": [
+        "not a set price for named items"
+      ]
+    },
+    {
+      "brand_slug": "hardee_s",
+      "brand_name": "Hardee's",
+      "title": "Day 6 (12/18): 25 bonus stars with any combo",
+      "quote": "Day 6 (12/18): 25 bonus stars with any combo",
+      "price": null,
+      "requires_app": false,
+      "requires_loyalty": true,
+      "days_or_hours": "December 18",
+      "start_date": null,
+      "end_date": null,
+      "key": "f69a7ef4f559",
+      "status": "unsupported",
+      "option_label": "",
+      "items": [],
+      "regular_total": null,
+      "price_vs_menu": null,
+      "problems": [
+        "not a set price for named items"
+      ]
+    },
+    {
+      "brand_slug": "hardee_s",
+      "brand_name": "Hardee's",
+      "title": "Day 8 (12/20): 25 bonus stars with any Hot Ham 'N' Cheese",
+      "quote": "Day 8 (12/20): 25 bonus stars with any Hot Ham 'N' Cheese",
+      "price": null,
+      "requires_app": false,
+      "requires_loyalty": true,
+      "days_or_hours": "December 20",
+      "start_date": null,
+      "end_date": null,
+      "key": "e133cb0703c3",
+      "status": "unsupported",
+      "option_label": "",
+      "items": [],
+      "regular_total": null,
+      "price_vs_menu": null,
+      "problems": [
+        "not a set price for named items"
+      ]
+    },
+    {
+      "brand_slug": "hardee_s",
+      "brand_name": "Hardee's",
+      "title": "Day 9 (12/21): $2 off any $10 purchase",
+      "quote": "Day 9 (12/21): $2 off any $10 purchase",
+      "price": null,
+      "requires_app": false,
+      "requires_loyalty": true,
+      "days_or_hours": "December 21",
+      "start_date": null,
+      "end_date": null,
+      "key": "3e6de6cf0a2d",
+      "status": "unsupported",
+      "option_label": "",
+      "items": [],
+      "regular_total": null,
+      "price_vs_menu": null,
+      "problems": [
+        "not a set price for named items"
+      ]
+    },
+    {
+      "brand_slug": "hardee_s",
+      "brand_name": "Hardee's",
+      "title": "Day 7 (12/18): Free 3-Piece Tenders with a $5 purchase",
+      "quote": "Day 7 (12/18): Free 3-Piece Tenders with a $5 purchase",
+      "price": null,
+      "requires_app": false,
+      "requires_loyalty": true,
+      "days_or_hours": "December 18",
+      "start_date": null,
+      "end_date": null,
+      "key": "f598fff2a8e8",
+      "status": "invalid",
+      "option_label": "",
+      "items": [],
+      "regular_total": null,
+      "price_vs_menu": null,
+      "problems": [
+        "the quote is not on the page"
       ]
     },
     {
@@ -1130,62 +1174,126 @@
       "title": "2 for 99-cent tacos",
       "quote": "2 for 99-cent tacos",
       "price": 0.99,
-      "requires_app": false,
+      "requires_app": true,
       "requires_loyalty": false,
       "days_or_hours": null,
       "start_date": null,
       "end_date": null,
-      "key": "01fcaf68c63b",
+      "key": "b7759c9661b9",
       "status": "proposed",
-      "option_label": "2 tacos",
+      "option_label": "Two tacos",
       "items": [
         {
-          "menu_name": "2 Tacos",
+          "menu_name": "Two Tacos",
           "quantity": 1,
-          "regular_price": 0.99
+          "regular_price": 2.11
         }
       ],
-      "regular_total": 0.99,
-      "price_vs_menu": 1.0,
+      "regular_total": 2.11,
+      "price_vs_menu": 0.47,
       "problems": []
+    },
+    {
+      "brand_slug": "jack_in_the_box",
+      "brand_name": "Jack in the Box",
+      "title": "Jack's Party Bundle",
+      "quote": "New Jack's Party Bundle - Three Jr. Jumbo Jack Cheeseburgers, three Jr. Chicken Sandwiches, three medium curly fries, and six tacos for $22.99 (price may vary).",
+      "price": 22.99,
+      "requires_app": true,
+      "requires_loyalty": false,
+      "days_or_hours": null,
+      "start_date": null,
+      "end_date": null,
+      "key": "62a997c5ba79",
+      "status": "unsupported",
+      "option_label": "Party bundle",
+      "items": [
+        {
+          "menu_name": "",
+          "quantity": 3,
+          "regular_price": null
+        },
+        {
+          "menu_name": "",
+          "quantity": 3,
+          "regular_price": null
+        },
+        {
+          "menu_name": "Seasoned Curly Fries",
+          "quantity": 3,
+          "regular_price": 4.49
+        },
+        {
+          "menu_name": "Two Tacos",
+          "quantity": 3,
+          "regular_price": 2.11
+        }
+      ],
+      "regular_total": null,
+      "price_vs_menu": null,
+      "problems": [
+        "\"(unnamed item)\" is not on our Jack in the Box menu"
+      ]
     },
     {
       "brand_slug": "jack_in_the_box",
       "brand_name": "Jack in the Box",
       "title": "Jumbo Jack Meal Deal for Two",
       "quote": "Jumbo Jack Meal Deal for Two - Two Jumbo Jack Cheeseburgers, Two small fries, and two drinks for $11.99 (price may vary)",
-      "price": null,
-      "requires_app": false,
+      "price": 11.99,
+      "requires_app": true,
       "requires_loyalty": false,
       "days_or_hours": null,
       "start_date": null,
       "end_date": null,
-      "key": "d3cfb5dbb383",
+      "key": "f65ceb6b0813",
       "status": "unsupported",
-      "option_label": "",
-      "items": [],
+      "option_label": "Meal for two",
+      "items": [
+        {
+          "menu_name": "Jumbo Jack Cheeseburger",
+          "quantity": 2,
+          "regular_price": 6.49
+        },
+        {
+          "menu_name": "French Fries",
+          "quantity": 2,
+          "regular_price": 4.11
+        },
+        {
+          "menu_name": "",
+          "quantity": 2,
+          "regular_price": null
+        }
+      ],
       "regular_total": null,
       "price_vs_menu": null,
       "problems": [
-        "not a set price for named items"
+        "\"(unnamed item)\" is not on our Jack in the Box menu"
       ]
     },
     {
       "brand_slug": "jack_in_the_box",
       "brand_name": "Jack in the Box",
-      "title": "New Jack's Party Bundle",
-      "quote": "New Jack's Party Bundle - Three Jr. Jumbo Jack Cheeseburgers, three Jr. Chicken Sandwiches, three medium curly fries, and six tacos for $22.99 (price may vary).",
+      "title": "Taco Party Packs",
+      "quote": "Taco Party Packs - Six tacos for $4.29 (may vary) or 12 tacos for $8.49 (may vary).",
       "price": null,
-      "requires_app": false,
+      "requires_app": true,
       "requires_loyalty": false,
       "days_or_hours": null,
       "start_date": null,
       "end_date": null,
-      "key": "81488939ff39",
+      "key": "9da5ec0fd88d",
       "status": "unsupported",
-      "option_label": "",
-      "items": [],
-      "regular_total": null,
+      "option_label": "12 tacos",
+      "items": [
+        {
+          "menu_name": "Two Tacos",
+          "quantity": 6,
+          "regular_price": 2.11
+        }
+      ],
+      "regular_total": 12.66,
       "price_vs_menu": null,
       "problems": [
         "not a set price for named items"
@@ -1197,37 +1305,22 @@
       "title": "Taco Party Packs",
       "quote": "Taco Party Packs - Six tacos for $4.29 (may vary) or 12 tacos for $8.49 (may vary).",
       "price": null,
-      "requires_app": false,
+      "requires_app": true,
       "requires_loyalty": false,
       "days_or_hours": null,
       "start_date": null,
       "end_date": null,
-      "key": "d8fcb1caf19d",
+      "key": "48647f30ae06",
       "status": "unsupported",
-      "option_label": "",
-      "items": [],
-      "regular_total": null,
-      "price_vs_menu": null,
-      "problems": [
-        "not a set price for named items"
-      ]
-    },
-    {
-      "brand_slug": "jack_in_the_box",
-      "brand_name": "Jack in the Box",
-      "title": "The Simpsons-themed Munchie Meal of Horror",
-      "quote": "The Simpsons-themed Munchie Meal of Horror ( details ) Krusty Burger of Terror Double Chicken Sandwich of Terror Forbidden D'oh!Nut Holes Monster Tacos Potato wedges are back - Plain, Classic Sauced & Loaded, or Spicy Sauced & Loaded.",
-      "price": null,
-      "requires_app": false,
-      "requires_loyalty": false,
-      "days_or_hours": null,
-      "start_date": null,
-      "end_date": null,
-      "key": "a0821f2703a7",
-      "status": "unsupported",
-      "option_label": "",
-      "items": [],
-      "regular_total": null,
+      "option_label": "Six tacos",
+      "items": [
+        {
+          "menu_name": "Two Tacos",
+          "quantity": 3,
+          "regular_price": 2.11
+        }
+      ],
+      "regular_total": 6.33,
       "price_vs_menu": null,
       "problems": [
         "not a set price for named items"
@@ -1236,7 +1329,7 @@
     {
       "brand_slug": "kfc",
       "brand_name": "KFC",
-      "title": "$10 Bucket of the Day on weekdays",
+      "title": "$10 Bucket of the Day",
       "quote": "$10 Bucket of the Day on weekdays",
       "price": 10.0,
       "requires_app": false,
@@ -1365,14 +1458,14 @@
       "brand_slug": "kfc",
       "brand_name": "KFC",
       "title": "13 Days of Scary Good Deals",
-      "quote": "13 Days of Scary Good Deals",
+      "quote": "\"13 Days of Scary Good Deals\" for Halloween",
       "price": null,
       "requires_app": false,
       "requires_loyalty": false,
       "days_or_hours": null,
       "start_date": null,
       "end_date": null,
-      "key": "53bc8f050a62",
+      "key": "3dd87a8a8f91",
       "status": "unsupported",
       "option_label": "",
       "items": [],
@@ -1485,6 +1578,31 @@
     {
       "brand_slug": "popeyes",
       "brand_name": "Popeyes",
+      "title": "$5 Faves",
+      "quote": "$5 Faves - 2 pieces of fried chicken and a biscuit, 3 tenders, or two regular sides.",
+      "price": 5.0,
+      "requires_app": false,
+      "requires_loyalty": false,
+      "days_or_hours": null,
+      "start_date": null,
+      "end_date": null,
+      "key": "e80c4a14a677",
+      "status": "proposed",
+      "option_label": "3 tenders",
+      "items": [
+        {
+          "menu_name": "3Pc Handcrafted Tenders",
+          "quantity": 1,
+          "regular_price": 7.39
+        }
+      ],
+      "regular_total": 7.39,
+      "price_vs_menu": 0.68,
+      "problems": []
+    },
+    {
+      "brand_slug": "popeyes",
+      "brand_name": "Popeyes",
       "title": "$20 Family-Style Meal",
       "quote": "$20 Family-Style Meal - 5 pieces of fried chicken, 5 tenders, one large side, and 4 biscuits.",
       "price": 20.0,
@@ -1493,9 +1611,9 @@
       "days_or_hours": null,
       "start_date": null,
       "end_date": null,
-      "key": "989abe09b719",
+      "key": "ab04bcbc7ab5",
       "status": "unsupported",
-      "option_label": "$20 Family-Style Meal",
+      "option_label": "Family-Style Meal",
       "items": [
         {
           "menu_name": "",
@@ -1503,9 +1621,9 @@
           "regular_price": null
         },
         {
-          "menu_name": "",
-          "quantity": 5,
-          "regular_price": null
+          "menu_name": "5Pc Handcrafted Tenders",
+          "quantity": 1,
+          "regular_price": 9.89
         },
         {
           "menu_name": "",
@@ -1513,9 +1631,9 @@
           "regular_price": null
         },
         {
-          "menu_name": "Biscuits",
+          "menu_name": "Biscuit",
           "quantity": 4,
-          "regular_price": 3.99
+          "regular_price": 2.19
         }
       ],
       "regular_total": null,
@@ -1567,33 +1685,6 @@
       "days_or_hours": null,
       "start_date": null,
       "end_date": null,
-      "key": "36c51f191b94",
-      "status": "unsupported",
-      "option_label": "3 tenders",
-      "items": [
-        {
-          "menu_name": "",
-          "quantity": 3,
-          "regular_price": null
-        }
-      ],
-      "regular_total": null,
-      "price_vs_menu": null,
-      "problems": [
-        "\"(unnamed item)\" is not on our Popeyes menu"
-      ]
-    },
-    {
-      "brand_slug": "popeyes",
-      "brand_name": "Popeyes",
-      "title": "$5 Faves",
-      "quote": "$5 Faves - 2 pieces of fried chicken and a biscuit, 3 tenders, or two regular sides.",
-      "price": 5.0,
-      "requires_app": false,
-      "requires_loyalty": false,
-      "days_or_hours": null,
-      "start_date": null,
-      "end_date": null,
       "key": "d655a17ede44",
       "status": "unsupported",
       "option_label": "two regular sides",
@@ -1613,7 +1704,7 @@
     {
       "brand_slug": "popeyes",
       "brand_name": "Popeyes",
-      "title": "Popeyes rewards offer: Spend $10+ and score six free wings on Mondays through 1/4/27",
+      "title": "Popeyes rewards offer",
       "quote": "Popeyes rewards offer: Spend $10+ and score six free wings on Mondays through 1/4/27.",
       "price": null,
       "requires_app": false,
@@ -1629,33 +1720,6 @@
       "price_vs_menu": null,
       "problems": [
         "not a set price for named items"
-      ]
-    },
-    {
-      "brand_slug": "sonic_drive_in",
-      "brand_name": "Sonic Drive-In",
-      "title": "$1.49 Mozzarella Sticks",
-      "quote": "$1.49 Mozzarella Sticks on December 16 (Sonic App required).",
-      "price": 1.49,
-      "requires_app": true,
-      "requires_loyalty": false,
-      "days_or_hours": "December 16",
-      "start_date": null,
-      "end_date": null,
-      "key": "b2230b75ecfa",
-      "status": "proposed",
-      "option_label": "Mozzarella Sticks",
-      "items": [
-        {
-          "menu_name": "Mozzarella Sticks",
-          "quantity": 1,
-          "regular_price": 4.62
-        }
-      ],
-      "regular_total": 4.62,
-      "price_vs_menu": 0.32,
-      "problems": [
-        "only December 16: it would set the item's price every day"
       ]
     },
     {
@@ -1763,49 +1827,28 @@
     {
       "brand_slug": "sonic_drive_in",
       "brand_name": "Sonic Drive-In",
-      "title": "99-cent Corn Dogs",
-      "quote": "99-cent Corn Dogs on December 22.",
-      "price": 0.99,
-      "requires_app": false,
-      "requires_loyalty": false,
-      "days_or_hours": "December 22",
-      "start_date": null,
-      "end_date": null,
-      "key": "26d97c89a3d3",
-      "status": "proposed",
-      "option_label": "Corn Dog",
-      "items": [
-        {
-          "menu_name": "Corn Dog",
-          "quantity": 1,
-          "regular_price": 2.29
-        }
-      ],
-      "regular_total": 2.29,
-      "price_vs_menu": 0.43,
-      "problems": [
-        "only December 22: it would set the item's price every day"
-      ]
-    },
-    {
-      "brand_slug": "sonic_drive_in",
-      "brand_name": "Sonic Drive-In",
       "title": "$1 Snacky Hour",
-      "quote": "$1 Snacky Hour from 2 to 5 PM daily",
-      "price": null,
+      "quote": "New $1 Snacky Hour from 2 to 5 PM daily",
+      "price": 1.0,
       "requires_app": false,
       "requires_loyalty": false,
       "days_or_hours": "2-5 PM daily",
       "start_date": null,
       "end_date": null,
-      "key": "5f4308b2bd60",
+      "key": "89a6e0782e69",
       "status": "unsupported",
-      "option_label": "",
-      "items": [],
+      "option_label": "Snacky Hour",
+      "items": [
+        {
+          "menu_name": "",
+          "quantity": 1,
+          "regular_price": null
+        }
+      ],
       "regular_total": null,
       "price_vs_menu": null,
       "problems": [
-        "not a set price for named items"
+        "\"(unnamed item)\" is not on our Sonic Drive-In menu"
       ]
     },
     {
@@ -1839,14 +1882,14 @@
       "brand_slug": "sonic_drive_in",
       "brand_name": "Sonic Drive-In",
       "title": "$7 Big Deal Meal",
-      "quote": "$7 Big Deal Meal",
+      "quote": "New $7 Big Deal Meal",
       "price": 7.0,
       "requires_app": false,
       "requires_loyalty": false,
       "days_or_hours": null,
       "start_date": null,
       "end_date": null,
-      "key": "909ed24ec268",
+      "key": "ba45b89ca740",
       "status": "unsupported",
       "option_label": "Big Deal Meal",
       "items": [
@@ -1926,6 +1969,60 @@
       ]
     },
     {
+      "brand_slug": "sonic_drive_in",
+      "brand_name": "Sonic Drive-In",
+      "title": "$1.49 Mozzarella Sticks",
+      "quote": "$1.49 Mozzarella Sticks on December 16 (Sonic App required).",
+      "price": 1.49,
+      "requires_app": true,
+      "requires_loyalty": false,
+      "days_or_hours": "December 16",
+      "start_date": null,
+      "end_date": null,
+      "key": "b2230b75ecfa",
+      "status": "expired",
+      "option_label": "Mozzarella Sticks",
+      "items": [
+        {
+          "menu_name": "Mozzarella Sticks",
+          "quantity": 1,
+          "regular_price": 4.62
+        }
+      ],
+      "regular_total": 4.62,
+      "price_vs_menu": 0.32,
+      "problems": [
+        "was on 2026-12-16"
+      ]
+    },
+    {
+      "brand_slug": "sonic_drive_in",
+      "brand_name": "Sonic Drive-In",
+      "title": "99-cent Corn Dogs",
+      "quote": "99-cent Corn Dogs on December 22.",
+      "price": 0.99,
+      "requires_app": false,
+      "requires_loyalty": false,
+      "days_or_hours": "December 22",
+      "start_date": null,
+      "end_date": null,
+      "key": "26d97c89a3d3",
+      "status": "expired",
+      "option_label": "Corn Dog",
+      "items": [
+        {
+          "menu_name": "Corn Dog",
+          "quantity": 1,
+          "regular_price": 2.29
+        }
+      ],
+      "regular_total": 2.29,
+      "price_vs_menu": 0.43,
+      "problems": [
+        "was on 2026-12-22"
+      ]
+    },
+    {
       "brand_slug": "subway",
       "brand_name": "Subway",
       "title": "$4.99 6-inch Sub of the Day",
@@ -1955,15 +2052,36 @@
     {
       "brand_slug": "subway",
       "brand_name": "Subway",
-      "title": "Free Footlong with every $50 gift card purchased from the Subway website through 12/31/26.",
+      "title": "Free Footlong with $50 gift card purchase",
       "quote": "Free Footlong with every $50 gift card purchased from the Subway website through 12/31/26.",
       "price": null,
-      "requires_app": true,
+      "requires_app": false,
       "requires_loyalty": false,
       "days_or_hours": null,
       "start_date": null,
       "end_date": "2026-12-31",
       "key": "8d855fc64c5c",
+      "status": "unsupported",
+      "option_label": "",
+      "items": [],
+      "regular_total": null,
+      "price_vs_menu": null,
+      "problems": [
+        "not a set price for named items"
+      ]
+    },
+    {
+      "brand_slug": "subway",
+      "brand_name": "Subway",
+      "title": "Fritos Chicken Enchilada sub returns",
+      "quote": "Limited-Time or New Fritos Chicken Enchilada sub returns",
+      "price": null,
+      "requires_app": false,
+      "requires_loyalty": false,
+      "days_or_hours": null,
+      "start_date": null,
+      "end_date": null,
+      "key": "a31c71c82a3b",
       "status": "unsupported",
       "option_label": "",
       "items": [],
@@ -2003,7 +2121,7 @@
     {
       "brand_slug": "subway",
       "brand_name": "Subway",
-      "title": "New 6\" Deli Faves for $3.99",
+      "title": "New 6\" Deli Faves",
       "quote": "New 6\" Deli Faves for $3.99",
       "price": 3.99,
       "requires_app": false,
@@ -2028,6 +2146,48 @@
       ]
     },
     {
+      "brand_slug": "subway",
+      "brand_name": "Subway",
+      "title": "New Protein Pockets",
+      "quote": "New Protein Pockets",
+      "price": null,
+      "requires_app": false,
+      "requires_loyalty": false,
+      "days_or_hours": null,
+      "start_date": null,
+      "end_date": null,
+      "key": "950fdc1e28e9",
+      "status": "unsupported",
+      "option_label": "",
+      "items": [],
+      "regular_total": null,
+      "price_vs_menu": null,
+      "problems": [
+        "not a set price for named items"
+      ]
+    },
+    {
+      "brand_slug": "subway",
+      "brand_name": "Subway",
+      "title": "The Fresh Fit Menu returns",
+      "quote": "The Fresh Fit Menu returns",
+      "price": null,
+      "requires_app": false,
+      "requires_loyalty": false,
+      "days_or_hours": null,
+      "start_date": null,
+      "end_date": null,
+      "key": "bd83ce6d8a47",
+      "status": "unsupported",
+      "option_label": "",
+      "items": [],
+      "regular_total": null,
+      "price_vs_menu": null,
+      "problems": [
+        "not a set price for named items"
+      ]
+    },
+    {
       "brand_slug": "taco_bell",
       "brand_name": "Taco Bell",
       "title": "Drinks Party Pack",
@@ -2040,7 +2200,7 @@
       "end_date": null,
       "key": "61baf2c90563",
       "status": "proposed",
-      "option_label": "Drinks Party Pack",
+      "option_label": "4 drinks",
       "items": [
         {
           "menu_name": "drinks",
@@ -2113,6 +2273,33 @@
     {
       "brand_slug": "taco_bell",
       "brand_name": "Taco Bell",
+      "title": "Three Drink Theory Kit",
+      "quote": "Three Drink Theory Kit: a set of three drinks starting at $7.99 online.",
+      "price": 7.99,
+      "requires_app": true,
+      "requires_loyalty": false,
+      "days_or_hours": null,
+      "start_date": null,
+      "end_date": null,
+      "key": "55bdf91b46fa",
+      "status": "proposed",
+      "option_label": "Three drinks",
+      "items": [
+        {
+          "menu_name": "drinks",
+          "quantity": 3,
+          "regular_price": null
+        }
+      ],
+      "regular_total": null,
+      "price_vs_menu": null,
+      "problems": [
+        "no menu price to compare with"
+      ]
+    },
+    {
+      "brand_slug": "taco_bell",
+      "brand_name": "Taco Bell",
       "title": "$15.00 Meal for 2",
       "quote": "$15.00 Meal for 2",
       "price": 15.0,
@@ -2171,7 +2358,7 @@
       "end_date": null,
       "key": "e17fac27e755",
       "status": "unsupported",
-      "option_label": "Naked Chicken Chalupa + Medium Fountain Drink",
+      "option_label": "Naked Chicken Chalupa and medium fountain drink",
       "items": [
         {
           "menu_name": "",
@@ -2208,33 +2395,6 @@
         {
           "menu_name": "",
           "quantity": 1,
-          "regular_price": null
-        }
-      ],
-      "regular_total": null,
-      "price_vs_menu": null,
-      "problems": [
-        "\"(unnamed item)\" is not on our Taco Bell menu"
-      ]
-    },
-    {
-      "brand_slug": "taco_bell",
-      "brand_name": "Taco Bell",
-      "title": "Three Drink Theory Kit",
-      "quote": "Three Drink Theory Kit: a set of three drinks starting at $7.99 online.",
-      "price": 7.99,
-      "requires_app": true,
-      "requires_loyalty": false,
-      "days_or_hours": null,
-      "start_date": null,
-      "end_date": null,
-      "key": "4728d2190e6e",
-      "status": "unsupported",
-      "option_label": "Three Drink Theory Kit",
-      "items": [
-        {
-          "menu_name": "",
-          "quantity": 3,
           "regular_price": null
         }
       ],
