@@ -172,7 +172,19 @@ class DBWriter:
     def __exit__(self, *_) -> None:
         self.close()
 
-    def write_deals(self, chain_name: str, deals: list[DealRecord]) -> WriteResult:
+    def write_deals(
+        self,
+        chain_name: str,
+        deals: list[DealRecord],
+        *,
+        expire_source_like: str | None = None,
+    ) -> WriteResult:
+        """Upsert `deals` and expire the brand's other active deals.
+
+        expire_source_like limits the expiry to deals whose source_url
+        matches it (SQL LIKE): a second source for a chain (the reviewed
+        promotions page) must not expire the official scraper's deals, nor
+        they its. With it, an empty `deals` expires just that source's."""
         result = WriteResult(chain_name=chain_name)
         with self.con.cursor() as cur:
             brand_id = self._get_or_create_brand(cur, chain_name, result)
@@ -185,7 +197,20 @@ class DBWriter:
                 seen_keys.append(canonical_key)
                 self._replace_deal_children(cur, brand_id, deal_id, deal, tag_ids, result)
 
-            if seen_keys:
+            if expire_source_like is not None:
+                cur.execute(
+                    """
+                    UPDATE deals
+                       SET status = 'expired',
+                           updated_at = NOW()
+                     WHERE brand_id = %s
+                       AND status = 'active'
+                       AND source_url LIKE %s
+                       AND NOT (canonical_key = ANY(%s))
+                    """,
+                    (brand_id, expire_source_like, seen_keys),
+                )
+            elif seen_keys:
                 cur.execute(
                     """
                     UPDATE deals
@@ -207,6 +232,18 @@ class DBWriter:
 
         self.con.commit()
         return result
+
+    def active_menu_item_ids(self, brand_slug: str) -> dict[str, int]:
+        """Exact menu name -> id for a brand's active items (read only)."""
+        with self.con.cursor() as cur:
+            cur.execute(
+                """
+                SELECT mi.name, mi.id FROM menu_items mi JOIN brands b ON b.id = mi.brand_id
+                 WHERE b.slug = %s AND mi.is_active
+                """,
+                (brand_slug,),
+            )
+            return {row["name"]: row["id"] for row in cur.fetchall()}
 
     def write_menu_items(
         self,
@@ -353,9 +390,10 @@ class DBWriter:
         brand_id: int,
         result: WriteResult,
     ) -> None:
-        engine = _DEAL_ENGINES.get(_slugify(chain_name))
-        if engine is None:
-            return
+        # A chain with no engine of its own (no aliases to seed) still gets
+        # its deals priced: everything an engine does beyond aliases is in
+        # the base class.
+        engine = _DEAL_ENGINES.get(_slugify(chain_name)) or BaseDealEngine()
         result.aliases_seeded += engine.seed_aliases(cur, brand_id)
         result.deal_items_resolved += engine.resolve_deal_items(cur, brand_id)
         result.evaluated_options_written += engine.evaluate_deals(cur, brand_id)
@@ -780,7 +818,10 @@ class DBWriter:
             item_name = str(item.get("item_name_text", "")).strip()
             if not item_name:
                 continue
-            menu_item_id = self._upsert_menu_item(
+            # A caller that already knows the menu row (reviewed promotions,
+            # matched by exact name) passes its id: upserting by name would
+            # re-run the classifier on a row the menu scrape owns.
+            menu_item_id = item.get("menu_item_id") or self._upsert_menu_item(
                 cur,
                 brand_id=brand_id,
                 item_name=item_name,

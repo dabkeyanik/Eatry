@@ -53,6 +53,14 @@ jobs:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
         run: python -m foodeals.cli scrape --chain all --write-db
 
+      - name: Write approved deals from the review file
+        # promos/data/brandeating.json: entries a person marked "approved".
+        # Does nothing while none are.
+        if: always()
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: python -m foodeals.cli promo-apply --write-db
+
       - name: Regenerate the static site from the database
         if: always()
         env:

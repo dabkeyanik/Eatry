@@ -966,6 +966,34 @@ not missing logic for most deal shapes.
     the real state of a plain-fetch BK scrape. Carl's Jr./Hardee's remain
     moot (no deal engine — see above, unrelated to this check).
 
+### Reviewed deals from Brand Eating (2026-12-30)
+
+Re-checked 2026-12-30: 14 chains' own deals pages, by plain fetch and in a
+headless browser, show no prices at all: blocked to scripts (KFC, Zaxby's,
+Raising Cane's, Panda Express) or offers only after sign-in (Burger King,
+Whataburger, Wingstop, Popeyes, Arby's, Sonic). The one source with priced
+deals for many chains is Brand Eating's hand-written promotions page.
+
+`scrapers/foodeals/promos/brandeating.py` reads its sections for 12 chains
+(McDonald's, Wendy's and Domino's keep their own daily scrapers; two
+sources for one chain would expire each other's deals). A free OpenRouter
+model turns each section into deals naming items only from that chain's
+menu; fixed rules then check each one (quote on the page, price in the
+quote, items on the menu, price plausible next to the menu price, not
+ended). The result goes to `promos/data/brandeating.json`, committed by the
+weekly "Propose deals" workflow. A person sets `"approved"`/`"rejected"`;
+the daily deal run's `promo-apply --write-db` writes approved entries only
+(confidence `high`, so `auto_approved`), with deal items pointing at the
+existing menu row by exact name, and expires only this source's earlier
+deals (`write_deals(..., expire_source_like=...)`). Decisions are kept
+while the page lists the same deal. One deal per option: a single item is
+a `fixed_price` deal (so it also lowers that item's ranking price), several
+items a `bundle_price`. BOGO, percent-off and free-with-purchase deals are
+listed as "unsupported" and never written. Chains without a deal engine of
+their own are priced by `BaseDealEngine`. Taco Bell's daily scraper, which
+read the same page, is retired from `registry.py`. Deal pages credit the
+source.
+
 ## Store prices from photos
 
 `price_submissions` holds prices read from menu and receipt photos on the

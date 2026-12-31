@@ -218,6 +218,20 @@ def fetch_deal_detail(cur, deal_id: str) -> dict:
     return cur.fetchone()["get_deal_detail"]
 
 
+def fetch_deal_source(cur, deal_id: str) -> str | None:
+    """Where a deal came from: third-party sources are credited on its page."""
+    cur.execute("SELECT source_url FROM deals WHERE id = %s", (int(deal_id),))
+    row = cur.fetchone()
+    return row["source_url"] if row else None
+
+
+def deal_credit(source_url: str | None) -> str:
+    if source_url and "brandeating.com" in source_url:
+        return ('<p class="deal-requires">Deal details via <a href="https://www.brandeating.com/p/current-menu-promotions.html" '
+                'rel="nofollow noopener">Brand Eating</a>, checked by hand. Prices and participation vary by location.</p>')
+    return ""
+
+
 def fetch_items(cur, *, metric: str, brand_slugs: list[str] | None, limit: int | None = None) -> list[dict]:
     """Pages through get_top_items via p_offset -- see fetch_deals above for
     why a single call isn't enough once a scope exceeds 50 rows."""
@@ -1098,6 +1112,7 @@ def render_deal_detail_page(detail: dict, generated_at: str, *, brand_url_slug: 
   <section class="deals-section">
     <div class="deals-inner narrow">
       {requires_html}
+      {deal_credit(detail.get("source_url"))}
       {options_html}
       <p class="detail-back"><a href="/deals/{brand_url_slug}/">&larr; All {esc(detail["brand_name"])} deals</a></p>
     </div>
@@ -2352,6 +2367,7 @@ def main() -> None:
         slug_owner[key] = deal_id
 
         detail = fetch_deal_detail(cur, deal_id)
+        detail["source_url"] = fetch_deal_source(cur, deal_id)
         detail_dir = deals_dir / loc["brand_url_slug"] / loc["deal_url_slug"]
         detail_dir.mkdir(parents=True, exist_ok=True)
         (detail_dir / "index.html").write_text(

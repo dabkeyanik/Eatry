@@ -9,7 +9,6 @@ from .scrapers.franchises import (
     JackInTheBoxScraper,
     McDonaldsScraper,
     SonicScraper,
-    TacoBellScraper,
     WendysScraper,
     WhataburgerScraper,
 )
@@ -26,7 +25,10 @@ SCRAPER_REGISTRY: dict[str, BaseFranchiseScraper] = {
         HardeesScraper(),
         SonicScraper(),
         WhataburgerScraper(),
-        TacoBellScraper(),
+        # Taco Bell is not scraped daily any more (2026-12-30): its only
+        # source was Brand Eating's promotions page, which promos/brandeating.py
+        # now reads for 12 chains with a person's review. Two writers of one
+        # chain's deals from one page would expire each other's.
         DominosScraper(),
     ]
 }

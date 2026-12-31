@@ -223,6 +223,24 @@ def build_parser() -> argparse.ArgumentParser:
     dti_prices.add_argument("--cache-dir", default=None, help="Keep fetched pages here")
     dti_prices.set_defaults(func=run_dti_prices_cmd)
 
+    promo_propose = subparsers.add_parser(
+        "promo-propose",
+        help=(
+            "Read Brand Eating's promotions page with a free model and write "
+            "promos/data/brandeating.json for review (reads the database, writes nothing to it)"
+        ),
+    )
+    promo_propose.add_argument("--chain", default="all", help="Brand slug (e.g. popeyes) or all")
+    promo_propose.add_argument("--html", default=None, help="Use this saved copy of the page instead of fetching")
+    promo_propose.set_defaults(func=run_promo_propose_cmd)
+
+    promo_apply = subparsers.add_parser(
+        "promo-apply",
+        help="Write the approved entries of promos/data/brandeating.json (dry run unless --write-db)",
+    )
+    promo_apply.add_argument("--write-db", action="store_true", help="Actually write")
+    promo_apply.set_defaults(func=run_promo_apply_cmd)
+
     freshness_parser = subparsers.add_parser(
         "check-freshness",
         help="Flag ingestion sources that are broken or have gone quiet (roadmap step 3.3)",
@@ -1063,6 +1081,164 @@ def run_evaluate_deals(args: argparse.Namespace) -> int:
         result = writer.evaluate_deals(get_scraper(args.chain).chain_name)
         print(f"{args.chain}: {result}")
 
+    return 0
+
+
+def _promo_menu(cur, brand_slug: str):
+    """A brand's active menu: name, latest regular price, from the database."""
+    from .promos.brandeating import MenuEntry
+
+    cur.execute(
+        """
+        SELECT b.name AS brand_name, mi.name,
+               (SELECT p.price_amount FROM menu_item_price_observations p
+                 WHERE p.menu_item_id = mi.id AND p.price_kind = 'base_menu'
+                 ORDER BY p.observed_at DESC, p.id DESC LIMIT 1) AS price
+          FROM menu_items mi JOIN brands b ON b.id = mi.brand_id
+         WHERE b.slug = %s AND mi.is_active
+         ORDER BY mi.name
+        """,
+        (brand_slug,),
+    )
+    rows = cur.fetchall()
+    brand_name = rows[0]["brand_name"] if rows else None
+    return brand_name, {r["name"]: MenuEntry(r["name"], float(r["price"]) if r["price"] is not None else None)
+                        for r in rows}
+
+
+def run_promo_propose_cmd(args: argparse.Namespace) -> int:
+    """Fetch the page, ask a free model per chain, check every deal by rule,
+    and write the review file, keeping earlier approved/rejected decisions.
+    Writes nothing to the database."""
+    import os
+    import time as _time
+
+    import psycopg2
+    import psycopg2.extras
+    import requests
+
+    from .promos import brandeating as be
+
+    api_key = os.environ.get("OPENROUTER_API_KEY", "").strip()
+    if not api_key:
+        raise SystemExit("OPENROUTER_API_KEY is not set")
+    database_url = os.environ.get("DATABASE_URL", "").strip()
+    if not database_url:
+        raise SystemExit("DATABASE_URL is not set")
+
+    if args.html:
+        html = Path(args.html).read_text(encoding="utf-8")
+    else:
+        res = requests.get(be.PAGE_URL, timeout=30, headers={"User-Agent": "Mozilla/5.0 (compatible; Eatry/1.0)"})
+        res.raise_for_status()
+        html = res.text
+    sections = be.extract_sections(html)
+    slugs = list(be.SECTIONS) if args.chain == "all" else [args.chain]
+    old = be.load_review_file()
+    today = be.today_iso()
+
+    entries: list[dict] = []
+    failed: list[str] = []
+    con = psycopg2.connect(database_url, cursor_factory=psycopg2.extras.RealDictCursor)
+    con.set_session(readonly=True)
+    session = requests.Session()
+    try:
+        with con.cursor() as cur:
+            for slug in slugs:
+                section = be.brand_section(sections, slug)
+                brand_name, menu = _promo_menu(cur, slug)
+                if not section or not menu:
+                    print(f"{slug}: {'no section on the page' if not section else 'no menu'}; skipped")
+                    continue
+                try:
+                    raw, model = be.call_model(brand_name, section, list(menu.values()),
+                                               api_key=api_key, session=session)
+                except RuntimeError as exc:
+                    print(f"{slug}: FAILED {exc}")
+                    failed.append(slug)
+                    continue
+                found = [e for d in raw if isinstance(d, dict)
+                         for e in be.check_deal(d, brand_slug=slug, brand_name=brand_name,
+                                                section=section, menu=menu, today=today)]
+                counts: dict[str, int] = {}
+                for e in found:
+                    counts[e["status"]] = counts.get(e["status"], 0) + 1
+                print(f"{slug}: {len(raw)} deals from {model} -> {counts}")
+                entries.extend(found)
+                _time.sleep(1.5)
+    finally:
+        con.close()
+
+    if args.chain != "all" and old:
+        # One chain re-read: keep every other chain's entries as they were.
+        entries = [e for e in old.get("deals", []) if e["brand_slug"] != args.chain] + entries
+    elif failed and old:
+        # A chain whose model call failed keeps last run's entries, rather
+        # than losing its approvals until the next run.
+        entries += [e for e in old.get("deals", []) if e["brand_slug"] in failed]
+    merged = be.merge_decisions(entries, old)
+    be.write_review_file({
+        "source_url": be.PAGE_URL,
+        "page_updated": be.page_updated(html),
+        "proposed_on": today,
+        "how_to_review": (
+            "Set \"status\" to \"approved\" or \"rejected\" on \"proposed\" entries "
+            "(optionally add \"review_note\"). Only approved entries are written, by promo-apply; "
+            "decisions are kept while the page lists the same deal."
+        ),
+        "deals": merged,
+    })
+    waiting = sum(1 for e in merged if e["status"] == "proposed")
+    print(f"wrote {be.REVIEW_FILE.name}: {len(merged)} entries, {waiting} waiting for review")
+    return 1 if failed and len(failed) == len(slugs) else 0
+
+
+def run_promo_apply_cmd(args: argparse.Namespace) -> int:
+    """Approved, unexpired entries -> deals, per chain. Expires only this
+    source's earlier deals. Does nothing at all until something is approved."""
+    from .promos import brandeating as be
+
+    data = be.load_review_file()
+    today = be.today_iso()
+    approved = be.approved_entries(data, today)
+    if not approved:
+        print("promo-apply: nothing approved; no changes")
+        return 0
+    by_brand: dict[str, list[dict]] = {}
+    for entry in approved:
+        by_brand.setdefault(entry["brand_slug"], []).append(entry)
+    names = {e["brand_slug"]: e["brand_name"] for e in data.get("deals", [])}
+
+    writer = None
+    if args.write_db:
+        from .db_writer import DBWriter
+        writer = DBWriter()
+    try:
+        for slug in be.SECTIONS:
+            entries = by_brand.get(slug, [])
+            if slug not in names:
+                continue
+            records = []
+            ids = writer.active_menu_item_ids(slug) if writer else None
+            for entry in entries:
+                record = be.to_deal_record(entry, page_date=data.get("page_updated"))
+                if ids is not None:
+                    missing = [i["item_name_text"] for i in record.deal_items if i["item_name_text"] not in ids]
+                    if missing:
+                        print(f"  {slug}: skipped {record.title!r}: no longer on the menu: {missing}")
+                        continue
+                    for item in record.deal_items:
+                        item["menu_item_id"] = ids[item["item_name_text"]]
+                records.append(record)
+            print(f"{slug}: {len(records)} approved deals" + ("" if writer else " (dry run)"))
+            for record in records:
+                print(f"    {record.title} - ${record.headline_price_amount:.2f}")
+            if writer:
+                result = writer.write_deals(names[slug], records, expire_source_like=be.SOURCE_URL_LIKE)
+                print(f"  -> db: {result}")
+    finally:
+        if writer:
+            writer.close()
     return 0
 
 
