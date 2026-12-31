@@ -254,3 +254,38 @@ def test_an_empty_approved_list_expires_only_this_sources_deals():
 ])
 def test_named_dates(text, expected):
     assert be.last_named_date(text, TODAY) == expected
+
+
+class Got:
+    def __init__(self, status, text="", url="", data=None):
+        self.status_code, self.text, self.url, self._data = status, text, url, data
+
+    def json(self):
+        return self._data
+
+
+class GetSession:
+    def __init__(self, *responses):
+        self.responses = list(responses)
+        self.urls = []
+
+    def get(self, url, timeout, headers):
+        self.urls.append(url)
+        return self.responses.pop(0)
+
+
+def test_the_feed_stands_in_when_google_blocks_the_page(monkeypatch):
+    monkeypatch.setattr(be.time, "sleep", lambda s: None)
+    blocked = Got(429, url="https://www.google.com/sorry/index")
+    feed = Got(200, data={"feed": {"entry": [{"content": {"$t": "other page"}},
+                                             {"content": {"$t": '<h3 id="tacobell"></h3><div>$1 drinks</div>'}}]}})
+    session = GetSession(blocked, feed)
+    html = be.fetch_page(session)
+    assert session.urls == [be.PAGE_URL, be.FEED_URL]
+    assert be.extract_sections(html) == {"tacobell": "$1 drinks"}
+
+    ok = GetSession(Got(200, text='<h3 id="tacobell"></h3><div>x</div>', url=be.PAGE_URL))
+    assert "tacobell" in be.fetch_page(ok) and ok.urls == [be.PAGE_URL]
+
+    with pytest.raises(RuntimeError, match="page: 429; feed: 503"):
+        be.fetch_page(GetSession(blocked, Got(503)))

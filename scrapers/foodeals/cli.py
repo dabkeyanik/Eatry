@@ -1129,9 +1129,7 @@ def run_promo_propose_cmd(args: argparse.Namespace) -> int:
     if args.html:
         html = Path(args.html).read_text(encoding="utf-8")
     else:
-        res = requests.get(be.PAGE_URL, timeout=30, headers={"User-Agent": "Mozilla/5.0 (compatible; Eatry/1.0)"})
-        res.raise_for_status()
-        html = res.text
+        html = be.fetch_page(requests.Session())
     sections = be.extract_sections(html)
     slugs = list(be.SECTIONS) if args.chain == "all" else [args.chain]
     old = be.load_review_file()

@@ -44,6 +44,11 @@ PAGE_URL = "https://www.brandeating.com/p/current-menu-promotions.html"
 SOURCE_NAME = "brandeating.com"
 SOURCE_URL_LIKE = "%brandeating.com%"
 REVIEW_FILE = Path(__file__).resolve().parent / "data" / "brandeating.json"
+# Blogger serves the same page in its pages feed. Google answers some
+# requests from GitHub's runners with a 429 redirect to google.com/sorry
+# (seen 2026-12-22 and 2026-12-31): the feed is tried when the page fails.
+FEED_URL = "https://www.brandeating.com/feeds/pages/default?alt=json"
+USER_AGENT = "Mozilla/5.0 (compatible; Eatry/1.0; +https://eatry-web.onrender.com/about/)"
 
 # Our brand slug -> the page's section ids. Carl's Jr. and Hardee's share one
 # section (lines are prefixed with the brand); KFC has two. McDonald's,
@@ -138,6 +143,32 @@ class MenuEntry:
 # ---------------------------------------------------------------------------
 # The page
 # ---------------------------------------------------------------------------
+
+def fetch_page(session) -> str:
+    """The promotions page's HTML: the page itself, else the Blogger feed."""
+    errors = []
+    try:
+        res = session.get(PAGE_URL, timeout=30, headers={"User-Agent": USER_AGENT})
+        if res.status_code == 200 and "google.com/sorry" not in res.url and 'id="tacobell"' in res.text:
+            return res.text
+        errors.append(f"page: {res.status_code}")
+    except Exception as exc:
+        errors.append(f"page: {type(exc).__name__}")
+    time.sleep(1.5)
+    try:
+        res = session.get(FEED_URL, timeout=30, headers={"User-Agent": USER_AGENT})
+        if res.status_code == 200:
+            for entry in (res.json().get("feed") or {}).get("entry") or []:
+                content = (entry.get("content") or {}).get("$t") or ""
+                if 'id="tacobell"' in content:
+                    return f"<html><body>{content}</body></html>"
+            errors.append("feed: no promotions page in it")
+        else:
+            errors.append(f"feed: {res.status_code}")
+    except Exception as exc:
+        errors.append(f"feed: {type(exc).__name__}")
+    raise RuntimeError("could not read the promotions page (" + "; ".join(errors) + ")")
+
 
 def page_updated(html: str) -> str | None:
     """'Last Updated 12/16/2026' -> '2026-12-16'."""
